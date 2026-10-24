@@ -48,7 +48,7 @@ public final class DrakeRiding {
         int stage = EarthenDrake.stage(player);
         return stage >= 2 || stage >= 0 && DrakeSoulbinding.drakeSoul(player);
     }
-    /** Shared posture admission for player saddles; NPC faction and ownership rules stay in mountForm. */
+    /** Shared posture admission for saddles; faction and stable ownership remain separate. */
     public static boolean quadruped(PlayerEntity player) {
         return sscextras.player.PlayerStance.quadrupedal(player) || sscextras.trainer.QuadrupedalTrainer.nativeQuadruped(player);
     }
@@ -67,7 +67,7 @@ public final class DrakeRiding {
     }
 
     public static boolean canCarryPillager(PlayerEntity player) {
-        return player.isAlive() && mountForm(player) && DrakeFaction.harnessed(player);
+        return player.isAlive() && (mountForm(player) || quadruped(player)) && DrakeFaction.harnessed(player);
     }
 
     public static boolean canCarryMob(PlayerEntity player) {
@@ -122,7 +122,7 @@ public final class DrakeRiding {
                 && mount instanceof PlayerEntity player && canCarryPillager(player)) || !DrakeEquipment.hasReins(mount)) return false;
         return rider instanceof PlayerEntity player && !player.isSpectator()
                 || rider instanceof PillagerEntity pillager && !pillager.isAiDisabled()
-                && (mount instanceof PlayerEntity drake && mountForm(drake) || mount instanceof StableDrakeEntity);
+                && (mount instanceof PlayerEntity player && canCarryPillager(player) || mount instanceof StableDrakeEntity);
     }
 
     private static void publishInput(Entity mount, Input input) {

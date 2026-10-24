@@ -117,7 +117,7 @@ public final class DrakeBattleGoal extends Goal {
 
     private boolean available(LivingEntity candidate) {
         if (!candidate.isAlive() || candidate.hasPassengers() || candidate.hasVehicle()
-                || !(DrakeEquipment.canRide(candidate) || candidate instanceof PlayerEntity player && DrakeRiding.canCarryPillager(player))
+                || !(candidate instanceof PlayerEntity player ? DrakeRiding.canCarryPillager(player) : DrakeEquipment.canRide(candidate))
                 || !DrakeEquipment.hasReins(candidate) || !DrakeCaptureGoal.near(stable, candidate.getPos())
                 || assigned(candidate) && ((DrakeRiding.State)candidate).sscExtras$battleRider() != pillager
                 || candidate instanceof PlayerEntity player && DrakeSoulbinding.ritualActive(player)) return false;
