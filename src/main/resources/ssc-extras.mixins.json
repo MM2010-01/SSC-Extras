@@ -190,6 +190,8 @@
     "TrainerModelPartMixin",
     "TrainerOptimizedPartMixin",
     "StanceAnimationMixin",
+    "StanceSwimMixin",
+    "StanceCapeMixin",
     "TrainerFormVisibilityMixin",
     "TrainerGeoLimbMixin",
     "TrainerMouthAttachmentMixin",

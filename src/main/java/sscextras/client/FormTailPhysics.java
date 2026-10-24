@@ -25,6 +25,22 @@ public final class FormTailPhysics {
         tail.setRotX(rotation.x); tail.setRotY(rotation.y); tail.setRotZ(rotation.z);
     }
 
+    /** Aim an authored humanoid tail rearward without detaching it from its hip. */
+    public static float quadrupedRestPitch(GeoBone root, GeoBone tip) {
+        // Native tails differ: some hang down, others already curl backward.
+        // Their saved chain, rather than a fixed quarter-turn, defines the axis.
+        float down = root.getPivotY() - tip.getPivotY();
+        float back = root.getPivotZ() - tip.getPivotZ();
+        return down * down + back * back < .0001f ? (float)Math.PI / 2
+                : (float)Math.atan2(down, back);
+    }
+
+    public static void quadrupedSway(GeoBone tail, float parentPitch, float restOffset) {
+        var rotation = new Quaternionf().rotationX(-parentPitch).rotateY(tail.getRotY())
+                .rotateX(parentPitch + restOffset + tail.getRotX()).getEulerAnglesZYX(new Vector3f());
+        tail.setRotX(rotation.x);tail.setRotY(rotation.y);tail.setRotZ(rotation.z);
+    }
+
     public static Drag sample(PlayerEntity player, float tickDelta) {
         // In SSC 1.9.2 these two hooks use only the player and tick delta.
         ANIMATION.beforeRender(null, null, null, player, 0, 0, tickDelta, 0, 0, 0);

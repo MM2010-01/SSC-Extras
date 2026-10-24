@@ -150,6 +150,13 @@ public final class EarthenDrakeAnimation extends DefaultModelAnimationSystem {
         if (sscextras.player.PlayerStance.genericQuadruped(player)
                 && player instanceof dev.kosmx.playerAnim.impl.IAnimatedPlayer animated
                 && animated.playerAnimator_getAnimation().isActive()) {
+            // Vanilla tilts the head down during swimming even when SSC owns
+            // the torso. The renderer now supplies swim aim to the whole rig.
+            float swim = player.getLeaningPitch(MathHelper.clamp(age - player.age, 0, 1));
+            if (swim > 0) {
+                model.head.pitch = pitch * MathHelper.RADIANS_PER_DEGREE * (1 - swim);
+                model.hat.copyTransform(model.head);
+            }
             // Keep SSC's strides and state blending, but attach the actual hips
             // to the animated pelvis. Native jump/fall clips translate them
             // independently of the torso, leaving a gap when the back tilts.

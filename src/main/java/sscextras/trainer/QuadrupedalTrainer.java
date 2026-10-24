@@ -87,7 +87,8 @@ public final class QuadrupedalTrainer {
         if (form.getGroup() == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.SPIDER_FORM
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ALLAY_SP) return Fit.EXOTIC;
         if (form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_2
-                || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_3) return Fit.FRAME;
+                || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_3
+                || sscextras.guardian.RuneboundGuardian.stage(player) == 3) return Fit.FRAME;
         if (EarthenDrake.stage(player) == 3) return Fit.FERAL;
         if (EarthenDrake.stage(player) == 2 || sscextras.guardian.RuneboundGuardian.stage(player) == 2) return Fit.DIGITIGRADE;
         if (nativeQuadruped(player) || sscextras.drake.DrakeFeralization.permanent(player)) return Fit.SUITABLE;

@@ -115,7 +115,7 @@ public final class TrainerLimbModel {
                     model.leftArm,model.rightArm,model.leftSleeve,model.rightSleeve,
                     model.leftLeg,model.rightLeg,model.leftPants,model.rightPants}) part.pivotY+=settle;
         }
-        if (QuadrupedalTrainer.neckLocked(player)) {
+        if (QuadrupedalTrainer.neckLocked(player) && !(PlayerStance.genericQuadruped(player) && player.isSwimming())) {
             // The supported head follows real aim throughout the permitted range,
             // including past the generic all-fours pose's narrower clamp.
             model.head.pitch = QuadrupedalTrainer.clampPitch(player, player.getPitch()) * MathHelper.RADIANS_PER_DEGREE;

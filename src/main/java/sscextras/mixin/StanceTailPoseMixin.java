@@ -11,9 +11,11 @@ import sscextras.client.EarthenDrakeAnimation;
 import sscextras.client.FormTailPhysics;
 import sscextras.player.PlayerStance;
 
-/** Preserve native tail physics and the hip attachment on the shared four-limb pose. */
+/** Native humanoid tails follow the pelvis onto all fours, including their full geometry. */
 @Mixin(value = DefaultModelAnimationSystem.class, remap = false)
 public abstract class StanceTailPoseMixin {
+    @org.spongepowered.asm.mixin.Unique
+    private final java.util.Map<mod.azure.azurelib.cache.object.GeoBone, org.joml.Vector3f> sscExtras$tailRotations = new java.util.IdentityHashMap<>();
     @Inject(method = "processAnimation", at = @At("TAIL"))
     private void levelTail(FormRenderer formRenderer, FormModel model, PlayerEntityRenderer renderer,
             PlayerEntity player, float limbAngle, float limbDistance, float delta, float age,
@@ -21,7 +23,30 @@ public abstract class StanceTailPoseMixin {
         var animation = (DefaultModelAnimationSystem)(Object)this;
         if (animation instanceof EarthenDrakeAnimation || !PlayerStance.genericQuadruped(player)) return;
         var body = model.getCachedGeoBone(animation.RM_BodyGeoBoneID);
-        for (var chain : model.BCD_TailChain) if (!chain.isEmpty())
-            FormTailPhysics.counterTilt(model.getCachedGeoBone(chain.get(0)), body);
+        if (body == null) return;
+        for (var chain : model.BCD_TailChain) {
+            if (chain.size() < 2) continue;
+            var root = model.getCachedGeoBone(chain.get(0));
+            var tip = model.getCachedGeoBone(chain.get(chain.size() - 1));
+            if (root == null || tip == null) continue;
+            float amount = net.minecraft.util.math.MathHelper.clamp(body.getRotX() / net.minecraft.util.math.MathHelper.HALF_PI, 0, 1);
+            float offset = (FormTailPhysics.quadrupedRestPitch(root, tip) - net.minecraft.util.math.MathHelper.HALF_PI) * amount;
+            for (var name : chain) {
+                var tail = model.getCachedGeoBone(name);
+                if (tail == null) continue;
+                sscExtras$tailRotations.put(tail, new org.joml.Vector3f(tail.getRotX(), tail.getRotY(), tail.getRotZ()));
+                FormTailPhysics.quadrupedSway(tail, body.getRotX() + (tail == root ? 0 : offset), tail == root ? offset : 0);
+            }
+        }
+    }
+
+    @Inject(method = "afterRender", at = @At("TAIL"))
+    private void restoreNativeAxes(FormRenderer formRenderer, FormModel model, PlayerEntityRenderer renderer,
+            PlayerEntity player, float limbAngle, float limbDistance, float delta, float age,
+            float yaw, float pitch, CallbackInfo ci) {
+        sscExtras$tailRotations.forEach((tail, rotation) -> {
+            tail.setRotX(rotation.x);tail.setRotY(rotation.y);tail.setRotZ(rotation.z);
+        });
+        sscExtras$tailRotations.clear();
     }
 }
