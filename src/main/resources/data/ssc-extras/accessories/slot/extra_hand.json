@@ -1,0 +1,8 @@
+{
+  "amount": 1,
+  "order": 1001,
+  "icon": "shape-shifter-curse:slot/extra_hand",
+  "validators": [
+    "accessories:tag"
+  ]
+}

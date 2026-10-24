@@ -514,5 +514,6 @@
   "item.ssc-extras.weathered_village_guardian_spawn_egg": "Яйцо призыва обветренного деревенского стража",
   "item.ssc-extras.guardian_sentry_spawn_egg": "Яйцо призыва стража (без ядра)",
   "item.ssc-extras.weathered_guardian_sentry_spawn_egg": "Яйцо призыва обветренного стража (без ядра)",
-  "message.ssc-extras.guardian.egg_space": "Используйте на площадке 2×2 или пустом постаменте стража."
+  "message.ssc-extras.guardian.egg_space": "Используйте на площадке 2×2 или пустом постаменте стража.",
+  "accessories.slot.extra_hand": "Дополнительная рука"
 }

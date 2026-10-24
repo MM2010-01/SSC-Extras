@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "ssc-extras:guardian_collar"
+    "ssc-extras:guardian_collar",
+    {
+      "id": "#curios:necklace",
+      "required": false
+    }
   ]
 }

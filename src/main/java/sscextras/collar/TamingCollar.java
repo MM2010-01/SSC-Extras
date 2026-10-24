@@ -42,8 +42,8 @@ public final class TamingCollar {
             var fit = AccessoryEquipment.forceEquip(player, slots.get(0).group(), "necklace", stack);
             if (fit == null) return false;
             Collars.TAMING.onEquip(fit.stack(), player, new AccessoryItem.SlotData(new net.minecraft.util.Identifier(
-                    CuriosCompat.instance == null ? "trinkets" : "curios",
-                    CuriosCompat.instance == null ? "chest/necklace" : "necklace"), fit.index()));
+                    AccessoryEquipment.slotNamespace(),
+                    AccessoryEquipment.backend() == null ? "chest/necklace" : "necklace"), fit.index()));
             player.sendMessage(Text.translatable("message.ssc-extras.drake.taming_collar").formatted(Formatting.DARK_PURPLE), false);
         }
         restore(player, DrakeEquipment.REINS);

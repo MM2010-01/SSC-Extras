@@ -18,7 +18,7 @@ public final class TrainerItem extends AccessoryItem {
     @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData slot) {
         if (!(entity instanceof PlayerEntity player) || !CollarSlots.isActive(slot)) return false;
         String name = slot.slot().getPath();
-        boolean matches = slot.slot().getNamespace().equals("curios")
+        boolean matches = sscextras.collar.AccessoryEquipment.isFlatSlot(slot)
                 ? collar ? name.equals("necklace") : name.equals("hands") || name.equals("feet")
                 : collar ? name.equals("chest/necklace") : name.equals("hand/glove") || name.equals("feet/shoes");
         if (!matches) return false;

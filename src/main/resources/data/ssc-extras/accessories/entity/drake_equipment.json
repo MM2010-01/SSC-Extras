@@ -1,5 +1,21 @@
 {
   "replace": false,
-  "entities": ["minecraft:player"],
-  "slots": ["face", "back", "cape", "hand", "shoes", "necklace", "wrist", "anklet"]
+  "entities": [
+    "minecraft:player"
+  ],
+  "slots": [
+    "hat",
+    "face",
+    "back",
+    "cape",
+    "hand",
+    "shoes",
+    "necklace",
+    "wrist",
+    "anklet",
+    "belt",
+    "charm",
+    "ring",
+    "extra_hand"
+  ]
 }

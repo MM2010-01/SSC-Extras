@@ -56,9 +56,9 @@ public final class Collars {
         Registry.register(Registries.ITEM, new Identifier("ssc-extras", "cursed_taming_collar"), TAMING);
         Registry.register(Registries.ITEM, new Identifier("ssc-extras", "cleansing_key"), CLEANSING_KEY);
         Registry.register(Registries.RECIPE_SERIALIZER, new Identifier("ssc-extras", "collar_infusion"), INFUSION_RECIPE);
-        CuriosCompat.register(FERALIZING, CURSED, TAMING);
+        AccessoryEquipment.register(FERALIZING, CURSED, TAMING);
         TamingCollar.register();
-        if (CuriosCompat.instance != null) {
+        if (AccessoryEquipment.backend() != null) {
             ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> CollarSlots.recoverLegacy(handler.player));
         }
         Registry.register(Registries.ITEM_GROUP, new Identifier("ssc-extras", "main"), FabricItemGroup.builder()
@@ -168,8 +168,8 @@ public final class Collars {
         stack.getOrCreateNbt().putString(INFUSION, Registries.STATUS_EFFECT.getId(sscextras.drake.EarthenDrake.CURSE).toString());
         stack.setCustomName(Text.translatable("item.ssc-extras.named_cursed_feralizing_collar", name));
         CURSED.onEquip(stack, player, new net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem.SlotData(
-                new Identifier(CuriosCompat.instance == null ? "trinkets" : "curios",
-                        CuriosCompat.instance == null ? "chest/necklace" : "necklace"), fit.index()));
+                new Identifier(AccessoryEquipment.slotNamespace(),
+                        AccessoryEquipment.backend() == null ? "chest/necklace" : "necklace"), fit.index()));
         player.getInventory().markDirty(); player.currentScreenHandler.sendContentUpdates();
         return true;
     }

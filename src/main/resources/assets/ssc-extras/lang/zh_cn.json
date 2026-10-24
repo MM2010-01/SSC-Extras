@@ -514,5 +514,6 @@
   "item.ssc-extras.weathered_village_guardian_spawn_egg": "风化村庄守卫者刷怪蛋",
   "item.ssc-extras.guardian_sentry_spawn_egg": "守卫者（无核心）刷怪蛋",
   "item.ssc-extras.weathered_guardian_sentry_spawn_egg": "风化守卫者（无核心）刷怪蛋",
-  "message.ssc-extras.guardian.egg_space": "请在2×2地面或空的守卫者基座上使用。"
+  "message.ssc-extras.guardian.egg_space": "请在2×2地面或空的守卫者基座上使用。",
+  "accessories.slot.extra_hand": "额外手"
 }

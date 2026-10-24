@@ -21,7 +21,6 @@ import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import sscextras.collar.CollarSlots;
 import sscextras.collar.Collars;
-import sscextras.collar.CuriosCompat;
 import sscextras.collar.AccessoryEquipment;
 import sscextras.drake.DrakeEquipment;
 import sscextras.drake.SoulboundEquipment;
@@ -44,8 +43,8 @@ public final class GuardianEquipment {
     public static void register() {
         Registry.register(Registries.ITEM, RuneboundGuardian.id("guardian_cuffs"), CUFFS);
         Registry.register(Registries.ITEM, RuneboundGuardian.id("guardian_collar"), COLLAR);
-        CuriosCompat.register(CUFFS);
-        CuriosCompat.register(COLLAR);
+        AccessoryEquipment.register(CUFFS);
+        AccessoryEquipment.register(COLLAR);
     }
     public static ItemStack equipped(PlayerEntity player, String location) {
         var io = DrakeEquipment.slots();
@@ -57,10 +56,10 @@ public final class GuardianEquipment {
         return ItemStack.EMPTY;
     }
     public static String group(String location) {
-        return CuriosCompat.instance != null ? "" : location.equals("wrist") ? "hand" : location.equals("ankle") ? "feet" : "chest";
+        return AccessoryEquipment.backend() != null ? "" : location.equals("wrist") ? "hand" : location.equals("ankle") ? "feet" : "chest";
     }
     public static String slot(String location) {
-        return CuriosCompat.instance == null ? location : location.equals("wrist") ? "bracelet" : location.equals("ankle") ? "anklet" : "necklace";
+        return AccessoryEquipment.backend() == null ? location : location.equals("wrist") ? "bracelet" : location.equals("ankle") ? "anklet" : "necklace";
     }
     public static boolean complete(PlayerEntity player) {
         return !equipped(player, "wrist").isEmpty() && !equipped(player, "ankle").isEmpty() && !equipped(player, "necklace").isEmpty();
@@ -237,7 +236,7 @@ public final class GuardianEquipment {
         @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData slot) {
             if (!(entity instanceof PlayerEntity) || !CollarSlots.isActive(slot)) return false;
             var name = slot.slot().getPath();
-            if (slot.slot().getNamespace().equals("curios"))
+            if (sscextras.collar.AccessoryEquipment.isFlatSlot(slot))
                 return collar ? name.equals("necklace") : name.equals("bracelet") || name.equals("wrist") || name.equals("anklet");
             return collar ? name.equals("chest/necklace") : name.equals("hand/wrist") || name.equals("feet/ankle");
         }

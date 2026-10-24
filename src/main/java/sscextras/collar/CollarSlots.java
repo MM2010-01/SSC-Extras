@@ -18,14 +18,14 @@ public final class CollarSlots {
             return AccessoryEquipment.clear(player, io, group, "necklace", index, displaced);
         }
         public boolean visible(PlayerEntity player) {
-            return !(io instanceof CuriosCompat curios) || curios.visible(player, "necklace", index);
+            return !(io instanceof EquipmentBackend backend) || backend.visible(player, "necklace", index);
         }
     }
 
     public static List<Slot> get(PlayerEntity player) {
         List<Slot> result = new ArrayList<>();
-        if (CuriosCompat.instance != null) {
-            append(result, CuriosCompat.instance, player, "");
+        if (AccessoryEquipment.backend() != null) {
+            append(result, AccessoryEquipment.backend(), player, "");
         } else if (AccessoryUtils.nowAccessoryMod != null) {
             append(result, AccessoryUtils.nowAccessoryMod, player, "chest");
         }
@@ -41,12 +41,12 @@ public final class CollarSlots {
     private static List<Slot> legacy(PlayerEntity player) {
         List<Slot> result = new ArrayList<>();
         var trinkets = AccessoryUtils.activeAccessoryModInterfaces.get("trinkets");
-        if (CuriosCompat.instance != null && trinkets != null) append(result, trinkets, player, "chest");
+        if (AccessoryEquipment.backend() != null && trinkets != null) append(result, trinkets, player, "chest");
         return result;
     }
 
     public static void recoverLegacy(ServerPlayerEntity player) {
-        if (CuriosCompat.instance == null) return;
+        if (AccessoryEquipment.backend() == null) return;
         List<Slot> active = get(player);
         if (active.isEmpty()) return;
         for (Slot source : legacy(player)) {
@@ -69,7 +69,7 @@ public final class CollarSlots {
     }
 
     public static boolean isActive(SlotData slot) {
-        return CuriosCompat.instance == null || slot.slot().getNamespace().equals("curios");
+        return AccessoryEquipment.backend() == null || slot.slot().getNamespace().equals(AccessoryEquipment.slotNamespace());
     }
 
     private static void append(List<Slot> result, AccessoryUtils.AccessoryIO io, PlayerEntity player, String group) {

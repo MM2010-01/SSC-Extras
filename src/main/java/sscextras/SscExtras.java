@@ -5,6 +5,7 @@ import net.fabricmc.api.ModInitializer;
 public final class SscExtras implements ModInitializer {
     @Override
     public void onInitialize() {
+        sscextras.collar.AccessoryEquipment.requireBackend();
         SscExtrasConfig.load();
         SscExtrasGameRules.register();
         sscextras.player.EmptySlot.register();

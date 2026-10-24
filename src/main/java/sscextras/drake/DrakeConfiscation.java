@@ -12,7 +12,6 @@ import net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCond
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import sscextras.collar.AccessoryEquipment;
 import sscextras.collar.Collars;
-import sscextras.collar.CuriosCompat;
 import sscextras.inventory.CarriedItemSearch;
 import java.util.EnumSet;
 import java.util.function.Predicate;
@@ -120,7 +119,7 @@ public final class DrakeConfiscation {
         else search.contents(cursor);
         var io = AccessoryEquipment.slots();
         if (io != null) {
-            var slots = CuriosCompat.instance == null ? io.getEntitySlots(player) : CuriosCompat.instance.allSlots(player);
+            var slots = AccessoryEquipment.backend() == null ? io.getEntitySlots(player) : AccessoryEquipment.backend().allSlots(player);
             if (slots != null) for (var entry : slots.entrySet()) for (int i = 0; i < entry.getValue().size(); i++) {
                 var stack = io.getEntitySlot(player, entry.getKey().getLeft(), entry.getKey().getRight(), i);
                 if (stack == null) continue;
@@ -160,7 +159,7 @@ public final class DrakeConfiscation {
         }
         var io = AccessoryEquipment.slots();
         if (io == null) return null;
-        var slots = CuriosCompat.instance == null ? io.getEntitySlots(player) : CuriosCompat.instance.allSlots(player);
+        var slots = AccessoryEquipment.backend() == null ? io.getEntitySlots(player) : AccessoryEquipment.backend().allSlots(player);
         if (slots != null) for (var entry : slots.entrySet()) for (int i = 0; i < entry.getValue().size(); i++) {
             var stack = io.getEntitySlot(player, entry.getKey().getLeft(), entry.getKey().getRight(), i);
             if (stack == null) continue;

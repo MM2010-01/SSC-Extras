@@ -24,7 +24,7 @@ public final class MetalCuffsItem extends AccessoryItem {
     @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData slot) {
         if (!(entity instanceof PlayerEntity) || !CollarSlots.isActive(slot)) return false;
         String path = slot.slot().getPath();
-        return slot.slot().getNamespace().equals("curios") ? path.equals("bracelet") || path.equals("anklet")
+        return sscextras.collar.AccessoryEquipment.isFlatSlot(slot) ? path.equals("bracelet") || path.equals("anklet")
                 : path.equals("hand/wrist") || path.equals("feet/ankle");
     }
 

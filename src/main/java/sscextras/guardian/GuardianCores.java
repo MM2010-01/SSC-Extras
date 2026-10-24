@@ -1,5 +1,6 @@
 package sscextras.guardian;
 
+import sscextras.collar.AccessoryEquipment;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
@@ -27,7 +28,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
 import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
-import sscextras.collar.CuriosCompat;
 import sscextras.drake.DrakeEquipment;
 import java.util.*;
 import java.util.function.Consumer;
@@ -54,7 +54,7 @@ public final class GuardianCores {
         Registry.register(Registries.ENTITY_TYPE, RuneboundGuardian.id("guardian_shell"), SHELL);
         Registry.register(Registries.ENTITY_TYPE, RuneboundGuardian.id("guardian_anchor"), ANCHOR);
         FabricDefaultAttributeRegistry.register(SHELL, GuardianShellEntity.attributes());
-        CuriosCompat.register(CORE);
+        AccessoryEquipment.register(CORE);
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayerEntity player) || RuneboundGuardian.stage(player) != 3) return true;
             var state = RuneboundGuardian.state(player);
@@ -89,7 +89,7 @@ public final class GuardianCores {
 
     public static void beforeSpawn(ServerPlayerEntity player) {
         updateSlot(player);
-        if (CuriosCompat.instance == null && NATIVE_TRINKETS
+        if (AccessoryEquipment.backend() == null && NATIVE_TRINKETS
                 && player.playerScreenHandler instanceof dev.emi.trinkets.TrinketPlayerScreenHandler handler)
             handler.trinkets$updateTrinketSlots(false);
     }
@@ -98,8 +98,8 @@ public final class GuardianCores {
         if (player.getWorld().isClient) return;
         // Keep the registered capacity so existing saved cores survive inventory loading.
         double amount = enabled ? 0 : -1;
-        if (CuriosCompat.instance != null) {
-            CuriosCompat.instance.setSlotModifier(player, "core", SLOT_VISIBILITY, amount);
+        if (AccessoryEquipment.backend() != null) {
+            AccessoryEquipment.backend().setSlotModifier(player, "core", SLOT_VISIBILITY, amount);
             return;
         }
         TrinketsApi.getTrinketComponent(player).ifPresent(component -> {
@@ -147,17 +147,17 @@ public final class GuardianCores {
     }
     public static ItemStack equipped(PlayerEntity player) {
         var io = DrakeEquipment.slots(); if (io == null) return ItemStack.EMPTY;
-        var stacks = io.getEntitySlot(player, CuriosCompat.instance == null ? "chest" : "", "core");
+        var stacks = io.getEntitySlot(player, AccessoryEquipment.backend() == null ? "chest" : "", "core");
         return stacks == null || stacks.isEmpty() ? ItemStack.EMPTY : stacks.get(0);
     }
     private static boolean equip(PlayerEntity player, ItemStack stack) {
         var io = DrakeEquipment.slots(); if (io == null) return false;
-        String group = CuriosCompat.instance == null ? "chest" : "";
+        String group = AccessoryEquipment.backend() == null ? "chest" : "";
         var slots = io.getEntitySlot(player, group, "core");
         if (slots == null || slots.isEmpty()) return false;
         io.setEntitySlot(player, group, "core", 0, stack);
         // A same-tick stack write can consume Accessories' pending resize notification.
-        if (CuriosCompat.instance == null && !NATIVE_TRINKETS)
+        if (AccessoryEquipment.backend() == null && !NATIVE_TRINKETS)
             TrinketsApi.getTrinketComponent(player).ifPresent(component ->
                     component.getInventory().get("chest").get("core").markUpdate());
         player.currentScreenHandler.sendContentUpdates(); return true;
@@ -319,7 +319,7 @@ public final class GuardianCores {
 
     private static NbtList takeAccessories(PlayerEntity player) {
         var result = new NbtList(); var io = DrakeEquipment.slots(); if (io == null) return result;
-        var slots = CuriosCompat.instance != null ? CuriosCompat.instance.allSlots(player) : io.getEntitySlots(player);
+        var slots = AccessoryEquipment.backend() != null ? AccessoryEquipment.backend().allSlots(player) : io.getEntitySlots(player);
         for (var entry : slots.entrySet()) for (int i = 0; i < entry.getValue().size(); i++) {
             var stack = entry.getValue().get(i); if (stack.isEmpty()) continue;
             var nbt = new NbtCompound(); nbt.putString("Group", entry.getKey().getLeft()); nbt.putString("Slot", entry.getKey().getRight());

@@ -18,6 +18,7 @@ public final class SscExtrasClient implements ClientModInitializer {
     private static boolean removeBlackoutDuringTransformation = true;
 
     @Override public void onInitializeClient() {
+        if (sscextras.collar.AccessoryEquipment.usesAccessories()) AccessoriesClientIntegration.register();
         MentalPerception.register();
         var intelligenceBar = new IntelligenceBarRenderer();
         var quadBar = new QuadBarRenderer();

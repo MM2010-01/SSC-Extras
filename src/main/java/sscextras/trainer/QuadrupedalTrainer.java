@@ -15,7 +15,6 @@ import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
 import sscextras.collar.AccessoryEquipment;
-import sscextras.collar.CuriosCompat;
 import sscextras.drake.EarthenDrake;
 import sscextras.player.PlayerStance;
 
@@ -30,8 +29,8 @@ public final class QuadrupedalTrainer {
         Registry.register(Registries.ITEM, id("feral_neck_support"), COLLAR);
         // Two arguments select register(Item, AccessoryItem), which would give
         // the mold the collar's necklace-only rules. Register each item itself.
-        CuriosCompat.register(MOLD);
-        CuriosCompat.register(COLLAR);
+        AccessoryEquipment.register(MOLD);
+        AccessoryEquipment.register(COLLAR);
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, player, alive) -> {
             var nbt = new net.minecraft.nbt.NbtCompound();
             if (alive) TrainerState.get(oldPlayer).write(nbt);
@@ -40,10 +39,10 @@ public final class QuadrupedalTrainer {
         });
     }
     public static String group(int location) {
-        return CuriosCompat.instance != null ? "" : location == HANDS ? "hand" : location == FEET ? "feet" : "chest";
+        return AccessoryEquipment.backend() != null ? "" : location == HANDS ? "hand" : location == FEET ? "feet" : "chest";
     }
     public static String slot(int location) {
-        return location == NECK ? "necklace" : CuriosCompat.instance != null
+        return location == NECK ? "necklace" : AccessoryEquipment.backend() != null
                 ? location == HANDS ? "hands" : "feet" : location == HANDS ? "glove" : "shoes";
     }
     public static List<ItemStack> stacks(PlayerEntity player, int location) {
@@ -55,7 +54,7 @@ public final class QuadrupedalTrainer {
         var stacks = stacks(player, location);
         for (int i = 0; i < stacks.size(); i++)
             if (stacks.get(i).isOf(location == NECK ? COLLAR : MOLD)
-                    && (!visible || CuriosCompat.instance == null || CuriosCompat.instance.visible(player, slot(location), i))) return stacks.get(i);
+                    && (!visible || AccessoryEquipment.backend() == null || AccessoryEquipment.backend().visible(player, slot(location), i))) return stacks.get(i);
         return ItemStack.EMPTY;
     }
     public static int equipment(PlayerEntity player) {

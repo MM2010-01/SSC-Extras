@@ -1,19 +1,54 @@
 package sscextras.collar;
 
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /** Shared server-side accessory fitting; features own eligibility, callbacks and presentation. */
 public final class AccessoryEquipment {
+    private static EquipmentBackend backend;
     private AccessoryEquipment() { }
 
     public record Fit(int index, ItemStack stack, boolean changed) { }
 
+    public static void requireBackend() {
+        if (backend != null) return;
+        var loader = FabricLoader.getInstance();
+        boolean forge = loader.isModLoaded("connectormod");
+        if (forge && loader.isModLoaded("curios") && !loader.isModLoaded("cclayer")) {
+            backend = new CuriosCompat();
+        } else if (loader.isModLoaded("accessories")) {
+            backend = new AccessoriesBackend();
+        } else {
+            throw new IllegalStateException(forge
+                    ? "SSC Extras requires Curios or Accessories for Minecraft 1.20.1 on Forge."
+                    : "SSC Extras requires Accessories for Minecraft 1.20.1 on Fabric.");
+        }
+        org.slf4j.LoggerFactory.getLogger("ssc-extras").info("Using native {} equipment backend", backend.id());
+    }
+
+    public static EquipmentBackend backend() { return backend; }
+    public static boolean usesAccessories() { return backend != null && backend.id().equals("accessories"); }
+    public static String slotNamespace() { return backend == null ? "trinkets" : backend.id(); }
+    public static boolean isFlatSlot(AccessoryItem.SlotData slot) {
+        return slot.slot().getNamespace().equals("curios") || slot.slot().getNamespace().equals("accessories");
+    }
+
+    public static void register(AccessoryItem... items) {
+        for (AccessoryItem item : items) register(item, item);
+    }
+
+    public static void register(Item item, AccessoryItem behavior) {
+        backend.registerAccessory(item, behavior);
+    }
+
     public static AccessoryUtils.AccessoryIO slots() {
-        return CuriosCompat.instance != null ? CuriosCompat.instance : AccessoryUtils.nowAccessoryMod;
+        return backend != null ? backend : AccessoryUtils.nowAccessoryMod;
     }
 
     public static Fit forceEquip(PlayerEntity player, String group, String slot, ItemStack template) {

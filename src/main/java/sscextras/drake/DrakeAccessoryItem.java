@@ -1,5 +1,6 @@
 package sscextras.drake;
 
+import sscextras.collar.AccessoryEquipment;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.LivingEntity;
@@ -34,7 +35,7 @@ public class DrakeAccessoryItem extends AccessoryItem {
 
     public String curiosSlot() {
         return switch (slot) {
-            case "face" -> sscextras.collar.CuriosCompat.usesAccessories() ? "face" : "head";
+            case "face" -> sscextras.collar.AccessoryEquipment.usesAccessories() ? "face" : "head";
             case "cape" -> "body";
             case "glove" -> "hands";
             case "shoes" -> "feet";
@@ -44,9 +45,9 @@ public class DrakeAccessoryItem extends AccessoryItem {
 
     @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData data) {
         return entity instanceof PlayerEntity player && CollarSlots.isActive(data)
-                && (data.slot().getPath().equals(data.slot().getNamespace().equals("curios") ? curiosSlot() : group + "/" + slot)
+                && (data.slot().getPath().equals(sscextras.collar.AccessoryEquipment.isFlatSlot(data) ? curiosSlot() : group + "/" + slot)
                     || this == DrakeEquipment.CLAW_TIPS && data.slot().getPath().equals(
-                            data.slot().getNamespace().equals("curios") ? "feet" : "feet/shoes"))
+                            sscextras.collar.AccessoryEquipment.isFlatSlot(data) ? "feet" : "feet/shoes"))
                 && (!stack.isOf(Items.SADDLE) || EarthenDrake.stage(player) >= 0 || DrakeRiding.quadruped(player))
                 && (!permanentOnly || EarthenDrake.stage(player) == 3);
     }

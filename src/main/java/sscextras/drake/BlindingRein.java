@@ -1,12 +1,12 @@
 package sscextras.drake;
 
+import sscextras.collar.AccessoryEquipment;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
-import sscextras.collar.CuriosCompat;
 import sscextras.collar.TamingCollar;
 
 public final class BlindingRein {
@@ -46,13 +46,13 @@ public final class BlindingRein {
             var replacement = new ItemStack(item);
             if (old.hasNbt()) replacement.setNbt(old.getNbt().copy());
             setClosed(replacement, false);
-            boolean curios = CuriosCompat.instance != null;
+            boolean curios = AccessoryEquipment.backend() != null;
             String group = curios ? "" : item.group, slot = curios ? item.curiosSlot() : item.slot;
             io.setEntitySlot(player, group, slot, index, replacement);
             var equipped = io.getEntitySlot(player, group, slot, index);
             if (!equipped.isOf(item)) return false;
             item.onEquip(equipped, player, new AccessoryItem.SlotData(new Identifier(
-                    curios ? "curios" : "trinkets", curios ? slot : group + "/" + slot), index));
+                    AccessoryEquipment.slotNamespace(), curios ? slot : group + "/" + slot), index));
             player.currentScreenHandler.sendContentUpdates();
             player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ENTITY_HORSE_SADDLE, SoundCategory.PLAYERS, 1, 1);
             return true;

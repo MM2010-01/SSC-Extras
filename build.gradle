@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.10.5'
 }
 
-version = '1.31.39'
+version = '1.31.41'
 group = 'sscextras'
 
 repositories {
@@ -22,8 +22,11 @@ dependencies {
     modImplementation files(providers.gradleProperty('sscJar').getOrElse('.work/deps/ssc.jar'))
     modImplementation fileTree('.work/deps') {
         include 'cardinal-components-base-5.2.*.jar', 'cardinal-components-entity-5.2.*.jar',
-                'apoli-*.jar', 'calio-*.jar', 'Pehkui-*.jar', 'trinkets-*.jar'
+                'apoli-*.jar', 'calio-*.jar', 'Pehkui-*.jar'
     }
+    // Optional APIs are supplied by the selected equipment backend at runtime.
+    modCompileOnly fileTree('.work/deps') { include 'trinkets-*.jar' }
+    modCompileOnly fileTree('.work/deps') { include 'accessories-fabric-*.jar' }
     modRuntimeOnly fileTree('.work/runtime') { include '*.jar' }
     modCompileOnly fileTree('.work/runtime') { include 'azurelib-*.jar', 'player-animation-lib-*.jar' }
     modCompileOnly files('.work/compat/bondofthebeast.jar')

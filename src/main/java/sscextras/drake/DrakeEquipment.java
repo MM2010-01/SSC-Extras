@@ -23,7 +23,6 @@ import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManag
 import sscextras.CreatureInstinct;
 import sscextras.collar.Collars;
 import sscextras.collar.AccessoryEquipment;
-import sscextras.collar.CuriosCompat;
 import java.util.List;
 
 public final class DrakeEquipment {
@@ -43,8 +42,8 @@ public final class DrakeEquipment {
         Registry.register(Registries.ITEM, EarthenDrake.id("riders_chest"), RIDERS_CHEST);
         Registry.register(Registries.ITEM, EarthenDrake.id("netherite_claw_tips"), CLAW_TIPS);
         Registry.register(Registries.ITEM, EarthenDrake.id("cursed_iron_drake_shoes"), SHOES);
-        CuriosCompat.register(REINS, BLINDING_REIN, SADDLE, RIDERS_CHEST, CLAW_TIPS, SHOES);
-        CuriosCompat.register(Items.SADDLE, SADDLE);
+        AccessoryEquipment.register(REINS, BLINDING_REIN, SADDLE, RIDERS_CHEST, CLAW_TIPS, SHOES);
+        AccessoryEquipment.register(Items.SADDLE, SADDLE);
         if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("trinkets")) VanillaSaddleTrinket.register();
         DrakeRiding.register();
         DrakeFaction.register();
@@ -93,8 +92,8 @@ public final class DrakeEquipment {
     /** NPC fitting preserves a matching harness and returns any displaced accessory intact. */
     public static boolean equipHarnessPiece(PlayerEntity player, DrakeAccessoryItem item) {
         if (player.getWorld().isClient || !player.isAlive() || player.isSpectator() || item != REINS && item != SADDLE) return false;
-        String group = CuriosCompat.instance == null ? item.group : "";
-        String name = CuriosCompat.instance == null ? item.slot : item.curiosSlot();
+        String group = AccessoryEquipment.backend() == null ? item.group : "";
+        String name = AccessoryEquipment.backend() == null ? item.slot : item.curiosSlot();
         var fit = AccessoryEquipment.forceEquip(player, group, name, item.getDefaultStack(),
                 item == SADDLE ? DrakeEquipment::isSaddle : DrakeEquipment::isReins, player.getInventory()::offerOrDrop);
         if (fit == null) return false;
@@ -107,8 +106,8 @@ public final class DrakeEquipment {
                     && !TransformManager.getPlayerTransformData(player).isTransforming)
                 InstinctTicker.clearInstinct(player);
             item.onEquip(fit.stack(), player, new AccessoryItem.SlotData(new net.minecraft.util.Identifier(
-                    CuriosCompat.instance == null ? "trinkets" : "curios",
-                    CuriosCompat.instance == null ? group + "/" + name : name), fit.index()));
+                    AccessoryEquipment.slotNamespace(),
+                    AccessoryEquipment.backend() == null ? group + "/" + name : name), fit.index()));
             player.getWorld().playSound(null, player.getX(), player.getY(), player.getZ(),
                     SoundEvents.ENTITY_HORSE_SADDLE, SoundCategory.PLAYERS, 1, 1);
         }
@@ -121,14 +120,14 @@ public final class DrakeEquipment {
         if (!player.isAlive() || player.isSpectator() || source.isEmpty() || item == null) return false;
         var io = slots();
         if (io == null) return false;
-        String group = CuriosCompat.instance == null ? feet ? "feet" : item.group : "";
-        String name = CuriosCompat.instance == null ? feet ? "shoes" : item.slot : feet ? "feet" : item.curiosSlot();
+        String group = AccessoryEquipment.backend() == null ? feet ? "feet" : item.group : "";
+        String name = AccessoryEquipment.backend() == null ? feet ? "shoes" : item.slot : feet ? "feet" : item.curiosSlot();
         var stacks = feet ? DrakeShoes.stacks(player, true) : stacks(player, item);
         for (int index = 0; index < stacks.size(); index++) {
             if (!stacks.get(index).isEmpty()) continue;
             var data = new AccessoryItem.SlotData(new net.minecraft.util.Identifier(
-                    CuriosCompat.instance == null ? "trinkets" : "curios",
-                    CuriosCompat.instance == null ? group + "/" + name : name), index);
+                    AccessoryEquipment.slotNamespace(),
+                    AccessoryEquipment.backend() == null ? group + "/" + name : name), index);
             if (!item.canEquip(source, player, data)) continue;
             if (player.getWorld().isClient) return true;
             ItemStack copy = source.copyWithCount(1);
@@ -153,8 +152,8 @@ public final class DrakeEquipment {
         }
         var io = slots();
         if (io == null) return List.of();
-        var stacks = io.getEntitySlot(player, CuriosCompat.instance != null ? "" : item.group,
-                CuriosCompat.instance != null ? item.curiosSlot() : item.slot);
+        var stacks = io.getEntitySlot(player, AccessoryEquipment.backend() != null ? "" : item.group,
+                AccessoryEquipment.backend() != null ? item.curiosSlot() : item.slot);
         return stacks == null ? List.of() : stacks;
     }
 
@@ -174,7 +173,7 @@ public final class DrakeEquipment {
         if (item == SHOES) return DrakeShoes.visible(player, false) || DrakeShoes.visible(player, true);
         var stacks = stacks(player, item);
         for (int i = 0; i < stacks.size(); i++) if ((matches(stacks.get(i), item) || item == SADDLE && stacks.get(i).isOf(Items.SADDLE))
-                && (CuriosCompat.instance == null || CuriosCompat.instance.visible(player, item.curiosSlot(), i))) return true;
+                && (AccessoryEquipment.backend() == null || AccessoryEquipment.backend().visible(player, item.curiosSlot(), i))) return true;
         return false;
     }
 

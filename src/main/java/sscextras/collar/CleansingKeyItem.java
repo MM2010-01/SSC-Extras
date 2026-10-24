@@ -49,16 +49,16 @@ public final class CleansingKeyItem extends Item {
             }
         }
         if (io != null) for (DrakeAccessoryItem item : new DrakeAccessoryItem[]{DrakeEquipment.REINS, DrakeEquipment.SADDLE}) {
-            String group = CuriosCompat.instance == null ? item.group : "";
-            String name = CuriosCompat.instance == null ? item.slot : item.curiosSlot();
+            String group = AccessoryEquipment.backend() == null ? item.group : "";
+            String name = AccessoryEquipment.backend() == null ? item.slot : item.curiosSlot();
             var stacks = io.getEntitySlot(player, group, name);
             if (stacks != null) for (int i = 0; i < stacks.size(); i++) {
                 if (release(player, key, hand, io, group, name, i)) removed++;
             }
         }
         if (io != null) for (boolean feet : new boolean[]{false, true}) {
-            String group = CuriosCompat.instance == null ? feet ? "feet" : "hand" : "";
-            String name = CuriosCompat.instance == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands";
+            String group = AccessoryEquipment.backend() == null ? feet ? "feet" : "hand" : "";
+            String name = AccessoryEquipment.backend() == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands";
             var stacks = sscextras.drake.DrakeShoes.stacks(player, feet);
             for (int i = 0; i < stacks.size(); i++) if ((stacks.get(i).isOf(DrakeEquipment.SHOES) || stacks.get(i).isOf(sscextras.trainer.QuadrupedalTrainer.MOLD)))
                 if (release(player, key, hand, io, group, name, i)) removed++;

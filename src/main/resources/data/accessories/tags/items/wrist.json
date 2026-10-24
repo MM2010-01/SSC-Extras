@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "ssc-extras:guardian_cuffs"
+    "ssc-extras:guardian_cuffs",
+    {
+      "id": "#curios:bracelet",
+      "required": false
+    }
   ]
 }

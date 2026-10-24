@@ -514,5 +514,6 @@
   "item.ssc-extras.weathered_village_guardian_spawn_egg": "Weathered Village Guardian Spawn Egg",
   "item.ssc-extras.guardian_sentry_spawn_egg": "Guardian (Coreless) Spawn Egg",
   "item.ssc-extras.weathered_guardian_sentry_spawn_egg": "Weathered Guardian (Coreless) Spawn Egg",
-  "message.ssc-extras.guardian.egg_space": "Please use on 2×2 ground or an empty Guardian pedestal."
+  "message.ssc-extras.guardian.egg_space": "Please use on 2×2 ground or an empty Guardian pedestal.",
+  "accessories.slot.extra_hand": "Extra Hand"
 }

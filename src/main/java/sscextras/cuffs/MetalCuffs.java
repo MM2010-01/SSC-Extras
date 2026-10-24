@@ -1,5 +1,6 @@
 package sscextras.cuffs;
 
+import sscextras.collar.AccessoryEquipment;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
@@ -15,7 +16,6 @@ import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
 import sscextras.CreatureInstinct;
-import sscextras.collar.CuriosCompat;
 
 public final class MetalCuffs {
     public static final MetalCuffsItem ITEM = new MetalCuffsItem();
@@ -24,11 +24,11 @@ public final class MetalCuffs {
 
     public static void register() {
         Registry.register(Registries.ITEM, new Identifier("ssc-extras", "metal_cuffs"), ITEM);
-        CuriosCompat.register(ITEM);
+        AccessoryEquipment.register(ITEM);
     }
 
     public static ItemStack equipped(PlayerEntity player, boolean ankles, boolean visibleOnly) {
-        var curios = CuriosCompat.instance;
+        var curios = AccessoryEquipment.backend();
         var io = curios != null ? curios : AccessoryUtils.nowAccessoryMod;
         if (io == null) return ItemStack.EMPTY;
         String name = curios != null ? ankles ? "anklet" : "bracelet" : ankles ? "ankle" : "wrist";

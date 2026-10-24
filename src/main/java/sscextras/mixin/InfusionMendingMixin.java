@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import sscextras.effigy.InfusionSlot;
 import sscextras.effigy.Infusions;
+import sscextras.collar.AccessoryEquipment;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.function.Predicate;
@@ -23,7 +24,7 @@ public abstract class InfusionMendingMixin {
             at = @At("HEAD"), cancellable = true)
     private static void sscExtras$mendTools(Enchantment enchantment, LivingEntity entity, Predicate<ItemStack> condition,
             CallbackInfoReturnable<Map.Entry<EquipmentSlot, ItemStack>> cir) {
-        if (enchantment != Enchantments.MENDING || !(entity instanceof PlayerEntity player) || Infusions.inventory(player).isEmpty()) return;
+        if (enchantment != Enchantments.MENDING || !(entity instanceof PlayerEntity player)) return;
         var tools = new ArrayList<ItemStack>();
         var nativeEquipment = enchantment.getEquipment(entity).values();
         for (InfusionSlot slot : InfusionSlot.values()) {
@@ -32,6 +33,12 @@ public abstract class InfusionMendingMixin {
             if (!stack.isEmpty() && !nativeEquipment.contains(stack)
                     && EnchantmentHelper.getLevel(enchantment, stack) > 0 && condition.test(stack)) tools.add(stack);
         }
+        // Accessories' 1.20.1 backport does not include worn stacks in XP repair.
+        if (AccessoryEquipment.usesAccessories())
+            for (var stacks : AccessoryEquipment.backend().allSlots(player).values())
+                for (var stack : stacks)
+                    if (!stack.isEmpty() && !nativeEquipment.contains(stack) && !tools.contains(stack)
+                            && EnchantmentHelper.getLevel(enchantment, stack) > 0 && condition.test(stack)) tools.add(stack);
         if (tools.isEmpty()) return;
         long nativeCount = nativeEquipment.stream()
                 .filter(stack -> EnchantmentHelper.getLevel(enchantment, stack) > 0 && condition.test(stack)).count();

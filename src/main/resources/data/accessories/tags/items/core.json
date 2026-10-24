@@ -1,6 +1,10 @@
 {
   "replace": false,
   "values": [
-    "ssc-extras:golem_core"
+    "ssc-extras:golem_core",
+    {
+      "id": "#curios:core",
+      "required": false
+    }
   ]
 }

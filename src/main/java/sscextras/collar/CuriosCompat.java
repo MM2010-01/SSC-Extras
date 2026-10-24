@@ -1,6 +1,5 @@
 package sscextras.collar;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
 import net.minecraft.item.Item;
@@ -8,8 +7,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Pair;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
-import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
-import org.slf4j.LoggerFactory;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -20,15 +17,14 @@ import java.util.Optional;
 import java.util.UUID;
 
 /** Optional Forge API bridge: SSC's Connector jar does not enable its Curios mixins. */
-public final class CuriosCompat implements AccessoryUtils.AccessoryIO {
-    public static CuriosCompat instance;
-    private final boolean accessories = FabricLoader.getInstance().isModLoaded("cclayer");
+public final class CuriosCompat implements EquipmentBackend {
     private final Class<?> itemInterface, contextClass;
     private final Method register, inventory, resolve, getHandler, getStacks, getCount, getStack, setStack, renders;
     private final Method entity, identifier, index;
     private final Method slotModifiers, addSlotModifier, removeSlotModifier;
 
-    private CuriosCompat() throws ReflectiveOperationException {
+    CuriosCompat() {
+        try {
         Class<?> api = Class.forName("top.theillusivec4.curios.api.CuriosApi");
         itemInterface = Class.forName("top.theillusivec4.curios.api.type.capability.ICurioItem");
         contextClass = Class.forName("top.theillusivec4.curios.api.SlotContext");
@@ -50,24 +46,21 @@ public final class CuriosCompat implements AccessoryUtils.AccessoryIO {
         entity = contextClass.getMethod("entity");
         identifier = contextClass.getMethod("identifier");
         index = contextClass.getMethod("index");
-    }
-
-    public static void register(AccessoryItem... items) {
-        for (AccessoryItem item : items) register(item, item);
-    }
-
-    public static void register(Item item, AccessoryItem behavior) {
-        if (!FabricLoader.getInstance().isModLoaded("curios")) return;
-        try {
-            CuriosCompat bridge = instance == null ? new CuriosCompat() : instance;
-            Object adapter = Proxy.newProxyInstance(bridge.itemInterface.getClassLoader(), new Class<?>[]{bridge.itemInterface},
-                    (proxy, method, args) -> bridge.dispatch(behavior, proxy, method, args));
-            bridge.register.invoke(null, item, adapter);
-            instance = bridge;
         } catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Could not register SSC Extras collars with Curios", exception);
+            throw new IllegalStateException("Could not initialize Curios equipment access", exception);
         }
-        LoggerFactory.getLogger("ssc-extras").info("Registered native Curios collar callbacks and necklace access");
+    }
+
+    @Override public String id() { return "curios"; }
+
+    @Override public void registerAccessory(Item item, AccessoryItem behavior) {
+        try {
+            Object adapter = Proxy.newProxyInstance(itemInterface.getClassLoader(), new Class<?>[]{itemInterface},
+                    (proxy, method, args) -> dispatch(behavior, proxy, method, args));
+            register.invoke(null, item, adapter);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException("Could not register SSC accessory with Curios", exception);
+        }
     }
 
     private Object dispatch(AccessoryItem item, Object proxy, Method method, Object[] args) throws Throwable {
@@ -103,20 +96,9 @@ public final class CuriosCompat implements AccessoryUtils.AccessoryIO {
         }
     }
 
-    public static boolean usesAccessories() { return instance != null && instance.accessories; }
-
     private Object handler(LivingEntity entity, String slot) {
         Optional<?> inventory = (Optional<?>) call(resolve, call(this.inventory, null, entity));
-        String name = accessories ? switch (slot) {
-            case "head" -> "hat";
-            case "body" -> "cape";
-            case "hands" -> "hand";
-            case "feet" -> "shoes";
-            case "bracelet" -> "wrist";
-            case "curio" -> "any";
-            default -> slot;
-        } : slot;
-        return inventory.isEmpty() ? null : ((Optional<?>) call(getHandler, inventory.get(), name)).orElse(null);
+        return inventory.isEmpty() ? null : ((Optional<?>) call(getHandler, inventory.get(), slot)).orElse(null);
     }
 
     public boolean visible(LivingEntity entity, String slot, int index) {

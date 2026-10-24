@@ -16,7 +16,6 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import java.util.List;
-import sscextras.collar.CuriosCompat;
 import sscextras.collar.AccessoryEquipment;
 
 public final class DrakeShoes {
@@ -26,8 +25,8 @@ public final class DrakeShoes {
     public static List<ItemStack> stacks(PlayerEntity player, boolean feet) {
         var io = DrakeEquipment.slots();
         if (io == null) return List.of();
-        var result = io.getEntitySlot(player, CuriosCompat.instance == null ? feet ? "feet" : "hand" : "",
-                CuriosCompat.instance == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands");
+        var result = io.getEntitySlot(player, AccessoryEquipment.backend() == null ? feet ? "feet" : "hand" : "",
+                AccessoryEquipment.backend() == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands");
         return result == null ? List.of() : result;
     }
     public static boolean hands(PlayerEntity player) { return !player.isSpectator() && stacks(player, false).stream().anyMatch(s -> s.isOf(DrakeEquipment.SHOES)); }
@@ -35,7 +34,7 @@ public final class DrakeShoes {
     public static boolean visible(PlayerEntity player, boolean feet) {
         var stacks = stacks(player, feet);
         for (int i = 0; i < stacks.size(); i++) if (stacks.get(i).isOf(DrakeEquipment.SHOES)
-                && (CuriosCompat.instance == null || CuriosCompat.instance.visible(player, feet ? "feet" : "hands", i))) return true;
+                && (AccessoryEquipment.backend() == null || AccessoryEquipment.backend().visible(player, feet ? "feet" : "hands", i))) return true;
         return false;
     }
     public static boolean fullyEquipped(PlayerEntity player) { return hands(player) && feet(player); }
@@ -57,13 +56,13 @@ public final class DrakeShoes {
     }
 
     public static boolean equipPair(PlayerEntity player, boolean feet) {
-        String group = CuriosCompat.instance == null ? feet ? "feet" : "hand" : "";
-        String slot = CuriosCompat.instance == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands";
+        String group = AccessoryEquipment.backend() == null ? feet ? "feet" : "hand" : "";
+        String slot = AccessoryEquipment.backend() == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands";
         var fit = AccessoryEquipment.forceEquip(player, group, slot, DrakeEquipment.SHOES.getDefaultStack());
         if (fit == null) return false;
         if (fit.changed()) {
             DrakeEquipment.SHOES.onEquip(fit.stack(), player, new AccessoryItem.SlotData(new Identifier(
-                    CuriosCompat.instance == null ? "trinkets" : "curios", CuriosCompat.instance == null ? group + "/" + slot : slot), fit.index()));
+                    AccessoryEquipment.slotNamespace(), AccessoryEquipment.backend() == null ? group + "/" + slot : slot), fit.index()));
             player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_ARMOR_EQUIP_IRON, SoundCategory.PLAYERS, 1, 1);
         }
         return true;
@@ -73,8 +72,8 @@ public final class DrakeShoes {
         if (!player.isAlive() || player.isSpectator() || !source.isOf(DrakeEquipment.SHOES)) return false;
         var io = DrakeEquipment.slots();
         if (io == null) return false;
-        String group = CuriosCompat.instance == null ? feet ? "feet" : "hand" : "";
-        String slot = CuriosCompat.instance == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands";
+        String group = AccessoryEquipment.backend() == null ? feet ? "feet" : "hand" : "";
+        String slot = AccessoryEquipment.backend() == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands";
         var stacks = stacks(player, feet);
         for (int index = 0; index < stacks.size(); index++) {
             if (!stacks.get(index).isEmpty()) continue;
@@ -85,7 +84,7 @@ public final class DrakeShoes {
             var actual = io.getEntitySlot(player, group, slot, index);
             if (actual == null || !ItemStack.areEqual(actual, copy)) return false;
             DrakeEquipment.SHOES.onEquip(actual, player, new AccessoryItem.SlotData(new Identifier(
-                    CuriosCompat.instance == null ? "trinkets" : "curios", CuriosCompat.instance == null ? group + "/" + slot : slot), index));
+                    AccessoryEquipment.slotNamespace(), AccessoryEquipment.backend() == null ? group + "/" + slot : slot), index));
             if (consume) source.decrement(1);
             player.currentScreenHandler.sendContentUpdates();
             player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_ARMOR_EQUIP_IRON, SoundCategory.PLAYERS, 1, 1);

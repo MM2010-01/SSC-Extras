@@ -22,7 +22,7 @@ public final class DrakeShoesItem extends DrakeAccessoryItem {
     @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData data) {
         String slot = data.slot().getPath();
         return entity instanceof PlayerEntity && CollarSlots.isActive(data)
-                && (data.slot().getNamespace().equals("curios") ? slot.equals("hands") || slot.equals("feet")
+                && (sscextras.collar.AccessoryEquipment.isFlatSlot(data) ? slot.equals("hands") || slot.equals("feet")
                     : slot.equals("hand/glove") || slot.equals("feet/shoes"));
     }
 
