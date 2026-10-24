@@ -24,12 +24,13 @@ public final class AccessoryEquipment {
             backend = new CuriosCompat();
         } else if (loader.isModLoaded("accessories")) {
             backend = new AccessoriesBackend();
-        } else {
+        } else if (!loader.isModLoaded("trinkets")) {
             throw new IllegalStateException(forge
-                    ? "SSC Extras requires Curios or Accessories for Minecraft 1.20.1 on Forge."
-                    : "SSC Extras requires Accessories for Minecraft 1.20.1 on Fabric.");
+                    ? "SSC Extras requires Curios, Accessories, or Trinkets for Minecraft 1.20.1 on Forge."
+                    : "SSC Extras requires Accessories or Trinkets for Minecraft 1.20.1 on Fabric.");
         }
-        org.slf4j.LoggerFactory.getLogger("ssc-extras").info("Using native {} equipment backend", backend.id());
+        // A null adapter keeps SSC's existing grouped Trinkets integration authoritative.
+        org.slf4j.LoggerFactory.getLogger("ssc-extras").info("Using native {} equipment backend", slotNamespace());
     }
 
     public static EquipmentBackend backend() { return backend; }
@@ -44,7 +45,8 @@ public final class AccessoryEquipment {
     }
 
     public static void register(Item item, AccessoryItem behavior) {
-        backend.registerAccessory(item, behavior);
+        // SSC registers its AccessoryItem implementations with Trinkets itself.
+        if (backend != null) backend.registerAccessory(item, behavior);
     }
 
     public static AccessoryUtils.AccessoryIO slots() {
