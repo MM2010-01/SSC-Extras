@@ -5,7 +5,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.MathHelper;
 import sscextras.player.PlayerStance;
 
-/** The player owns anatomical progress; accessories never carry or transfer it. */
+/** The player owns QUAD and its molded limbs; accessories never carry or transfer progress. */
 public final class TrainerState {
     public interface Owner {
         TrainerState sscExtras$trainer();
@@ -31,6 +31,12 @@ public final class TrainerState {
     public void quad(int hands, int feet) {
         handsQuad = MathHelper.clamp(hands, 0, QuadrupedalTrainer.MAX_PROGRESS);
         feetQuad = MathHelper.clamp(feet, 0, QuadrupedalTrainer.MAX_PROGRESS);
+        morph(0);
+    }
+    /** Worn molds choose the limbs; their current QUAD contribution determines the shape. */
+    public void morph(int molds) {
+        handsTicks = handsTicks > 0 || (molds & QuadrupedalTrainer.HANDS) != 0 ? handsQuad : 0;
+        feetTicks = feetTicks > 0 || (molds & QuadrupedalTrainer.FEET) != 0 ? feetQuad : 0;
     }
     public void write(NbtCompound root) {
         var nbt = new NbtCompound();

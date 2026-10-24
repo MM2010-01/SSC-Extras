@@ -42,8 +42,7 @@ public final class TrainerLoot {
         return true;
     }
     public static boolean tryEquip(ServerPlayerEntity player, List<ItemStack> sources) {
-        if (!Collars.canAutoEquip(player) || fullSet(player) || complete(player)
-                || sscextras.player.PlayerStance.quadrupedal(player)) return false;
+        if (!canAutoFit(player)) return false;
         var locations = new ArrayList<Integer>();
         var selected = new ArrayList<ItemStack>();
         var counts = new java.util.IdentityHashMap<ItemStack, Integer>();
@@ -109,9 +108,64 @@ public final class TrainerLoot {
         return false;
     }
 
+    private static boolean canAutoFit(ServerPlayerEntity player) {
+        return Collars.canAutoEquip(player) && !fullSet(player) && !complete(player)
+                && !sscextras.player.PlayerStance.quadrupedal(player);
+    }
+
+    /** Mob policy: indexed hand pair, foot pair, support. Native armor is never touched. */
+    public static boolean canEquipFromMob(ServerPlayerEntity player, List<ItemStack> pieces) {
+        if (player.isCreative() || !canAutoFit(player) || pieces.size() != 3) return false;
+        boolean remaining = false;
+        for (int i = 0; i < 3; i++) {
+            var source = pieces.get(i);
+            if (source.isEmpty()) continue;
+            remaining = true;
+            int location = 1 << i;
+            if (!source.isOf(location == NECK ? COLLAR : MOLD) || fit(player, location) != Fit.SUITABLE) return false;
+            var slots = stacks(player, location);
+            if (slots.isEmpty() || slots.stream().anyMatch(TrainerLoot::protectedArmor)) return false;
+        }
+        return remaining;
+    }
+
+    private static boolean protectedArmor(ItemStack stack) {
+        return !stack.isEmpty() && net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, stack);
+    }
+
+    /** Verified writes consume the mob's own stacks; partial failure leaves the rest with it. */
+    public static boolean equipFromMob(ServerPlayerEntity player, List<ItemStack> pieces) {
+        if (!canEquipFromMob(player, pieces)) return false;
+        boolean changed = false;
+        var io = AccessoryEquipment.slots();
+        java.util.function.Consumer<ItemStack> drop = stack -> player.dropItem(stack, true, false);
+        for (int i = 0; i < 3; i++) {
+            var source = pieces.get(i);
+            if (source.isEmpty()) continue;
+            int location = 1 << i;
+            if (fit(player, location) != Fit.SUITABLE) break;
+            var slots = stacks(player, location);
+            for (int index = 0; index < slots.size(); index++) {
+                if (protectedArmor(slots.get(index)) || !AccessoryEquipment.clear(player, io, group(location), slot(location), index, drop)) {
+                    refresh(player); return changed;
+                }
+            }
+            if (!equipPiece(player, location, source, drop)) break;
+            changed = true;
+        }
+        refresh(player);
+        return changed;
+    }
+
     private static boolean equipPiece(ServerPlayerEntity player, int location, ItemStack source) {
+        return equipPiece(player, location, source, player.getInventory()::offerOrDrop);
+    }
+
+    private static boolean equipPiece(ServerPlayerEntity player, int location, ItemStack source,
+                                      java.util.function.Consumer<ItemStack> displaced) {
         var template = source.copyWithCount(1); binding(template, true);
-        var fitted = AccessoryEquipment.forceEquip(player, group(location), slot(location), template);
+        var fitted = AccessoryEquipment.forceEquip(player, group(location), slot(location), template,
+                stack -> stack.isOf(template.getItem()), displaced);
         if (fitted == null || !fitted.changed()) return false;
         // Consume only a verified write. No duplicate inventory or rollback state.
         source.decrement(1);

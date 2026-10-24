@@ -357,7 +357,7 @@
   "codex.form.ssc-extras.runebound_guardian_2.title": "饥饿在平稳流动的魔力中渐渐消退。你的身体已化为活石，而村庄正呼唤你迎向最后的改变。",
   "codex.form.ssc-extras.runebound_guardian_2.appearance": "身体覆满灰色的石头，厚重的石甲遍布全身。青色符文沿四肢发光，宽大的翅膀从背后展开。\n后掠的角衬着发光的双眼与厚重的吻部。脚跟抬起，爪足支撑着身体，长而覆甲的尾巴平衡着你的站姿。",
   "codex.form.ssc-extras.runebound_guardian_2.pros": "石质身体赋予你更多生命和天然护甲，让你能大幅抵御伤害与击退，尤其擅长抵挡弹射物。\n你的爪能像铁制工具一样挖掘和攻击。充足的能量让攻击更快、更强。\n吸收的魔法和药水能恢复生命与能量；吃石头恢复半颗心。石像鬼基座能为你充能。\n翅膀可以带你飞翔，趾行站姿也让你能跨上更高的台阶。\n主要能力 — 利爪横扫：挥爪扫倒敌人，伤害随你的等级提升。\n次要能力 — 村民感知：感知附近的村民。\n灼热的地面伤不到石质双脚，岩浆也无法伤害你的身体，唯独头部例外，因为头部和内部仍是血肉。符文会吸收负面效果，使其迅速消退。石甲受损时，村民可以为你修补。",
-  "codex.form.ssc-extras.runebound_guardian_2.cons": "沉重的身体行动更加迟缓。没有盔甲能合身，厚实僵硬的爪也无法使用普通工具和武器。\n食物不再滋养你，你也无法自然恢复生命，因为体内的魔法已取代了它们。\n阳光直射会耗损你的储备。\n能量耗尽时，你几乎寸步难行，生命也会不断流失，直到回到基座充能。\n你只能在白天休息。\n想要进入下一阶段，你需要村民的帮助。",
+  "codex.form.ssc-extras.runebound_guardian_2.cons": "沉重的身体行动更加迟缓。没有盔甲能合身，厚实僵硬的爪也无法使用普通工具和武器。\n食物不再滋养你，你也无法自然恢复生命，因为体内的魔法已取代了它们。\n阳光直射会耗损你的储备。\n能量耗尽时，你几乎寸步难行，生命也会不断流失，直到回到基座充能。\n你只能在白天休息。\n想要进入下一阶段，你需要村民的帮助。\n未飞行时，你脆硬的石质身体承受的摔落伤害增加50%。",
   "codex.form.ssc-extras.runebound_guardian_2.instincts": "保护你绑定的村庄十天，确保每位村民都活下来。之后，他们也许能为你提供一次升级。",
   "codex.form.ssc-extras.runebound_guardian_2.status": "身上最后的皮肤消失在灰色石头下。稳定的魔力流遍全身，取代了对普通食物的需求，点亮四肢上的符文。\n脚跟抬起，脚掌伸长，体重落在宽大的爪足上，形成趾行姿态。翅膀向外伸展，尾巴稳住了陌生的站姿。你张开翅膀，感觉沉重的石头离开了地面。",
   "power.ssc-extras.guardian/body_2.name": "符文石躯",
@@ -489,6 +489,10 @@
   "gamerule.InstinctGainINTDrain.description": "启用 EnableINTSystem 时，实际获得的本能会按配置比例消耗智力。",
   "gamerule.PermanentFormINTDrain": "永久形态消耗智力",
   "gamerule.PermanentFormINTDrain.description": "启用 EnableINTSystem 时，永久形态会按配置的数值和间隔降低智力。",
+  "gamerule.RespawnResetINT": "重生时继承智力",
+  "gamerule.RespawnResetINT.description": "是否在重生后保留智力进度。",
+  "gamerule.RespawnResetQUAD": "重生时继承四足进度",
+  "gamerule.RespawnResetQUAD.description": "是否在重生后保留四足训练及手脚形态变化进度。",
   "message.ssc-extras.petrification.break_free": "你挣脱了石化束缚！",
   "item.ssc-extras.statue_package_crate": "雕像打包箱",
   "item.ssc-extras.statue_package_crate.filled": "雕像箱内物：%s",
@@ -515,5 +519,8 @@
   "item.ssc-extras.guardian_sentry_spawn_egg": "守卫者（无核心）刷怪蛋",
   "item.ssc-extras.weathered_guardian_sentry_spawn_egg": "风化守卫者（无核心）刷怪蛋",
   "message.ssc-extras.guardian.egg_space": "请在2×2地面或空的守卫者基座上使用。",
-  "accessories.slot.extra_hand": "额外手"
+  "accessories.slot.extra_hand": "额外手",
+  "entity.ssc-extras.enchanted_quad_training_set": "附魔四足训练套装",
+  "item.ssc-extras.enchanted_quad_training_set_spawn_egg": "附魔四足训练套装刷怪蛋",
+  "message.ssc-extras.trainer.pounced": "附魔训练套装扑到你身上，将冲突的饰品甩落在地！"
 }

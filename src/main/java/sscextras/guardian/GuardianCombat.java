@@ -153,8 +153,9 @@ public final class GuardianCombat {
     public static float incoming(PlayerEntity player, DamageSource source, float amount) {
         int stage = RuneboundGuardian.stage(player);
         if (stage < 0 || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return amount;
-        // Shared stone physics already applies the fall multiplier once, including while petrified.
-        if (stage == 3 && source.isIn(DamageTypeTags.IS_FALL)) return amount;
+        // Solid/petrified bodies already received this penalty through shared stone physics.
+        if (stage >= 2 && source.isIn(DamageTypeTags.IS_FALL))
+            return sscextras.player.StoneBodies.physical(player) ? amount : amount * 1.5f;
         if (source.isIn(MAGIC)) {
             float absorbed = amount * new float[]{.1f, .6f, .8f, 1}[stage];
             amount -= absorbed;

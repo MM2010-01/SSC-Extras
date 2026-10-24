@@ -1,0 +1,69 @@
+package sscextras.client;
+
+import net.minecraft.client.model.ModelData;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRendererFactory;
+import net.minecraft.client.render.entity.MobEntityRenderer;
+import net.minecraft.client.render.entity.model.EntityModel;
+import net.minecraft.client.render.item.ItemRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import sscextras.trainer.EnchantedTrainingSetEntity;
+import static sscextras.trainer.QuadrupedalTrainer.*;
+
+/** An equipment-only rig: no player, skin, invisible body or replacement overlay. */
+public final class EnchantedTrainingSetRenderer extends MobEntityRenderer<EnchantedTrainingSetEntity, EnchantedTrainingSetRenderer.Model> {
+    private static final Identifier TEXTURE = id("textures/entity/collar.png");
+    public EnchantedTrainingSetRenderer(EntityRendererFactory.Context context) { super(context, new Model(), .5f); }
+    @Override public Identifier getTexture(EnchantedTrainingSetEntity entity) { return TEXTURE; }
+    @Override public void render(EnchantedTrainingSetEntity entity, float yaw, float delta, MatrixStack matrices,
+                                 VertexConsumerProvider buffers, int light) {
+        model.buffers = layer -> ItemRenderer.getArmorGlintConsumer(buffers, layer, false, true);
+        try { super.render(entity, yaw, delta, matrices, buffers, light); }
+        finally { model.buffers = null; }
+    }
+
+    public static final class Model extends EntityModel<EnchantedTrainingSetEntity> {
+        private final TrainerEquipmentModel equipment = new TrainerEquipmentModel();
+        private final TrainerNeckModel neck = new TrainerNeckModel();
+        private final ModelPart[] limbs = new ModelPart[4];
+        private final ModelPart head = new ModelData().getRoot().createPart(32, 32);
+        private VertexConsumerProvider buffers;
+        private int pieces;
+        private boolean ground;
+        public Model() { for (int i = 0; i < 4; i++) limbs[i] = new ModelData().getRoot().createPart(32, 32); }
+        @Override public void setAngles(EnchantedTrainingSetEntity mob, float angle, float distance, float age, float yaw, float pitch) {
+            pieces = mob.pieces(); ground = mob.phase() != 2;
+            float crouch = mob.phase() == 1 ? 1 : 0;
+            for (int i = 0; i < 4; i++) {
+                boolean arm = i < 2, left = i % 2 == 0;
+                var root = limbs[i];
+                float stride = MathHelper.cos(angle * .9f + (i == 0 || i == 3 ? 0 : MathHelper.PI)) * Math.min(distance * 2, 1);
+                root.pitch = ground ? stride * .35f + (arm ? -.28f : .28f) * crouch : arm ? -.7f : .65f;
+                root.pivotX = (left ? 1 : -1) * (arm ? 4.6f : 5.6f);
+                root.pivotZ = arm ? -5.5f : 6;
+                float sole = TrainerLimbModel.moldAnkle(arm, true);
+                float footPitch = root.pitch + (ground ? TrainerLimbModel.supportPitch(root) : 0);
+                float bottom = MathHelper.cos(root.pitch) * sole;
+                float corner = Float.NEGATIVE_INFINITY;
+                for (float y : new float[]{-.45f, 2.5f}) for (float z : new float[]{-4.1f, 2.6f})
+                    corner = Math.max(corner, MathHelper.cos(footPitch) * y - MathHelper.sin(footPitch) * z);
+                root.pivotY = ground ? 24 - bottom - corner - Math.max(0, stride) * 1.4f : 11;
+            }
+            head.setPivot(0, 5.8f + crouch * 2.3f, -8);
+            head.yaw = MathHelper.clamp(yaw, -25, 25) * MathHelper.RADIANS_PER_DEGREE;
+            head.pitch = MathHelper.clamp(pitch, -15, 15) * MathHelper.RADIANS_PER_DEGREE;
+        }
+        @Override public void render(MatrixStack matrices, VertexConsumer ignored, int light, int overlay, float red, float green, float blue, float alpha) {
+            if (buffers == null) return;
+            for (int i = 0; i < 4; i++) if ((pieces & (i < 2 ? HANDS : FEET)) != 0)
+                equipment.limb(matrices, buffers, light, limbs[i], i < 2, i % 2 == 0, false, ground, true);
+            if ((pieces & NECK) != 0) {
+                matrices.push(); head.rotate(matrices); neck.render(matrices, buffers, light); matrices.pop();
+            }
+        }
+    }
+}

@@ -26,7 +26,7 @@ public abstract class GuardianPlayerMixin {
     @org.spongepowered.asm.mixin.injection.Redirect(method = "handleFallDamage", at = @At(value = "FIELD", target = "Lnet/minecraft/entity/player/PlayerAbilities;allowFlying:Z"))
     private boolean sscExtras$heavyLanding(net.minecraft.entity.player.PlayerAbilities abilities) {
         var player = (PlayerEntity)(Object)this;
-        return RuneboundGuardian.stage(player) == 3 && !player.isCreative() && !player.isSpectator()
+        return RuneboundGuardian.stage(player) >= 2 && !player.isCreative() && !player.isSpectator()
                 ? abilities.flying : abilities.allowFlying;
     }
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)

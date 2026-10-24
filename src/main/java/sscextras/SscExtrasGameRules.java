@@ -47,6 +47,11 @@ public final class SscExtrasGameRules {
             "InstinctGainINTDrain", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(true));
     public static final GameRules.Key<GameRules.BooleanRule> PERMANENT_FORM_INT_DRAIN = GameRuleRegistry.register(
             "PermanentFormINTDrain", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(false));
+    // These requested rule names use true for inheritance and false for reset.
+    public static final GameRules.Key<GameRules.BooleanRule> RESPAWN_RESET_INT = GameRuleRegistry.register(
+            "RespawnResetINT", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(false));
+    public static final GameRules.Key<GameRules.BooleanRule> RESPAWN_RESET_QUAD = GameRuleRegistry.register(
+            "RespawnResetQUAD", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(false));
 
     private SscExtrasGameRules() { }
 

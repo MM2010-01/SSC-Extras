@@ -1,0 +1,30 @@
+package sscextras.trainer;
+
+import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
+import net.minecraft.entity.EntityDimensions;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.SpawnGroup;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemGroups;
+import net.minecraft.item.SpawnEggItem;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+
+/** Deliberately egg/summon-only until a natural spawning habitat is defined. */
+public final class EnchantedTrainingSet {
+    public static final EntityType<EnchantedTrainingSetEntity> TYPE = Registry.register(Registries.ENTITY_TYPE,
+            QuadrupedalTrainer.id("enchanted_quad_training_set"),
+            FabricEntityTypeBuilder.create(SpawnGroup.MONSTER, EnchantedTrainingSetEntity::new)
+                    .dimensions(EntityDimensions.fixed(.9f, 1.2f)).trackRangeBlocks(64).trackedUpdateRate(2).build());
+    public static final Item SPAWN_EGG = Registry.register(Registries.ITEM,
+            QuadrupedalTrainer.id("enchanted_quad_training_set_spawn_egg"),
+            new SpawnEggItem(TYPE, 0xb8c2d1, 0xb87ce8, new Item.Settings()));
+
+    public static void register() {
+        FabricDefaultAttributeRegistry.register(TYPE, EnchantedTrainingSetEntity.attributes());
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> entries.add(SPAWN_EGG));
+    }
+    private EnchantedTrainingSet() { }
+}

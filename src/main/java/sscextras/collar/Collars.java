@@ -64,30 +64,13 @@ public final class Collars {
         Registry.register(Registries.ITEM_GROUP, new Identifier("ssc-extras", "main"), FabricItemGroup.builder()
                 .displayName(Text.translatable("itemGroup.ssc-extras"))
                 .icon(FERALIZING::getDefaultStack).entries((context, entries) -> {
-            entries.add(FERALIZING);
-            entries.add(CURSED.getDefaultStack());
-            entries.add(TAMING.getDefaultStack());
-            entries.add(sscextras.cuffs.MetalCuffs.ITEM);
-            entries.add(CLEANSING_KEY);
-            entries.add(sscextras.drake.BeastizationCatalyst.ITEM);
-            entries.add(sscextras.drake.SentientCatalyst.ITEM);
-            entries.add(sscextras.effigy.FeralEffigy.ITEM);
-            entries.add(sscextras.player.EmptySlot.ITEM);
-            entries.add(sscextras.drake.DrakeEquipment.REINS);
-            entries.add(sscextras.drake.DrakeEquipment.BLINDING_REIN);
-            entries.add(sscextras.drake.DrakeEquipment.SADDLE);
-            entries.add(sscextras.drake.DrakeEquipment.RIDERS_CHEST);
-            entries.add(sscextras.drake.DrakeEquipment.CLAW_TIPS);
-            entries.add(DrakeEquipment.SHOES.getDefaultStack());
-            entries.add(sscextras.trainer.QuadrupedalTrainer.MOLD.getDefaultStack());
-            entries.add(sscextras.trainer.QuadrupedalTrainer.COLLAR.getDefaultStack());
-            entries.add(sscextras.drake.DrakeStable.SPAWN_EGG);
-            sscextras.guardian.GuardianSpawnEgg.ALL.forEach(entries::add);
+            Registries.ITEM.stream().filter(item -> Registries.ITEM.getId(item).getNamespace().equals("ssc-extras"))
+                    .filter(item -> item != sscextras.guardian.GuardianRitual.CHISEL
+                            && item != sscextras.guardian.GuardianRitual.LIQUID_STONE)
+                    .forEach(item -> entries.add(item.getDefaultStack()));
             entries.add(sscextras.drake.EarthenDrake.potion(net.minecraft.item.Items.POTION));
             entries.add(sscextras.drake.EarthenDrake.potion(net.minecraft.item.Items.SPLASH_POTION));
             entries.add(sscextras.drake.EarthenDrake.potion(net.minecraft.item.Items.LINGERING_POTION));
-            entries.add(sscextras.petrification.Petrification.BUCKET);
-            entries.add(sscextras.statue.StatueCrates.ITEM);
             entries.add(sscextras.petrification.Petrification.potion(net.minecraft.item.Items.POTION));
             entries.add(sscextras.petrification.Petrification.potion(net.minecraft.item.Items.SPLASH_POTION));
             entries.add(sscextras.petrification.Petrification.potion(net.minecraft.item.Items.LINGERING_POTION));

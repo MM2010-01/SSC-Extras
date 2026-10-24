@@ -27,6 +27,7 @@ public final class SscExtras implements ModInitializer {
         sscextras.player.PlayerAspects.register();
         sscextras.player.PlayerDebug.register();
         sscextras.trainer.QuadrupedalTrainer.register();
+        sscextras.trainer.EnchantedTrainingSet.register();
         sscextras.petrification.Petrification.register();
         sscextras.statue.StatueCrates.register();
     }

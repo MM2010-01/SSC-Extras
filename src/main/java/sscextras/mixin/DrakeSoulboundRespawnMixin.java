@@ -22,6 +22,13 @@ public abstract class DrakeSoulboundRespawnMixin {
         sscextras.drake.DrakeFeralization.copyMind(oldPlayer, cir.getReturnValue());
         DrakeSoulbinding.afterRespawn(cir.getReturnValue(), alive);
         sscextras.drake.DrakeFeralization.afterRespawn(cir.getReturnValue(), alive);
-        if (!alive) sscextras.player.PlayerMind.reset(cir.getReturnValue());
+        if (!alive) {
+            var player = cir.getReturnValue();
+            if (player.getWorld().getGameRules().getBoolean(sscextras.SscExtrasGameRules.RESPAWN_RESET_INT)) {
+                // Body/feral cleanup may restore a baseline; inherit the exact previous reserve instead.
+                sscextras.player.PlayerMind.copy(oldPlayer, player);
+                sscextras.player.PlayerMind.refresh(player);
+            } else sscextras.player.PlayerMind.reset(player);
+        }
     }
 }

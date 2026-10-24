@@ -33,7 +33,8 @@ public final class QuadrupedalTrainer {
         AccessoryEquipment.register(COLLAR);
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, player, alive) -> {
             var nbt = new net.minecraft.nbt.NbtCompound();
-            if (alive) TrainerState.get(oldPlayer).write(nbt);
+            if (alive || player.getWorld().getGameRules().getBoolean(sscextras.SscExtrasGameRules.RESPAWN_RESET_QUAD))
+                TrainerState.get(oldPlayer).write(nbt);
             TrainerState.get(player).read(nbt);
             TrainerState.get(player).sync(player, 0);
         });
@@ -169,6 +170,7 @@ public final class QuadrupedalTrainer {
                 if(release(player,location)>0)reject(player,fit(player,location));
             worn=equipment(player);
         }
+        state.morph(worn);
         boolean require = stanceApplies(player) && player.isAlive() && !player.isSpectator() && (worn == (HANDS | FEET | NECK)
                 || state.quad() == MAX_PROGRESS
                 || (worn & (HANDS | FEET)) != 0 && player.isSprinting()
@@ -270,8 +272,6 @@ public final class QuadrupedalTrainer {
             if (++state.activityTicks[mode] >= (mode == 0 ? 100 : 20)) {
                 state.activityTicks[mode] = 0;
                 int amount = mode == 2 ? 240 : 48; // 1% or 0.2% in the existing 24,000-unit scale.
-                if ((worn & HANDS) != 0) state.handsTicks = Math.min(MAX_PROGRESS, state.handsTicks + amount);
-                if ((worn & FEET) != 0) state.feetTicks = Math.min(MAX_PROGRESS, state.feetTicks + amount);
                 advance(player, PlayerStance.quadrupedal(player) ? amount * 2 : amount, true);
             }
             state.recoveryTicks = 0;
@@ -297,6 +297,7 @@ public final class QuadrupedalTrainer {
         int trained = molds ? equipment(player) : HANDS | FEET;
         state.quad(state.handsQuad + ((trained & HANDS) != 0 ? amount : 0),
                 state.feetQuad + ((trained & FEET) != 0 ? amount : 0));
+        state.morph(equipment(player));
         int current = state.quad();
         if (molds) {
             int[] thresholds = {1200, 12000, MAX_PROGRESS};
@@ -321,8 +322,6 @@ public final class QuadrupedalTrainer {
     public static void adjustTraining(ServerPlayerEntity player, int amount) {
         var state = TrainerState.get(player); int worn = equipment(player);
         amount = net.minecraft.util.math.MathHelper.clamp(amount, -MAX_PROGRESS, MAX_PROGRESS);
-        if ((worn & HANDS) != 0) state.handsTicks = net.minecraft.util.math.MathHelper.clamp(state.handsTicks + amount, 0, MAX_PROGRESS);
-        if ((worn & FEET) != 0) state.feetTicks = net.minecraft.util.math.MathHelper.clamp(state.feetTicks + amount, 0, MAX_PROGRESS);
         advance(player, amount, (worn & (HANDS | FEET)) != 0);
         if (amount < 0) {
             if (state.quad() < MAX_PROGRESS) state.milestones &= ~12;
@@ -332,7 +331,7 @@ public final class QuadrupedalTrainer {
         state.resetActivity(); state.resetGait(); state.recoveryTicks = 0;
         refresh(player);
     }
-    /** Called once after a ritual dose is swallowed. It never changes limb anatomy. */
+    /** Called once after a ritual dose is swallowed; only mold-shaped limbs follow the gain. */
     public static void ritualCatalyst(ServerPlayerEntity player) { advance(player, (MAX_PROGRESS + 8) / 9, false); refresh(player); }
     public static void ritualComplete(ServerPlayerEntity player) { advance(player, MAX_PROGRESS, false); refresh(player); }
     public static void binding(ItemStack stack, boolean bound) {
