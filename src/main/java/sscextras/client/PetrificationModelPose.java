@@ -77,6 +77,19 @@ public final class PetrificationModelPose {
             current.playerParts.put(part, value); apply(part, value);
         });
     }
+    /** Freeze an additional native joint after its final animation; its owner supplies a stable, unique name. */
+    public static void joint(String name, ModelPart part) {
+        if (current == null || current.entity == null) return;
+        current.originals.computeIfAbsent(part, PetrificationModelPose::read);
+        var value = Petrification.state(current.entity).pose().retain("part/body/joint/" + name, read(part));
+        current.playerParts.put(part, value);
+        apply(part, value);
+    }
+    /** Freeze a mesh deformation parameter in the same pose snapshot as its native joints. */
+    public static float parameter(String name, float value) {
+        if (current == null || current.entity == null) return value;
+        return Petrification.state(current.entity).pose().retain("parameter/body/" + name, new float[]{value})[0];
+    }
     /** SSC copies negated native positions into GeoBones; later camera offsets remain transient. */
     public static net.minecraft.util.math.Vec3d playerRenderOffset(ModelPart part) {
         var value=current==null?null:current.playerParts.get(part);

@@ -47,7 +47,7 @@ public final class TrainerLoot {
         var selected = new ArrayList<ItemStack>();
         var counts = new java.util.IdentityHashMap<ItemStack, Integer>();
         var state = TrainerState.get(player);
-        boolean refitting = equipment(player) != 0 || state.handsTicks > 0 || state.feetTicks > 0;
+        boolean refitting = equipment(player) != 0 || state.handsTicks() > 0 || state.feetTicks() > 0;
         for (int location : new int[]{HANDS, FEET, NECK}) {
             if (!equipped(player, location, false).isEmpty()) continue;
             // Automatic loot never displaces the player's currently worn gear.

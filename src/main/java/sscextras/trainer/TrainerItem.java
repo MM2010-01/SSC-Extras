@@ -11,10 +11,23 @@ import net.minecraft.util.Formatting;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import sscextras.collar.CollarSlots;
+import sscextras.bodymorph.*;
 
-public final class TrainerItem extends AccessoryItem {
+public final class TrainerItem extends AbstractMoldItem {
     private final boolean collar;
-    public TrainerItem(boolean collar) { super(new Settings().maxCount(1)); this.collar = collar; }
+    public TrainerItem(boolean collar) {
+        super(new Settings().maxCount(1), collar ? new Location[]{TrainerMorphs.NECK}
+                : new Location[]{TrainerMorphs.HANDS, TrainerMorphs.FEET}); this.collar = collar;
+    }
+    @Override public java.util.Map<net.minecraft.util.Identifier, net.minecraft.util.Identifier> targets(Location location) {
+        return collar ? java.util.Map.of() : BodyMorphs.targets(location.equals(TrainerMorphs.HANDS) ? BodyParts.ARMS : BodyParts.LEGS, TrainerMorphs.SHAPE);
+    }
+    @Override public boolean usesDefaultProgression() { return false; }
+    @Override public MorphRate rate(PlayerEntity player, Location location) { return rate(player, 0); }
+    public MorphRate rate(PlayerEntity player, int activity) {
+        int units = activity == 2 ? 240 : 48;
+        return new MorphRate(sscextras.player.PlayerStance.quadrupedal(player) ? units * 2 : units, activity == 0 ? 100 : 20);
+    }
     @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData slot) {
         if (!(entity instanceof PlayerEntity player) || !CollarSlots.isActive(slot)) return false;
         String name = slot.slot().getPath();
@@ -24,7 +37,8 @@ public final class TrainerItem extends AccessoryItem {
         if (!matches) return false;
         int location=collar?QuadrupedalTrainer.NECK:name.equals("feet")||name.equals("feet/shoes")?QuadrupedalTrainer.FEET:QuadrupedalTrainer.HANDS;
         var fit = QuadrupedalTrainer.fit(player,location);
-        if (fit == QuadrupedalTrainer.Fit.SUITABLE) return true;
+        if (fit == QuadrupedalTrainer.Fit.SUITABLE) return BodyMorphs.accepts(player,
+                targets(location == QuadrupedalTrainer.HANDS ? TrainerMorphs.HANDS : location == QuadrupedalTrainer.FEET ? TrainerMorphs.FEET : TrainerMorphs.NECK));
         QuadrupedalTrainer.reject(player, fit);
         return false;
     }

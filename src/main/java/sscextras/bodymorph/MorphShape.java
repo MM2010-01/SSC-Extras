@@ -1,0 +1,19 @@
+package sscextras.bodymorph;
+
+import java.util.Set;
+import java.util.function.Predicate;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Identifier;
+
+/** Server-safe shape policy. Geometry is registered separately on the client under the same ID. */
+public record MorphShape(Identifier id, Set<Identifier> parts, Predicate<PlayerEntity> supported,
+                         MorphRate recovery, Predicate<PlayerEntity> retainOnDeath, MorphRate growth) {
+    public MorphShape(Identifier id, Set<Identifier> parts, Predicate<PlayerEntity> supported,
+                      MorphRate recovery, Predicate<PlayerEntity> retainOnDeath) {
+        this(id, parts, supported, recovery, retainOnDeath, MorphRate.NONE);
+    }
+    public MorphShape { parts = Set.copyOf(parts); }
+    public boolean supports(PlayerEntity player, Identifier part) {
+        return parts.contains(part) && supported.test(player);
+    }
+}

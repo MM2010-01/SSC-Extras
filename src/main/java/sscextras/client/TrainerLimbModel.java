@@ -10,7 +10,6 @@ import sscextras.trainer.QuadrupedalTrainer;
 
 /** Articulated children of the actual native limb roots, using the wearer's skin UVs. */
 public final class TrainerLimbModel {
-    public interface Part { void sscExtras$reshaped(boolean active); boolean sscExtras$reshaped(); void sscExtras$padTint(float tint); float sscExtras$padTint(); }
     private static final String PREFIX = "ssc_trainer_";
     private TrainerLimbModel() { }
 
@@ -36,13 +35,11 @@ public final class TrainerLimbModel {
                     .cuboid(-1.65f, -1.45f, -1.65f, 3.3f, 2.9f, 3.3f, dilation), ModelTransform.NONE);
             var paw=limb.addChild(PREFIX + "paw", ModelPartBuilder.create().uv(u, v + 5)
                     .cuboid(-2, 0, -2, 4, 1.8f, 4, dilation), ModelTransform.NONE);
-            if(!outer)paw.addChild(PREFIX+"pad",ModelPartBuilder.create().uv(u+4,v+9)
-                    .cuboid(-1.25f,0,-1.35f,2.5f,.18f,2.5f),ModelTransform.pivot(0,1.8f,0));
+            if(!outer)sscextras.client.bodymorph.PawPadDeformation.addTrained(paw,u,v,false);
             for (int toe = 0; toe < 3; toe++) {
                 var tip=limb.addChild(PREFIX + "toe" + toe,
                     ModelPartBuilder.create().uv(u + 4, v + 8).cuboid(-.625f, 0, -2.5f, 1.25f, 1.7f, 2.5f, dilation), ModelTransform.NONE);
-                if(!outer)tip.addChild(PREFIX+"pad",ModelPartBuilder.create().uv(u+4,v+9)
-                        .cuboid(-.42f,0,-.7f,.84f,.16f,1.4f),ModelTransform.pivot(0,1.7f,-1.5f));
+                if(!outer)sscextras.client.bodymorph.PawPadDeformation.addTrained(tip,u,v,true);
             }
         }
     }
@@ -164,7 +161,7 @@ public final class TrainerLimbModel {
 
     private static void reshape(ModelPart root, boolean arm, boolean left, boolean enabled, float amount, float end, boolean quad,boolean outer) {
         if (!root.hasChild(PREFIX + "upper")) return;
-        ((Part)(Object)root).sscExtras$reshaped(enabled);
+        if (enabled) sscextras.client.bodymorph.BodyMorphModels.claim(root);
         for (String name : new String[]{"upper", "lower", "pastern", "knee_joint", "hock_joint", "paw", "toe0", "toe1", "toe2"}) root.getChild(PREFIX + name).visible = enabled;
         if (!enabled) return;
         float center = arm ? left ? 1 : -1 : 0;
@@ -206,13 +203,10 @@ public final class TrainerLimbModel {
     }
 
     /** Pads begin at half width/depth, then grow, thicken and darken to their finished surface. */
-    public static float padTint(float progress) { return MathHelper.lerp(MathHelper.clamp(progress,0,1),.98f,.72f); }
+    public static float padTint(float progress) { return sscextras.client.bodymorph.PawPadDeformation.tint(progress); }
     private static void pad(ModelPart parent,float finalWidth,float finalDepth,float progress) {
-        var pad=parent.getChild(PREFIX+"pad");
-        float footprint=MathHelper.lerp(MathHelper.clamp(progress,0,1),.5f,1);
-        pad.xScale=finalWidth*footprint/parent.xScale;pad.zScale=finalDepth*footprint/parent.zScale;
-        pad.yScale=MathHelper.lerp(MathHelper.clamp(progress,0,1),.04f,1)/parent.yScale;
-        ((Part)(Object)pad).sscExtras$padTint(padTint(progress));
+        sscextras.client.bodymorph.PawPadDeformation.configure(parent,finalWidth,finalDepth,progress,
+                sscextras.bodymorph.BodyMorphState.Appearance.NATURAL);
     }
 
     private static void segment(ModelPart part, Vector3f from, Vector3f to, float width) {
@@ -233,4 +227,5 @@ public final class TrainerLimbModel {
         return point.add(root.pivotX, root.pivotY, root.pivotZ);
     }
     public static ModelPart joint(ModelPart root, String name) { return root.getChild(PREFIX + name); }
+
 }

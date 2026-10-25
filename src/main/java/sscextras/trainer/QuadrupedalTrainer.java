@@ -25,6 +25,7 @@ public final class QuadrupedalTrainer {
     private QuadrupedalTrainer() { }
     public static Identifier id(String path) { return new Identifier("ssc-extras", path); }
     public static void register() {
+        TrainerMorphs.register();
         Registry.register(Registries.ITEM, id("digitigrade_mold"), MOLD);
         Registry.register(Registries.ITEM, id("feral_neck_support"), COLLAR);
         // Two arguments select register(Item, AccessoryItem), which would give
@@ -81,7 +82,7 @@ public final class QuadrupedalTrainer {
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.FAMILIAR_FOX_2
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ANUBIS_WOLF_2;
     }
-    public enum Fit { SUITABLE, FRAME, EXOTIC, FERAL, DIGITIGRADE }
+    public enum Fit { SUITABLE, FRAME, EXOTIC, FERAL, DIGITIGRADE, MORPH_CONFLICT }
     public static Fit fit(PlayerEntity player) {
         var form = FormAbilityManager.getForm(player);
         if (form.getGroup() == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.SPIDER_FORM
@@ -98,6 +99,8 @@ public final class QuadrupedalTrainer {
         return Fit.SUITABLE;
     }
     public static Fit fit(PlayerEntity player,int location) {
+        if (location != NECK && !sscextras.bodymorph.BodyMorphs.canFit(player,
+                MOLD.targets(location == HANDS ? TrainerMorphs.HANDS : TrainerMorphs.FEET))) return Fit.MORPH_CONFLICT;
         if(location==HANDS&&sscextras.guardian.RuneboundGuardian.stage(player)==1)return Fit.FRAME;
         return fit(player);
     }
@@ -118,7 +121,7 @@ public final class QuadrupedalTrainer {
         if (player.getWorld().isClient) return (location == HANDS ? ((TrainerState.Owner)player).sscExtras$trainerHands()
                 : ((TrainerState.Owner)player).sscExtras$trainerFeet()) / 1200f;
         var state = TrainerState.get(player);
-        return (location == HANDS ? state.handsTicks : state.feetTicks) / (float)MAX_PROGRESS;
+        return (location == HANDS ? state.handsTicks() : state.feetTicks()) / (float)MAX_PROGRESS;
     }
     public static boolean complete(PlayerEntity player) { return quadProgress(player) >= 1; }
     public static boolean fullSet(PlayerEntity player) { return equipment(player) == (HANDS | FEET | NECK); }
@@ -131,7 +134,7 @@ public final class QuadrupedalTrainer {
     }
     public static boolean mouth(PlayerEntity player) {
         return (equipment(player) & HANDS) != 0 || (player.getWorld().isClient
-                ? ((TrainerState.Owner)player).sscExtras$trainerHands() > 0 : TrainerState.get(player).handsTicks > 0);
+                ? ((TrainerState.Owner)player).sscExtras$trainerHands() > 0 : TrainerState.get(player).handsTicks() > 0);
     }
     public static boolean reshapes(PlayerEntity player, int location) {
         // Already digitigrade species retain all of their authored limbs, including
@@ -160,7 +163,7 @@ public final class QuadrupedalTrainer {
         return guardian!=1&&guardian!=2;
     }
     private static boolean gaitEligible(PlayerEntity player, TrainerState state, int worn) {
-        return stanceApplies(player) && ((worn & (HANDS | FEET)) != 0 || state.handsTicks > 0 || state.feetTicks > 0 || state.quad() > 0)
+        return stanceApplies(player) && ((worn & (HANDS | FEET)) != 0 || state.handsTicks() > 0 || state.feetTicks() > 0 || state.quad() > 0)
                 && !player.hasVehicle() && !player.isSwimming() && !player.isFallFlying()
                 && !player.isSleeping() && !player.getAbilities().flying;
     }
@@ -172,6 +175,7 @@ public final class QuadrupedalTrainer {
             worn=equipment(player);
         }
         state.morph(worn);
+        TrainerMorphs.refreshBoots(player);
         boolean require = stanceApplies(player) && player.isAlive() && !player.isSpectator() && (worn == (HANDS | FEET | NECK)
                 || state.quad() == MAX_PROGRESS
                 || (worn & (HANDS | FEET)) != 0 && player.isSprinting()
@@ -270,10 +274,10 @@ public final class QuadrupedalTrainer {
             // Mounted transport, swimming, flying and teleports do not train a walking gait.
             boolean moving = state.moving && player.isOnGround();
             int mode = !moving ? 0 : player.isSprinting() || player.isSneaking() ? 2 : 1;
-            if (++state.activityTicks[mode] >= (mode == 0 ? 100 : 20)) {
+            var rate = MOLD.rate(player, mode);
+            if (++state.activityTicks[mode] >= rate.interval()) {
                 state.activityTicks[mode] = 0;
-                int amount = mode == 2 ? 240 : 48; // 1% or 0.2% in the existing 24,000-unit scale.
-                advance(player, PlayerStance.quadrupedal(player) ? amount * 2 : amount, true);
+                advance(player, rate.units(), true);
             }
             state.recoveryTicks = 0;
         } else {
@@ -336,15 +340,12 @@ public final class QuadrupedalTrainer {
     public static void ritualCatalyst(ServerPlayerEntity player) { advance(player, (MAX_PROGRESS + 8) / 9, false); refresh(player); }
     public static void ritualComplete(ServerPlayerEntity player) { advance(player, MAX_PROGRESS, false); refresh(player); }
     public static void binding(ItemStack stack, boolean bound) {
-        if (EnchantmentHelper.hasBindingCurse(stack) == bound) return;
-        var enchants = EnchantmentHelper.get(stack);
-        if (bound) enchants.put(Enchantments.BINDING_CURSE, 1); else enchants.remove(Enchantments.BINDING_CURSE);
-        EnchantmentHelper.set(enchants, stack);
+        sscextras.bodymorph.AbstractMoldItem.binding(stack, bound);
     }
     public static void cure(ServerPlayerEntity player) {
         var state = TrainerState.get(player);
-        if (state.handsTicks == 0 && state.feetTicks == 0 && state.quad() == 0) return;
-        state.handsTicks = state.feetTicks = state.milestones = 0;
+        if (state.handsTicks() == 0 && state.feetTicks() == 0 && state.quad() == 0) return;
+        state.anatomy(0, 0); state.milestones = 0;
         state.quad(0, 0);
         state.resetActivity(); state.resetGait(); state.recoveryTicks = 0;
         refresh(player);

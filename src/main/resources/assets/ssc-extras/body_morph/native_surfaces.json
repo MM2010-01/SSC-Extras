@@ -1,0 +1,3173 @@
+{
+  "shape-shifter-curse:allay_sp": {
+    "bipedHead": [
+      "ssc-extras:head"
+    ],
+    "head_tail_l_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "head_tail_l_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "head_tail_r_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "head_tail_r_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedBody": [
+      "ssc-extras:body"
+    ],
+    "tail_r_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_l_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "wing_r_0": [
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing"
+    ],
+    "wing_r_1": [
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing"
+    ],
+    "wing_l_0": [
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing"
+    ],
+    "wing_l_1": [
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing"
+    ],
+    "bipedLeftArm": [],
+    "bipedRightArm": [],
+    "bipedLeftLeg": [],
+    "bipedRightLeg": [],
+    "$limbs": [
+      "ssc-extras:left_foot",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:anubis_wolf_0": {
+    "bipedHead": [],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:anubis_wolf_1": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_foot",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:anubis_wolf_2": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "turf": [
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:anubis_wolf_3": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:axolotl_0": {
+    "bipedHead": [],
+    "tail_head_a_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_b_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_c_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_d_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_e_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_f_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedBody": [],
+    "tail_base": [
+      "ssc-extras:tail"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [],
+    "RightFoot": [],
+    "RightPad": [
+      "ssc-extras:body"
+    ],
+    "bipedRightLeg": [],
+    "LeftFoot": [],
+    "LeftPad": [
+      "ssc-extras:body"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:axolotl_1": {
+    "bipedHead": [],
+    "tail_head_a_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_b_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_c_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_d_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_e_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_f_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_base": [
+      "ssc-extras:tail"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:axolotl_2": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "tail_head_a_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_b_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_c_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_d_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_e_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_f_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_base": [
+      "ssc-extras:tail"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:axolotl_3": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "tail_head_a_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_b_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_c_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_d_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_e_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_head_f_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:bat_0": {
+    "bipedHead": [],
+    "bipedBody": [
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [],
+    "bipedRightLeg": [],
+    "$limbs": []
+  },
+  "shape-shifter-curse:bat_1": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:bat_2": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:bat_3": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_l_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_r_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:familiar_fox_0": {
+    "bipedHead": [],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [],
+    "turf": [
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:familiar_fox_1": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:familiar_fox_2": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_l_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_4": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_4": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:familiar_fox_3": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_r_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_r_4": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_l_4": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:feral_cat_sp": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:ocelot_0": {
+    "bipedHead": [],
+    "ear_a_0": [
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:ocelot_1": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:ocelot_2": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_foot",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:ocelot_3": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:snow_fox_0": {
+    "bipedHead": [],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:snow_fox_1": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:snow_fox_2": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body"
+    ],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:snow_fox_3": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "ear_b_0": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail"
+    ],
+    "turf": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:spider_0": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": []
+  },
+  "shape-shifter-curse:spider_1": {
+    "bipedHead": [],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "bipedLeftArm": [],
+    "bipedRightArm": [],
+    "bipedLeftLeg": [],
+    "bipedRightLeg": [],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:spider_2": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_leg_l_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_leg_l_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_leg_r_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_leg_r_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:spider_3": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "bipedLeftHindLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "bipedRightHindLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "ssc-extras:earthen_drake_0": {
+    "bipedHead": [
+      "ssc-extras:face",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "jaw": [
+      "ssc-extras:face"
+    ],
+    "left_horn": [
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing"
+    ],
+    "right_horn": [
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/digit_2/claw"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/digit_2/claw"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/digit_2/claw"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/digit_2/claw"
+    ],
+    "$limbs": []
+  },
+  "ssc-extras:earthen_drake_1": {
+    "bipedHead": [
+      "ssc-extras:face",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "jaw": [
+      "ssc-extras:face"
+    ],
+    "left_horn": [
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing"
+    ],
+    "right_horn": [
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_hand",
+      "ssc-extras:left_hand/digit_4",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/digit_2/claw",
+      "ssc-extras:left_hand/digit_3/claw",
+      "ssc-extras:left_hand/digit_4/claw",
+      "ssc-extras:left_hand/digit_4/claw"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/digit_2/claw",
+      "ssc-extras:left_foot/digit_3/claw",
+      "ssc-extras:left_foot/digit_4/claw",
+      "ssc-extras:left_foot/digit_4/claw"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_hand/digit_4",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/digit_2/claw",
+      "ssc-extras:right_hand/digit_3/claw",
+      "ssc-extras:right_hand/digit_4/claw",
+      "ssc-extras:right_hand/digit_4/claw"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/digit_2/claw",
+      "ssc-extras:right_foot/digit_3/claw",
+      "ssc-extras:right_foot/digit_4/claw",
+      "ssc-extras:right_foot/digit_4/claw"
+    ],
+    "$limbs": []
+  },
+  "ssc-extras:earthen_drake_2": {
+    "bipedHead": [
+      "ssc-extras:face",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "jaw": [
+      "ssc-extras:face"
+    ],
+    "left_horn": [
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing"
+    ],
+    "right_horn": [
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_hand",
+      "ssc-extras:left_hand/pads",
+      "ssc-extras:left_hand/digit_0",
+      "ssc-extras:left_hand/pads",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1",
+      "ssc-extras:left_hand/pads",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/digit_2",
+      "ssc-extras:left_hand/pads",
+      "ssc-extras:left_hand/digit_2/claw"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot/pads",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/pads",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/digit_2/claw",
+      "ssc-extras:left_foot/pads",
+      "ssc-extras:left_foot/digit_3/claw",
+      "ssc-extras:left_foot/digit_4/claw",
+      "ssc-extras:left_foot/pads",
+      "ssc-extras:left_foot/digit_4/claw"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_hand/pads",
+      "ssc-extras:right_hand/digit_0",
+      "ssc-extras:right_hand/pads",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1",
+      "ssc-extras:right_hand/pads",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/digit_2",
+      "ssc-extras:right_hand/pads",
+      "ssc-extras:right_hand/digit_2/claw"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot/pads",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/pads",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/digit_2/claw",
+      "ssc-extras:right_foot/pads",
+      "ssc-extras:right_foot/digit_3/claw",
+      "ssc-extras:right_foot/digit_4/claw",
+      "ssc-extras:right_foot/pads",
+      "ssc-extras:right_foot/digit_4/claw"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "ssc-extras:earthen_drake_3": {
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "neck": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:face",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "jaw": [
+      "ssc-extras:face"
+    ],
+    "@left@_face": [
+      "ssc-extras:body"
+    ],
+    "@left@_horn": [
+      "ssc-extras:right_horn",
+      "ssc-extras:right_horn",
+      "ssc-extras:right_horn",
+      "ssc-extras:right_horn",
+      "ssc-extras:right_horn",
+      "ssc-extras:right_horn",
+      "ssc-extras:right_horn",
+      "ssc-extras:right_horn"
+    ],
+    "left_face": [
+      "ssc-extras:body"
+    ],
+    "left_horn": [
+      "ssc-extras:left_horn",
+      "ssc-extras:left_horn",
+      "ssc-extras:left_horn",
+      "ssc-extras:left_horn",
+      "ssc-extras:left_horn",
+      "ssc-extras:left_horn",
+      "ssc-extras:left_horn",
+      "ssc-extras:left_horn"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "@left@_forearm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm"
+    ],
+    "@left@_front_paw": [
+      "ssc-extras:right_hand",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_hand/pads",
+      "ssc-extras:right_hand/digit_0",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/pads",
+      "ssc-extras:right_hand/digit_1",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/pads",
+      "ssc-extras:right_hand/digit_2",
+      "ssc-extras:right_hand/digit_2/claw",
+      "ssc-extras:right_hand/digit_2/claw",
+      "ssc-extras:right_hand/digit_2/claw",
+      "ssc-extras:right_hand/pads"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "@left@_hind_shin": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "@left@_hind_paw": [
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot/pads",
+      "ssc-extras:right_foot/digit_0",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/pads",
+      "ssc-extras:right_foot/digit_1",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/pads",
+      "ssc-extras:right_foot/digit_2",
+      "ssc-extras:right_foot/digit_2/claw",
+      "ssc-extras:right_foot/digit_2/claw",
+      "ssc-extras:right_foot/digit_2/claw",
+      "ssc-extras:right_foot/pads"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "left_forearm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm"
+    ],
+    "left_front_paw": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_hand",
+      "ssc-extras:left_hand",
+      "ssc-extras:left_hand/pads",
+      "ssc-extras:left_hand/digit_0",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/pads",
+      "ssc-extras:left_hand/digit_1",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/pads",
+      "ssc-extras:left_hand/digit_2",
+      "ssc-extras:left_hand/digit_2/claw",
+      "ssc-extras:left_hand/digit_2/claw",
+      "ssc-extras:left_hand/digit_2/claw",
+      "ssc-extras:left_hand/pads"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "left_hind_shin": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg"
+    ],
+    "left_hind_paw": [
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot/pads",
+      "ssc-extras:left_foot/digit_0",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/pads",
+      "ssc-extras:left_foot/digit_1",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/pads",
+      "ssc-extras:left_foot/digit_2",
+      "ssc-extras:left_foot/digit_2/claw",
+      "ssc-extras:left_foot/digit_2/claw",
+      "ssc-extras:left_foot/digit_2/claw",
+      "ssc-extras:left_foot/pads"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  }
+}

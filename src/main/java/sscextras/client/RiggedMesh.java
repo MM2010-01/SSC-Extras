@@ -11,7 +11,9 @@ import org.joml.Vector3f;
 
 /** Saved mesh data shared by authored player rigs. Pose and texture policy belong to the caller. */
 public final class RiggedMesh {
-    public record Part(int texture, boolean core, float[] vertices, int[] tailJoints) { }
+    public record Part(int texture, boolean core, float[] vertices, int[] tailJoints, Identifier bodyPart) {
+        public Part(int texture, boolean core, float[] vertices, int[] tailJoints) { this(texture,core,vertices,tailJoints,null); }
+    }
     public record Bone(String name, String parent, Vector3f pivot, List<Part> parts) { }
     public final Map<String, Bone> bones;
     public final Identifier[] textures, emission;
@@ -43,7 +45,8 @@ public final class RiggedMesh {
                     for (int i = 0; i < joints.length; i++) joints[i] = array.get(i).getAsInt();
                 }
                 parts.add(new Part(part.get("texture").getAsInt(), part.get("core").getAsBoolean(),
-                        floats(part.getAsJsonArray("vertices")), joints));
+                        floats(part.getAsJsonArray("vertices")), joints,
+                        part.has("body_part") ? new Identifier(part.get("body_part").getAsString()) : null));
             }
             String name = object.get("name").getAsString();
             String parent = object.get("parent").isJsonNull() ? null : object.get("parent").getAsString();
@@ -69,6 +72,91 @@ public final class RiggedMesh {
             min.min(point); max.max(point);
         }
         return Float.isFinite(min.x) ? new Vector3f[]{min, max} : null;
+    }
+
+    /** Capture a baked native part in its own frame, retaining its UVs and static children. */
+    public static Part cuboids(net.minecraft.client.model.ModelPart root) {
+        return cuboids(root,path->true);
+    }
+    public static Part cuboids(net.minecraft.client.model.ModelPart root,java.util.function.Predicate<String> include) {
+        var values = new ArrayList<Float>();
+        var capture = new VertexConsumer() {
+            private float x, y, z, u, v, nx, ny, nz;
+            public VertexConsumer vertex(double x, double y, double z) { this.x=(float)x; this.y=(float)y; this.z=(float)z; return this; }
+            public VertexConsumer color(int r, int g, int b, int a) { return this; }
+            public VertexConsumer texture(float u, float v) { this.u=u; this.v=v; return this; }
+            public VertexConsumer overlay(int u, int v) { return this; }
+            public VertexConsumer light(int u, int v) { return this; }
+            public VertexConsumer normal(float x, float y, float z) { nx=x; ny=y; nz=z; return this; }
+            public void next() { for(float value:new float[]{x,y,z,u,v,nx,ny,nz})values.add(value); }
+            public void fixedColor(int r, int g, int b, int a) { }
+            public void unfixColor() { }
+        };
+        var matrices = new MatrixStack();
+        root.rotate(matrices);
+        matrices.peek().getPositionMatrix().invert();
+        matrices.peek().getNormalMatrix().invert();
+        root.forEachCuboid(matrices, (entry, path, index, cube) -> {
+            if(include.test(path))cube.renderCuboid(entry,capture,0,0,1,1,1,1);
+        });
+        return new Part(0, false, floats(values), null);
+    }
+
+    /** Split existing textured faces at joint planes before a piecewise surface deformation. */
+    public static Part deform(Part source, float[] planes, java.util.function.UnaryOperator<Vector3f> map) {
+        var output=new ArrayList<Float>();float[] input=source.vertices();
+        for(int i=0;i<input.length;i+=32) for(int triangle=0;triangle<2;triangle++) {
+            if(triangle==1&&input[i+16]==input[i+24]&&input[i+17]==input[i+25]&&input[i+18]==input[i+26])continue;
+            int[] corners=triangle==0?new int[]{0,1,2}:new int[]{2,3,0};
+            List<float[]> polygon=new ArrayList<>();
+            for(int v:corners)polygon.add(Arrays.copyOfRange(input,i+v*8,i+v*8+8));
+            for(int section=0;section<=planes.length;section++) {
+                var face=clip(clip(polygon,section==0?Float.NEGATIVE_INFINITY:planes[section-1],true),
+                        section==planes.length?Float.POSITIVE_INFINITY:planes[section],false);
+                if(face.size()<3)continue;
+                for(var v:face) { var point=map.apply(new Vector3f(v[0],v[1],v[2]));v[0]=point.x;v[1]=point.y;v[2]=point.z; }
+                for(int n=1;n<face.size()-1;n++) {
+                    var a=face.get(0);var b=face.get(n);var c=face.get(n+1);
+                    var normal=new Vector3f(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(c[0]-a[0],c[1]-a[1],c[2]-a[2]);
+                    if(normal.lengthSquared()<1e-10f)continue;normal.normalize();
+                    for(var v:new float[][]{a,b,c,c}) { for(int k=0;k<5;k++)output.add(v[k]);output.add(normal.x);output.add(normal.y);output.add(normal.z); }
+                }
+            }
+        }
+        return new Part(source.texture(),source.core(),floats(output),null,source.bodyPart());
+    }
+
+    private static float[] floats(List<Float> values) {
+        var result=new float[values.size()];for(int i=0;i<result.length;i++)result[i]=values.get(i);return result;
+    }
+    /** Clip a textured surface against n.dot(position) <= distance, without adding a cap. */
+    public static Part clip(Part source, Vector3f normal, float distance, boolean inside) {
+        var output=new ArrayList<Float>();var input=source.vertices();
+        for(int i=0;i<input.length;i+=32) {
+            var polygon=new ArrayList<float[]>();
+            for(int v=0;v<4;v++)polygon.add(Arrays.copyOfRange(input,i+v*8,i+v*8+8));
+            var face=clip(polygon,normal,distance,inside);
+            for(int n=1;n<face.size()-1;n++) {
+                var a=face.get(0);var b=face.get(n);var c=face.get(n+1);
+                if(new Vector3f(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(c[0]-a[0],c[1]-a[1],c[2]-a[2]).lengthSquared()<1e-14f)continue;
+                for(var vertex:new float[][]{a,b,c,c})for(float value:vertex)output.add(value);
+            }
+        }
+        return new Part(source.texture(),source.core(),floats(output),null,source.bodyPart());
+    }
+    private static List<float[]> clip(List<float[]> input,float plane,boolean above) {
+        if(!Float.isFinite(plane))return input.stream().map(float[]::clone).toList();
+        return clip(input,new Vector3f(0,1,0),plane,!above);
+    }
+    private static List<float[]> clip(List<float[]> input,Vector3f normal,float plane,boolean inside) {
+        var result=new ArrayList<float[]>();if(input.isEmpty())return result;
+        var prev=input.get(input.size()-1);float pd=normal.dot(prev[0],prev[1],prev[2])-plane;
+        boolean was=inside?pd<=0:pd>=0;
+        for(var curr:input) { float cd=normal.dot(curr[0],curr[1],curr[2])-plane;boolean keep=inside?cd<=0:cd>=0;
+            if(keep!=was) { float t=pd/(pd-cd);float[] v=new float[8];for(int k=0;k<8;k++)v[k]=net.minecraft.util.math.MathHelper.lerp(t,prev[k],curr[k]);result.add(v); }
+            if(keep)result.add(curr.clone());prev=curr;pd=cd;was=keep;
+        }
+        return result;
     }
 
     public static void emit(Part mesh, MatrixStack matrices, MatrixStack.Entry[] perVertexJoints,

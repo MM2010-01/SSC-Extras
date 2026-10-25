@@ -161,7 +161,7 @@ public final class DrakeShoeModel {
             MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         matrices.push();
         limb.rotate(matrices);
-        if (((TrainerLimbModel.Part)(Object)limb).sscExtras$reshaped()) {
+        if (((sscextras.client.bodymorph.BodyMorphModels.Surface)(Object)limb).sscExtras$reshaped()) {
             TrainerLimbModel.joint(limb, "paw").rotate(matrices);
             matrices.scale(1, -1, -1);
             TRAINED.render("bipedLeftArm", matrices, buffers, light, true, false);

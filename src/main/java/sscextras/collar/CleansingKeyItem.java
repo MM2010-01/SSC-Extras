@@ -63,6 +63,11 @@ public final class CleansingKeyItem extends Item {
             for (int i = 0; i < stacks.size(); i++) if ((stacks.get(i).isOf(DrakeEquipment.SHOES) || stacks.get(i).isOf(sscextras.trainer.QuadrupedalTrainer.MOLD)))
                 if (release(player, key, hand, io, group, name, i)) removed++;
         }
+        if (io != null) for (var mold : sscextras.bodymorph.BodyMorphs.molds()) {
+            if (!mold.usesDefaultProgression()) continue;
+            for (var worn : mold.equipped(player))
+                if (release(player,key,hand,io,worn.location().activeGroup(),worn.location().activeSlot(),worn.index())) removed++;
+        }
         if (removed == 0) return 0;
         sscextras.trainer.QuadrupedalTrainer.refresh(player);
         player.addStatusEffect(new StatusEffectInstance(Collars.CURSE_CLEANSED, 600, 0, false, false, true));
@@ -80,11 +85,11 @@ public final class CleansingKeyItem extends Item {
         if (stack == null || !(stack.isOf(Collars.CURSED) || stack.isOf(Collars.TAMING) || DrakeEquipment.isReins(stack)
                 || stack.isOf(GuardianEquipment.COLLAR) || stack.isOf(GuardianEquipment.CUFFS)
                 || stack.isOf(DrakeEquipment.SADDLE) || stack.isOf(DrakeEquipment.SHOES)
-                || stack.isOf(sscextras.trainer.QuadrupedalTrainer.MOLD) || stack.isOf(sscextras.trainer.QuadrupedalTrainer.COLLAR))) return false;
+                || stack.getItem() instanceof sscextras.bodymorph.AbstractMoldItem)) return false;
         if (!AccessoryEquipment.clear(player, io, group, name, index, dropped -> {
             DrakeEquipment.clearSetBinding(dropped);
-            if (dropped.isOf(sscextras.trainer.QuadrupedalTrainer.MOLD) || dropped.isOf(sscextras.trainer.QuadrupedalTrainer.COLLAR))
-                sscextras.trainer.QuadrupedalTrainer.binding(dropped, false);
+            if (dropped.getItem() instanceof sscextras.bodymorph.AbstractMoldItem)
+                sscextras.bodymorph.AbstractMoldItem.binding(dropped, false);
             player.dropItem(dropped, false);
         })) return false;
         DrakeEquipment.refreshBinding(player);

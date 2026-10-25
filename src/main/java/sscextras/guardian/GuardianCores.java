@@ -238,11 +238,14 @@ public final class GuardianCores {
                 shell.formerOwner = player.getUuid(); shell.stage(RuneboundGuardian.stage(player)); shell.energy = state.energy;
                 shell.weatherTicks = state.weatherTicks; shell.setHealth(Math.max(1, player.getHealth()));
                 shell.setCustomName(player.getName()); shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.accessories = accessories;
+                shell.bodyParts(sscextras.bodymorph.BodyMorphState.get(player).snapshot());
                 player.getInventory().clear(); player.getServerWorld().spawnEntity(shell);
                 var claim = GuardianVillages.claim(player);
                 if (claim != null) { claim.body = shell.getUuid(); claim.bodyPos = shell.getBlockPos(); claim.recoveryTicks = 0; }
             }
             state.detached = true; state.overdrive = false; state.protecting = false; state.deactivated = false; state.statueMode = false;
+            sscextras.bodymorph.BodyMorphState.get(player).readSnapshot(new NbtCompound());
+            sscextras.bodymorph.BodyMorphState.get(player).sync(player);
             state.recoveryHintPending = false;
             state.traderRecoveryHint = false; state.canGiveUp = false; state.coreDeath = false;
             record.traderTicks = 0; record.traderReturned = false;
@@ -279,6 +282,8 @@ public final class GuardianCores {
             FormAbilityManager.applyForm(player, RuneboundGuardian.FORMS[3]);
             player.getInventory().readNbt(shell.inventory); restoreAccessories(player, shell.accessories);
             if (!equip(player, core.copyWithCount(1))) return false;
+            sscextras.bodymorph.BodyMorphState.get(player).readSnapshot(shell.bodyParts().snapshot());
+            sscextras.bodymorph.BodyMorphState.get(player).sync(player);
             state.detached = false; state.deactivated = false; state.statueMode = false; state.energy = Math.min(200, shell.energy); state.weatherTicks = shell.weatherTicks;
             state.canGiveUp = false;
             state.guardianName = record.name; state.ritualTicks = 0;

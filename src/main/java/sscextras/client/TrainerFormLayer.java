@@ -13,12 +13,12 @@ import sscextras.trainer.QuadrupedalTrainer;
 /** Molds on anatomy already owned by SSC use its existing animated paw bones. */
 public final class TrainerFormLayer extends GeoRenderLayer<FormAnimatable> {
     private final TrainerMoldModel mold = new TrainerMoldModel();
-    private record Band(Vector3f center,Quaternionf rotation,float width,float depth) {
+    public record Band(Vector3f center,Quaternionf rotation,float width,float depth) {
         Vector3f corner(int x,int z) {
             return new Vector3f(x*(width/2+.3f),0,z*(depth/2+.3f)).rotate(rotation).add(center);
         }
     }
-    private record Fit(float x,float y,float z,float width,float depth,java.util.List<Band> bands) { }
+    public record Fit(float x,float y,float z,float width,float depth,java.util.List<Band> bands) { }
     private final IdentityHashMap<GeoBone,Fit> fits = new IdentityHashMap<>();
     private boolean hands, feet;
     public TrainerFormLayer(FormRenderer renderer) { super(renderer); }
@@ -70,7 +70,7 @@ public final class TrainerFormLayer extends GeoRenderLayer<FormAnimatable> {
         var r=cube.rotation();
         return new Band(center,new Quaternionf().rotationZYX((float)r.z,(float)r.y,(float)r.x),(max.x-min.x)*16+.3f,(max.z-min.z)*16+.3f);
     }
-    private static Fit fit(GeoBone bone,boolean drakeTwo) {
+    public static Fit fit(GeoBone bone,boolean drakeTwo) {
         var points=new java.util.ArrayList<Vector3f>();
         boolean arm=bone.getName().endsWith("Arm");
         var cubes=bone.getCubes();

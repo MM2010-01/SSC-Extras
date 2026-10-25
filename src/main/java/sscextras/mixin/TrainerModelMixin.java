@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class TrainerModelMixin {
     @Inject(method = "getTexturedModelData", at = @At("RETURN"))
     private static void trainerJoints(Dilation dilation, boolean slim, CallbackInfoReturnable<ModelData> cir) {
-        sscextras.client.TrainerLimbModel.add(cir.getReturnValue(), slim);
+        sscextras.client.bodymorph.BodyMorphModels.add(cir.getReturnValue(), slim);
     }
 }

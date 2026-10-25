@@ -58,37 +58,10 @@ public final class TrainerGuardianRig {
     }
     private static RiggedMesh.Part deformPart(GuardianPlayerModel model,PlayerEntity player,String owner,RiggedMesh.Part source) {
         boolean arm=owner.endsWith("Arm");
-        float amount=QuadrupedalTrainer.progress(player,arm?QuadrupedalTrainer.HANDS:QuadrupedalTrainer.FEET);
-        var root=model.joint(owner);var rest=model.mesh().pivot(owner);
+        var rest=model.mesh().pivot(owner);
         float length=model.mesh().limbBottom(owner)-rest.y;
-        boolean quad=PlayerStance.quadrupedal(player)&&!player.isSwimming()&&!player.isFallFlying()&&!player.isSleeping()&&!player.hasVehicle();
-        float target=quad?1.5f-root.pivotY/16:length;
-        var output=new ArrayList<Float>();float[] input=source.vertices();
-        // Clip the native 0-2 triangles separately: compact quads must retain
-        // their original diagonal through the trainer's piecewise deformation.
-        for(int i=0;i<input.length;i+=32) for(int triangle=0;triangle<2;triangle++){
-            if(triangle==1&&input[i+16]==input[i+24]&&input[i+17]==input[i+25]&&input[i+18]==input[i+26])continue;
-            int[] corners=triangle==0?new int[]{0,1,2,2}:new int[]{2,3,0,0};
-            List<float[]> polygon=new ArrayList<>();
-            for(int v:corners)polygon.add(Arrays.copyOfRange(input,i+v*8,i+v*8+8));
-            float[] splits={Float.NEGATIVE_INFINITY,rest.y+length*JOINT_FRACTIONS[1],rest.y+length*JOINT_FRACTIONS[2],rest.y+length*JOINT_FRACTIONS[3],Float.POSITIVE_INFINITY};
-            for(int section=0;section<4;section++){
-                var face=clip(clip(polygon,splits[section],true),splits[section+1],false);
-                if(face.size()<3)continue;
-                for(var v:face){
-                    var mapped=map(model,player,owner,new Vector3f(v[0],v[1],v[2]));
-                    v[0]=mapped.x;v[1]=mapped.y;v[2]=mapped.z;
-                }
-                for(int n=1;n<face.size()-1;n++){
-                    var a=face.get(0);var b=face.get(n);var c=face.get(n+1);
-                    var normal=new Vector3f(b[0]-a[0],b[1]-a[1],b[2]-a[2]).cross(c[0]-a[0],c[1]-a[1],c[2]-a[2]);
-                    if(normal.lengthSquared()<1e-10f)continue;normal.normalize();
-                    for(var v:new float[][]{a,b,c,c}){for(int k=0;k<5;k++)output.add(v[k]);output.add(normal.x);output.add(normal.y);output.add(normal.z);}
-                }
-            }
-        }
-        float[] values=new float[output.size()];for(int i=0;i<values.length;i++)values[i]=output.get(i);
-        return new RiggedMesh.Part(source.texture(),source.core(),values,null);
+        float[] planes={rest.y+length*JOINT_FRACTIONS[1],rest.y+length*JOINT_FRACTIONS[2],rest.y+length*JOINT_FRACTIONS[3]};
+        return RiggedMesh.deform(source,planes,point->map(model,player,owner,point));
     }
     public static Vector3f map(GuardianPlayerModel model,PlayerEntity player,String owner,Vector3f point) {
         if(!limb(player,owner))return point;
@@ -114,14 +87,4 @@ public final class TrainerGuardianRig {
         for(int i=0;i<4;i++)if(t<=at[i+1])return MathHelper.lerp(Math.max(0,(t-at[i])/(at[i+1]-at[i])),z[i],z[i+1]);
         return z[4];
     }
-    private static List<float[]> clip(List<float[]> input,float plane,boolean above){
-        if(!Float.isFinite(plane))return cloneFace(input);
-        var result=new ArrayList<float[]>();if(input.isEmpty())return result;
-        var prev=input.get(input.size()-1);boolean was=above?prev[1]>=plane:prev[1]<=plane;
-        for(var curr:input){boolean inside=above?curr[1]>=plane:curr[1]<=plane;
-            if(inside!=was){float t=(plane-prev[1])/(curr[1]-prev[1]);float[] v=new float[8];for(int k=0;k<8;k++)v[k]=MathHelper.lerp(t,prev[k],curr[k]);result.add(v);}
-            if(inside)result.add(curr.clone());prev=curr;was=inside;
-        }return result;
-    }
-    private static List<float[]> cloneFace(List<float[]> input){var out=new ArrayList<float[]>();for(var v:input)out.add(v.clone());return out;}
 }

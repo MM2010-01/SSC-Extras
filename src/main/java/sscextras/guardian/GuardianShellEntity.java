@@ -22,6 +22,18 @@ import java.util.UUID;
 
 /** An empty vessel has no player consciousness and keeps the body's inventory until occupied again. */
 public final class GuardianShellEntity extends PathAwareEntity {
+    private static final TrackedData<NbtCompound> BODY_PARTS = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
+    private final sscextras.bodymorph.BodyMorphState bodyParts = new sscextras.bodymorph.BodyMorphState();
+    private NbtCompound lastBodyParts;
+    public sscextras.bodymorph.BodyMorphState bodyParts() {
+        if(getWorld().isClient && lastBodyParts!=dataTracker.get(BODY_PARTS)) {
+            lastBodyParts=dataTracker.get(BODY_PARTS);bodyParts.readSnapshot(lastBodyParts);
+        }
+        return bodyParts;
+    }
+    public void bodyParts(NbtCompound snapshot) {
+        bodyParts.readSnapshot(snapshot);dataTracker.set(BODY_PARTS,snapshot.copy());
+    }
     private static final TrackedData<Integer> STAGE = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> WORK = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> WEATHERED = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
@@ -59,6 +71,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
                 .add(EntityAttributes.GENERIC_FLYING_SPEED, .3);
     }
     @Override protected void initDataTracker() {
+        dataTracker.startTracking(BODY_PARTS,new NbtCompound());
         super.initDataTracker(); dataTracker.startTracking(STAGE, 3); dataTracker.startTracking(WORK, 0); dataTracker.startTracking(WEATHERED, false);
         dataTracker.startTracking(AWAKE, false); dataTracker.startTracking(CORE_PRESENT, false);
         dataTracker.startTracking(GRABBING, false); dataTracker.startTracking(EQUIPMENT, 0);
@@ -210,6 +223,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
     }
     @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
+        bodyParts.write(nbt);
         if (formerOwner != null) nbt.putUuid("FormerOwner", formerOwner);
         nbt.put("BodyItems", inventory); nbt.put("BodyAccessories", accessories); nbt.put("Core", core.writeNbt(new NbtCompound()));
         nbt.putInt("GuardianStage", stage()); nbt.putInt("Work", work()); nbt.putInt("Weather", weatherTicks); nbt.putDouble("Energy", energy);
@@ -223,6 +237,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
     }
     @Override public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
+        bodyParts(nbt.getCompound(sscextras.bodymorph.BodyMorphState.SAVE_KEY));
         formerOwner = nbt.containsUuid("FormerOwner") ? nbt.getUuid("FormerOwner") : null;
         inventory = nbt.getList("BodyItems", 10); accessories = nbt.getList("BodyAccessories", 10); core = ItemStack.fromNbt(nbt.getCompound("Core"));
         stage(nbt.contains("GuardianStage") ? nbt.getInt("GuardianStage") : 3); work(nbt.getInt("Work"));

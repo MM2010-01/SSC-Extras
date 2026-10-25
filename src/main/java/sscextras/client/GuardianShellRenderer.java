@@ -29,7 +29,7 @@ public final class GuardianShellRenderer extends EntityRenderer<GuardianShellEnt
         PetrificationModelPose.playerModel(pose);
         GuardianMesh.get(entity.stage()).render(matrices, buffers, light, pose, entity.awake(), entity.weathered(), 1, null,
                 entity.equipment(), new GuardianMesh.Motion(entity.corePresent(), false, entity.age + delta, phase, stride, !entity.awake(),
-                        FormTailPhysics.Drag.NONE, entity.flying()));
+                        FormTailPhysics.Drag.NONE, entity.flying()),entity.bodyParts());
         matrices.pop();
         super.render(entity, yaw, delta, matrices, buffers, light);
     }

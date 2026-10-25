@@ -33,8 +33,8 @@ public final class PetrificationPose {
     }
     private static int size(String key, float[] value) { return 16 + key.length() * 3 + value.length * 4; }
     private static boolean valid(String key, float[] value) {
-        if (key.length() > 192 || !(key.startsWith("part/") || key.startsWith("bone/") || key.startsWith("matrix/"))
-                || value.length != (key.startsWith("matrix/") ? 25 : 9)) return false;
+        if (key.length() > 192 || !(key.startsWith("part/") || key.startsWith("bone/") || key.startsWith("matrix/") || key.startsWith("parameter/"))
+                || value.length != (key.startsWith("matrix/") ? 25 : key.startsWith("parameter/") ? 1 : 9)) return false;
         for (float n : value) if (!Float.isFinite(n) || Math.abs(n) > 1000000) return false;
         return true;
     }

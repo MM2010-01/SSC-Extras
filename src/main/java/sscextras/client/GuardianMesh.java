@@ -134,9 +134,15 @@ public final class GuardianMesh {
                 var part = TrainerGuardianRig.deform(model, model.wearer(), owner, source);
                 if (part.core() && !motion.corePresent) continue;
                 var texture = stage == 3 ? permanentTexture(weathered, active || part.core(), false) : textures[part.texture()];
+                var appearance = model.petrified() || part.bodyPart() == null ? sscextras.bodymorph.BodyMorphState.Appearance.NATURAL
+                        : sscextras.client.bodymorph.BodyPartMaterials.appearance(model.wearer(),part.bodyPart());
+                texture = sscextras.client.bodymorph.BodyPartMaterials.texture(texture,appearance);
                 if (model.petrified()) texture = PetrificationClient.texture(texture);
                 var layer = alpha < 1 ? RenderLayer.getEntityTranslucent(texture) : RenderLayer.getEntityCutoutNoCull(texture);
-                emit(part, matrices, tailTransforms, buffers.getBuffer(layer), light, red, green, blue, alpha, overlay);
+                emit(part, matrices, tailTransforms, buffers.getBuffer(layer), light,
+                        red*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
+                        green*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),
+                        blue*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,overlay);
                 if (!model.petrified() && (active || part.core() && motion.corePresent) && alpha == 1 && emission[part.texture()] != null) {
                     var glow = stage == 3 ? permanentTexture(weathered, true, true) : emission[part.texture()];
                     emit(part, matrices, tailTransforms, buffers.getBuffer(RenderLayer.getEyes(glow)), LightmapTextureManager.MAX_LIGHT_COORDINATE, 1);
@@ -200,6 +206,10 @@ public final class GuardianMesh {
     }
     public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, PlayerEntityModel<?> pose,
             boolean active, boolean weathered, float alpha, String arm, int equipment, Motion motion) {
+        render(matrices,buffers,light,pose,active,weathered,alpha,arm,equipment,motion,null);
+    }
+    public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, PlayerEntityModel<?> pose,
+            boolean active, boolean weathered, float alpha, String arm, int equipment, Motion motion, sscextras.bodymorph.BodyMorphState anatomy) {
         matrices.push();
         if (arm != null) {
             var bone=bones.get(arm); boolean left=arm.equals("bipedLeftArm");
@@ -207,12 +217,12 @@ public final class GuardianMesh {
             float scale=new float[]{1,.94f,.82f,.65f}[stage];matrices.scale(scale,scale,scale);
             matrices.translate(-bone.pivot[0],-bone.pivot[1],-bone.pivot[2]);
         } else if (stage == 3) { matrices.translate(0, 1.5, 0); matrices.scale(1/.9375f, 1/.9375f, 1/.9375f); matrices.translate(0, -1.5, 0); }
-        if (arm == null) for (var root : roots) draw(root, matrices, buffers, light, pose, active, weathered, alpha, equipment, motion);
-        else draw(bones.get(arm), matrices, buffers, light, pose, active, weathered, alpha, equipment, motion);
+        if (arm == null) for (var root : roots) draw(root, matrices, buffers, light, pose, active, weathered, alpha, equipment, motion,anatomy);
+        else draw(bones.get(arm), matrices, buffers, light, pose, active, weathered, alpha, equipment, motion,anatomy);
         matrices.pop();
     }
     private void draw(Bone bone, MatrixStack matrices, VertexConsumerProvider buffers, int light,
-            PlayerEntityModel<?> pose, boolean active, boolean weathered, float alpha, int equipment, Motion motion) {
+            PlayerEntityModel<?> pose, boolean active, boolean weathered, float alpha, int equipment, Motion motion,sscextras.bodymorph.BodyMorphState anatomy) {
         if (bone == null || motion.hideHead && bone.name.equals("bipedHead")) return;
         matrices.push();
         ModelPart part = pose == null ? null : switch (bone.name) {
@@ -249,15 +259,21 @@ public final class GuardianMesh {
             if (mesh.core() && !motion.corePresent) continue;
             Identifier texture = textures[mesh.texture()];
             if (stage == 3) texture = permanentTexture(weathered, active || mesh.core(), false);
+            var appearance=anatomy==null||mesh.bodyPart()==null?sscextras.bodymorph.BodyMorphState.Appearance.NATURAL
+                    :sscextras.client.bodymorph.BodyPartMaterials.appearance(anatomy,mesh.bodyPart());
+            texture=sscextras.client.bodymorph.BodyPartMaterials.texture(texture,appearance);
             var layer = alpha < 1 ? RenderLayer.getEntityTranslucent(texture) : RenderLayer.getEntityCutoutNoCull(texture);
-            emit(mesh, matrices, tailTransforms, buffers.getBuffer(layer), light, alpha);
+            emit(mesh, matrices, tailTransforms, buffers.getBuffer(layer), light,
+                    (alpha<1?.45f:1)*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
+                    sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),
+                    sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,OverlayTexture.DEFAULT_UV);
             if ((active || mesh.core() && motion.corePresent) && alpha == 1 && emission[mesh.texture()] != null) {
                 var glow = stage == 3 ? permanentTexture(weathered, true, true) : emission[mesh.texture()];
                 emit(mesh, matrices, tailTransforms, buffers.getBuffer(RenderLayer.getEyes(glow)), LightmapTextureManager.MAX_LIGHT_COORDINATE, 1);
             }
         }
         adornments(bone, matrices, buffers, light, equipment);
-        for (var child : bone.children) draw(child, matrices, buffers, light, pose, active, weathered, alpha, equipment, motion);
+        for (var child : bone.children) draw(child, matrices, buffers, light, pose, active, weathered, alpha, equipment, motion,anatomy);
         matrices.pop();
     }
     private void adornments(Bone bone, MatrixStack matrices, VertexConsumerProvider buffers, int light, int equipment) {

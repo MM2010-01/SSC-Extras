@@ -1,8 +1,13 @@
 package sscextras.player;
 
+import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
+import sscextras.bodymorph.BodyMorphs;
+import sscextras.bodymorph.BodyMorphState;
+import sscextras.bodymorph.BodyParts;
+import sscextras.bodymorph.Stretchers;
 import sscextras.trainer.QuadrupedalTrainer;
 
 /** Hidden developer shortcuts; the existing player owners perform every mutation. */
@@ -21,9 +26,17 @@ public final class PlayerDebug {
                 && player.getServer().isHost(player.getGameProfile());
     }
     public static boolean adjust(ServerPlayerEntity player, int action) {
-        if (!allowed(player) || !player.isAlive() || action < 0 || action > 3) return false;
+        if (!allowed(player) || !player.isAlive() || action < 0 || action > 7) return false;
         if (action < 2) PlayerMind.setPoints(player, PlayerMind.points(player) + (action == 0 ? 10 : -10));
-        else QuadrupedalTrainer.adjustTraining(player, (action == 2 ? -1 : 1) * (QuadrupedalTrainer.MAX_PROGRESS / 20));
+        else if (action < 4) QuadrupedalTrainer.adjustTraining(player, (action == 2 ? -1 : 1) * (QuadrupedalTrainer.MAX_PROGRESS / 20));
+        else {
+            var part = action < 6 ? BodyParts.FACE : BodyParts.TAIL;
+            var shape = action < 6 ? Stretchers.SNOUT_SHAPE : Stretchers.TAIL_SHAPE;
+            var state = BodyMorphState.get(player);
+            int amount = state.progress(part, shape) + (action % 2 == 0 ? -1 : 1) * (BodyMorphState.MAX_PROGRESS / 20);
+            if (!BodyMorphs.set(player, Map.of(part, shape), amount)) return false;
+            state.sync(player);
+        }
         return true;
     }
 }

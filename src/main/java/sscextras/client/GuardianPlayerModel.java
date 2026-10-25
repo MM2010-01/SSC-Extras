@@ -97,7 +97,7 @@ public final class GuardianPlayerModel extends AuthoredPlayerModel {
             part.pivotZ += legZ;
         }
         TrainerGuardianRig.pose(this, player, limbAngle, limbDistance, statue);
-        TrainerLimbModel.apply(this, player);
+        sscextras.client.bodymorph.BodyMorphModels.apply(this, player);
         hat.copyTransform(head); jacket.copyTransform(body);
         leftSleeve.copyTransform(leftArm); rightSleeve.copyTransform(rightArm);
         leftPants.copyTransform(leftLeg); rightPants.copyTransform(rightLeg);

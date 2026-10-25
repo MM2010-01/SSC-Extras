@@ -39,7 +39,7 @@ public abstract class TrainerFormVisibilityMixin {
         if (!TrainerLimbModel.active(player, true)) return;
         arm.visible = !TrainerFormSkin.covers(player,renderer.getModel(),true,arm==renderer.getModel().leftArm);
         sleeve.visible = arm.visible && player.isPartVisible(arm == renderer.getModel().leftArm ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE);
-        TrainerLimbModel.apply(renderer.getModel(), player);
+        sscextras.client.bodymorph.BodyMorphModels.apply(renderer.getModel(), player);
     }
     @Inject(method="rM_PartB",at=@At("TAIL"))
     private static void trainerSkin(PlayerEntityRenderer renderer,AbstractClientPlayerEntity player,float yaw,float delta,

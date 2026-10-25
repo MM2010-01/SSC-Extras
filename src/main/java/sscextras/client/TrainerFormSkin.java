@@ -47,7 +47,8 @@ public final class TrainerFormSkin {
                 var material=material(p,p.getModel().equals("slim"),arm,left);if(material==null)continue;
                 var form=material.renderer.realModel;
                 var texture=form.getTextureResource(p.getModel().equals("slim"));
-                var vertices=buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
+                var site=sscextras.bodymorph.BodyParts.PADS.get(arm?(left?0:1):(left?2:3));
+                var appearance=sscextras.client.bodymorph.BodyPartMaterials.appearance(p,site);
                 matrices.push();root.rotate(matrices);
                 for(String name:new String[]{"upper","lower","pastern","knee_joint","hock_joint","paw","toe0","toe1","toe2"}) {
                     var joint=TrainerLimbModel.joint(root,name);if(!joint.visible)continue;
@@ -55,13 +56,18 @@ public final class TrainerFormSkin {
                     // the native limb's entire texture on each short segment.
                     float top=switch(name){case "upper"->0;case "lower"->1f/3;case "pastern"->2f/3;case "knee_joint"->.2f;case "hock_joint"->.55f;default->.84f;};
                     float bottom=switch(name){case "upper"->1f/3;case "lower"->2f/3;case "knee_joint"->.45f;case "hock_joint"->.78f;default->1;};
-                    joint.forEachCuboid(matrices,(entry,path,index,cuboid)->emit(material.cube,cuboid,entry,vertices,light,path.contains("ssc_trainer_pad")?padTint:1,top,bottom));
+                    joint.forEachCuboid(matrices,(entry,path,index,cuboid)->{
+                        boolean pad=path.contains("ssc_trainer_pad");
+                        var surface=pad?appearance:sscextras.bodymorph.BodyMorphState.Appearance.NATURAL;
+                        var selected=sscextras.client.bodymorph.BodyPartMaterials.texture(texture,surface);
+                        emit(material.cube,cuboid,entry,buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(selected)),light,pad?padTint:1,top,bottom,surface);
+                    });
                 }
                 matrices.pop();
             }
         }
     }
-    private static void emit(GeoCube source,ModelPart.Cuboid target,MatrixStack.Entry entry,VertexConsumer vertices,int light,float tint,float top,float bottom) {
+    private static void emit(GeoCube source,ModelPart.Cuboid target,MatrixStack.Entry entry,VertexConsumer vertices,int light,float tint,float top,float bottom,sscextras.bodymorph.BodyMorphState.Appearance appearance) {
         var min=new org.joml.Vector3f(Float.POSITIVE_INFINITY);var max=new org.joml.Vector3f(Float.NEGATIVE_INFINITY);
         for(var face:source.quads())if(face!=null)for(var v:face.vertices()){min.min(v.position());max.max(v.position());}
         for(var face:source.quads())if(face!=null)for(var v:face.vertices()) {
@@ -80,7 +86,8 @@ public final class TrainerFormSkin {
                 u=net.minecraft.util.math.MathHelper.lerp(along,upper.texU(),lower.texU());
                 t=net.minecraft.util.math.MathHelper.lerp(along,upper.texV(),lower.texV());break;
             }
-            vertices.vertex(entry.getPositionMatrix(),x,y,z).color(tint,tint,tint,1f).texture(u,t)
+            vertices.vertex(entry.getPositionMatrix(),x,y,z).color(tint*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
+                    tint*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),tint*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),1f).texture(u,t)
                     .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(entry.getNormalMatrix(),n.x,-n.y,-n.z).next();
         }
     }

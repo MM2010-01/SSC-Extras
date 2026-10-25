@@ -4,6 +4,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.MathHelper;
 import sscextras.player.PlayerStance;
+import sscextras.bodymorph.BodyMorphState;
 
 /** The player owns QUAD and its molded limbs; accessories never carry or transfer progress. */
 public final class TrainerState {
@@ -13,9 +14,13 @@ public final class TrainerState {
         int sscExtras$trainerFeet();
         int sscExtras$trainerQuad();
         int sscExtras$trainerEquipment();
-        void sscExtras$trainerSnapshot(int hands, int feet, int quad, int equipment);
+        void sscExtras$trainerSnapshot(int quad, int equipment);
     }
-    public int handsTicks, feetTicks;
+    private final PlayerEntity player;
+    public TrainerState(PlayerEntity player) { this.player = player; }
+    public int handsTicks() { return TrainerMorphs.units(player, true); }
+    public int feetTicks() { return TrainerMorphs.units(player, false); }
+    public void anatomy(int hands, int feet) { TrainerMorphs.set(player, hands, feet); }
     public int handsQuad, feetQuad, recoveryTicks, milestones;
     public final int[] activityTicks = new int[3];
     public net.minecraft.util.math.Vec3d previousPosition;
@@ -35,20 +40,24 @@ public final class TrainerState {
     }
     /** Worn molds choose the limbs; their current QUAD contribution determines the shape. */
     public void morph(int molds) {
-        handsTicks = handsTicks > 0 || (molds & QuadrupedalTrainer.HANDS) != 0 ? handsQuad : 0;
-        feetTicks = feetTicks > 0 || (molds & QuadrupedalTrainer.FEET) != 0 ? feetQuad : 0;
+        QuadrupedalTrainer.MOLD.morph(player, TrainerMorphs.HANDS, handsQuad, (molds & QuadrupedalTrainer.HANDS) != 0);
+        QuadrupedalTrainer.MOLD.morph(player, TrainerMorphs.FEET, feetQuad, (molds & QuadrupedalTrainer.FEET) != 0);
     }
     public void write(NbtCompound root) {
         var nbt = new NbtCompound();
-        nbt.putInt("Hands", handsTicks); nbt.putInt("Feet", feetTicks);
+        nbt.putInt("Version", 2);
         nbt.putInt("HandsQuad", handsQuad); nbt.putInt("FeetQuad", feetQuad);
         nbt.putInt("Quad", quad()); nbt.putInt("Milestones", milestones);
         root.put("SscExtrasQuadrupedalTrainer", nbt);
     }
     public void read(NbtCompound root) {
         var nbt = root.getCompound("SscExtrasQuadrupedalTrainer");
-        handsTicks = MathHelper.clamp(nbt.getInt("Hands"), 0, QuadrupedalTrainer.MAX_PROGRESS);
-        feetTicks = MathHelper.clamp(nbt.getInt("Feet"), 0, QuadrupedalTrainer.MAX_PROGRESS);
+        int handsTicks = MathHelper.clamp(nbt.getInt("Hands"), 0, QuadrupedalTrainer.MAX_PROGRESS);
+        int feetTicks = MathHelper.clamp(nbt.getInt("Feet"), 0, QuadrupedalTrainer.MAX_PROGRESS);
+        if (!root.contains(BodyMorphState.SAVE_KEY) && root.contains("SscExtrasQuadrupedalTrainer") && nbt.getInt("Version") < 2) {
+            BodyMorphState.get(player).clear(TrainerMorphs.SHAPE);
+            anatomy(handsTicks, feetTicks);
+        }
         // Version 1.31.6 stored anatomy only; keep its visible training progress.
         if (nbt.contains("HandsQuad") && nbt.contains("FeetQuad")) quad(nbt.getInt("HandsQuad"), nbt.getInt("FeetQuad"));
         else if (!nbt.contains("Quad")) quad(handsTicks, feetTicks);
@@ -71,10 +80,7 @@ public final class TrainerState {
         if (stance != null) { stance.close(); stance = null; }
     }
     public void sync(PlayerEntity player, int equipment) {
-        ((Owner)player).sscExtras$trainerSnapshot(units(handsTicks), units(feetTicks), quad(), equipment);
-    }
-    private static int units(int ticks) {
-        // Preserve the old anatomy scale without rounding up to completion.
-        return ticks == QuadrupedalTrainer.MAX_PROGRESS ? 1200 : Math.min(1199, (ticks + 19) / 20);
+        ((Owner)player).sscExtras$trainerSnapshot(quad(), equipment);
+        BodyMorphState.get(player).sync(player);
     }
 }

@@ -9,8 +9,70 @@ import static sscextras.client.ArmorRigTransform.*;
 /** Native Morphscale ankle ornaments follow the newly articulated hock and paw. */
 public final class TrainerArmorFit {
     private TrainerArmorFit() { }
+    private record Surface(RiggedMesh.Part source, java.util.List<Float> pose, boolean boots, RiggedMesh.Part fitted) { }
+    private static final java.util.Map<net.minecraft.client.model.ModelPart,Surface> SURFACES=new java.util.WeakHashMap<>();
+
+    public interface Part {
+        void sscExtras$armorRig(net.minecraft.client.model.ModelPart root, boolean boots);
+        boolean sscExtras$renderArmor(net.minecraft.client.util.math.MatrixStack matrices,net.minecraft.client.render.VertexConsumer vertices,
+                int light,int overlay,float red,float green,float blue,float alpha);
+    }
+    /** Bind native armor surfaces to the same live player joints before the native material passes. */
+    public static void bind(net.minecraft.client.render.entity.model.BipedEntityModel<?> armor,
+            net.minecraft.client.render.entity.model.BipedEntityModel<?> body,EquipmentSlot slot) {
+        boolean active=body instanceof PlayerEntityModel<?> && !(body instanceof AuthoredPlayerModel)
+                &&(slot==EquipmentSlot.LEGS||slot==EquipmentSlot.FEET)
+                &&body.leftLeg.hasChild("ssc_trainer_upper")&&TrainerLimbModel.joint(body.leftLeg,"upper").visible;
+        ((Part)(Object)armor.leftLeg).sscExtras$armorRig(active?body.leftLeg:null,slot==EquipmentSlot.FEET);
+        ((Part)(Object)armor.rightLeg).sscExtras$armorRig(active?body.rightLeg:null,slot==EquipmentSlot.FEET);
+    }
+    public static void renderLeg(net.minecraft.client.model.ModelPart armor,net.minecraft.client.model.ModelPart root,
+            boolean boots,net.minecraft.client.util.math.MatrixStack matrices,net.minecraft.client.render.VertexConsumer vertices,
+            int light,int overlay,float red,float green,float blue,float alpha) {
+        if(armor.hidden)return;
+        var pose=new java.util.ArrayList<Float>();
+        for(String name:new String[]{"upper","lower","pastern","knee_joint","hock_joint","paw","toe0","toe1","toe2"}) {
+            var part=TrainerLimbModel.joint(root,name);
+            for(float value:new float[]{part.pivotX,part.pivotY,part.pivotZ,part.pitch,part.yaw,part.roll,part.xScale,part.yScale,part.zScale})pose.add(value);
+        }
+        var cached=SURFACES.get(armor);
+        if(cached==null||cached.boots!=boots||!cached.pose.equals(pose)) {
+            var source=cached==null?RiggedMesh.cuboids(armor):cached.source;
+            var fitted=TrainerArmorShell.fit(source,root,boots);
+            cached=new Surface(source,java.util.List.copyOf(pose),boots,fitted);SURFACES.put(armor,cached);
+        }
+        matrices.push();root.rotate(matrices);
+        RiggedMesh.emit(cached.fitted,matrices,null,vertices,light,red,green,blue,alpha,overlay);
+        matrices.pop();
+    }
     public static void fit(PlayerEntity player, PlayerEntityModel<?> model, AzArmorBoneContext bones, EquipmentSlot slot) {
+        if(slot==EquipmentSlot.HEAD && !(model instanceof AuthoredPlayerModel)
+                && sscextras.client.bodymorph.SnoutDeformation.renderAmount(player)>0) {
+            var frame=sscextras.client.bodymorph.StretcherMeshes.at("snout",
+                    sscextras.client.bodymorph.SnoutDeformation.renderAmount(player));
+            var min=frame.pivot("skull_min");var max=frame.pivot("skull_max");
+            scale(bones.head,model.head.xScale*(max.x-min.x)*2,
+                    model.head.yScale*-min.y*2,model.head.zScale*(max.z-min.z)*2);
+            // Apply the skull's center offset in its actual posed head space.
+            var pose=new net.minecraft.client.util.math.MatrixStack();model.head.rotate(pose);
+            var center=new org.joml.Vector3f(0,0,(min.z+max.z)/2);
+            pose.peek().getPositionMatrix().transformPosition(center);
+            position(bones.head,center,0,0);
+        }
         boolean quad=sscextras.player.PlayerStance.quadrupedal(player);
+        if(slot==EquipmentSlot.LEGS&&!(model instanceof AuthoredPlayerModel)&&TrainerLimbModel.active(player,false)) {
+            for(boolean left:new boolean[]{true,false}) {
+                var root=left?model.leftLeg:model.rightLeg;var upper=TrainerLimbModel.joint(root,"upper");
+                var bone=left?bones.leftLeg:bones.rightLeg;
+                var pose=new net.minecraft.client.model.ModelPart(java.util.List.of(),java.util.Map.of());
+                pose.copyTransform(root);pose.pitch+=upper.pitch;
+                if(bone!=null)mod.azure.azurelib.util.RenderUtils.matchModelPartRot(pose,bone);
+                position(bone,TrainerLimbModel.point(root,"upper"),left?2:-2,12);
+                // Native SSC cuishes end seven pixels below their hip pivot.
+                // Fit that reach to this actual upper bone, whose rest mesh is four pixels long.
+                scale(bone,root.xScale*upper.xScale,root.yScale*upper.yScale*4/7,root.zScale*upper.zScale);
+            }
+        }
         if(model instanceof GuardianPlayerModel guardian && (quad||TrainerLimbModel.active(player,false))) {
             if(slot==EquipmentSlot.HEAD && quad && guardian.stage()<3) {
                 // Horn tips are part of the authored head bounds, but the circlet
@@ -52,7 +114,10 @@ public final class TrainerArmorFit {
                 // The ornament's native ten-pixel ankle offset is local to the
                 // leg. Rotate that offset with the same limb during each stride.
                 p.y-=.62f;p=guardian.posedPoint(owner,p);
-            } else p.y-=.62f;
+            } else {
+                var paw=TrainerLimbModel.joint(root,"paw");
+                p=TrainerLimbModel.localPoint(root,paw.pivotX,paw.pivotY-.62f*16,paw.pivotZ).div(16);
+            }
             position(bone,p,left?2:-2,12);
             if(model instanceof GuardianPlayerModel guardian)scale(bone,1+guardian.stage()*.1f,1,1);
             else scale(bone,root.xScale*1.1f,1,root.zScale*1.1f);

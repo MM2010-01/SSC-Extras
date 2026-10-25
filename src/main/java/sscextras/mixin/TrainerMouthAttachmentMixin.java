@@ -24,7 +24,9 @@ public abstract class TrainerMouthAttachmentMixin {
                 ||!(MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player) instanceof PlayerEntityRenderer renderer))return;
         var model=renderer.getModel();
         if(model instanceof sscextras.client.AuthoredPlayerModel)return;
-        matrices.push();model.head.rotate(matrices);matrices.translate(.06,-.10,-.35);
+        matrices.push();model.head.rotate(matrices);
+        matrices.translate(.06,-.10 + .10 * sscextras.client.bodymorph.SnoutDeformation.amount(player),sscextras.client.bodymorph.SnoutDeformation.amount(player)>0
+                ? sscextras.client.bodymorph.SnoutDeformation.front(player)/16-.10 : -.35);
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90));matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180));
         heldItemRenderer.renderItem(entity,stack,ModelTransformationMode.GROUND,false,matrices,buffers,light);
         matrices.pop();ci.cancel();

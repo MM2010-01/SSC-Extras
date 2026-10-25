@@ -130,8 +130,14 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
             matrices.push(); transform(matrices,bone.name());
             for (var part:bone.parts()) {
                 if (part.core() && !core) continue;
-                var layer=alpha<1?RenderLayer.getEntityTranslucent(color):RenderLayer.getEntityCutoutNoCull(color);
-                RiggedMesh.emit(part,matrices,null,buffers.getBuffer(layer),light,red,green,blue,alpha,overlay);
+                var appearance=part.bodyPart()==null?sscextras.bodymorph.BodyMorphState.Appearance.NATURAL
+                        :sscextras.client.bodymorph.BodyPartMaterials.appearance(player,part.bodyPart());
+                var surface=sscextras.client.bodymorph.BodyPartMaterials.texture(color,appearance);
+                var layer=sscextras.client.bodymorph.BodyPartMaterials.layer(surface,alpha);
+                RiggedMesh.emit(part,matrices,null,buffers.getBuffer(layer),light,
+                        red*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
+                        green*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),
+                        blue*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,overlay);
                 if (alpha==1) RiggedMesh.emit(part,matrices,null,buffers.getBuffer(RenderLayer.getEyes(glow)),
                         LightmapTextureManager.MAX_LIGHT_COORDINATE,1,1,1,1,overlay);
             }

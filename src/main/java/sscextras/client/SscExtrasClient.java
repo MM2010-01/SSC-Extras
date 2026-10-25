@@ -18,6 +18,16 @@ public final class SscExtrasClient implements ClientModInitializer {
     private static boolean removeBlackoutDuringTransformation = true;
 
     @Override public void onInitializeClient() {
+        net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
+                (stack,tint)->sscextras.bodymorph.MagicBeans.ITEM.getColor(stack),sscextras.bodymorph.MagicBeans.ITEM);
+        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES).registerReloadListener(
+                new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener(){
+                    public net.minecraft.util.Identifier getFabricId(){return sscextras.bodymorph.BodyParts.id("body_part_surfaces");}
+                    public void reload(net.minecraft.resource.ResourceManager manager){
+                        sscextras.client.bodymorph.NativeBodySurfaces.clear();
+                        sscextras.client.bodymorph.StretcherMeshes.clear();
+                    }
+                });
         if (sscextras.collar.AccessoryEquipment.usesAccessories()) AccessoriesClientIntegration.register();
         MentalPerception.register();
         var intelligenceBar = new IntelligenceBarRenderer();
@@ -75,6 +85,16 @@ public final class SscExtrasClient implements ClientModInitializer {
                         && text.getKey().equals("tooltip.ssc-extras.collar.infused"));
             }
         });
+        ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
+            if (!(stack.getItem() instanceof sscextras.bodymorph.AbstractMoldItem mold) || !mold.usesDefaultProgression()) return;
+            var player = MinecraftClient.getInstance().player; if (player == null) return;
+            for (var location : mold.locations()) for (var target : mold.targets(location).entrySet()) {
+                int percent = Math.round(sscextras.bodymorph.BodyMorphs.progress(player, target.getKey(), target.getValue()) * 100);
+                lines.add(net.minecraft.text.Text.translatable("tooltip.ssc-extras.body_morph.progress",
+                        net.minecraft.text.Text.translatable("shape." + target.getValue().getNamespace() + "." + target.getValue().getPath()), percent)
+                        .formatted(net.minecraft.util.Formatting.DARK_PURPLE));
+            }
+        });
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
             if (renderer instanceof PlayerEntityRenderer playerRenderer) {
                 helper.register(new GuardianFeatureRenderer(playerRenderer));
@@ -82,6 +102,7 @@ public final class SscExtrasClient implements ClientModInitializer {
                 helper.register(new CollarFeatureRenderer(playerRenderer));
                 helper.register(new CuffsFeatureRenderer(playerRenderer));
                 helper.register(new TrainerFeatureRenderer(playerRenderer));
+                helper.register(new sscextras.client.bodymorph.BodyMorphFeatureRenderer(playerRenderer));
                 helper.register(new DrakeGearFeatureRenderer(playerRenderer));
                 helper.register(new DrakeShoesFeatureRenderer(playerRenderer));
             }

@@ -6,6 +6,7 @@
     {
       "id": "#curios:face",
       "required": false
-    }
+    },
+    "ssc-extras:snout_stretcher"
   ]
 }

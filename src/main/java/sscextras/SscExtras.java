@@ -26,7 +26,10 @@ public final class SscExtras implements ModInitializer {
         sscextras.golem.GolemStatues.register();
         sscextras.player.PlayerAspects.register();
         sscextras.player.PlayerDebug.register();
+        sscextras.bodymorph.BodyMorphs.register();
         sscextras.trainer.QuadrupedalTrainer.register();
+        sscextras.bodymorph.Stretchers.register();
+        sscextras.bodymorph.MagicBeans.register();
         sscextras.trainer.EnchantedTrainingSet.register();
         sscextras.petrification.Petrification.register();
         sscextras.statue.StatueCrates.register();

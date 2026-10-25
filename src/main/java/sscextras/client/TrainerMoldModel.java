@@ -31,13 +31,17 @@ public final class TrainerMoldModel {
     }
     /** Join two posed frame points in model pixels; shared endpoints keep every hinge closed. */
     public void rod(MatrixStack m, VertexConsumerProvider b, int light, org.joml.Vector3f from, org.joml.Vector3f to) {
+        rod(m,b,light,from,to,1,1);
+    }
+    /** Same connected iron rod, with explicit transverse width and material shade for smaller fittings. */
+    public void rod(MatrixStack m, VertexConsumerProvider b, int light, org.joml.Vector3f from, org.joml.Vector3f to, float widthScale, float shade) {
         var direction = new org.joml.Vector3f(to).sub(from);
         float length = direction.length();
         if (length < .001f) return;
         m.push(); m.translate(from.x/16,from.y/16,from.z/16);
         m.multiply(new org.joml.Quaternionf().rotationTo(new org.joml.Vector3f(0,1,0),direction.div(length)));
-        m.scale(1,length,1);
-        rod.render(m,b.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE)),light,OverlayTexture.DEFAULT_UV,.72f,.76f,.82f,1);
+        m.scale(widthScale,length,widthScale);
+        rod.render(m,b.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE)),light,OverlayTexture.DEFAULT_UV,.72f*shade,.76f*shade,.82f*shade,1);
         m.pop();
     }
     public void band(MatrixStack m, VertexConsumerProvider b, int light) { band.render(m,b,light,false,0xb87ce8); }

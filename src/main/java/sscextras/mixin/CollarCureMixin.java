@@ -21,7 +21,10 @@ import sscextras.SscExtrasGameRules;
 public abstract class CollarCureMixin {
     @Inject(method = "OnUseCureFinal", at = @At("HEAD"), cancellable = true)
     private static void sscExtras$revertPermanentForm(PlayerEntity player, CallbackInfo ci) {
-        if (player instanceof ServerPlayerEntity wearer) sscextras.trainer.QuadrupedalTrainer.cure(wearer);
+        if (player instanceof ServerPlayerEntity wearer) {
+            sscextras.trainer.QuadrupedalTrainer.cure(wearer);
+            sscextras.bodymorph.BodyMorphs.cure(wearer);
+        }
         if (!(player instanceof ServerPlayerEntity serverPlayer)
                 || !player.getWorld().getGameRules().getBoolean(SscExtrasGameRules.UNLOCKED_PERMANENT_FORM_REVERSION)) return;
         var form = FormAbilityManager.getForm(player);

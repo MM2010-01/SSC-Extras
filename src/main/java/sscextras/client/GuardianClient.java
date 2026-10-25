@@ -84,8 +84,7 @@ public final class GuardianClient {
             restore(client); THREATS.clear(); owner = null; FormTailPhysics.clear();
         });
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
-            if (entity instanceof net.minecraft.entity.player.PlayerEntity player
-                    && (RuneboundGuardian.stage(player) >= 0 || sscextras.golem.DrakeGolem.is(player)))
+            if (entity instanceof net.minecraft.entity.player.PlayerEntity player)
                 FormTailPhysics.reset(player);
         });
         WorldRenderEvents.AFTER_ENTITIES.register(context -> {

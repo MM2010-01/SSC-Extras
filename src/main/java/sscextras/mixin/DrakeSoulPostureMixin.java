@@ -17,7 +17,7 @@ public abstract class DrakeSoulPostureMixin {
         if (entity instanceof PlayerEntity player) {
             EarthenDrakeAnimation.poseSoulBody((PlayerEntityModel<?>)(Object)this, player, limbAngle, limbDistance, age, headYaw, headPitch);
             if (!((Object)this instanceof sscextras.client.AuthoredPlayerModel))
-                sscextras.client.TrainerLimbModel.apply((PlayerEntityModel<?>)(Object)this, player);
+                sscextras.client.bodymorph.BodyMorphModels.apply((PlayerEntityModel<?>)(Object)this, player);
         }
     }
 }
