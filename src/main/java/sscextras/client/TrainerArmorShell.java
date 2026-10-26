@@ -2,98 +2,68 @@ package sscextras.client;
 
 import java.util.*;
 import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
-/** Rigid, hollow armor sleeves on the existing trainer bones; never edits the underlying limb. */
+/** Four rigid tube walls per leg section, baked once and drawn on the actual animated joints. */
 final class TrainerArmorShell {
-    private TrainerArmorShell() { }
-    private record Plane(Vector3f normal,float distance) { }
-    private record Box(RiggedMesh.Part surface,List<Plane> planes) { }
-    private static final String[] JOINTS={"upper","lower","pastern","knee_joint","hock_joint","paw","toe0","toe1","toe2"};
+    private record Section(String joint,RiggedMesh.Part surface,float toeHalfWidth,float margin) { }
+    private final List<Section> sections;
+    private TrainerArmorShell(List<Section> sections) { this.sections=List.copyOf(sections); }
 
-    static RiggedMesh.Part fit(RiggedMesh.Part material,ModelPart root,boolean boots) {
-        if(material.vertices().length==0)return material;
+    static TrainerArmorShell fit(RiggedMesh.Part material,ModelPart root,boolean boots) {
+        if(material.vertices().length==0)return new TrainerArmorShell(List.of());
         var atlas=new Atlas(material);
-        var inner=new ArrayList<Box>();var outer=new ArrayList<Box>();
-        // Match the approved 0.36-pixel outer margin for the native 0.5-pixel leggings dilation.
-        float margin=Math.max(.28f,atlas.dilation()*.72f);
-        for(String name:JOINTS) {
+        float margin=Math.max(.28f,atlas.dilation()*.72f)/16;
+        var sections=new ArrayList<Section>();
+        String[] names=boots?new String[]{"upper","lower","pastern","knee_joint","hock_joint","paw","toe1"}
+                :new String[]{"upper","lower","knee_joint","hock_joint"};
+        for(String name:names) {
             var joint=TrainerLimbModel.joint(root,name);
-            var skin=RiggedMesh.cuboids(joint,path->path.isEmpty());
-            var bounds=RiggedMesh.bounds(List.of(skin));if(bounds==null)continue;
+            var bounds=RiggedMesh.bounds(List.of(RiggedMesh.cuboids(joint,path->path.isEmpty())));
+            if(bounds==null)continue;
             float top=switch(name){case "upper"->0;case "lower"->1f/3;case "pastern"->2f/3;case "knee_joint"->.25f;case "hock_joint"->.55f;default->.84f;};
             float bottom=switch(name){case "upper"->1f/3;case "lower"->2f/3;case "knee_joint"->.42f;case "hock_joint"->2f/3;default->1;};
-            inner.add(box(joint,bounds,.12f,name.equals("upper"),atlas,top,bottom,true));
-            boolean covered=boots||name.equals("upper")||name.equals("lower")||name.endsWith("_joint");
-            if(covered)outer.add(box(joint,bounds,margin,false,atlas,top,bottom,false));
+            var min=new Vector3f(bounds[0]).sub(margin,margin,margin);var max=new Vector3f(bounds[1]).add(margin,margin,margin);
+            float toeHalfWidth=0;
+            if(name.equals("toe1")) {
+                // One toe box spans the three toes; adjacent coplanar boxes would depth-fight.
+                toeHalfWidth=(bounds[1].x-bounds[0].x)/2;min.x=-1;max.x=1;
+            }
+            Vector3f[] corners=new Vector3f[8];
+            for(int i=0;i<8;i++)corners[i]=new Vector3f((i&1)==0?min.x:max.x,(i&2)==0?min.y:max.y,(i&4)==0?min.z:max.z);
+            int[][] faces={{0,4,6,2},{5,1,3,7},{0,1,5,4},{2,6,7,3},{1,0,2,3},{4,5,7,6}};
+            boolean closed=boots&&(name.equals("paw")||name.startsWith("toe"));
+            float[] values=new float[(closed?6:4)*32];int offset=0;
+            for(int face=0;face<6;face++) {
+                if(!closed&&(face==2||face==3))continue;
+                int[] indices=faces[face];var a=corners[indices[0]];var b=corners[indices[1]];var c=corners[indices[2]];
+                var normal=new Vector3f(b).sub(a).cross(new Vector3f(c).sub(a)).normalize();
+                for(int index:indices) {
+                    var p=corners[index];var uv=atlas.uv(face,(index&1)==0?0:1,(index&2)==0?0:1,(index&4)==0?0:1,top,bottom);
+                    for(float value:new float[]{p.x,p.y,p.z,uv.x,uv.y,normal.x,normal.y,normal.z})values[offset++]=value;
+                }
+            }
+            sections.add(new Section(name,new RiggedMesh.Part(0,false,values,null),toeHalfWidth,margin));
         }
-        var result=new ArrayList<RiggedMesh.Part>();
-        // Boundary of the outer union minus the body-clearance union. Cutting the
-        // actual neighboring bones leaves open sleeves and solid rims at the joins.
-        for(int i=0;i<outer.size();i++) {
-            var surface=outer.get(i).surface;
-            for(int j=0;j<outer.size();j++)if(j!=i)surface=subtract(surface,outer.get(j),j>i);
-            for(var cavity:inner)surface=subtract(surface,cavity);
-            result.add(surface);
-        }
-        for(int i=0;i<inner.size();i++)for(int j=0;j<outer.size();j++) {
-            var surface=intersection(inner.get(i).surface,outer.get(j));
-            for(int k=0;k<j;k++)surface=subtract(surface,outer.get(k));
-            for(int k=0;k<inner.size();k++)if(k!=i)surface=subtract(surface,inner.get(k),k>i);
-            result.add(surface);
-        }
-        return join(result);
+        return new TrainerArmorShell(sections);
     }
 
-    private static Box box(ModelPart joint,Vector3f[] bounds,float margin,boolean openHip,Atlas atlas,float top,float bottom,boolean inward) {
-        var padding=new Vector3f(margin/joint.xScale,margin/joint.yScale,margin/joint.zScale).div(16);
-        var min=new Vector3f(bounds[0]).sub(padding);var max=new Vector3f(bounds[1]).add(padding);
-        if(openHip)min.y-=3/(16*joint.yScale);
-        var stack=new MatrixStack();joint.rotate(stack);var transform=stack.peek().getPositionMatrix();
-        Vector3f[] corners=new Vector3f[8];
-        for(int i=0;i<8;i++)corners[i]=transform.transformPosition(new Vector3f((i&1)==0?min.x:max.x,(i&2)==0?min.y:max.y,(i&4)==0?min.z:max.z));
-        int[][] faces={{0,4,6,2},{5,1,3,7},{0,1,5,4},{2,6,7,3},{1,0,2,3},{4,5,7,6}};
-        var values=new ArrayList<Float>();var planes=new ArrayList<Plane>();
-        for(int face=0;face<6;face++) {
-            int[] indices=faces[face];var a=corners[indices[0]];var b=corners[indices[1]];var c=corners[indices[2]];
-            var normal=new Vector3f(b).sub(a).cross(new Vector3f(c).sub(a)).normalize();
-            planes.add(new Plane(normal,normal.dot(a)));
-            for(int v=0;v<4;v++) {
-                int index=indices[inward?3-v:v];var p=corners[index];
-                var uv=atlas.uv(face,(index&1)==0?0:1,(index&2)==0?0:1,(index&4)==0?0:1,top,bottom);
-                for(float value:new float[]{p.x,p.y,p.z,uv.x,uv.y,normal.x*(inward?-1:1),normal.y*(inward?-1:1),normal.z*(inward?-1:1)})values.add(value);
+    void render(ModelPart root,MatrixStack matrices,VertexConsumer vertices,int light,int overlay,float red,float green,float blue,float alpha) {
+        for(var section:sections) {
+            matrices.push();var joint=TrainerLimbModel.joint(root,section.joint);joint.rotate(matrices);
+            if(section.toeHalfWidth>0) {
+                float spread=(TrainerLimbModel.joint(root,"toe2").pivotX-TrainerLimbModel.joint(root,"toe0").pivotX)/32;
+                matrices.scale((spread+section.toeHalfWidth*joint.xScale+section.margin)/joint.xScale,1,1);
             }
+            RiggedMesh.emit(section.surface,matrices,null,vertices,light,red,green,blue,alpha,overlay);
+            matrices.pop();
         }
-        float[] data=new float[values.size()];for(int i=0;i<data.length;i++)data[i]=values.get(i);
-        return new Box(new RiggedMesh.Part(0,false,data,null),planes);
     }
-    private static RiggedMesh.Part intersection(RiggedMesh.Part surface,Box box) {
-        for(var plane:box.planes)surface=RiggedMesh.clip(surface,plane.normal,plane.distance,true);
-        return surface;
-    }
-    private static RiggedMesh.Part subtract(RiggedMesh.Part surface,Box box) {
-        return subtract(surface,box,false);
-    }
-    private static RiggedMesh.Part subtract(RiggedMesh.Part surface,Box box,boolean keepBoundary) {
-        var outside=new ArrayList<RiggedMesh.Part>();
-        for(var plane:box.planes) {
-            if(surface.vertices().length==0)break;
-            // Coplanar toe/cap surfaces have one deterministic owner. A tiny
-            // clipping tolerance avoids depth fighting without opening a visible seam.
-            float distance=plane.distance+(keepBoundary?-2e-6f:2e-6f);
-            outside.add(RiggedMesh.clip(surface,plane.normal,distance,false));
-            surface=RiggedMesh.clip(surface,plane.normal,distance,true);
-        }
-        return join(outside);
-    }
-    private static RiggedMesh.Part join(List<RiggedMesh.Part> parts) {
-        float[] data=new float[parts.stream().mapToInt(p->p.vertices().length).sum()];int offset=0;
-        for(var part:parts){System.arraycopy(part.vertices(),0,data,offset,part.vertices().length);offset+=part.vertices().length;}
-        return new RiggedMesh.Part(0,false,data,null);
-    }
+    int vertexCount() { return sections.stream().mapToInt(section->section.surface.vertices().length/8).sum(); }
 
     /** Native baked face UVs retain the selected material, mirrored leg, dye, trim and glint passes. */
     private static final class Atlas {

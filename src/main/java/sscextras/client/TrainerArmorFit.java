@@ -9,8 +9,12 @@ import static sscextras.client.ArmorRigTransform.*;
 /** Native Morphscale ankle ornaments follow the newly articulated hock and paw. */
 public final class TrainerArmorFit {
     private TrainerArmorFit() { }
-    private record Surface(RiggedMesh.Part source, java.util.List<Float> pose, boolean boots, RiggedMesh.Part fitted) { }
-    private static final java.util.Map<net.minecraft.client.model.ModelPart,Surface> SURFACES=new java.util.WeakHashMap<>();
+    private static final class Surfaces {
+        final RiggedMesh.Part source;
+        final java.util.Map<net.minecraft.client.model.ModelPart,TrainerArmorShell[]> bodies=new java.util.WeakHashMap<>();
+        Surfaces(net.minecraft.client.model.ModelPart armor) { source=RiggedMesh.cuboids(armor); }
+    }
+    private static final java.util.Map<net.minecraft.client.model.ModelPart,Surfaces> SURFACES=new java.util.WeakHashMap<>();
 
     public interface Part {
         void sscExtras$armorRig(net.minecraft.client.model.ModelPart root, boolean boots);
@@ -30,19 +34,12 @@ public final class TrainerArmorFit {
             boolean boots,net.minecraft.client.util.math.MatrixStack matrices,net.minecraft.client.render.VertexConsumer vertices,
             int light,int overlay,float red,float green,float blue,float alpha) {
         if(armor.hidden)return;
-        var pose=new java.util.ArrayList<Float>();
-        for(String name:new String[]{"upper","lower","pastern","knee_joint","hock_joint","paw","toe0","toe1","toe2"}) {
-            var part=TrainerLimbModel.joint(root,name);
-            for(float value:new float[]{part.pivotX,part.pivotY,part.pivotZ,part.pitch,part.yaw,part.roll,part.xScale,part.yScale,part.zScale})pose.add(value);
-        }
-        var cached=SURFACES.get(armor);
-        if(cached==null||cached.boots!=boots||!cached.pose.equals(pose)) {
-            var source=cached==null?RiggedMesh.cuboids(armor):cached.source;
-            var fitted=TrainerArmorShell.fit(source,root,boots);
-            cached=new Surface(source,java.util.List.copyOf(pose),boots,fitted);SURFACES.put(armor,cached);
-        }
+        var surfaces=SURFACES.computeIfAbsent(armor,Surfaces::new);
+        var shells=surfaces.bodies.computeIfAbsent(root,body->new TrainerArmorShell[2]);
+        int index=boots?1:0;
+        if(shells[index]==null)shells[index]=TrainerArmorShell.fit(surfaces.source,root,boots);
         matrices.push();root.rotate(matrices);
-        RiggedMesh.emit(cached.fitted,matrices,null,vertices,light,red,green,blue,alpha,overlay);
+        shells[index].render(root,matrices,vertices,light,overlay,red,green,blue,alpha);
         matrices.pop();
     }
     public static void fit(PlayerEntity player, PlayerEntityModel<?> model, AzArmorBoneContext bones, EquipmentSlot slot) {

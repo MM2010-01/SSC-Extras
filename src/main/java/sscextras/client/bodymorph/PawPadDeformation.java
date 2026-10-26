@@ -23,14 +23,11 @@ public final class PawPadDeformation implements BodyMorphDeformation {
             int u = arm ? left ? 32 : 40 : left ? 16 : 0, v = left ? 48 : 16;
             float x = arm ? (left ? 1 : -1) * (slim ? .5f : 1) : 0;
             var builder = ModelPartBuilder.create().uv(u + 4, v + 9);
-            if (arm) {
-                // Vanilla arms run from -2 to 10 in their local frame; legs run 0 to 12.
-                builder.cuboid(-1.05f, 6.9f, -2.06f, 2.1f, 1.7f, .09f);
-                for (int toe = 0; toe < 3; toe++) builder.cuboid(-1.25f + toe * .87f, 8.8f, -2.06f, .75f, .8f, .09f);
-            } else {
-                builder.cuboid(-1.05f, 11.98f, -.15f, 2.1f, .06f, 1.85f);
-                for (int toe = 0; toe < 3; toe++) builder.cuboid(-1.25f + toe * .87f, 11.98f, -1.65f, .75f, .06f, 1.1f);
-            }
+            // Both pads lie on the distal underside. Vanilla arms end at Y=10,
+            // legs at Y=12; the small overlap keeps the pad joined to the skin.
+            float underside = arm ? 9.98f : 11.98f;
+            builder.cuboid(-1.05f, underside, -.15f, 2.1f, .06f, 1.85f);
+            for (int toe = 0; toe < 3; toe++) builder.cuboid(-1.25f + toe * .87f, underside, -1.65f, .75f, .06f, 1.1f);
             data.getRoot().getChild(name).addChild(ROOT, builder, ModelTransform.pivot(x, 0, 0));
         }
     }
@@ -45,12 +42,11 @@ public final class PawPadDeformation implements BodyMorphDeformation {
                 var part = root.getChild(ROOT);
                 part.visible = view.present() && !view.inherited() && view.shape().equals(PawPads.SHAPE) && !NativeBodySurfaces.ownsLimb(player,BodyParts.PAWS.get(i));
                 float growth = view.growth();
-                // Grow about the palm/sole, retaining its contact plane and limb transform.
+                // Spread across the underside without moving away from its contact plane.
                 part.xScale = part.zScale = MathHelper.lerp(growth, .15f, 1);
-                part.yScale = i < 2 ? MathHelper.lerp(growth, .15f, 1) : 1;
+                part.yScale = 1;
                 part.pivotX = part.getDefaultTransform().pivotX;
-                part.pivotY = i < 2 ? 8.2f * (1 - part.yScale) : 0;
-                part.pivotZ = i < 2 ? -2.03f * (1 - part.zScale) : 0;
+                part.pivotY = part.pivotZ = 0;
                 surface(part, appearance, growth);
             }
             if (root.hasChild("ssc_trainer_paw")) {

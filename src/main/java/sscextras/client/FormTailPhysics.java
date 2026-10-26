@@ -20,9 +20,18 @@ public final class FormTailPhysics {
     /** Keep an attached tail's native sway axes level while its parent torso tilts. */
     public static void counterTilt(GeoBone tail, GeoBone body) {
         if (tail == null || body == null) return;
-        var rotation = new Quaternionf().rotationX(-body.getRotX()).rotateZ(tail.getRotZ())
-                .rotateY(tail.getRotY()).rotateX(tail.getRotX()).getEulerAnglesZYX(new Vector3f());
+        var rotation = counterTiltRotation(body.getRotX(),tail.getRotX(),tail.getRotY(),tail.getRotZ());
         tail.setRotX(rotation.x); tail.setRotY(rotation.y); tail.setRotZ(rotation.z);
+    }
+
+    /** Native body-child rigs use the same composition to keep turning drag sideways. */
+    public static void counterTilt(net.minecraft.client.model.ModelPart tail, float parentPitch) {
+        var rotation=counterTiltRotation(parentPitch,tail.pitch,tail.yaw,tail.roll);
+        tail.setAngles(rotation.x,rotation.y,rotation.z);
+    }
+    private static Vector3f counterTiltRotation(float parentPitch,float pitch,float yaw,float roll) {
+        return new Quaternionf().rotationX(-parentPitch).rotateZ(roll).rotateY(yaw).rotateX(pitch)
+                .getEulerAnglesZYX(new Vector3f());
     }
 
     /** Aim an authored humanoid tail rearward without detaching it from its hip. */

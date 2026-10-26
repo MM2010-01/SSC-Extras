@@ -41,7 +41,7 @@ public final class SnoutDeformation implements BodyMorphDeformation {
             // original jaw animation resumes when the device is released.
             jaw.pitch=!fixed&&player.isUsingItem()&&player.getActiveItem().isFood()
                     ?progress*(.07f+.05f*MathHelper.sin(player.getItemUseTime()*.8f)):0;
-            PetrificationModelPose.joint("body_morph/snout/"+(root==model.hat?"hat/":"skin/")+"jaw",jaw);
+            PetrificationModelPose.joint("body_morph/snout_v2/"+(root==model.hat?"hat/":"skin/")+"jaw",jaw);
         }
     }
     @Override public void renderSurface(PlayerEntityModel<?> model,AbstractClientPlayerEntity player,MatrixStack matrices,

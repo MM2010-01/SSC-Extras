@@ -1,6 +1,7 @@
 package sscextras.bodymorph;
 
 import java.util.Set;
+import java.util.List;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
@@ -8,6 +9,7 @@ import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
 import sscextras.collar.AccessoryEquipment;
+import sscextras.player.PlayerMind;
 
 public final class Stretchers {
     public static final Identifier SNOUT_SHAPE = BodyParts.id("draconic_snout"), TAIL_SHAPE = BodyParts.id("draconic_tail");
@@ -20,11 +22,28 @@ public final class Stretchers {
     }
     public static void register() {
         var recovery = new MorphRate(20, 20);
-        BodyMorphs.registerShape(new MorphShape(SNOUT_SHAPE, Set.of(BodyParts.FACE), Stretchers::originalBody, recovery, player -> false));
-        BodyMorphs.registerShape(new MorphShape(TAIL_SHAPE, Set.of(BodyParts.TAIL), Stretchers::originalBody, recovery, player -> false));
+        BodyMorphs.registerShape(new MorphShape(SNOUT_SHAPE, Set.of(BodyParts.FACE), Stretchers::originalBody, recovery, player -> false,
+                MorphRate.NONE, progression("muzzle", 10000)));
+        BodyMorphs.registerShape(new MorphShape(TAIL_SHAPE, Set.of(BodyParts.TAIL), Stretchers::originalBody, recovery, player -> false,
+                MorphRate.NONE, progression("tail", 2500)));
         Registry.register(Registries.ITEM, BodyParts.id("snout_stretcher"), SNOUT);
         Registry.register(Registries.ITEM, BodyParts.id("spine_stretcher"), SPINE);
         AccessoryEquipment.register(SNOUT, SPINE);
         BodyMorphs.registerMold(SNOUT); BodyMorphs.registerMold(SPINE);
+    }
+    private static MorphProgression progression(String name, int fullLossHundredths) {
+        String key = "message.ssc-extras.body_morph." + name + ".";
+        // Preserve the original first/half/complete save bits; the two new hints use new bits.
+        return new MorphProgression(List.of(
+                new MorphProgression.Milestone(1200, 0, key + "5", false),
+                new MorphProgression.Milestone(6000, 3, key + "25", false),
+                new MorphProgression.Milestone(12000, 1, key + "50", false),
+                new MorphProgression.Milestone(18000, 4, key + "75", false),
+                new MorphProgression.Milestone(24000, 2, key + "100", false)), (player, part, before, after) -> {
+                    // Cumulative hundredths telescope exactly, independent of step size or save/reload.
+                    int loss = after * fullLossHundredths / BodyMorphState.MAX_PROGRESS
+                            - before * fullLossHundredths / BodyMorphState.MAX_PROGRESS;
+                    if (loss > 0) PlayerMind.losePoints(player, loss / 100d);
+                });
     }
 }

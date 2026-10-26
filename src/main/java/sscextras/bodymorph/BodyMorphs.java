@@ -73,6 +73,20 @@ public final class BodyMorphs {
         var targets = new LinkedHashMap<Identifier, Identifier>(); parts.forEach(part -> targets.put(part, shape));
         return Map.copyOf(targets);
     }
+    /** Gameplay/debug progress: positive changes deliver the shape's effects and crossed hints once.
+     * Assignment, migration and recovery use set/put and never charge or refund these effects. */
+    public static boolean advance(ServerPlayerEntity player, Identifier part, Identifier target, int progress) {
+        if (!accepts(player, Map.of(part, target))) return false;
+        var state = BodyMorphState.get(player);
+        int before = state.progress(part, target);
+        state.put(part, target, progress);
+        int after = state.progress(part, target);
+        if (after > before) {
+            shape(target).progression().effect().advance(player, part, before, after);
+            announce(player, part, target, before, after);
+        }
+        return true;
+    }
     public static void tick(ServerPlayerEntity player) {
         var state = BodyMorphState.get(player);
         if (state.lastTick == player.age) return;
@@ -105,8 +119,7 @@ public final class BodyMorphs {
                 var rate = source.item.rate(player, source.worn.location()); clocks.add(part);
                 int amount = state.elapsed(part, source.item.moldId(), rate);
                 if (amount == 0) continue;
-                state.put(part, source.shape, before + amount);
-                announce(player, part, source.shape, before, state.progress(part, source.shape));
+                advance(player, part, source.shape, before + amount);
                 if (state.progress(part, source.shape) == BodyMorphState.MAX_PROGRESS) completed.add(source);
             } else {
                 var entry = state.entry(part); var shape = entry == null ? null : shape(entry.shape());
@@ -130,13 +143,14 @@ public final class BodyMorphs {
     }
     private static void announce(ServerPlayerEntity player, Identifier part, Identifier shape, int before, int after) {
         var state = BodyMorphState.get(player); var entry = state.entry(part);
-        int[] thresholds = {1200, 12000, BodyMorphState.MAX_PROGRESS};
-        String[] keys = {"first", "half", "complete"};
-        for (int i = 0; i < thresholds.length; i++) if (before < thresholds[i] && after >= thresholds[i]
-                && (entry.milestones() & (1 << i)) == 0) {
-            state.milestone(part, 1 << i);
-            player.sendMessage(Text.translatable("message.ssc-extras.body_morph." + keys[i],
-                    Text.translatable("shape." + shape.getNamespace() + "." + shape.getPath())), false);
+        for (var milestone : shape(shape).progression().milestones()) if (before < milestone.threshold() && after >= milestone.threshold()
+                && (entry.milestones() & (1 << milestone.bit())) == 0) {
+            state.milestone(part, 1 << milestone.bit());
+            var hint = milestone.shapeArgument() ? Text.translatable(milestone.messageKey(),
+                    Text.translatable("shape." + shape.getNamespace() + "." + shape.getPath()))
+                    : Text.translatable(milestone.messageKey());
+            player.sendMessage(hint.formatted(net.minecraft.util.Formatting.LIGHT_PURPLE)
+                    .styled(style -> style.withInsertion("ssc-extras:mental_hint")), false);
         }
     }
     /** Powerful inhibitor only. Unregistered saved shapes are retained until their provider returns. */

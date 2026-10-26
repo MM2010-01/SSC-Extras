@@ -1,6 +1,5 @@
 package sscextras.player;
 
-import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
@@ -34,7 +33,7 @@ public final class PlayerDebug {
             var shape = action < 6 ? Stretchers.SNOUT_SHAPE : Stretchers.TAIL_SHAPE;
             var state = BodyMorphState.get(player);
             int amount = state.progress(part, shape) + (action % 2 == 0 ? -1 : 1) * (BodyMorphState.MAX_PROGRESS / 20);
-            if (!BodyMorphs.set(player, Map.of(part, shape), amount)) return false;
+            if (!BodyMorphs.advance(player, part, shape, amount)) return false;
             state.sync(player);
         }
         return true;

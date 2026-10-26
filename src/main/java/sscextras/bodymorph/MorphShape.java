@@ -7,7 +7,12 @@ import net.minecraft.util.Identifier;
 
 /** Server-safe shape policy. Geometry is registered separately on the client under the same ID. */
 public record MorphShape(Identifier id, Set<Identifier> parts, Predicate<PlayerEntity> supported,
-                         MorphRate recovery, Predicate<PlayerEntity> retainOnDeath, MorphRate growth) {
+                         MorphRate recovery, Predicate<PlayerEntity> retainOnDeath, MorphRate growth,
+                         MorphProgression progression) {
+    public MorphShape(Identifier id, Set<Identifier> parts, Predicate<PlayerEntity> supported,
+                      MorphRate recovery, Predicate<PlayerEntity> retainOnDeath, MorphRate growth) {
+        this(id, parts, supported, recovery, retainOnDeath, growth, MorphProgression.DEFAULT);
+    }
     public MorphShape(Identifier id, Set<Identifier> parts, Predicate<PlayerEntity> supported,
                       MorphRate recovery, Predicate<PlayerEntity> retainOnDeath) {
         this(id, parts, supported, recovery, retainOnDeath, MorphRate.NONE);
