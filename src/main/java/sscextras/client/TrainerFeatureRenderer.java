@@ -9,6 +9,9 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
+import net.minecraft.util.Identifier;
+import sscextras.bodymorph.*;
+import sscextras.client.bodymorph.ClawDeformation;
 import sscextras.player.PlayerStance;
 import sscextras.trainer.QuadrupedalTrainer;
 
@@ -20,7 +23,10 @@ public final class TrainerFeatureRenderer extends FeatureRenderer<AbstractClient
             float limbAngle, float limbDistance, float delta, float age, float yaw, float pitch) {
         if (p.isInvisible() || p.isSpectator()) return;
         var model = getContextModel();
-        if (!QuadrupedalTrainer.equipped(p, QuadrupedalTrainer.NECK, true).isEmpty()) {
+        var anatomy = Claws.hasAdditions(p) ? BodyAnatomy.resolve(p) : java.util.Map.<Identifier,BodyAnatomy.View>of();
+        var support = QuadrupedalTrainer.equipped(p, QuadrupedalTrainer.NECK, true);
+        if (!support.isEmpty() && (!support.isOf(sscextras.bodymorph.Stretchers.NECK)
+                || sscextras.client.bodymorph.NeckDeformation.renderAmount(p) <= 0)) {
             m.push();
             if(QuadrupedalTrainer.pitch(p)==-90)m.translate(0,-2.5/16,0);
             model.head.rotate(m);
@@ -33,7 +39,7 @@ public final class TrainerFeatureRenderer extends FeatureRenderer<AbstractClient
             if (model instanceof DrakeGolemPlayerModel golem) {
                 for (String name : arm ? new String[]{"left_front_paw","right_front_paw"} : new String[]{"left_hock","right_hock"}) {
                     var bone=golem.mesh().bones.get(name);if(bone==null)continue;
-                    m.push();golem.transform(m,name);TrainerMeshMolds.render(bone.parts(),m,b,light,point->point,true);m.pop();
+                    m.push();golem.transform(m,name);TrainerMeshMolds.render(golem.moldSurface(name),m,b,light,point->point,true);m.pop();
                 }
                 continue;
             }
@@ -41,8 +47,13 @@ public final class TrainerFeatureRenderer extends FeatureRenderer<AbstractClient
             if (QuadrupedalTrainer.nativeDigitigrade(p)) continue;
             boolean quad=PlayerStance.quadrupedal(p);
             boolean ground=p.isOnGround()&&(quad||!arm)&&!p.isSwimming()&&!p.isFallFlying()&&!p.hasVehicle()&&!p.isSleeping();
-            equipment.limb(m,b,light,arm ? model.leftArm : model.leftLeg, arm, true, TrainerLimbModel.active(p,arm),ground,quad);
-            equipment.limb(m,b,light,arm ? model.rightArm : model.rightLeg, arm, false, TrainerLimbModel.active(p,arm),ground,quad);
+            boolean leftClaws=false,rightClaws=false;
+            for(int digit=0;digit<3;digit++) {
+                leftClaws|=ClawDeformation.added(anatomy.get(BodyParts.claw(BodyParts.PAWS.get(arm?0:2),digit)));
+                rightClaws|=ClawDeformation.added(anatomy.get(BodyParts.claw(BodyParts.PAWS.get(arm?1:3),digit)));
+            }
+            equipment.limb(m,b,light,arm ? model.leftArm : model.leftLeg, arm, true, TrainerLimbModel.active(p,arm),ground,quad,leftClaws);
+            equipment.limb(m,b,light,arm ? model.rightArm : model.rightLeg, arm, false, TrainerLimbModel.active(p,arm),ground,quad,rightClaws);
         }
     }
 }

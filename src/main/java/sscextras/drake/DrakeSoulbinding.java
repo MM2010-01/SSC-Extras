@@ -28,10 +28,10 @@ import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManage
 import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import java.util.Comparator;
+import sscextras.SscExtrasConfig;
 
 public final class DrakeSoulbinding {
     public static final int DAY_TICKS = 24000;
-    public static final int SERVICE_TICKS = 10 * DAY_TICKS;
     public static final int RITUAL_TICKS = 600;
     public static final int SOUL_TRANSFORM_TICKS = 300, SOUL_RETURN_TICKS = 360;
     public static final int FEED_TICKS = 60;
@@ -198,7 +198,7 @@ public final class DrakeSoulbinding {
         if (claim.goodTicks == 0) return;
         claim.goodTicks = 0; claim.ritualHint = 0;
         cancel(player, claim);
-        hint(player, "service_reset");
+        hint(player, "service_reset", SscExtrasConfig.soulbindingService().days());
         DrakeOutpostOwnership.get(player.getServer()).markDirty();
     }
 
@@ -223,16 +223,18 @@ public final class DrakeSoulbinding {
         }
         if ((player.isCreative() && !commanded) || EarthenDrake.stage(player) < 0) { cancel(player, claim); return; }
         if (!commanded && missedAttendance(player, claim)) { cancel(player, claim); return; }
-        if (!claim.soulbound && !commanded && !punishment && !shoeing && claim.goodTicks < SERVICE_TICKS) {
+        var service = SscExtrasConfig.soulbindingService();
+        if (!claim.soulbound && !commanded && !punishment && !shoeing && claim.goodTicks < service.ticks()) {
             int before = claim.goodTicks;
-            claim.goodTicks += (int)Math.min(SERVICE_TICKS - claim.goodTicks, elapsed);
+            claim.goodTicks += (int)Math.min(service.ticks() - claim.goodTicks, elapsed);
             DrakeConfiscation.goodService(claim, before, claim.goodTicks);
             DrakeOutpostOwnership.get(player.getServer()).markDirty();
         }
-        int hint = claim.goodTicks >= SERVICE_TICKS ? 3 : claim.goodTicks >= 8 * DAY_TICKS ? 2 : 1;
+        int hint = Math.max(1, service.milestone(claim.goodTicks));
         if (!claim.soulbound && !commanded && !punishment && !shoeing && hint > claim.ritualHint) {
             claim.ritualHint = hint;
-            hint(player, hint == 1 ? "service_promise" : hint == 2 ? "ritual_soon" : "ritual_ready");
+            hint(player, hint == 1 ? "service_promise" : hint == 50 ? "service_halfway"
+                    : hint == 80 ? "ritual_soon" : "ritual_ready", service.days());
             DrakeOutpostOwnership.get(player.getServer()).markDirty();
         }
         var type = claim.ritualCheckpoint != null ? DrakeRituals.get(claim.ritualCheckpoint.type) : DrakeRituals.due(player, claim);
@@ -655,7 +657,7 @@ public final class DrakeSoulbinding {
         return DrakeStableLayout.safePosition(player, world, claim.bed());
     }
 
-    static void hint(PlayerEntity player, String key) {
-        player.sendMessage(Text.translatable("message.ssc-extras.drake." + key).formatted(Formatting.LIGHT_PURPLE), false);
+    static void hint(PlayerEntity player, String key, Object... args) {
+        player.sendMessage(Text.translatable("message.ssc-extras.drake." + key, args).formatted(Formatting.LIGHT_PURPLE), false);
     }
 }

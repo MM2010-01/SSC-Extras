@@ -1,5 +1,6 @@
 package sscextras.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.entity.data.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
@@ -24,7 +25,7 @@ public abstract class BodyMorphPlayerMixin implements BodyMorphState.Owner, Trai
     @Unique private static final TrackedData<Integer> TRAINER_EQUIPMENT = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.INTEGER);
     public BodyMorphState sscExtras$bodyMorph() {
         var player = (PlayerEntity)(Object)this;
-        if (sscExtras$morphReady && player.getWorld().isClient) {
+        if (sscExtras$morph != null && sscExtras$morphReady && player.getWorld().isClient) {
             var snapshot = player.getDataTracker().get(BODY_MORPH);
             if (snapshot != sscExtras$lastMorphSnapshot) {
                 sscExtras$morph.readSnapshot(snapshot); sscExtras$lastMorphSnapshot = snapshot;
@@ -34,6 +35,9 @@ public abstract class BodyMorphPlayerMixin implements BodyMorphState.Owner, Trai
     }
     public void sscExtras$bodyMorphSnapshot(NbtCompound snapshot) {
         ((PlayerEntity)(Object)this).getDataTracker().set(BODY_MORPH, snapshot);
+    }
+    public void sscExtras$refreshMorphDimensions(TrackedData<?> data) {
+        if (sscExtras$morph != null && sscExtras$morphReady && data == BODY_MORPH) ((PlayerEntity)(Object)this).calculateDimensions();
     }
     public TrainerState sscExtras$trainer() { return sscExtras$trainer; }
     public int sscExtras$trainerHands() { return sscExtras$morphReady ? TrainerMorphs.tracked((PlayerEntity)(Object)this, true) : 0; }
@@ -56,6 +60,11 @@ public abstract class BodyMorphPlayerMixin implements BodyMorphState.Owner, Trai
         if ((Object)this instanceof ServerPlayerEntity player) {
             QuadrupedalTrainer.tick(player); BodyMorphs.tick(player);
         }
+    }
+    @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/player/PlayerEntity;getAttributeValue(Lnet/minecraft/entity/attribute/EntityAttribute;)D", ordinal = 0))
+    private double bodyMorphClawDamage(double damage) {
+        return damage + Claws.attackBonus((PlayerEntity)(Object)this);
     }
     @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
     private void bodyMorphSave(NbtCompound nbt, CallbackInfo ci) {

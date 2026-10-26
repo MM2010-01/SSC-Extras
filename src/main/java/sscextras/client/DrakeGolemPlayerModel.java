@@ -15,6 +15,9 @@ import sscextras.golem.DrakeGolemBody;
 /** One 28-joint player skeleton drives saved stone geometry, equipment and first-person paws. */
 public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     private final RiggedMesh mesh;
+    private final MeshEmission glowMeshes;
+    private final Map<String,TrainerMeshMolds.Surface> moldSurfaces=new HashMap<>();
+    public TrainerMeshMolds.Surface moldSurface(String bone) { return moldSurfaces.get(bone); }
     private final Map<String, ModelPart> joints = new LinkedHashMap<>();
     private final Map<String, Matrix4f> transforms = new LinkedHashMap<>();
     private AbstractClientPlayerEntity player;
@@ -25,12 +28,18 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     public DrakeGolemPlayerModel() { this(load()); }
     private DrakeGolemPlayerModel(RiggedMesh mesh) {
         super(emptyRoot()); this.mesh = mesh;
+        var glowTextures=new ArrayList<net.minecraft.util.Identifier>();
+        for(boolean weathered:new boolean[]{false,true})for(boolean active:new boolean[]{false,true})
+            glowTextures.add(DrakeGolem.id("textures/golem/drake_golem"+(weathered?"_weathered":"")+(active?"":"_runes_off")+"_emission.png"));
+        glowMeshes=new MeshEmission(mesh.bones.values().stream().flatMap(bone->bone.parts().stream()).toList(),glowTextures);
         for (var bone : mesh.bones.values()) joints.put(bone.name(), switch (bone.name()) {
             case "bipedBody" -> body; case "bipedHead" -> head;
             case "bipedLeftArm" -> leftArm; case "bipedRightArm" -> rightArm;
             case "bipedLeftLeg" -> leftLeg; case "bipedRightLeg" -> rightLeg;
             default -> new ModelPart(List.of(), Map.of());
         });
+        for(String name:List.of("left_front_paw","right_front_paw","left_hock","right_hock"))
+            moldSurfaces.put(name,TrainerMeshMolds.prepare(mesh.bones.get(name).parts()));
         applyPose(Map.of(), 0);
     }
     private static RiggedMesh load() {
@@ -138,7 +147,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
                         red*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
                         green*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),
                         blue*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,overlay);
-                if (alpha==1) RiggedMesh.emit(part,matrices,null,buffers.getBuffer(RenderLayer.getEyes(glow)),
+                if (alpha==1) RiggedMesh.emit(glowMeshes.part(part,glow),matrices,null,buffers.getBuffer(RenderLayer.getEyes(glow)),
                         LightmapTextureManager.MAX_LIGHT_COORDINATE,1,1,1,1,overlay);
             }
             matrices.pop();

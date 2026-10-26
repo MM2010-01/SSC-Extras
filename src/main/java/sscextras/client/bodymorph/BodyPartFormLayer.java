@@ -10,7 +10,7 @@ import net.onixary.shapeShifterCurseFabric.render.form_render.*;
 import sscextras.bodymorph.*;
 import sscextras.client.TrainerFormLayer;
 
-/** New pads on SSC-owned limbs use the very same fitted animated paw surface as the molds. */
+/** Additive pads on SSC-owned limbs share the fitted animated paw surface used by molds. */
 public final class BodyPartFormLayer extends GeoRenderLayer<FormAnimatable> {
     private final ModelPart pads;
     private final IdentityHashMap<GeoBone,TrainerFormLayer.Fit> fits=new IdentityHashMap<>();
@@ -24,9 +24,9 @@ public final class BodyPartFormLayer extends GeoRenderLayer<FormAnimatable> {
         if(form.e==null||form.e.isInvisible()||form.e.isSpectator()||bone.isHidden()||light==0x7ffffffe)return;
         int index=switch(bone.getName()){case "bipedLeftArm"->0;case "bipedRightArm"->1;case "bipedLeftLeg"->2;case "bipedRightLeg"->3;default->-1;};
         if(index<0||!NativeBodySurfaces.ownsLimb(form.e,BodyParts.PAWS.get(index)))return;
+        var fit=fits.computeIfAbsent(bone,value->TrainerFormLayer.fit(value,false));if(fit==null)return;
         var view=BodyAnatomy.part(form.e,BodyParts.PADS.get(index));
         if(!view.present()||view.inherited()||!view.shape().equals(PawPads.SHAPE))return;
-        var fit=fits.computeIfAbsent(bone,value->TrainerFormLayer.fit(value,false));if(fit==null)return;
         var appearance=BodyPartMaterials.appearance(form.e,view.definition().id());
         var texture=BodyPartMaterials.texture(BodyPartMaterials.PLAIN,appearance);
         if(sscextras.petrification.Petrification.poseLocked(form.e)){texture=sscextras.client.PetrificationClient.texture(texture);appearance=BodyMorphState.Appearance.NATURAL;}

@@ -11,10 +11,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 import sscextras.rituals.RitualProgress;
+import sscextras.rituals.RitualService;
+import sscextras.SscExtrasConfig;
 import java.util.*;
 
 public final class GuardianWorldState extends PersistentState {
-    public static final long SERVICE_TICKS = 10 * 24000L;
     public final Map<UUID, Village> villages = new HashMap<>();
     public final Map<UUID, Core> cores = new HashMap<>();
     public static final class Village {
@@ -68,12 +69,21 @@ public final class GuardianWorldState extends PersistentState {
             var nbt = villages.getCompound(i); if (!nbt.containsUuid("Owner")) continue;
             var village = new Village(); village.world = world(nbt); village.pedestal = BlockPos.fromLong(nbt.getLong("Pedestal"));
             village.stoneCast.read(nbt.getCompound("StoneCast"), village.pedestal);
-            village.serviceTicks = Math.max(0, Math.min(SERVICE_TICKS, nbt.getLong("Service")));
+            var service = SscExtrasConfig.guardianAwakeningService();
+            village.serviceTicks = Math.max(0, nbt.getLong("Service"));
             village.readyDay = nbt.contains("ReadyDay") ? nbt.getLong("ReadyDay") : -1;
             village.serviceOffered = nbt.getBoolean("ServiceOffered");
             village.serviceHint = nbt.contains("ServiceHint") ? nbt.getInt("ServiceHint")
-                    : village.serviceTicks >= 8 * 24000L ? 8 : village.serviceTicks >= 5 * 24000L ? 5 : 0;
+                    : Math.min(80, service.milestone(village.serviceTicks)) / 10;
             village.serviceHintDay = nbt.contains("ServiceHintDay") ? nbt.getLong("ServiceHintDay") : -1;
+            int oldTarget = nbt.contains("ServiceTarget") ? nbt.getInt("ServiceTarget") : RitualService.DEFAULT_TICKS;
+            if (oldTarget != service.ticks()) {
+                village.serviceHint = Math.min(80, service.milestone(village.serviceTicks)) / 10;
+                village.serviceHintDay = -1;
+                village.serviceOffered = false;
+                village.readyDay = -1;
+            }
+            if (village.serviceTicks < service.ticks()) village.readyDay = -1;
             village.ritualTicks = nbt.getInt("Ritual"); village.rebuildTicks = nbt.getInt("Rebuild");
             if (village.ritualTicks > 0) village.awakening = nbt.contains("Awakening", NbtElement.COMPOUND_TYPE)
                     ? RitualProgress.read(nbt.getCompound("Awakening")) : GuardianAwakening.legacyProgress(village.ritualTicks);
@@ -104,6 +114,7 @@ public final class GuardianWorldState extends PersistentState {
         this.villages.forEach((owner, village) -> {
             var nbt = new NbtCompound(); nbt.putUuid("Owner", owner); nbt.putString("World", village.world.getValue().toString());
             nbt.putLong("Pedestal", village.pedestal.asLong()); nbt.putLong("Service", village.serviceTicks); nbt.putLong("ReadyDay", village.readyDay);
+            nbt.putInt("ServiceTarget", SscExtrasConfig.guardianAwakeningService().ticks());
             nbt.putBoolean("ServiceOffered", village.serviceOffered); nbt.putInt("ServiceHint", village.serviceHint);
             nbt.putLong("ServiceHintDay", village.serviceHintDay);
             nbt.putInt("Ritual", village.ritualTicks); nbt.putInt("Rebuild", village.rebuildTicks);

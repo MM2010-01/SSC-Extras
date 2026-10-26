@@ -12,14 +12,19 @@ import sscextras.drake.DrakeFeralization;
 public abstract class DrakeFeralPostureMixin {
     @ModifyReturnValue(method = "getDimensions", at = @At("RETURN"))
     private EntityDimensions sscExtras$quadrupedSize(EntityDimensions dimensions, EntityPose pose) {
-        return (pose == EntityPose.STANDING || pose == EntityPose.CROUCHING)
+        var player = (PlayerEntity)(Object)this;
+        var base = (pose == EntityPose.STANDING || pose == EntityPose.CROUCHING)
                 && DrakeFeralization.forcedQuadruped((PlayerEntity)(Object)this)
                 ? dimensions.scaled(1, pose == EntityPose.STANDING ? 1.25f / 1.8f : 1.25f / 1.5f) : dimensions;
+        float lift = sscextras.bodymorph.NeckMorph.eyeLift(player, pose);
+        return lift > 0 ? EntityDimensions.changing(base.width, base.height + lift) : base;
     }
 
     @ModifyReturnValue(method = "getActiveEyeHeight", at = @At("RETURN"))
     private float sscExtras$quadrupedEyes(float height, EntityPose pose, EntityDimensions dimensions) {
-        return (pose == EntityPose.STANDING || pose == EntityPose.CROUCHING)
-                && DrakeFeralization.forcedQuadruped((PlayerEntity)(Object)this) ? height * .62f : height;
+        var player = (PlayerEntity)(Object)this;
+        float base = (pose == EntityPose.STANDING || pose == EntityPose.CROUCHING)
+                && DrakeFeralization.forcedQuadruped(player) ? height * .62f : height;
+        return base + sscextras.bodymorph.NeckMorph.eyeLift(player, pose);
     }
 }

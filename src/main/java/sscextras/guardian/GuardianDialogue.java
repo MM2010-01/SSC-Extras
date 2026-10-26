@@ -6,6 +6,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
 import java.util.Comparator;
+import sscextras.SscExtrasConfig;
 
 public final class GuardianDialogue {
     private GuardianDialogue() { }
@@ -31,7 +32,7 @@ public final class GuardianDialogue {
         }
         boolean offer = !village.serviceOffered;
         boolean reminder = village.serviceHintDay >= 0 && day == village.serviceHintDay;
-        if ((!offer && !reminder) || village.serviceTicks >= GuardianWorldState.SERVICE_TICKS
+        if ((!offer && !reminder) || village.serviceTicks >= SscExtrasConfig.guardianAwakeningService().ticks()
                 || world != player.getWorld() || player.isSleeping()
                 || player.squaredDistanceTo(GuardianPedestal.position(village.pedestal)) > GuardianEquipment.RANGE * GuardianEquipment.RANGE
                 || !GuardianPedestal.intact(world, village.pedestal)
@@ -61,7 +62,8 @@ public final class GuardianDialogue {
             GuardianRitual.walk(speaker, player.getPos(), .8); return;
         }
         String line = offer ? "service_offer" : "service_day_" + village.serviceHint;
-        player.sendMessage(Text.translatable("message.ssc-extras.guardian." + line).formatted(Formatting.GRAY), false);
+        player.sendMessage(Text.translatable("message.ssc-extras.guardian." + line,
+                SscExtrasConfig.guardianAwakeningService().days()).formatted(Formatting.GRAY), false);
         if (offer) village.serviceOffered = true;
         else village.serviceHintDay = -1;
         stop(player);

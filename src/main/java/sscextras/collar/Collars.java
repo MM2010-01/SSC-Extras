@@ -173,6 +173,12 @@ public final class Collars {
 
     public static void openedContainer(ServerPlayerEntity player) {
         if (!canAutoEquip(player)) return;
+        for (Slot slot : player.currentScreenHandler.slots) {
+            if (slot.inventory == player.getInventory() || !slot.canTakeItems(player)) continue;
+            var source = slot.getStack();
+            if (source.getItem() instanceof sscextras.bodymorph.AbstractMoldItem mold
+                    && mold.equipAutomatically(player, source)) slot.markDirty();
+        }
         if (sscextras.trainer.TrainerLoot.openedContainer(player)) return;
         for (Slot slot : player.currentScreenHandler.slots) {
             if (slot.inventory == player.getInventory() || !slot.canTakeItems(player)) continue;

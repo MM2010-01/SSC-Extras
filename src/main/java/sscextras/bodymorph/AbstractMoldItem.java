@@ -99,11 +99,25 @@ public abstract class AbstractMoldItem extends AccessoryItem {
                 ? TypedActionResult.consume(stack) : TypedActionResult.fail(stack);
     }
     public boolean equipHeld(ServerPlayerEntity player, ItemStack source) {
+        return equip(player, source, false);
+    }
+    /** Existing loot hooks call this for default molds; completed anatomy never refits automatically. */
+    public final boolean equipAutomatically(ServerPlayerEntity player, ItemStack source) {
+        return usesDefaultProgression() && sscextras.collar.Collars.canAutoEquip(player)
+                && equip(player, source, true);
+    }
+    @Override public void inventoryTick(ItemStack stack, World world, net.minecraft.entity.Entity entity, int slot, boolean selected) {
+        if (!world.isClient && entity instanceof ServerPlayerEntity player && slot >= 0
+                && slot < player.getInventory().size() && player.getInventory().getStack(slot) == stack)
+            equipAutomatically(player, stack);
+    }
+    private boolean equip(ServerPlayerEntity player, ItemStack source, boolean automatic) {
         if (!source.isOf(this) || !player.isAlive() || player.isSpectator()) return false;
         for (var location : locations) {
+            if (automatic && complete(player, location)) continue;
             if (!eligible(player, location) || !BodyMorphs.canFit(player, targets(location))) continue;
             var stacks = stacks(player, location);
-            // Explicit use only takes an empty slot and never displaces existing gear.
+            // Manual and automatic fitting take only an empty slot; worn gear stays intact.
             if (stacks.isEmpty() || stacks.stream().noneMatch(ItemStack::isEmpty)
                     || stacks.stream().anyMatch(stack -> stack.isOf(this))) continue;
             var fitted = AccessoryEquipment.forceEquip(player, location.activeGroup(), location.activeSlot(), source);
@@ -115,7 +129,7 @@ public abstract class AbstractMoldItem extends AccessoryItem {
             player.sendMessage(Text.translatable("message.ssc-extras.body_morph.fitted", getName()), false);
             return true;
         }
-        player.sendMessage(Text.translatable("message.ssc-extras.body_morph.cannot_fit"), false);
+        if (!automatic) player.sendMessage(Text.translatable("message.ssc-extras.body_morph.cannot_fit"), false);
         return false;
     }
     public final boolean release(ServerPlayerEntity player, Worn worn) {
@@ -134,7 +148,5 @@ public abstract class AbstractMoldItem extends AccessoryItem {
     }
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("tooltip.ssc-extras." + moldId().getPath()).formatted(Formatting.GRAY));
-        lines.add(Text.translatable("tooltip.ssc-extras.body_morph.original").formatted(Formatting.DARK_PURPLE));
-        lines.add(Text.translatable("tooltip.ssc-extras.body_morph.cure").formatted(Formatting.GRAY));
     }
 }

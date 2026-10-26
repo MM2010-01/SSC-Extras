@@ -66,6 +66,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -74,10 +90,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -124,6 +188,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -132,10 +212,74 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_3/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -182,6 +326,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -190,10 +350,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -240,6 +448,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -248,10 +472,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        -1.6
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        -1.6
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        -1.6
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        -1.6
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         -1.6
       ]
@@ -532,6 +804,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -540,7 +828,23 @@
         0
       ]
     },
-    "ssc-extras:left_leg": {
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
@@ -548,7 +852,39 @@
         0
       ]
     },
-    "ssc-extras:right_leg": {
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_2/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
       "joint": "bipedRightLeg",
       "offset": [
         2,
@@ -590,6 +926,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -598,10 +950,74 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_2/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -648,6 +1064,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -656,10 +1088,74 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_2/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -698,6 +1194,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -706,10 +1218,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -756,6 +1316,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -764,10 +1340,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -814,6 +1438,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -822,10 +1462,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -872,6 +1560,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -880,10 +1584,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -930,6 +1682,30 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_2/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -938,10 +1714,66 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_2/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -1046,10 +1878,42 @@
         0
       ]
     },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -1096,6 +1960,30 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_2/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -1104,10 +1992,66 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_2/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -1154,6 +2098,30 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_2/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -1162,10 +2130,66 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_2/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -1204,6 +2228,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -1212,10 +2252,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -1262,6 +2350,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -1270,10 +2374,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -1320,6 +2472,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -1328,10 +2496,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -1378,6 +2594,22 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
@@ -1386,10 +2618,58 @@
         0
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
         12,
         0
       ]
@@ -1562,11 +2842,59 @@
         0
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
     "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
         5,
         22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
         0
       ]
     },
@@ -1578,12 +2906,60 @@
         0
       ]
     },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
     "ssc-extras:right_leg": {
       "joint": "bipedRightLeg",
       "offset": [
         2,
         12,
         0
+      ]
+    },
+    "ssc-extras:left_foot/digit_2/claw": {
+      "joint": "bipedLeftHindLeg",
+      "offset": [
+        -2,
+        10,
+        -3
+      ]
+    },
+    "ssc-extras:left_foot/digit_3/claw": {
+      "joint": "bipedLeftHindLeg",
+      "offset": [
+        -2,
+        10,
+        -3
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
+      "joint": "bipedRightHindLeg",
+      "offset": [
+        2,
+        10,
+        -3
+      ]
+    },
+    "ssc-extras:right_foot/digit_3/claw": {
+      "joint": "bipedRightHindLeg",
+      "offset": [
+        2,
+        10,
+        -3
       ]
     }
   },
@@ -1636,23 +3012,7 @@
         -2.05
       ]
     },
-    "ssc-extras:left_hand/digit_1/claw": {
-      "joint": "bipedLeftArm",
-      "offset": [
-        -5.0,
-        22.0,
-        0.0
-      ]
-    },
     "ssc-extras:left_arm": {
-      "joint": "bipedLeftArm",
-      "offset": [
-        -5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:left_hand/digit_2/claw": {
       "joint": "bipedLeftArm",
       "offset": [
         -5.0,
@@ -1668,7 +3028,31 @@
         0.0
       ]
     },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:left_hand/digit_2/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5.0,
+        22.0,
+        0.0
+      ]
+    },
     "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2.0,
+        12.0,
+        0.0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2.0,
@@ -1692,15 +3076,7 @@
         0.0
       ]
     },
-    "ssc-extras:left_foot/digit_1/claw": {
-      "joint": "bipedLeftLeg",
-      "offset": [
-        -2.0,
-        12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_1/claw": {
+    "ssc-extras:right_arm": {
       "joint": "bipedRightArm",
       "offset": [
         5.0,
@@ -1716,7 +3092,7 @@
         0.0
       ]
     },
-    "ssc-extras:right_arm": {
+    "ssc-extras:right_hand/digit_1/claw": {
       "joint": "bipedRightArm",
       "offset": [
         5.0,
@@ -1732,7 +3108,7 @@
         0.0
       ]
     },
-    "ssc-extras:right_leg": {
+    "ssc-extras:right_foot/digit_0/claw": {
       "joint": "bipedRightLeg",
       "offset": [
         2.0,
@@ -1756,7 +3132,7 @@
         0.0
       ]
     },
-    "ssc-extras:right_foot/digit_0/claw": {
+    "ssc-extras:right_leg": {
       "joint": "bipedRightLeg",
       "offset": [
         2.0,
@@ -1814,6 +3190,38 @@
         -2.15
       ]
     },
+    "ssc-extras:left_arm": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:left_hand": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5.0,
+        22.0,
+        0.0
+      ]
+    },
     "ssc-extras:left_hand/digit_2/claw": {
       "joint": "bipedLeftArm",
       "offset": [
@@ -1838,30 +3246,6 @@
         0.0
       ]
     },
-    "ssc-extras:left_arm": {
-      "joint": "bipedLeftArm",
-      "offset": [
-        -5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:left_hand/digit_1/claw": {
-      "joint": "bipedLeftArm",
-      "offset": [
-        -5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:left_hand/digit_0/claw": {
-      "joint": "bipedLeftArm",
-      "offset": [
-        -5.0,
-        22.0,
-        0.0
-      ]
-    },
     "ssc-extras:left_hand/digit_4/claw": {
       "joint": "bipedLeftArm",
       "offset": [
@@ -1870,11 +3254,11 @@
         0.0
       ]
     },
-    "ssc-extras:left_hand": {
-      "joint": "bipedLeftArm",
+    "ssc-extras:left_foot": {
+      "joint": "bipedLeftLeg",
       "offset": [
-        -5.0,
-        22.0,
+        -2.0,
+        12.0,
         0.0
       ]
     },
@@ -1886,7 +3270,7 @@
         0.0
       ]
     },
-    "ssc-extras:left_leg": {
+    "ssc-extras:left_foot/digit_1/claw": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2.0,
@@ -1918,67 +3302,11 @@
         0.0
       ]
     },
-    "ssc-extras:left_foot": {
+    "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2.0,
         12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:left_foot/digit_1/claw": {
-      "joint": "bipedLeftLeg",
-      "offset": [
-        -2.0,
-        12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_0/claw": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_2/claw": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_4/claw": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_4": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_3/claw": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_1/claw": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
         0.0
       ]
     },
@@ -1998,7 +3326,79 @@
         0.0
       ]
     },
-    "ssc-extras:right_leg": {
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_2/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_3/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_4": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_4/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_foot": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2.0,
+        12.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2.0,
+        12.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2.0,
+        12.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
       "joint": "bipedRightLeg",
       "offset": [
         2.0,
@@ -2022,31 +3422,7 @@
         0.0
       ]
     },
-    "ssc-extras:right_foot/digit_2/claw": {
-      "joint": "bipedRightLeg",
-      "offset": [
-        2.0,
-        12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_foot": {
-      "joint": "bipedRightLeg",
-      "offset": [
-        2.0,
-        12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_foot/digit_1/claw": {
-      "joint": "bipedRightLeg",
-      "offset": [
-        2.0,
-        12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_foot/digit_0/claw": {
+    "ssc-extras:right_leg": {
       "joint": "bipedRightLeg",
       "offset": [
         2.0,
@@ -2104,22 +3480,6 @@
         -3.2
       ]
     },
-    "ssc-extras:left_hand/digit_0": {
-      "joint": "bipedLeftArm",
-      "offset": [
-        -5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:left_hand/digit_2/claw": {
-      "joint": "bipedLeftArm",
-      "offset": [
-        -5.0,
-        22.0,
-        0.0
-      ]
-    },
     "ssc-extras:left_arm": {
       "joint": "bipedLeftArm",
       "offset": [
@@ -2136,7 +3496,15 @@
         0.0
       ]
     },
-    "ssc-extras:left_hand/digit_2": {
+    "ssc-extras:left_hand/digit_0": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:left_hand/digit_0/claw": {
       "joint": "bipedLeftArm",
       "offset": [
         -5.0,
@@ -2160,7 +3528,15 @@
         0.0
       ]
     },
-    "ssc-extras:left_hand/digit_0/claw": {
+    "ssc-extras:left_hand/digit_2": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:left_hand/digit_2/claw": {
       "joint": "bipedLeftArm",
       "offset": [
         -5.0,
@@ -2176,6 +3552,14 @@
         0.0
       ]
     },
+    "ssc-extras:left_foot": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2.0,
+        12.0,
+        0.0
+      ]
+    },
     "ssc-extras:left_foot/digit_0/claw": {
       "joint": "bipedLeftLeg",
       "offset": [
@@ -2184,7 +3568,7 @@
         0.0
       ]
     },
-    "ssc-extras:left_leg": {
+    "ssc-extras:left_foot/digit_1/claw": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2.0,
@@ -2208,14 +3592,6 @@
         0.0
       ]
     },
-    "ssc-extras:left_foot/pads": {
-      "joint": "bipedLeftLeg",
-      "offset": [
-        -2.0,
-        12.0,
-        0.0
-      ]
-    },
     "ssc-extras:left_foot/digit_4/claw": {
       "joint": "bipedLeftLeg",
       "offset": [
@@ -2224,7 +3600,7 @@
         0.0
       ]
     },
-    "ssc-extras:left_foot": {
+    "ssc-extras:left_foot/pads": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2.0,
@@ -2232,67 +3608,11 @@
         0.0
       ]
     },
-    "ssc-extras:left_foot/digit_1/claw": {
+    "ssc-extras:left_leg": {
       "joint": "bipedLeftLeg",
       "offset": [
         -2.0,
         12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_0/claw": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_2/claw": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_1": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_0": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_2": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/digit_1/claw": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_hand/pads": {
-      "joint": "bipedRightArm",
-      "offset": [
-        5.0,
-        22.0,
         0.0
       ]
     },
@@ -2312,7 +3632,87 @@
         0.0
       ]
     },
-    "ssc-extras:right_leg": {
+    "ssc-extras:right_hand/digit_0": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_2": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/digit_2/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_hand/pads": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5.0,
+        22.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_foot": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2.0,
+        12.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2.0,
+        12.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2.0,
+        12.0,
+        0.0
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
       "joint": "bipedRightLeg",
       "offset": [
         2.0,
@@ -2336,22 +3736,6 @@
         0.0
       ]
     },
-    "ssc-extras:right_foot/digit_2/claw": {
-      "joint": "bipedRightLeg",
-      "offset": [
-        2.0,
-        12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_foot": {
-      "joint": "bipedRightLeg",
-      "offset": [
-        2.0,
-        12.0,
-        0.0
-      ]
-    },
     "ssc-extras:right_foot/pads": {
       "joint": "bipedRightLeg",
       "offset": [
@@ -2360,15 +3744,7 @@
         0.0
       ]
     },
-    "ssc-extras:right_foot/digit_1/claw": {
-      "joint": "bipedRightLeg",
-      "offset": [
-        2.0,
-        12.0,
-        0.0
-      ]
-    },
-    "ssc-extras:right_foot/digit_0/claw": {
+    "ssc-extras:right_leg": {
       "joint": "bipedRightLeg",
       "offset": [
         2.0,
@@ -2434,15 +3810,7 @@
         3.413333
       ]
     },
-    "ssc-extras:right_hand/digit_0/claw": {
-      "joint": "@left@_front_paw",
-      "offset": [
-        4.565333,
-        1.024,
-        4.608
-      ]
-    },
-    "ssc-extras:right_hand/digit_2/claw": {
+    "ssc-extras:right_hand": {
       "joint": "@left@_front_paw",
       "offset": [
         4.565333,
@@ -2458,23 +3826,7 @@
         4.608
       ]
     },
-    "ssc-extras:right_hand/digit_2": {
-      "joint": "@left@_front_paw",
-      "offset": [
-        4.565333,
-        1.024,
-        4.608
-      ]
-    },
-    "ssc-extras:right_hand/digit_1/claw": {
-      "joint": "@left@_front_paw",
-      "offset": [
-        4.565333,
-        1.024,
-        4.608
-      ]
-    },
-    "ssc-extras:right_hand/pads": {
+    "ssc-extras:right_hand/digit_0/claw": {
       "joint": "@left@_front_paw",
       "offset": [
         4.565333,
@@ -2490,7 +3842,31 @@
         4.608
       ]
     },
-    "ssc-extras:right_hand": {
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "@left@_front_paw",
+      "offset": [
+        4.565333,
+        1.024,
+        4.608
+      ]
+    },
+    "ssc-extras:right_hand/digit_2": {
+      "joint": "@left@_front_paw",
+      "offset": [
+        4.565333,
+        1.024,
+        4.608
+      ]
+    },
+    "ssc-extras:right_hand/digit_2/claw": {
+      "joint": "@left@_front_paw",
+      "offset": [
+        4.565333,
+        1.024,
+        4.608
+      ]
+    },
+    "ssc-extras:right_hand/pads": {
       "joint": "@left@_front_paw",
       "offset": [
         4.565333,
@@ -2506,31 +3882,7 @@
         -5.12
       ]
     },
-    "ssc-extras:right_foot/digit_1": {
-      "joint": "@left@_hind_paw",
-      "offset": [
-        4.096,
-        2.176,
-        -6.570667
-      ]
-    },
-    "ssc-extras:right_foot/digit_2/claw": {
-      "joint": "@left@_hind_paw",
-      "offset": [
-        4.096,
-        2.176,
-        -6.570667
-      ]
-    },
     "ssc-extras:right_foot": {
-      "joint": "@left@_hind_paw",
-      "offset": [
-        4.096,
-        2.176,
-        -6.570667
-      ]
-    },
-    "ssc-extras:right_foot/pads": {
       "joint": "@left@_hind_paw",
       "offset": [
         4.096,
@@ -2546,7 +3898,15 @@
         -6.570667
       ]
     },
-    "ssc-extras:right_foot/digit_2": {
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "@left@_hind_paw",
+      "offset": [
+        4.096,
+        2.176,
+        -6.570667
+      ]
+    },
+    "ssc-extras:right_foot/digit_1": {
       "joint": "@left@_hind_paw",
       "offset": [
         4.096,
@@ -2562,7 +3922,23 @@
         -6.570667
       ]
     },
-    "ssc-extras:right_foot/digit_0/claw": {
+    "ssc-extras:right_foot/digit_2": {
+      "joint": "@left@_hind_paw",
+      "offset": [
+        4.096,
+        2.176,
+        -6.570667
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
+      "joint": "@left@_hind_paw",
+      "offset": [
+        4.096,
+        2.176,
+        -6.570667
+      ]
+    },
+    "ssc-extras:right_foot/pads": {
       "joint": "@left@_hind_paw",
       "offset": [
         4.096,
@@ -2578,6 +3954,14 @@
         3.413333
       ]
     },
+    "ssc-extras:left_hand": {
+      "joint": "left_front_paw",
+      "offset": [
+        -4.565333,
+        1.024,
+        4.608
+      ]
+    },
     "ssc-extras:left_hand/digit_0": {
       "joint": "left_front_paw",
       "offset": [
@@ -2586,23 +3970,7 @@
         4.608
       ]
     },
-    "ssc-extras:left_hand/digit_2/claw": {
-      "joint": "left_front_paw",
-      "offset": [
-        -4.565333,
-        1.024,
-        4.608
-      ]
-    },
-    "ssc-extras:left_hand/digit_2": {
-      "joint": "left_front_paw",
-      "offset": [
-        -4.565333,
-        1.024,
-        4.608
-      ]
-    },
-    "ssc-extras:left_hand": {
+    "ssc-extras:left_hand/digit_0/claw": {
       "joint": "left_front_paw",
       "offset": [
         -4.565333,
@@ -2626,7 +3994,15 @@
         4.608
       ]
     },
-    "ssc-extras:left_hand/digit_0/claw": {
+    "ssc-extras:left_hand/digit_2": {
+      "joint": "left_front_paw",
+      "offset": [
+        -4.565333,
+        1.024,
+        4.608
+      ]
+    },
+    "ssc-extras:left_hand/digit_2/claw": {
       "joint": "left_front_paw",
       "offset": [
         -4.565333,
@@ -2650,6 +4026,22 @@
         -5.12
       ]
     },
+    "ssc-extras:left_foot": {
+      "joint": "left_hind_paw",
+      "offset": [
+        -4.096,
+        2.176,
+        -6.570667
+      ]
+    },
+    "ssc-extras:left_foot/digit_0": {
+      "joint": "left_hind_paw",
+      "offset": [
+        -4.096,
+        2.176,
+        -6.570667
+      ]
+    },
     "ssc-extras:left_foot/digit_0/claw": {
       "joint": "left_hind_paw",
       "offset": [
@@ -2666,31 +4058,7 @@
         -6.570667
       ]
     },
-    "ssc-extras:left_foot/digit_2/claw": {
-      "joint": "left_hind_paw",
-      "offset": [
-        -4.096,
-        2.176,
-        -6.570667
-      ]
-    },
-    "ssc-extras:left_foot/digit_0": {
-      "joint": "left_hind_paw",
-      "offset": [
-        -4.096,
-        2.176,
-        -6.570667
-      ]
-    },
-    "ssc-extras:left_foot/pads": {
-      "joint": "left_hind_paw",
-      "offset": [
-        -4.096,
-        2.176,
-        -6.570667
-      ]
-    },
-    "ssc-extras:left_foot": {
+    "ssc-extras:left_foot/digit_1/claw": {
       "joint": "left_hind_paw",
       "offset": [
         -4.096,
@@ -2706,7 +4074,15 @@
         -6.570667
       ]
     },
-    "ssc-extras:left_foot/digit_1/claw": {
+    "ssc-extras:left_foot/digit_2/claw": {
+      "joint": "left_hind_paw",
+      "offset": [
+        -4.096,
+        2.176,
+        -6.570667
+      ]
+    },
+    "ssc-extras:left_foot/pads": {
       "joint": "left_hind_paw",
       "offset": [
         -4.096,
@@ -2764,7 +4140,7 @@
         -0.05
       ]
     },
-    "ssc-extras:left_hand": {
+    "ssc-extras:left_hand/digit_0/claw": {
       "joint": "left_hand",
       "offset": [
         6.0,
@@ -2780,7 +4156,23 @@
         -0.05
       ]
     },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "left_hand",
+      "offset": [
+        6.0,
+        11.0,
+        -0.05
+      ]
+    },
     "ssc-extras:left_hand/digit_2": {
+      "joint": "left_hand",
+      "offset": [
+        6.0,
+        11.0,
+        -0.05
+      ]
+    },
+    "ssc-extras:left_hand/digit_2/claw": {
       "joint": "left_hand",
       "offset": [
         6.0,
@@ -2796,7 +4188,23 @@
         -0.05
       ]
     },
+    "ssc-extras:left_hand/digit_3/claw": {
+      "joint": "left_hand",
+      "offset": [
+        6.0,
+        11.0,
+        -0.05
+      ]
+    },
     "ssc-extras:left_hand/digit_4": {
+      "joint": "left_hand",
+      "offset": [
+        6.0,
+        11.0,
+        -0.05
+      ]
+    },
+    "ssc-extras:left_hand/digit_4/claw": {
       "joint": "left_hand",
       "offset": [
         6.0,
@@ -2812,7 +4220,7 @@
         -0.0
       ]
     },
-    "ssc-extras:left_foot": {
+    "ssc-extras:left_foot/digit_0/claw": {
       "joint": "left_foot",
       "offset": [
         2.0,
@@ -2821,6 +4229,38 @@
       ]
     },
     "ssc-extras:left_foot/pads": {
+      "joint": "left_foot",
+      "offset": [
+        2.0,
+        22.55,
+        -0.05
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "left_foot",
+      "offset": [
+        2.0,
+        22.55,
+        -0.05
+      ]
+    },
+    "ssc-extras:left_foot/digit_2/claw": {
+      "joint": "left_foot",
+      "offset": [
+        2.0,
+        22.55,
+        -0.05
+      ]
+    },
+    "ssc-extras:left_foot/digit_3/claw": {
+      "joint": "left_foot",
+      "offset": [
+        2.0,
+        22.55,
+        -0.05
+      ]
+    },
+    "ssc-extras:left_foot/digit_4/claw": {
       "joint": "left_foot",
       "offset": [
         2.0,
@@ -2852,7 +4292,7 @@
         -0.05
       ]
     },
-    "ssc-extras:right_hand": {
+    "ssc-extras:right_hand/digit_0/claw": {
       "joint": "right_hand",
       "offset": [
         -6.0,
@@ -2868,7 +4308,23 @@
         -0.05
       ]
     },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "right_hand",
+      "offset": [
+        -6.0,
+        11.0,
+        -0.05
+      ]
+    },
     "ssc-extras:right_hand/digit_2": {
+      "joint": "right_hand",
+      "offset": [
+        -6.0,
+        11.0,
+        -0.05
+      ]
+    },
+    "ssc-extras:right_hand/digit_2/claw": {
       "joint": "right_hand",
       "offset": [
         -6.0,
@@ -2884,7 +4340,23 @@
         -0.05
       ]
     },
+    "ssc-extras:right_hand/digit_3/claw": {
+      "joint": "right_hand",
+      "offset": [
+        -6.0,
+        11.0,
+        -0.05
+      ]
+    },
     "ssc-extras:right_hand/digit_4": {
+      "joint": "right_hand",
+      "offset": [
+        -6.0,
+        11.0,
+        -0.05
+      ]
+    },
+    "ssc-extras:right_hand/digit_4/claw": {
       "joint": "right_hand",
       "offset": [
         -6.0,
@@ -2900,7 +4372,7 @@
         -0.0
       ]
     },
-    "ssc-extras:right_foot": {
+    "ssc-extras:right_foot/digit_0/claw": {
       "joint": "right_foot",
       "offset": [
         -2.0,
@@ -2909,6 +4381,38 @@
       ]
     },
     "ssc-extras:right_foot/pads": {
+      "joint": "right_foot",
+      "offset": [
+        -2.0,
+        22.55,
+        -0.05
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "right_foot",
+      "offset": [
+        -2.0,
+        22.55,
+        -0.05
+      ]
+    },
+    "ssc-extras:right_foot/digit_2/claw": {
+      "joint": "right_foot",
+      "offset": [
+        -2.0,
+        22.55,
+        -0.05
+      ]
+    },
+    "ssc-extras:right_foot/digit_3/claw": {
+      "joint": "right_foot",
+      "offset": [
+        -2.0,
+        22.55,
+        -0.05
+      ]
+    },
+    "ssc-extras:right_foot/digit_4/claw": {
       "joint": "right_foot",
       "offset": [
         -2.0,
@@ -2990,7 +4494,7 @@
         -0.06
       ]
     },
-    "ssc-extras:left_hand": {
+    "ssc-extras:left_hand/digit_0/claw": {
       "joint": "left_hand",
       "offset": [
         6.72,
@@ -3006,6 +4510,14 @@
         -0.06
       ]
     },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "left_hand",
+      "offset": [
+        6.72,
+        7.888,
+        -0.06
+      ]
+    },
     "ssc-extras:left_hand/digit_2": {
       "joint": "left_hand",
       "offset": [
@@ -3014,7 +4526,31 @@
         -0.06
       ]
     },
+    "ssc-extras:left_hand/digit_2/claw": {
+      "joint": "left_hand",
+      "offset": [
+        6.72,
+        7.888,
+        -0.06
+      ]
+    },
     "ssc-extras:left_hand/digit_4": {
+      "joint": "left_hand",
+      "offset": [
+        6.72,
+        7.888,
+        -0.06
+      ]
+    },
+    "ssc-extras:left_hand/digit_4/claw": {
+      "joint": "left_hand",
+      "offset": [
+        6.72,
+        7.888,
+        -0.06
+      ]
+    },
+    "ssc-extras:left_hand": {
       "joint": "left_hand",
       "offset": [
         6.72,
@@ -3054,7 +4590,23 @@
         -0.3
       ]
     },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "left_foot",
+      "offset": [
+        2.8,
+        22.304,
+        -0.3
+      ]
+    },
     "ssc-extras:left_foot/digit_1": {
+      "joint": "left_foot",
+      "offset": [
+        2.8,
+        22.304,
+        -0.3
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
       "joint": "left_foot",
       "offset": [
         2.8,
@@ -3070,7 +4622,23 @@
         -0.3
       ]
     },
+    "ssc-extras:left_foot/digit_2/claw": {
+      "joint": "left_foot",
+      "offset": [
+        2.8,
+        22.304,
+        -0.3
+      ]
+    },
     "ssc-extras:left_foot/digit_3": {
+      "joint": "left_foot",
+      "offset": [
+        2.8,
+        22.304,
+        -0.3
+      ]
+    },
+    "ssc-extras:left_foot/digit_3/claw": {
       "joint": "left_foot",
       "offset": [
         2.8,
@@ -3102,7 +4670,7 @@
         -0.06
       ]
     },
-    "ssc-extras:right_hand": {
+    "ssc-extras:right_hand/digit_0/claw": {
       "joint": "right_hand",
       "offset": [
         -6.72,
@@ -3118,6 +4686,14 @@
         -0.06
       ]
     },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "right_hand",
+      "offset": [
+        -6.72,
+        7.888,
+        -0.06
+      ]
+    },
     "ssc-extras:right_hand/digit_2": {
       "joint": "right_hand",
       "offset": [
@@ -3126,7 +4702,31 @@
         -0.06
       ]
     },
+    "ssc-extras:right_hand/digit_2/claw": {
+      "joint": "right_hand",
+      "offset": [
+        -6.72,
+        7.888,
+        -0.06
+      ]
+    },
     "ssc-extras:right_hand/digit_4": {
+      "joint": "right_hand",
+      "offset": [
+        -6.72,
+        7.888,
+        -0.06
+      ]
+    },
+    "ssc-extras:right_hand/digit_4/claw": {
+      "joint": "right_hand",
+      "offset": [
+        -6.72,
+        7.888,
+        -0.06
+      ]
+    },
+    "ssc-extras:right_hand": {
       "joint": "right_hand",
       "offset": [
         -6.72,
@@ -3166,7 +4766,23 @@
         -0.3
       ]
     },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "right_foot",
+      "offset": [
+        -2.8,
+        22.304,
+        -0.3
+      ]
+    },
     "ssc-extras:right_foot/digit_1": {
+      "joint": "right_foot",
+      "offset": [
+        -2.8,
+        22.304,
+        -0.3
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
       "joint": "right_foot",
       "offset": [
         -2.8,
@@ -3182,7 +4798,23 @@
         -0.3
       ]
     },
+    "ssc-extras:right_foot/digit_2/claw": {
+      "joint": "right_foot",
+      "offset": [
+        -2.8,
+        22.304,
+        -0.3
+      ]
+    },
     "ssc-extras:right_foot/digit_3": {
+      "joint": "right_foot",
+      "offset": [
+        -2.8,
+        22.304,
+        -0.3
+      ]
+    },
+    "ssc-extras:right_foot/digit_3/claw": {
       "joint": "right_foot",
       "offset": [
         -2.8,
@@ -3272,7 +4904,23 @@
         -0.072496
       ]
     },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "left_hand",
+      "offset": [
+        8.28,
+        8.175008,
+        -0.072496
+      ]
+    },
     "ssc-extras:left_hand/digit_1": {
+      "joint": "left_hand",
+      "offset": [
+        8.28,
+        8.175008,
+        -0.072496
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
       "joint": "left_hand",
       "offset": [
         8.28,
@@ -3288,7 +4936,23 @@
         -0.072496
       ]
     },
+    "ssc-extras:left_hand/digit_2/claw": {
+      "joint": "left_hand",
+      "offset": [
+        8.28,
+        8.175008,
+        -0.072496
+      ]
+    },
     "ssc-extras:left_hand/digit_4": {
+      "joint": "left_hand",
+      "offset": [
+        8.28,
+        8.175008,
+        -0.072496
+      ]
+    },
+    "ssc-extras:left_hand/digit_4/claw": {
       "joint": "left_hand",
       "offset": [
         8.28,
@@ -3400,7 +5064,23 @@
         -0.072496
       ]
     },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "right_hand",
+      "offset": [
+        -8.28,
+        8.175008,
+        -0.072496
+      ]
+    },
     "ssc-extras:right_hand/digit_1": {
+      "joint": "right_hand",
+      "offset": [
+        -8.28,
+        8.175008,
+        -0.072496
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
       "joint": "right_hand",
       "offset": [
         -8.28,
@@ -3416,7 +5096,23 @@
         -0.072496
       ]
     },
+    "ssc-extras:right_hand/digit_2/claw": {
+      "joint": "right_hand",
+      "offset": [
+        -8.28,
+        8.175008,
+        -0.072496
+      ]
+    },
     "ssc-extras:right_hand/digit_4": {
+      "joint": "right_hand",
+      "offset": [
+        -8.28,
+        8.175008,
+        -0.072496
+      ]
+    },
+    "ssc-extras:right_hand/digit_4/claw": {
       "joint": "right_hand",
       "offset": [
         -8.28,

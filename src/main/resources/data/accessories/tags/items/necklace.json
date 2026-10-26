@@ -5,6 +5,7 @@
     {
       "id": "#curios:necklace",
       "required": false
-    }
+    },
+    "ssc-extras:draconic_neck_stretcher"
   ]
 }

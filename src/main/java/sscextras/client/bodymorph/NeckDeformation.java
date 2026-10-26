@@ -1,0 +1,122 @@
+package sscextras.client.bodymorph;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.model.*;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.*;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import sscextras.bodymorph.*;
+import sscextras.client.PetrificationModelPose;
+
+/** Four actual shoulder/neck joints and the existing head share every neck boundary.
+ * Geometry is retained at resource lifetime; growth/pose only update joint transforms. */
+public final class NeckDeformation implements BodyMorphDeformation {
+    public static final String PREFIX = "ssc_morph_neck_";
+    private static final float[] HEAD_INFLUENCE = {0, .28f, .58f, .82f};
+    private final Map<PlayerEntityModel<?>, Vector3f> offsets = new WeakHashMap<>();
+    @Override public void add(ModelData data, boolean slim) {
+        for (int i = 0; i < HEAD_INFLUENCE.length; i++) data.getRoot().getChild("body").addChild(PREFIX + i,
+                ModelPartBuilder.create(), ModelTransform.NONE);
+    }
+    public static float renderAmount(PlayerEntity player) {
+        return PetrificationModelPose.parameter("neck/growth", NeckMorph.amount(player));
+    }
+    public static boolean fitted(PlayerEntity player) {
+        return Stretchers.NECK.equipped(player).stream().anyMatch(worn -> Stretchers.NECK.visible(player, worn));
+    }
+    private static boolean firstPersonHead(PlayerEntity player) {
+        var client = net.minecraft.client.MinecraftClient.getInstance();
+        return player == client.getCameraEntity() && client.options.getPerspective().isFirstPerson()
+                && client.currentScreen == null;
+    }
+    @Override public void reset(PlayerEntityModel<?> model) {
+        var previous = offsets.remove(model);
+        if (previous != null) {
+            model.head.pivotX -= previous.x; model.head.pivotY -= previous.y; model.head.pivotZ -= previous.z;
+            model.hat.copyTransform(model.head);
+        }
+    }
+    @Override public void apply(PlayerEntityModel<?> model, PlayerEntity player) {
+        reset(model);
+        if (!model.body.hasChild(PREFIX + 0)) return;
+        float amount = renderAmount(player);
+        for (int i = 0; i < HEAD_INFLUENCE.length; i++) {
+            var joint = model.body.getChild(PREFIX + i); joint.resetTransform(); joint.visible = amount > 0;
+            joint.xScale = joint.yScale = joint.zScale = 1;
+        }
+        if (amount <= 0) return;
+        var offset = new Vector3f(0, -NeckMorph.rise(player) * amount, -NeckMorph.forward(player) * amount);
+        // Native upright swimming rotates the complete model; an already
+        // quadrupedal body keeps its own horizontal frame.
+        float horizontal = sscextras.player.PlayerStance.genericQuadruped(player) ? 0
+                : player.isFallFlying() ? 1 : player.getLeaningPitch(1);
+        offset.lerp(new Vector3f(0, -5.2f * amount, 0), horizontal);
+        // The upright swim renderer turns the complete rig by a quarter turn.
+        // Keep this long muzzle looking along the swim direction instead of
+        // leaving the supported head pointing vertically into the pool floor.
+        if (horizontal > 0) model.head.pitch = MathHelper.lerp(horizontal,
+                player.getPitch() * MathHelper.RADIANS_PER_DEGREE, -MathHelper.HALF_PI);
+        model.head.pivotX += offset.x; model.head.pivotY += offset.y; model.head.pivotZ += offset.z;
+        offsets.put(model, offset);
+        model.hat.copyTransform(model.head);
+        var pose = new MatrixStack(); model.body.rotate(pose);
+        var body = new Matrix4f(pose.peek().getPositionMatrix());
+        var inverse = new Matrix4f(body).invert();
+        pose = new MatrixStack(); model.head.rotate(pose);
+        var head = pose.peek().getPositionMatrix();
+        var bodyRotation = new Quaternionf().setFromUnnormalized(body);
+        var headRotation = new Quaternionf().setFromUnnormalized(head);
+        var inverseRotation = new Quaternionf(bodyRotation).invert();
+        var frame = StretcherMeshes.at("neck", amount);
+        var headRest = frame.pivot("neck_4");
+        for (int i = 0; i < HEAD_INFLUENCE.length; i++) {
+            var joint = model.body.getChild(PREFIX + i);
+            float along = HEAD_INFLUENCE[i];
+            var rest = frame.pivot("neck_" + i);
+            // Both endpoints consume the saved rest section. At neutral aim
+            // these transforms reproduce the approved mesh without re-sculpting it.
+            var position = body.transformPosition(new Vector3f(rest)).lerp(
+                    head.transformPosition(new Vector3f(rest).sub(headRest)), along);
+            inverse.transformPosition(position).mul(16); joint.setPivot(position.x, position.y, position.z);
+            // Quaternion interpolation takes the short arc even when SSC's
+            // equivalent aim is reported as a complete revolution. Match native
+            // ZYX with matrix extraction, as in the authored player model adapter.
+            var rotation = new Quaternionf(inverseRotation).mul(new Quaternionf(bodyRotation).slerp(headRotation, along));
+            var angles = new Matrix4f().rotation(rotation).getEulerAnglesZYX(new Vector3f());
+            joint.setAngles(angles.x, angles.y, angles.z);
+            PetrificationModelPose.joint("body_morph/neck_v2/" + i, joint);
+        }
+    }
+    /** The last boundary belongs to the actual head, including its native aim and jaw descendants. */
+    public static MatrixStack.Entry[] matrices(PlayerEntityModel<?> model, MatrixStack matrices) {
+        var entries = new MatrixStack.Entry[HEAD_INFLUENCE.length + 1];
+        for (int i = 0; i < HEAD_INFLUENCE.length; i++) {
+            matrices.push(); model.body.rotate(matrices); model.body.getChild(PREFIX + i).rotate(matrices);
+            entries[i] = matrices.peek(); matrices.pop();
+        }
+        matrices.push(); model.head.rotate(matrices); entries[HEAD_INFLUENCE.length] = matrices.peek(); matrices.pop();
+        return entries;
+    }
+    @Override public void renderSurface(PlayerEntityModel<?> model, AbstractClientPlayerEntity player, MatrixStack matrices,
+            VertexConsumer vertices, int light, int overlay, float red, float green, float blue, float alpha) {
+        float amount = renderAmount(player);
+        if (amount <= 0 || firstPersonHead(player) || !model.body.visible || !model.head.visible || !model.body.hasChild(PREFIX + 0)) return;
+        StretcherMeshes.at("neck", amount).emit("neck", 0, matrices, matrices(model, matrices), vertices,
+                light, red, green, blue, alpha, overlay);
+    }
+    @Override public void render(PlayerEntityModel<?> model, AbstractClientPlayerEntity player, MatrixStack matrices,
+            VertexConsumerProvider buffers, int light, float delta, Identifier skinTexture) {
+        float amount = renderAmount(player);
+        if (amount <= 0 || firstPersonHead(player) || !model.head.visible || !model.body.visible || !fitted(player)) return;
+        StretcherMeshes.at("neck", amount).emit("gear", 1, matrices, matrices(model, matrices),
+                buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(StretcherMeshes.MATERIAL)), light, 1, 1, 1, 1, OverlayTexture.DEFAULT_UV);
+    }
+}

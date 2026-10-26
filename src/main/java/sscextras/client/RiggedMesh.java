@@ -104,8 +104,23 @@ public final class RiggedMesh {
 
     /** Split existing textured faces at joint planes before a piecewise surface deformation. */
     public static Part deform(Part source, float[] planes, java.util.function.UnaryOperator<Vector3f> map) {
+        return deform(source,planes,map,false);
+    }
+    /** Model-load preparation only. Keep unsplit quads; drawing resolves their two original normals. */
+    public static Part prepareDeformation(Part source,float[] planes) {
+        return deform(source,planes,point->point,true);
+    }
+    private static Part deform(Part source,float[] planes,java.util.function.UnaryOperator<Vector3f> map,boolean retainQuads) {
         var output=new ArrayList<Float>();float[] input=source.vertices();
-        for(int i=0;i<input.length;i+=32) for(int triangle=0;triangle<2;triangle++) {
+        for(int i=0;i<input.length;i+=32) {
+            boolean split=false;
+            for(float plane:planes) {
+                float min=Math.min(Math.min(input[i+1],input[i+9]),Math.min(input[i+17],input[i+25]));
+                float max=Math.max(Math.max(input[i+1],input[i+9]),Math.max(input[i+17],input[i+25]));
+                if(min<plane&&max>plane){split=true;break;}
+            }
+            if(retainQuads&&!split){for(int k=0;k<32;k++)output.add(input[i+k]);continue;}
+            for(int triangle=0;triangle<2;triangle++) {
             if(triangle==1&&input[i+16]==input[i+24]&&input[i+17]==input[i+25]&&input[i+18]==input[i+26])continue;
             int[] corners=triangle==0?new int[]{0,1,2}:new int[]{2,3,0};
             List<float[]> polygon=new ArrayList<>();
@@ -123,8 +138,59 @@ public final class RiggedMesh {
                 }
             }
         }
+        }
         return new Part(source.texture(),source.core(),floats(output),null,source.bodyPart());
     }
+
+    /** Draw retained joint-cut faces; no clipping, mesh buffers or player-specific geometry caches. */
+    public static void emitMapped(Part mesh,java.util.function.UnaryOperator<Vector3f> map,MatrixStack matrices,
+            VertexConsumer consumer,int light,float red,float green,float blue,float alpha,int overlay) {
+        var a=new Vector3f();var b=new Vector3f();var c=new Vector3f();var d=new Vector3f();
+        var first=new Vector3f();var second=new Vector3f();var edge=new Vector3f();var v=mesh.vertices();
+        for(int i=0;i<v.length;i+=32) {
+            map.apply(a.set(v[i],v[i+1],v[i+2]));map.apply(b.set(v[i+8],v[i+9],v[i+10]));
+            map.apply(c.set(v[i+16],v[i+17],v[i+18]));map.apply(d.set(v[i+24],v[i+25],v[i+26]));
+            first.set(b).sub(a).cross(edge.set(c).sub(a));float area=first.lengthSquared();
+            second.set(d).sub(c).cross(edge.set(a).sub(c));float other=second.lengthSquared();
+            if(area>=1e-10f)first.normalize();if(other>=1e-10f)second.normalize();
+            boolean quad=area>=1e-10f&&other>=1e-10f&&first.distanceSquared(second)<1e-12f;
+            if(area>=1e-10f) {
+                mappedVertex(a,first,v,i,matrices,consumer,light,red,green,blue,alpha,overlay);
+                mappedVertex(b,first,v,i+8,matrices,consumer,light,red,green,blue,alpha,overlay);
+                mappedVertex(c,first,v,i+16,matrices,consumer,light,red,green,blue,alpha,overlay);
+                mappedVertex(quad?d:c,first,v,quad?i+24:i+16,matrices,consumer,light,red,green,blue,alpha,overlay);
+            }
+            if(!quad&&other>=1e-10f) {
+                mappedVertex(c,second,v,i+16,matrices,consumer,light,red,green,blue,alpha,overlay);
+                mappedVertex(d,second,v,i+24,matrices,consumer,light,red,green,blue,alpha,overlay);
+                mappedVertex(a,second,v,i,matrices,consumer,light,red,green,blue,alpha,overlay);
+                mappedVertex(a,second,v,i,matrices,consumer,light,red,green,blue,alpha,overlay);
+            }
+        }
+    }
+    private static void mappedVertex(Vector3f p,Vector3f n,float[] vertices,int i,MatrixStack m,VertexConsumer out,
+            int light,float red,float green,float blue,float alpha,int overlay) {
+        out.vertex(m.peek().getPositionMatrix(),p.x,p.y,p.z).color(red,green,blue,alpha)
+                .texture(vertices[i+3],vertices[i+4]).overlay(overlay).light(light)
+                .normal(m.peek().getNormalMatrix(),n.x,n.y,n.z).next();
+    }
+
+    /** Interpolate matching saved anchors directly into the consumer, retaining native joint bindings. */
+    public static void emitInterpolated(Part a,Part b,float mix,MatrixStack matrices,MatrixStack.Entry[] joints,
+            VertexConsumer out,int light,float red,float green,float blue,float alpha,int overlay) {
+        if(mix==0||mix==1){emit(mix==0?a:b,matrices,joints,out,light,red,green,blue,alpha,overlay);return;}
+        var p=new Vector3f();var n=new Vector3f();var v=a.vertices();var w=b.vertices();
+        for(int i=0;i<v.length;i+=8) {
+            p.set(lerp(mix,v,w,i),lerp(mix,v,w,i+1),lerp(mix,v,w,i+2));
+            n.set(lerp(mix,v,w,i+5),lerp(mix,v,w,i+6),lerp(mix,v,w,i+7));
+            float length=n.length();if(length>1e-7f)n.div(length);
+            var entry=a.tailJoints()==null?matrices.peek():joints[a.tailJoints()[i/8]];
+            entry.getPositionMatrix().transformPosition(p);entry.getNormalMatrix().transform(n);
+            out.vertex(p.x,p.y,p.z).color(red,green,blue,alpha)
+                    .texture(lerp(mix,v,w,i+3),lerp(mix,v,w,i+4)).overlay(overlay).light(light).normal(n.x,n.y,n.z).next();
+        }
+    }
+    private static float lerp(float mix,float[] a,float[] b,int i) { return net.minecraft.util.math.MathHelper.lerp(mix,a[i],b[i]); }
 
     private static float[] floats(List<Float> values) {
         var result=new float[values.size()];for(int i=0;i<result.length;i++)result[i]=values.get(i);return result;

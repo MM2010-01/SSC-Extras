@@ -11,8 +11,7 @@ import sscextras.client.RiggedMesh;
 /** Approved padded frames share saved growth anchors and native joints with their anatomy. */
 public final class StretcherEquipmentModel {
     private static void draw(StretcherMeshes.Frame frame,String bone,MatrixStack m,VertexConsumer vertices,int light) {
-        for(var part:frame.bone(bone).parts())if(part.texture()==1)
-            RiggedMesh.emit(part,m,null,vertices,light,1,1,1,1,OverlayTexture.DEFAULT_UV);
+        frame.emit(bone,1,m,null,vertices,light,1,1,1,1,OverlayTexture.DEFAULT_UV);
     }
     public void snout(PlayerEntityModel<?> model,PlayerEntity player,MatrixStack m,VertexConsumerProvider b,int light) {
         var frame=StretcherMeshes.at("snout",SnoutDeformation.renderAmount(player));

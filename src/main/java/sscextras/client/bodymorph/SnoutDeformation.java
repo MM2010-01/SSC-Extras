@@ -51,13 +51,11 @@ public final class SnoutDeformation implements BodyMorphDeformation {
         for(int layer=0;layer<2;layer++) {
             var root=layer==0?model.head:model.hat;if(!root.visible)continue;
             matrices.push();root.rotate(matrices);
-            for(var part:frame.bone(layer==0?"head":"hat").parts())
-                RiggedMesh.emit(part,matrices,null,vertices,light,red,green,blue,alpha,overlay);
+            frame.emit(layer==0?"head":"hat",-1,matrices,null,vertices,light,red,green,blue,alpha,overlay);
             var jaw=root.getChild(PREFIX+"jaw");
             if(jaw.visible) {
                 matrices.push();jaw.rotate(matrices);
-                for(var part:frame.bone(layer==0?"jaw":"hat_jaw").parts())
-                    RiggedMesh.emit(part,matrices,null,vertices,light,red,green,blue,alpha,overlay);
+                frame.emit(layer==0?"jaw":"hat_jaw",-1,matrices,null,vertices,light,red,green,blue,alpha,overlay);
                 matrices.pop();
             }
             matrices.pop();

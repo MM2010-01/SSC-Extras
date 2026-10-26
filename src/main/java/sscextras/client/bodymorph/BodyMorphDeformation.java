@@ -12,6 +12,8 @@ import net.minecraft.util.Identifier;
 /** A client shape supplies its own native joints/deformation, with optional mesh drawing on those same joints. */
 public interface BodyMorphDeformation {
     void add(ModelData data, boolean slim);
+    /** Undo this provider's previous root offset before native pose evaluation or a repeated apply. */
+    default void reset(PlayerEntityModel<?> model) { }
     void apply(PlayerEntityModel<?> model, PlayerEntity player);
     /** Skin surfaces drawn in the native body pass, including spectator heads and translucent/outline layers. */
     default void renderSurface(PlayerEntityModel<?> model, AbstractClientPlayerEntity player, MatrixStack matrices,

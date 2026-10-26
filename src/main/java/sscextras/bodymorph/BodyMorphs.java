@@ -105,7 +105,11 @@ public final class BodyMorphs {
                     mold.release(player, worn); continue;
                 }
                 AbstractMoldItem.binding(worn.stack(), !mold.complete(player, worn.location()));
-                targets.forEach((part, shape) -> active.putIfAbsent(part, new Source(mold, worn, shape)));
+                targets.forEach((part, target) -> {
+                    var shape = shape(target);
+                    if (shape.supports(player, part) && shape.prerequisite().test(player))
+                        active.putIfAbsent(part, new Source(mold, worn, target));
+                });
             }
         }
         var sites = new LinkedHashSet<>(state.entries().keySet()); sites.addAll(active.keySet());
@@ -123,14 +127,15 @@ public final class BodyMorphs {
                 if (state.progress(part, source.shape) == BodyMorphState.MAX_PROGRESS) completed.add(source);
             } else {
                 var entry = state.entry(part); var shape = entry == null ? null : shape(entry.shape());
-                if (shape != null && shape.supports(player, part) && shape.growth().units() > 0 && entry.growth() < BodyMorphState.MAX_PROGRESS) {
+                if (shape != null && shape.supports(player, part) && shape.prerequisite().test(player)
+                        && shape.growth().units() > 0 && entry.growth() < BodyMorphState.MAX_PROGRESS) {
                     clocks.add(part);
                     int amount = state.elapsed(part, shape.id(), shape.growth());
                     if (amount > 0) state.put(part, shape.id(), entry.progress(), entry.growth() + amount);
                     continue;
                 }
                 if (shape == null || !shape.supports(player, part) || shape.recovery().units() == 0
-                        || entry.progress() == BodyMorphState.MAX_PROGRESS) continue;
+                        || entry.progress() == BodyMorphState.MAX_PROGRESS && shape.prerequisite().test(player)) continue;
                 clocks.add(part);
                 int amount = state.elapsed(part, shape.id(), shape.recovery());
                 if (amount > 0) state.put(part, shape.id(), entry.progress() - amount);

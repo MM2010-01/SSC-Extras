@@ -48,11 +48,17 @@ public final class TrainerMorphs {
         QuadrupedalTrainer.MOLD.morph(player, FEET, feet, true);
     }
 
-    /** Exact anatomy threshold, including a single changed hind limb; dormant shapes impose no restriction. */
+    /** Worn foot molds, visible foot claws, or the exact unmolded hind-limb threshold require open footwear. */
     public static boolean rejectsBoots(PlayerEntity player, net.minecraft.item.ItemStack stack) {
         if(stack.isEmpty()||sscextras.player.MentalRequirements.morphscaleArmor(stack))return false;
+        return bootRestriction(player)!=null;
+    }
+    private static String bootRestriction(PlayerEntity player) {
+        if((QuadrupedalTrainer.equipment(player)&QuadrupedalTrainer.FEET)!=0)return "message.ssc-extras.trainer.mold_boots";
+        if(Claws.hasFootAdditions(player))return "message.ssc-extras.clawthorn.boots";
         return BodyParts.LEGS.stream().anyMatch(part->BodyMorphs.visible(player,part,SHAPE)
-                &&BodyMorphState.get(player).progress(part,SHAPE)>BodyMorphState.MAX_PROGRESS/2);
+                &&BodyMorphState.get(player).progress(part,SHAPE)>BodyMorphState.MAX_PROGRESS/2)
+                ?"message.ssc-extras.trainer.boots":null;
     }
     /** Reuse the trainer's authoritative refresh; native inventory routing preserves the complete stack/NBT. */
     public static void refreshBoots(net.minecraft.server.network.ServerPlayerEntity player) {
@@ -62,6 +68,6 @@ public final class TrainerMorphs {
         player.equipStack(net.minecraft.entity.EquipmentSlot.FEET,net.minecraft.item.ItemStack.EMPTY);
         player.getInventory().offerOrDrop(boots);
         player.currentScreenHandler.sendContentUpdates();
-        player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.trainer.boots"),false);
+        player.sendMessage(net.minecraft.text.Text.translatable(bootRestriction(player)),false);
     }
 }

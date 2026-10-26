@@ -13,6 +13,7 @@ public final class BodyMorphState {
     public interface Owner {
         BodyMorphState sscExtras$bodyMorph();
         void sscExtras$bodyMorphSnapshot(NbtCompound snapshot);
+        void sscExtras$refreshMorphDimensions(net.minecraft.entity.data.TrackedData<?> data);
     }
     public record Entry(Identifier shape, int progress, int growth, int milestones) { }
     /** Null dye/texture means inherit the body's current natural surface. */

@@ -13,12 +13,17 @@ import sscextras.player.PlayerMind;
 
 public final class Stretchers {
     public static final Identifier SNOUT_SHAPE = BodyParts.id("draconic_snout"), TAIL_SHAPE = BodyParts.id("draconic_tail");
+    public static final Identifier NECK_SHAPE = BodyParts.id("draconic_neck");
     public static final SnoutStretcherItem SNOUT = new SnoutStretcherItem();
     public static final SpineStretcherItem SPINE = new SpineStretcherItem();
+    public static final NeckStretcherItem NECK = new NeckStretcherItem();
     private Stretchers() { }
     public static boolean originalBody(PlayerEntity player) {
         var form = FormAbilityManager.getForm(player);
         return form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE || form == RegPlayerForms.ORIGINAL_SHIFTER;
+    }
+    public static boolean matureMuzzle(PlayerEntity player) {
+        return BodyMorphState.get(player).progress(BodyParts.FACE, SNOUT_SHAPE) == BodyMorphState.MAX_PROGRESS;
     }
     public static void register() {
         var recovery = new MorphRate(20, 20);
@@ -26,10 +31,17 @@ public final class Stretchers {
                 MorphRate.NONE, progression("muzzle", 10000)));
         BodyMorphs.registerShape(new MorphShape(TAIL_SHAPE, Set.of(BodyParts.TAIL), Stretchers::originalBody, recovery, player -> false,
                 MorphRate.NONE, progression("tail", 2500)));
+        BodyMorphs.registerShape(new MorphShape(NECK_SHAPE, Set.of(BodyParts.NECK), Stretchers::originalBody, recovery, player -> false,
+                MorphRate.NONE, progression("neck", 0), Stretchers::matureMuzzle));
         Registry.register(Registries.ITEM, BodyParts.id("snout_stretcher"), SNOUT);
         Registry.register(Registries.ITEM, BodyParts.id("spine_stretcher"), SPINE);
-        AccessoryEquipment.register(SNOUT, SPINE);
+        Registry.register(Registries.ITEM, BodyParts.id("draconic_neck_stretcher"), NECK);
+        AccessoryEquipment.register(SNOUT);
+        AccessoryEquipment.register(SPINE);
+        AccessoryEquipment.register(NECK);
+        sscextras.trainer.QuadrupedalTrainer.registerNeckSupport(NECK);
         BodyMorphs.registerMold(SNOUT); BodyMorphs.registerMold(SPINE);
+        BodyMorphs.registerMold(NECK);
     }
     private static MorphProgression progression(String name, int fullLossHundredths) {
         String key = "message.ssc-extras.body_morph." + name + ".";

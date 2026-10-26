@@ -59,6 +59,9 @@ public final class GuardianMesh {
     private final List<Bone> tailBones = new ArrayList<>();
     private final Identifier[] textures, emission;
     private final int stage;
+    private final IdentityHashMap<Part,Part> trainerParts=new IdentityHashMap<>();
+    private final MeshEmission glowMeshes;
+    private final Map<String,TrainerMeshMolds.Surface> moldSurfaces=new HashMap<>(),moldBranches=new HashMap<>();
 
     public Vector3f pivot(String name) { return new Vector3f(bones.get(name).pivot); }
     private List<Part> branchParts(String name) {
@@ -106,6 +109,8 @@ public final class GuardianMesh {
             matrices.scale(scale, scale, scale);
             matrices.translate(-shoulder.x, -shoulder.y, -shoulder.z);
         }
+        var mappings=new HashMap<String,java.util.function.UnaryOperator<Vector3f>>();
+        for(String joint:PLAYER_JOINTS)mappings.put(joint,TrainerGuardianRig.mapping(model,model.wearer(),joint));
         for (var bone : bones.values()) {
             String owner = owner(bone);
             if (owner == null || arm != null && !owner.equals(arm)) continue;
@@ -130,8 +135,9 @@ public final class GuardianMesh {
                     for (int i = 0; i < tailBones.size(); i++) matrices.pop();
                 }
             }
+            var mapping=mappings.get(owner);
             for (var source : bone.parts) {
-                var part = TrainerGuardianRig.deform(model, model.wearer(), owner, source);
+                var part = mapping==null?source:trainerParts.getOrDefault(source,source);
                 if (part.core() && !motion.corePresent) continue;
                 var texture = stage == 3 ? permanentTexture(weathered, active || part.core(), false) : textures[part.texture()];
                 var appearance = model.petrified() || part.bodyPart() == null ? sscextras.bodymorph.BodyMorphState.Appearance.NATURAL
@@ -139,13 +145,14 @@ public final class GuardianMesh {
                 texture = sscextras.client.bodymorph.BodyPartMaterials.texture(texture,appearance);
                 if (model.petrified()) texture = PetrificationClient.texture(texture);
                 var layer = alpha < 1 ? RenderLayer.getEntityTranslucent(texture) : RenderLayer.getEntityCutoutNoCull(texture);
-                emit(part, matrices, tailTransforms, buffers.getBuffer(layer), light,
+                emit(part, mapping, matrices, tailTransforms, buffers.getBuffer(layer), light,
                         red*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
                         green*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),
                         blue*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,overlay);
                 if (!model.petrified() && (active || part.core() && motion.corePresent) && alpha == 1 && emission[part.texture()] != null) {
                     var glow = stage == 3 ? permanentTexture(weathered, true, true) : emission[part.texture()];
-                    emit(part, matrices, tailTransforms, buffers.getBuffer(RenderLayer.getEyes(glow)), LightmapTextureManager.MAX_LIGHT_COORDINATE, 1);
+                    emit(glowMeshes.part(part,glow), mapping, matrices, tailTransforms, buffers.getBuffer(RenderLayer.getEyes(glow)),
+                            LightmapTextureManager.MAX_LIGHT_COORDINATE,1,1,1,1,OverlayTexture.DEFAULT_UV);
                 }
             }
             adornments(bone, matrices, buffers, light, equipment);
@@ -153,18 +160,18 @@ public final class GuardianMesh {
             boolean foot = bone.name.equals("left_foot") || bone.name.equals("right_foot");
             if ((hand || foot) && !sscextras.trainer.QuadrupedalTrainer.equipped(model.wearer(), hand
                     ? sscextras.trainer.QuadrupedalTrainer.HANDS : sscextras.trainer.QuadrupedalTrainer.FEET, true).isEmpty())
-                TrainerMeshMolds.render(branchParts(bone.name), matrices, buffers, light, point -> TrainerGuardianRig.map(model, model.wearer(), owner, point), false);
+                TrainerMeshMolds.render(moldBranches.get(bone.name), matrices, buffers, light, mapping==null?point->point:mapping, false);
             boolean armBand=bone.name.endsWith("Arm")||bone.name.endsWith("_forearm");
             boolean legBand=bone.name.endsWith("Leg")||bone.name.endsWith("_shin");
             if((armBand||legBand)&&!sscextras.trainer.QuadrupedalTrainer.equipped(model.wearer(),armBand
                     ?sscextras.trainer.QuadrupedalTrainer.HANDS:sscextras.trainer.QuadrupedalTrainer.FEET,true).isEmpty())
-                TrainerMeshMolds.band(bone.parts,matrices,buffers,light,point->TrainerGuardianRig.map(model,model.wearer(),owner,point));
+                TrainerMeshMolds.band(moldSurfaces.get(bone.name),matrices,buffers,light,mapping==null?point->point:mapping);
             if((bone.name.endsWith("Arm")||bone.name.endsWith("Leg"))&&!sscextras.trainer.QuadrupedalTrainer.equipped(model.wearer(),armBand
                     ?sscextras.trainer.QuadrupedalTrainer.HANDS:sscextras.trainer.QuadrupedalTrainer.FEET,true).isEmpty()) {
                 String side=bone.name.contains("Left")?"left_":"right_";
                 var lower=bones.get(side+(armBand?"forearm":"shin"));
-                if(lower!=null)TrainerMeshMolds.rails(bone.parts,lower.parts,branchParts(side+(armBand?"hand":"foot")),
-                        TrainerGuardianRig.frameJoints(model,owner),matrices,buffers,light,point->TrainerGuardianRig.map(model,model.wearer(),owner,point));
+                if(lower!=null)TrainerMeshMolds.rails(moldSurfaces.get(bone.name),moldSurfaces.get(lower.name),moldBranches.get(side+(armBand?"hand":"foot")),
+                        TrainerGuardianRig.frameJoints(model,owner),matrices,buffers,light,mapping==null?point->point:mapping);
             }
             matrices.pop();
         }
@@ -187,6 +194,22 @@ public final class GuardianMesh {
             if (bone.parent == null) roots.add(bone); else bones.get(bone.parent).children.add(bone);
         }
         for (int i = 0; bones.containsKey("tail_" + i); i++) tailBones.add(bones.get("tail_" + i));
+        for(var bone:bones.values()) {
+            if(bone.name.endsWith("Arm")||bone.name.endsWith("Leg")||bone.name.endsWith("_forearm")||bone.name.endsWith("_shin"))
+                moldSurfaces.put(bone.name,TrainerMeshMolds.prepare(bone.parts));
+            if(bone.name.endsWith("_hand")||bone.name.endsWith("_foot"))
+                moldBranches.put(bone.name,TrainerMeshMolds.prepare(branchParts(bone.name)));
+        }
+        var allParts=new ArrayList<Part>();
+        for(var bone:bones.values())for(var part:bone.parts) {
+            allParts.add(part);String owner=owner(bone);
+            if(stage<2&&owner!=null&&(owner.endsWith("Arm")||owner.endsWith("Leg"))) {
+                var prepared=TrainerGuardianRig.prepare(this,owner,part);trainerParts.put(part,prepared);allParts.add(prepared);
+            }
+        }
+        var glowTextures=new ArrayList<Identifier>(Arrays.asList(emission));
+        if(stage==3)for(boolean weathered:new boolean[]{false,true})glowTextures.add(permanentTexture(weathered,true,true));
+        glowMeshes=new MeshEmission(allParts,glowTextures);
     }
     public static void reload() { Arrays.fill(MODELS, null); }
     public static GuardianMesh get(int stage) {
@@ -269,7 +292,7 @@ public final class GuardianMesh {
                     sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,OverlayTexture.DEFAULT_UV);
             if ((active || mesh.core() && motion.corePresent) && alpha == 1 && emission[mesh.texture()] != null) {
                 var glow = stage == 3 ? permanentTexture(weathered, true, true) : emission[mesh.texture()];
-                emit(mesh, matrices, tailTransforms, buffers.getBuffer(RenderLayer.getEyes(glow)), LightmapTextureManager.MAX_LIGHT_COORDINATE, 1);
+                emit(glowMeshes.part(mesh,glow), matrices, tailTransforms, buffers.getBuffer(RenderLayer.getEyes(glow)), LightmapTextureManager.MAX_LIGHT_COORDINATE, 1);
             }
         }
         adornments(bone, matrices, buffers, light, equipment);
@@ -283,6 +306,11 @@ public final class GuardianMesh {
         if (wrist || ankle || collar) {
             GuardianAdornmentMesh.render("stage_" + stage + "/" + (collar ? "collar" : bone.name), matrices, buffers, light);
         }
+    }
+    private static void emit(Part part,java.util.function.UnaryOperator<Vector3f> map,MatrixStack matrices,
+            MatrixStack.Entry[] joints,VertexConsumer consumer,int light,float red,float green,float blue,float alpha,int overlay) {
+        if(map==null)RiggedMesh.emit(part,matrices,joints,consumer,light,red,green,blue,alpha,overlay);
+        else RiggedMesh.emitMapped(part,map,matrices,consumer,light,red,green,blue,alpha,overlay);
     }
     private static void rotateWing(Bone bone, MatrixStack matrices, Motion motion) {
         if (!bone.name.equals("wing_left_0") && !bone.name.equals("wing_right_0")) return;

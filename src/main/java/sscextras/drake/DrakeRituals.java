@@ -15,7 +15,7 @@ public final class DrakeRituals {
     private static final Map<String, Type> TYPES = new LinkedHashMap<>();
     public static final Type IRON_DRAKE_SHOE_FITTING = register(new Type("irondrakeshoefitting", (p, c) -> c.shoeingDue, ShoeFittingRitual::new));
     public static final Type FERALIZATION = register(new Type("feralization", (p, c) -> DrakeFeralization.due(c), FeralizationRitual::new));
-    public static final Type SOULBINDING = register(new Type("soulbinding", (p, c) -> !c.soulbound && c.goodTicks >= DrakeSoulbinding.SERVICE_TICKS, SoulbindingRitual::new));
+    public static final Type SOULBINDING = register(new Type("soulbinding", (p, c) -> !c.soulbound && c.goodTicks >= sscextras.SscExtrasConfig.soulbindingService().ticks(), SoulbindingRitual::new));
 
     private DrakeRituals() { }
     public static Type register(Type type) {

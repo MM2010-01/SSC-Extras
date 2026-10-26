@@ -461,9 +461,16 @@ public final class DrakeOutpostOwnership extends PersistentState {
                 claim.confiscation = DrakeConfiscation.State.read(tag.getCompound("Confiscation"));
             else claim.confiscation.initialDone = true; // Existing mounts do not receive a retroactive full inventory sweep.
             if (tag.contains("Stall")) claim.stallIndex = Math.max(0, Math.min(claim.stallIndex, tag.getInt("Stall")));
-            claim.goodTicks = Math.max(0, Math.min(DrakeSoulbinding.SERVICE_TICKS, tag.getInt("GoodTicks")));
+            claim.goodTicks = Math.max(0, tag.getInt("GoodTicks"));
             claim.lastAttendanceNight = tag.contains("AttendanceNight") ? tag.getLong("AttendanceNight") : Long.MIN_VALUE;
             claim.ritualHint = tag.getInt("RitualHint");
+            if (!tag.contains("ServiceTarget")) {
+                // Older saves used 1/2/3 for promise/80%/ready.
+                if (claim.ritualHint == 2) claim.ritualHint = 80;
+                else if (claim.ritualHint == 3) claim.ritualHint = 100;
+            }
+            int oldTarget = tag.contains("ServiceTarget") ? tag.getInt("ServiceTarget") : sscextras.rituals.RitualService.DEFAULT_TICKS;
+            if (oldTarget != sscextras.SscExtrasConfig.soulbindingService().ticks()) claim.ritualHint = 0;
             claim.soulbound = tag.getBoolean("Soulbound");
             claim.soulboundStage = tag.contains("SoulboundStage") && tag.getInt("SoulboundStage") == 2 ? 2 : 3;
             claim.feral = tag.getBoolean("Feral");
@@ -489,6 +496,14 @@ public final class DrakeOutpostOwnership extends PersistentState {
                     }
                 }
             }
+            if (oldTarget != sscextras.SscExtrasConfig.soulbindingService().ticks()
+                    && claim.goodTicks < sscextras.SscExtrasConfig.soulbindingService().ticks()
+                    && claim.ritualRun != null && claim.ritualTicks() == 0 && claim.commandRitual == null
+                    && claim.ritualCheckpoint.type.equals(DrakeRituals.SOULBINDING.command())
+                    && claim.ritualCheckpoint.catalystsFed() == 0) {
+                // A queued, unstarted ceremony must meet the new requirement; begun rituals retain their checkpoint.
+                claim.ritualCheckpoint = null; claim.ritualRun = null;
+            }
             data.mounts.put(tag.getUuid("Player"), claim);
         }
         for (var element : nbt.getList("Signs", NbtElement.COMPOUND_TYPE)) {
@@ -512,6 +527,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
             tag.putBoolean("CollarIssued", claim.collarIssued);
             tag.put("Confiscation", claim.confiscation.write());
             tag.putInt("Stall", claim.stallIndex); tag.putInt("GoodTicks", claim.goodTicks); tag.putInt("RitualHint", claim.ritualHint);
+            tag.putInt("ServiceTarget", sscextras.SscExtrasConfig.soulbindingService().ticks());
             tag.putLong("AttendanceNight", claim.lastAttendanceNight);
             tag.putBoolean("Soulbound", claim.soulbound); tag.putBoolean("AwaitingRespawn", claim.awaitingRespawn);
             tag.putInt("SoulboundStage", claim.soulboundStage);

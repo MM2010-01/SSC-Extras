@@ -11,6 +11,7 @@ import sscextras.trainer.QuadrupedalTrainer;
 /** Articulated children of the actual native limb roots, using the wearer's skin UVs. */
 public final class TrainerLimbModel {
     private static final String PREFIX = "ssc_trainer_";
+    private static final java.util.Map<ModelPart,Vector3f[]> NATIVE_CONTACTS = new java.util.WeakHashMap<>();
     private TrainerLimbModel() { }
 
     public static void add(ModelData data, boolean slim) {
@@ -91,9 +92,12 @@ public final class TrainerLimbModel {
                 toes(cloth, progress, true);
             }
         }
-        if (canPlant && (feet || (QuadrupedalTrainer.equipment(player)&QuadrupedalTrainer.FEET)!=0 || quad&&hands)
+        boolean clawed=sscextras.bodymorph.Claws.hasAdditions(player);
+        if (canPlant && (feet || (QuadrupedalTrainer.equipment(player)&QuadrupedalTrainer.FEET)!=0 || quad&&hands || clawed)
                 && !(model instanceof AuthoredPlayerModel) && !QuadrupedalTrainer.nativeDigitigrade(player)) {
             float contact=Float.NEGATIVE_INFINITY;
+            var claws=clawed?sscextras.bodymorph.BodyAnatomy.resolve(player)
+                    :java.util.Map.<net.minecraft.util.Identifier,sscextras.bodymorph.BodyAnatomy.View>of();
             for(int i=quad?0:2;i<4;i++) {
                 boolean arm=i<2;
                 var root=arm?i==0?model.leftArm:model.rightArm:i==2?model.leftLeg:model.rightLeg;
@@ -101,6 +105,8 @@ public final class TrainerLimbModel {
                 boolean worn=!QuadrupedalTrainer.equipped(player,arm?QuadrupedalTrainer.HANDS:QuadrupedalTrainer.FEET,false).isEmpty();
                 if(changed)contact=Math.max(contact,supportHeight(player,root,arm));
                 else if(worn)contact=Math.max(contact,root.pivotY+MathHelper.cos(root.pitch)*moldAnkle(arm,quad)+2.5f);
+                else if(clawed)contact=Math.max(contact,supportHeight(player,root,arm));
+                contact=Math.max(contact,sscextras.client.bodymorph.ClawDeformation.supportHeight(player,root,i,claws));
             }
             // SSC's global animation translation precedes the player's 15/16
             // render scale. Include it instead of treating model Y=24 as ground.
@@ -154,6 +160,23 @@ public final class TrainerLimbModel {
     /** The same posed paw support, including a visible iron shoe when fitted. */
     public static float supportHeight(PlayerEntity player, ModelPart root, boolean arm) {
         boolean worn = !QuadrupedalTrainer.equipped(player, arm ? QuadrupedalTrainer.HANDS : QuadrupedalTrainer.FEET, false).isEmpty();
+        if(!active(player,arm)&&!worn) {
+            // Read the real baked limb once. Pose changes only transform retained
+            // corners, so lowering claws cannot sink an untouched hand or foot.
+            var points=NATIVE_CONTACTS.computeIfAbsent(root,part->{
+                var corners=new java.util.ArrayList<Vector3f>();
+                part.forEachCuboid(new net.minecraft.client.util.math.MatrixStack(),(entry,path,index,cube)->{
+                    if(!path.isEmpty())return;
+                    for(int corner=0;corner<8;corner++)corners.add(new Vector3f(
+                            (corner&1)==0?cube.minX:cube.maxX,(corner&2)==0?cube.minY:cube.maxY,
+                            (corner&4)==0?cube.minZ:cube.maxZ));
+                });
+                return corners.toArray(Vector3f[]::new);
+            });
+            float lowest=Float.NEGATIVE_INFINITY;
+            for(var point:points)lowest=Math.max(lowest,localPoint(root,point.x,point.y,point.z).y);
+            return lowest;
+        }
         float sole = soleHeight(root, worn, QuadrupedalTrainer.progress(player, arm ? QuadrupedalTrainer.HANDS : QuadrupedalTrainer.FEET));
         return DrakeShoesFeatureRenderer.supported(player, arm) && sscextras.drake.DrakeShoes.visible(player, !arm)
                 ? Math.max(sole, DrakeShoeModel.trainedSoleHeight(root)) : sole;

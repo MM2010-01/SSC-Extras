@@ -9,7 +9,7 @@ public final class BodyParts {
     public static final Identifier BODY = id("body"), HEAD = id("head");
     public static final Identifier LEFT_ARM = id("left_arm"), RIGHT_ARM = id("right_arm");
     public static final Identifier LEFT_LEG = id("left_leg"), RIGHT_LEG = id("right_leg");
-    public static final Identifier FACE = id("face"), TAIL = id("tail");
+    public static final Identifier FACE = id("face"), TAIL = id("tail"), NECK = id("neck");
     public static final List<Identifier> ARMS = List.of(LEFT_ARM, RIGHT_ARM), LEGS = List.of(LEFT_LEG, RIGHT_LEG);
     public static final Identifier LEFT_HAND = id("left_hand"), RIGHT_HAND = id("right_hand");
     public static final Identifier LEFT_FOOT = id("left_foot"), RIGHT_FOOT = id("right_foot");
@@ -20,6 +20,7 @@ public final class BodyParts {
     public static final List<Identifier> WINGS = List.of(id("left_wing"), id("right_wing"));
     static {
         add(BODY, null, BodyPart.Kind.BODY, "body"); add(HEAD, BODY, BodyPart.Kind.HEAD, "head");
+        add(NECK, BODY, BodyPart.Kind.NECK, "ssc_morph_neck_0");
         add(FACE, HEAD, BodyPart.Kind.FACE, "head"); add(TAIL, BODY, BodyPart.Kind.TAIL, "body");
         for (int i = 0; i < 2; i++) {
             String side = i == 0 ? "left" : "right";

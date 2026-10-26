@@ -27,12 +27,16 @@ public final class BodyAnatomy {
         var inherited = new LinkedHashMap<Identifier, NativePart>();
         // Later explicit adapters override the native baseline (e.g. trained limbs).
         for (var provider : PROVIDERS.values()) inherited.putAll(provider.parts(player));
+        var nativeClawedPaws = BodyParts.PAWS.stream().filter(paw -> inherited.entrySet().stream()
+                .anyMatch(entry -> BodyParts.get(entry.getKey()).kind() == BodyPart.Kind.CLAW
+                        && BodyParts.contains(paw, entry.getKey()) && entry.getValue().growth() > 0)).toList();
         var result = new LinkedHashMap<Identifier, View>(); var state = BodyMorphState.get(player);
         for (var definition : BodyParts.definitions()) {
             var base = inherited.get(definition.id()); var entry = state.entry(definition.id());
             var shape = entry == null ? null : BodyMorphs.shape(entry.shape());
             boolean active = shape != null && shape.supports(player, definition.id());
             if (definition.kind() == BodyPart.Kind.PAD && base != null && base.growth() > 0) active = false;
+            if (definition.kind() == BodyPart.Kind.CLAW && nativeClawedPaws.stream().anyMatch(paw -> BodyParts.contains(paw, definition.id()))) active = false;
             result.put(definition.id(), new View(definition,
                     active ? entry.shape() : base == null ? null : base.shape(),
                     active ? entry.progress() / (float)BodyMorphState.MAX_PROGRESS : base == null ? 0 : base.morph(),

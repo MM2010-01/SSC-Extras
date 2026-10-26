@@ -104,24 +104,24 @@
       "ssc-extras:tail"
     ],
     "bipedLeftArm": [
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
       "ssc-extras:left_arm"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw"
     ],
     "bipedLeftLeg": [
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
       "ssc-extras:left_leg"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": []
   },
@@ -164,31 +164,31 @@
       "ssc-extras:tail"
     ],
     "bipedLeftArm": [
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
       "ssc-extras:left_arm"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
       "ssc-extras:left_leg"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_2/claw",
+      "ssc-extras:right_foot/digit_3/claw",
       "ssc-extras:right_leg"
     ],
     "$limbs": [
@@ -245,13 +245,13 @@
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm"
     ],
@@ -260,16 +260,16 @@
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -326,14 +326,14 @@
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm"
     ],
     "bipedLeftLeg": [
@@ -341,16 +341,16 @@
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -869,8 +869,8 @@
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
@@ -879,20 +879,20 @@
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm"
     ],
     "bipedLeftLeg": [
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/digit_2/claw"
     ],
     "bipedRightLeg": [
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/digit_2/claw"
     ],
     "$limbs": []
   },
@@ -974,8 +974,8 @@
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm"
     ],
@@ -992,22 +992,22 @@
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm"
     ],
     "bipedLeftLeg": [
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/digit_2/claw",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg"
     ],
     "bipedRightLeg": [
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/digit_2/claw",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg"
@@ -1118,8 +1118,8 @@
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
@@ -1137,8 +1137,8 @@
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
@@ -1146,17 +1146,17 @@
       "ssc-extras:right_arm"
     ],
     "bipedLeftLeg": [
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
+      "ssc-extras:left_foot/digit_2/claw",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg"
     ],
     "bipedRightLeg": [
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_foot/digit_2/claw",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg"
@@ -1194,23 +1194,23 @@
     ],
     "bipedLeftArm": [
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -1257,26 +1257,26 @@
     "bipedLeftArm": [
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
       "ssc-extras:left_leg"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_0/claw",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -1353,14 +1353,14 @@
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm"
     ],
     "bipedLeftLeg": [
@@ -1368,16 +1368,16 @@
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -1447,30 +1447,30 @@
     "bipedLeftArm": [
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -1529,32 +1529,32 @@
     "bipedLeftArm": [
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/digit_2/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/digit_2/claw"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -1680,17 +1680,17 @@
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": []
   },
@@ -1749,9 +1749,9 @@
     ],
     "bipedLeftArm": [
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/digit_2/claw",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
@@ -1764,9 +1764,9 @@
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/digit_2/claw",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
@@ -1786,8 +1786,8 @@
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
@@ -1798,8 +1798,8 @@
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_foot",
@@ -1854,32 +1854,32 @@
     "bipedLeftArm": [
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw",
+      "ssc-extras:left_hand/digit_2/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
+      "ssc-extras:right_hand/digit_2/claw"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -1914,24 +1914,24 @@
       "ssc-extras:tail"
     ],
     "bipedLeftArm": [
+      "ssc-extras:left_hand/digit_0/claw",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw"
     ],
     "bipedLeftLeg": [
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
       "ssc-extras:left_leg"
     ],
     "bipedRightLeg": [
+      "ssc-extras:right_foot/digit_0/claw",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": []
   },
@@ -1974,26 +1974,26 @@
     "bipedLeftArm": [
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw",
       "ssc-extras:left_leg"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_0/claw",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -2058,14 +2058,14 @@
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw",
       "ssc-extras:right_arm"
     ],
     "bipedLeftLeg": [
@@ -2073,16 +2073,16 @@
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -2141,30 +2141,30 @@
     "bipedLeftArm": [
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg"
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -2358,27 +2358,27 @@
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
       "ssc-extras:left_arm",
-      "ssc-extras:left_arm",
-      "ssc-extras:left_arm"
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
     ],
     "bipedRightArm": [
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
       "ssc-extras:right_arm",
-      "ssc-extras:right_arm",
-      "ssc-extras:right_arm"
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw"
     ],
     "bipedLeftLeg": [
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
     ],
     "bipedRightLeg": [
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg"
     ],
@@ -2386,13 +2386,13 @@
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
       "ssc-extras:left_leg",
-      "ssc-extras:left_leg",
-      "ssc-extras:left_leg"
+      "ssc-extras:left_foot/digit_2/claw",
+      "ssc-extras:left_foot/digit_3/claw"
     ],
     "bipedRightHindLeg": [
       "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
-      "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_2/claw",
+      "ssc-extras:right_foot/digit_3/claw",
       "ssc-extras:right_leg",
       "ssc-extras:right_leg"
     ],

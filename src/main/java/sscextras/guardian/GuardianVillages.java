@@ -22,6 +22,8 @@ import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctManager;
 import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
 import java.util.*;
+import sscextras.SscExtrasConfig;
+import sscextras.rituals.RitualService;
 
 public final class GuardianVillages {
     public static final Identifier VISION = RuneboundGuardian.id("guardian_vision");
@@ -54,7 +56,8 @@ public final class GuardianVillages {
         }
         var old = claim(player);
         if (old != null && old.world.equals(world.getRegistryKey()) && old.pedestal.equals(pos)) {
-            player.sendMessage(Text.translatable("message.ssc-extras.guardian.service", old.serviceTicks / 24000, 10), true); return;
+            player.sendMessage(Text.translatable("message.ssc-extras.guardian.service", RitualService.days(old.serviceTicks),
+                    SscExtrasConfig.guardianAwakeningService().days()), true); return;
         }
         var village = new GuardianWorldState.Village(); village.world = world.getRegistryKey(); village.pedestal = pos.toImmutable();
         GuardianDialogue.stop(player);
@@ -137,7 +140,8 @@ public final class GuardianVillages {
             if (claim.ritualTicks > 0) { GuardianRitual.tick(player, claim); return; }
             if (stage == 2 && player.age % 20 == 0) {
                 updateService(player, claim);
-                if (claim.readyDay >= 0 && claim.eligible && player.getWorld().isDay()
+                if (claim.readyDay >= 0 && claim.serviceTicks >= SscExtrasConfig.guardianAwakeningService().ticks()
+                        && claim.eligible && player.getWorld().isDay()
                         && Math.floorDiv(player.getWorld().getTimeOfDay(), 24000) >= claim.readyDay)
                     GuardianRitual.start(player, claim);
                 GuardianWorldState.get(player.getServer()).markDirty();
@@ -183,20 +187,23 @@ public final class GuardianVillages {
         long elapsed = village.lastServiceTick == Long.MIN_VALUE || !village.eligible ? 20 : Math.max(0, now - village.lastServiceTick);
         village.lastServiceTick = now;
         village.eligible = eligible(player, village);
+        var service = SscExtrasConfig.guardianAwakeningService();
+        if (village.serviceTicks < service.ticks()) village.readyDay = -1;
         if (!GuardianEquipment.complete(player)) village.resetService();
         if (!village.eligible) return;
         long previous = village.serviceTicks;
-        long needed = GuardianWorldState.SERVICE_TICKS - previous;
+        long needed = Math.max(0, service.ticks() - previous);
         village.serviceTicks += Math.min(needed, elapsed);
-        int hint = village.serviceTicks >= 8 * 24000L ? 8 : village.serviceTicks >= 5 * 24000L ? 5 : 0;
+        int hint = Math.min(80, service.milestone(village.serviceTicks)) / 10;
         if (hint > village.serviceHint) {
             // Date the milestone at its actual crossing, so time skips do not replay old dialogue.
-            long reachedAt = now - Math.max(0, elapsed - (hint * 24000L - previous));
+            long reachedAt = previous >= service.threshold(hint * 10) ? now
+                    : now - Math.max(0, elapsed - (service.threshold(hint * 10) - previous));
             village.serviceHint = hint;
             village.serviceHintDay = Math.floorDiv(reachedAt, 24000);
         }
-        if (village.serviceTicks == GuardianWorldState.SERVICE_TICKS && village.readyDay < 0) {
-            long completedAt = now - Math.max(0, elapsed - needed);
+        if (village.serviceTicks >= service.ticks() && village.readyDay < 0) {
+            long completedAt = needed == 0 ? now : now - Math.max(0, elapsed - needed);
             village.readyDay = Math.floorDiv(completedAt, 24000) + 1;
         }
     }
@@ -253,7 +260,8 @@ public final class GuardianVillages {
                 if (player != null && RuneboundGuardian.stage(player) == 2) {
                     GuardianDialogue.stop(player);
                     GuardianRitual.cancel(player, village);
-                    player.sendMessage(Text.translatable("message.ssc-extras.guardian.service_reset"), false);
+                    player.sendMessage(Text.translatable("message.ssc-extras.guardian.service_reset",
+                            SscExtrasConfig.guardianAwakeningService().days()), false);
                 }
             });
             data.markDirty();

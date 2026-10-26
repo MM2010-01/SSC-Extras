@@ -9,6 +9,9 @@ import net.minecraft.util.math.RotationAxis;
 public final class TrainerEquipmentModel {
     private final TrainerMoldModel mold = new TrainerMoldModel();
     public void limb(MatrixStack m, VertexConsumerProvider b, int light, ModelPart root, boolean arm, boolean left, boolean changed, boolean ground, boolean quad) {
+        limb(m,b,light,root,arm,left,changed,ground,quad,false);
+    }
+    public void limb(MatrixStack m, VertexConsumerProvider b, int light, ModelPart root, boolean arm, boolean left, boolean changed, boolean ground, boolean quad, boolean claws) {
         m.push(); root.rotate(m);
         if (changed) {
             float sideReach=2.62f;
@@ -42,7 +45,7 @@ public final class TrainerEquipmentModel {
                 var rim=TrainerLimbModel.localPoint(TrainerLimbModel.joint(root,"paw"),side*2.42f,0,0);
                 mold.rod(m,b,light,previous,rim);
             }
-            m.push(); TrainerLimbModel.joint(root,"paw").rotate(m); mold.foot(m,b,light); m.pop();
+            m.push(); TrainerLimbModel.joint(root,"paw").rotate(m); mold.foot(m,b,light,claws); m.pop();
         } else {
             float x=arm ? (left?1:-1) : 0;
             float upper=arm?1.5f:3.5f, lower=arm?6.3f:7.7f;
@@ -62,7 +65,7 @@ public final class TrainerEquipmentModel {
             }
             m.translate(x/16,sole/16,0);
             if(ground)m.multiply(RotationAxis.POSITIVE_X.rotation(TrainerLimbModel.supportPitch(root)));
-            mold.foot(m,b,light);
+            mold.foot(m,b,light,claws);
         }
         m.pop();
     }

@@ -5,6 +5,7 @@ import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBase;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import sscextras.rituals.RitualService;
 
 import java.io.IOException;
 import java.io.Reader;
@@ -30,6 +31,8 @@ public final class SscExtrasConfig {
     private static int permanentFormIntIntervalTicks = 200;
     private static boolean intHudAutoHide = true, quadHudAutoHide = true;
     private static Set<Identifier> permanentFormProgressionExceptions = Set.of();
+    private static RitualService soulbindingService = new RitualService(RitualService.DEFAULT_TICKS);
+    private static RitualService guardianAwakeningService = new RitualService(RitualService.DEFAULT_TICKS);
 
     static {
         LOOT_DEFAULTS.put("cursedCollarLootChance", 1.0f / 15.0f);
@@ -74,6 +77,10 @@ public final class SscExtrasConfig {
         changed |= config.putIfAbsent("permanentFormIntIntervalSeconds", "10") == null;
         changed |= config.putIfAbsent("intHudAutoHide", "true") == null;
         changed |= config.putIfAbsent("quadHudAutoHide", "true") == null;
+        changed |= config.putIfAbsent("soulbindingServiceDays", "10") == null;
+        changed |= config.putIfAbsent("guardianAwakeningServiceDays", "10") == null;
+        soulbindingService = readService(config, "soulbindingServiceDays");
+        guardianAwakeningService = readService(config, "guardianAwakeningServiceDays");
         intHudAutoHide = readBoolean(config, "intHudAutoHide", true);
         quadHudAutoHide = readBoolean(config, "quadHudAutoHide", true);
         instinctPerIntLoss = readRange(config, "instinctPerIntLoss", 10, 0.01, 1000000);
@@ -113,6 +120,8 @@ public final class SscExtrasConfig {
                 Files.createDirectories(file.toAbsolutePath().getParent());
                 try (Writer writer = Files.newBufferedWriter(file)) {
                     config.store(writer, "Restart to apply. Instinct amounts: greater than 0, at most 100.\n"
+                            + "soulbindingServiceDays / guardianAwakeningServiceDays: required Minecraft service days (0.01 to "
+                            + RitualService.MAX_DAYS + "; decimals allowed; default 10 each). Server settings; reminders at 50% and 80%.\n"
                             + "intHudAutoHide / quadHudAutoHide: client HUD hides after 60 seconds without changes (true/false; default true).\n"
                             + "instinctPerIntLoss: actual instinct gained per 1 INT lost (0.01 to 1000000).\n"
                             + "instinctPerIntLossOverrides: comma-separated namespace:form_or_group_id=ratio; same range.\n"
@@ -142,6 +151,9 @@ public final class SscExtrasConfig {
                 chance ? "a number from 0 to 1" : "a number greater than 0 and at most 100", fallback);
         return fallback;
     }
+    private static RitualService readService(Properties config, String key) {
+        return new RitualService((int)Math.round(RitualService.DAY_TICKS * readRange(config, key, 10, 0.01, RitualService.MAX_DAYS)));
+    }
     private static double readRange(Properties config, String key, double fallback, double min, double max) {
         return readRange(key, config.getProperty(key), fallback, min, max);
     }
@@ -170,6 +182,8 @@ public final class SscExtrasConfig {
     }
 
     public static float instinctPerHit() { return instinctPerHit; }
+    public static RitualService soulbindingService() { return soulbindingService; }
+    public static RitualService guardianAwakeningService() { return guardianAwakeningService; }
     public static float instinctPerPotion() { return instinctPerPotion; }
     public static float petrificationIIIMovementBreakChance() { return petrificationIIIMovementBreakChance; }
     public static double instinctPerIntLoss() { return instinctPerIntLoss; }

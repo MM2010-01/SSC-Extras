@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "ssc-extras:feral_neck_support"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "shape-shifter-curse:moondust_matrix"
+    }
+  ],
+  "result": {
+    "item": "ssc-extras:draconic_neck_stretcher"
+  }
+}

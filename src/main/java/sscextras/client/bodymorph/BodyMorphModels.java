@@ -23,14 +23,17 @@ public final class BodyMorphModels {
     static {
         register(TrainerMorphs.SHAPE, new TrainerDeformation());
         register(Stretchers.SNOUT_SHAPE, new SnoutDeformation());
+        register(Stretchers.NECK_SHAPE, new NeckDeformation());
         register(Stretchers.TAIL_SHAPE, new TailDeformation());
         register(sscextras.bodymorph.PawPads.SHAPE, new PawPadDeformation());
+        register(sscextras.bodymorph.Claws.SHAPE, new ClawDeformation());
     }
     private BodyMorphModels() { }
     public static void register(Identifier shape, BodyMorphDeformation deformation) {
         if (SHAPES.putIfAbsent(shape, deformation) != null) throw new IllegalArgumentException("Duplicate morph deformation: " + shape);
     }
     public static void add(ModelData data, boolean slim) { SHAPES.values().forEach(shape -> shape.add(data, slim)); }
+    public static void reset(PlayerEntityModel<?> model) { SHAPES.values().forEach(shape -> shape.reset(model)); }
     /** Claim a native surface for the active provider; inactive providers must not revoke another shape's claim. */
     public static void claim(net.minecraft.client.model.ModelPart part) { ((Surface)(Object)part).sscExtras$reshaped(true); }
     public static void apply(PlayerEntityModel<?> model, PlayerEntity player) {

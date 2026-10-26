@@ -45,8 +45,8 @@ public final class TailDeformation implements BodyMorphDeformation {
         boolean quad=sscextras.player.PlayerStance.genericQuadruped(player);
         float recline=quad?0:player.getLeaningPitch(delta);
         float rest=(quad?20:player.isInSneakingPose()?13:0)*MathHelper.RADIANS_PER_DEGREE;
-        // Lift the whole frame for low poses; preserve its 160-degree middle angle.
-        return extend*MathHelper.lerp(recline,rest,-.10f-(float)Math.PI/2+28*MathHelper.RADIANS_PER_DEGREE);
+        // Align the first section with the torso's long axis during swimming.
+        return extend*MathHelper.lerp(recline,rest,-(float)Math.PI/2+28*MathHelper.RADIANS_PER_DEGREE);
     }
     public static ModelPart[] joints(PlayerEntityModel<?> model) {
         if(!model.body.hasChild(PREFIX+0))return new ModelPart[0];
@@ -63,9 +63,10 @@ public final class TailDeformation implements BodyMorphDeformation {
             var pivot=frame.pivot("tail_"+i).sub(frame.pivot(i==0?"body":"tail_"+(i-1))).mul(16);
             part.setPivot(pivot.x,pivot.y,pivot.z);
         }
-        if(sscextras.player.PlayerStance.genericQuadruped(player)) {
+        float horizontal=sscextras.player.PlayerStance.genericQuadruped(player)?1:player.getLeaningPitch(1);
+        if(horizontal>0&&!player.isSleeping()) {
             // Join the rear of the posed pelvis, rather than its upper surface.
-            float extend=MathHelper.clamp(progress*4,0,1);
+            float extend=MathHelper.clamp(progress*4,0,1)*horizontal;
             joints[0].pivotY=MathHelper.lerp(extend,joints[0].pivotY,11.75f);
             joints[0].pivotZ=MathHelper.lerp(extend,joints[0].pivotZ,.45f);
         }
@@ -104,7 +105,7 @@ public final class TailDeformation implements BodyMorphDeformation {
             if(i==0&&!player.isSleeping())FormTailPhysics.counterTilt(joints[i],model.body.pitch*extend);
             // The new chain has shorter local offsets than the old five-joint
             // rig, so never reinterpret its persisted frozen joint transforms.
-            PetrificationModelPose.joint("body_morph/tail_v2/"+i,joints[i]);
+            PetrificationModelPose.joint("body_morph/tail_v3/"+i,joints[i]);
         }
         if(progress<=0)return;
         var texture=sscextras.petrification.Petrification.replaceTexture(player)
@@ -112,8 +113,7 @@ public final class TailDeformation implements BodyMorphDeformation {
         var consumer=buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
         var frame=StretcherMeshes.at("tail",progress);
         matrices.push();model.body.rotate(matrices);var entries=poseMatrices(joints,matrices);
-        for(int i=0;i<JOINTS;i++)for(var part:frame.bone("tail_"+i).parts())if(part.texture()==0)
-            RiggedMesh.emit(part,matrices,entries,consumer,light,1,1,1,1,
+        for(int i=0;i<JOINTS;i++)frame.emit("tail_"+i,0,matrices,entries,consumer,light,1,1,1,1,
                     net.minecraft.client.render.entity.LivingEntityRenderer.getOverlay(player,0));
         matrices.pop();
     }

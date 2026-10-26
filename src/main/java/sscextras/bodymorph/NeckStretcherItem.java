@@ -1,0 +1,28 @@
+package sscextras.bodymorph;
+
+import java.util.Map;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.Identifier;
+import sscextras.trainer.QuadrupedalTrainer;
+import sscextras.trainer.TrainerMorphs;
+
+/** A neck support on compatible bodies; its independent anatomy needs a mature muzzle. */
+public final class NeckStretcherItem extends AbstractMoldItem {
+    public NeckStretcherItem() { super(new Settings().maxCount(1), TrainerMorphs.NECK); }
+    @Override public Map<Identifier, Identifier> targets(Location location) {
+        return Map.of(BodyParts.NECK, Stretchers.NECK_SHAPE);
+    }
+    @Override public MorphRate rate(PlayerEntity player, Location location) { return new MorphRate(20, 20); }
+    @Override public boolean eligible(PlayerEntity player, Location location) {
+        return QuadrupedalTrainer.fit(player, QuadrupedalTrainer.NECK) == QuadrupedalTrainer.Fit.SUITABLE;
+    }
+    @Override public void onEquip(net.minecraft.item.ItemStack stack, net.minecraft.entity.LivingEntity entity, SlotData slot) {
+        super.onEquip(stack, entity, slot);
+        if (entity instanceof net.minecraft.server.network.ServerPlayerEntity player
+                && sscextras.collar.CollarSlots.isActive(slot)) {
+            QuadrupedalTrainer.refresh(player);
+            if (!Stretchers.matureMuzzle(player)) player.sendMessage(net.minecraft.text.Text.translatable(
+                    "message.ssc-extras.body_morph.neck.waiting"), false);
+        }
+    }
+}

@@ -5,7 +5,7 @@ import net.minecraft.util.Identifier;
 
 /** A semantic site, independent of client classes. Coordinates use its rig's rest-model pixel convention. */
 public record BodyPart(Identifier id, Identifier parent, Kind kind, Attachment attachment) {
-    public enum Kind { BODY, HEAD, LIMB, HAND, FOOT, DIGIT, CLAW, PAD, HORN, WING, FACE, TAIL }
+    public enum Kind { BODY, HEAD, NECK, LIMB, HAND, FOOT, DIGIT, CLAW, PAD, HORN, WING, FACE, TAIL }
     public record Attachment(String joint, float x, float y, float z) {
         public Attachment {
             Objects.requireNonNull(joint);

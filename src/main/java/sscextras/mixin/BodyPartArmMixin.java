@@ -16,7 +16,12 @@ public abstract class BodyPartArmMixin {
     private void partMaterial(MatrixStack matrices, VertexConsumerProvider buffers, int light,
             AbstractClientPlayerEntity player, ModelPart arm, ModelPart sleeve, Operation<Void> original) {
         var before=BodyPartMaterials.enter(player,buffers,net.minecraft.client.render.RenderLayer.getEntitySolid(player.getSkinTexture()));
-        try { original.call(matrices,buffers,light,player,arm,sleeve); }
+        try {
+            original.call(matrices,buffers,light,player,arm,sleeve);
+            var model=((PlayerEntityRenderer)(Object)this).getModel();
+            if (!(model instanceof sscextras.client.AuthoredPlayerModel))
+                sscextras.client.bodymorph.ClawDeformation.renderArm(arm,player,arm==model.leftArm,matrices,buffers,light);
+        }
         finally { BodyPartMaterials.restore(before); }
     }
 }

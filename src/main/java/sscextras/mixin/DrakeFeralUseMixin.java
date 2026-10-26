@@ -13,7 +13,10 @@ import sscextras.drake.DrakeFeralization;
 public abstract class DrakeFeralUseMixin {
     @Inject(method = "onTrackedDataSet", at = @At("TAIL"))
     private void sscExtras$feralSize(net.minecraft.entity.data.TrackedData<?> data, CallbackInfo ci) {
-        if ((Object)this instanceof PlayerEntity player) ((DrakeFeralization.State)player).sscExtras$refreshFeralDimensions(data);
+        if ((Object)this instanceof PlayerEntity player) {
+            ((DrakeFeralization.State)player).sscExtras$refreshFeralDimensions(data);
+            ((sscextras.bodymorph.BodyMorphState.Owner)player).sscExtras$refreshMorphDimensions(data);
+        }
     }
 
     @Inject(method = "setCurrentHand", at = @At("HEAD"), cancellable = true)

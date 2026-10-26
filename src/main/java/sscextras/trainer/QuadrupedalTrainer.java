@@ -22,8 +22,12 @@ public final class QuadrupedalTrainer {
     public static final int MAX_PROGRESS = 24000, HANDS = 1, FEET = 2, NECK = 4;
     public static final TrainerItem MOLD = new TrainerItem(false), COLLAR = new TrainerItem(true);
     private static final Identifier STANCE = id("quadrupedal_trainer");
+    private static final java.util.Set<net.minecraft.item.Item> NECK_SUPPORTS = new java.util.HashSet<>();
     private QuadrupedalTrainer() { }
     public static Identifier id(String path) { return new Identifier("ssc-extras", path); }
+    /** Adds support/stance recognition; the item's own mold still owns binding and completion. */
+    public static void registerNeckSupport(net.minecraft.item.Item item) { NECK_SUPPORTS.add(item); }
+    public static boolean neckSupport(ItemStack stack) { return stack.isOf(COLLAR) || NECK_SUPPORTS.contains(stack.getItem()); }
     public static void register() {
         TrainerMorphs.register();
         Registry.register(Registries.ITEM, id("digitigrade_mold"), MOLD);
@@ -55,7 +59,7 @@ public final class QuadrupedalTrainer {
     public static ItemStack equipped(PlayerEntity player, int location, boolean visible) {
         var stacks = stacks(player, location);
         for (int i = 0; i < stacks.size(); i++)
-            if (stacks.get(i).isOf(location == NECK ? COLLAR : MOLD)
+            if ((location == NECK ? neckSupport(stacks.get(i)) : stacks.get(i).isOf(MOLD))
                     && (!visible || AccessoryEquipment.backend() == null || AccessoryEquipment.backend().visible(player, slot(location), i))) return stacks.get(i);
         return ItemStack.EMPTY;
     }

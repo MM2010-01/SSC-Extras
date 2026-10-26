@@ -20,12 +20,15 @@ public final class SscExtrasClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
                 (stack,tint)->sscextras.bodymorph.MagicBeans.ITEM.getColor(stack),sscextras.bodymorph.MagicBeans.ITEM);
+        net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
+                (stack,tint)->tint==1?sscextras.bodymorph.Clawthorn.ITEM.getColor(stack):-1,sscextras.bodymorph.Clawthorn.ITEM);
         net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.resource.ResourceType.CLIENT_RESOURCES).registerReloadListener(
                 new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener(){
                     public net.minecraft.util.Identifier getFabricId(){return sscextras.bodymorph.BodyParts.id("body_part_surfaces");}
                     public void reload(net.minecraft.resource.ResourceManager manager){
                         sscextras.client.bodymorph.NativeBodySurfaces.clear();
                         sscextras.client.bodymorph.StretcherMeshes.clear();
+                        sscextras.client.bodymorph.ClawDeformation.clear();
                     }
                 });
         if (sscextras.collar.AccessoryEquipment.usesAccessories()) AccessoriesClientIntegration.register();
