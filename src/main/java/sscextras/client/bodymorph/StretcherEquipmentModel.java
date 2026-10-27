@@ -36,8 +36,10 @@ public final class StretcherEquipmentModel {
             m.multiply(new Quaternionf().rotationTo(new Vector3f(0,1,0),direction.div(length)));
             m.scale(1,length,1);draw(frame,"rod_"+side,m,vertices,light);m.pop();
         }
+        var entries=TailDeformation.poseMatrices(joints,m);
         for(int i=0;i<joints.length;i++) {
-            m.push();joints[i].rotate(m);draw(frame,"tail_"+i,m,vertices,light);
+            m.push();joints[i].rotate(m);
+            frame.emit("tail_"+i,1,m,entries,vertices,light,1,1,1,1,OverlayTexture.DEFAULT_UV);
         }
         for(int i=0;i<joints.length;i++)m.pop();m.pop();
     }

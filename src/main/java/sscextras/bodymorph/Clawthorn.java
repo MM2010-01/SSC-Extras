@@ -18,7 +18,7 @@ public final class Clawthorn extends AnatomyConsumableItem {
         Registry.register(Registries.RECIPE_SERIALIZER, BodyParts.id("clawthorn_dye"), DYE_RECIPE);
         ITEM.registerUses();
     }
-    @Override protected List<Identifier> sites(PlayerEntity player) { return Claws.present(player); }
+    @Override protected List<Identifier> sites(PlayerEntity player) { return Claws.GROWING.dyeSites(player, Claws.present(player)); }
     @Override protected boolean grow(PlayerEntity player) { return Claws.grow(player); }
     public static boolean apply(ServerPlayerEntity actor, ServerPlayerEntity target, Hand hand) { return ITEM.applyTo(actor, target, hand); }
 }

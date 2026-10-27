@@ -83,6 +83,7 @@ public final class SscExtrasConfig {
         guardianAwakeningService = readService(config, "guardianAwakeningServiceDays");
         intHudAutoHide = readBoolean(config, "intHudAutoHide", true);
         quadHudAutoHide = readBoolean(config, "quadHudAutoHide", true);
+        changed |= HudGaugeConfig.load(config);
         instinctPerIntLoss = readRange(config, "instinctPerIntLoss", 10, 0.01, 1000000);
         var ratios = new LinkedHashMap<Identifier, Double>();
         for (String entry : config.getProperty("instinctPerIntLossOverrides").split(",")) {
@@ -154,7 +155,7 @@ public final class SscExtrasConfig {
     private static RitualService readService(Properties config, String key) {
         return new RitualService((int)Math.round(RitualService.DAY_TICKS * readRange(config, key, 10, 0.01, RitualService.MAX_DAYS)));
     }
-    private static double readRange(Properties config, String key, double fallback, double min, double max) {
+    static double readRange(Properties config, String key, double fallback, double min, double max) {
         return readRange(key, config.getProperty(key), fallback, min, max);
     }
 
@@ -167,7 +168,7 @@ public final class SscExtrasConfig {
         return fallback;
     }
 
-    private static boolean readBoolean(Properties config, String key, boolean fallback) {
+    static boolean readBoolean(Properties config, String key, boolean fallback) {
         String value = config.getProperty(key).trim();
         if (value.equalsIgnoreCase("true")) return true;
         if (value.equalsIgnoreCase("false")) return false;

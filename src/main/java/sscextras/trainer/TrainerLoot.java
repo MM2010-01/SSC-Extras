@@ -2,6 +2,7 @@ package sscextras.trainer;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.loot.LootPool;
 import net.minecraft.loot.LootTable;
@@ -14,6 +15,7 @@ import net.minecraft.text.Text;
 import sscextras.ConfiguredLootChance;
 import sscextras.collar.AccessoryEquipment;
 import sscextras.collar.Collars;
+import sscextras.collar.CleansedEquipment;
 import sscextras.collar.RootChestCondition;
 import static sscextras.trainer.QuadrupedalTrainer.*;
 
@@ -48,22 +50,25 @@ public final class TrainerLoot {
         var counts = new java.util.IdentityHashMap<ItemStack, Integer>();
         var state = TrainerState.get(player);
         boolean refitting = equipment(player) != 0 || state.handsTicks() > 0 || state.feetTicks() > 0;
-        for (int location : new int[]{HANDS, FEET, NECK}) {
+        boolean individual = !hasCompleteSet(sources);
+        for (int location : individual ? individualOrder(player) : new int[]{HANDS, FEET, NECK}) {
+            if (individual && !refitting && location == NECK) continue;
             if (!equipped(player, location, false).isEmpty()) continue;
             // Automatic loot never displaces the player's currently worn gear.
             var slots = stacks(player, location);
             if (slots.isEmpty() || slots.stream().anyMatch(stack -> !stack.isEmpty())) {
-                if (refitting) continue;
+                if (refitting || individual) continue;
                 return false;
             }
             ItemStack found = null;
             for (var source : sources) if (source.isOf(location == NECK ? COLLAR : MOLD)
+                    && !CleansedEquipment.isCleansed(source)
                     && source.getCount() > counts.getOrDefault(source, 0)) { found = source; break; }
             if (found == null) {
-                if (refitting) continue;
+                if (refitting || individual) continue;
                 return false;
             }
-            if (fit(player, location) != Fit.SUITABLE && refitting) continue;
+            if (fit(player, location) != Fit.SUITABLE && (refitting || individual)) continue;
             locations.add(location);
             selected.add(found); counts.merge(found, 1, Integer::sum);
         }
@@ -87,6 +92,27 @@ public final class TrainerLoot {
         player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE,
                 player.getSoundCategory(), 1, .65f);
         return true;
+    }
+
+    private static boolean hasCompleteSet(List<ItemStack> sources) {
+        int molds = 0;
+        boolean support = false;
+        var counted = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<ItemStack, Boolean>());
+        for (var source : sources) {
+            if (!counted.add(source) || CleansedEquipment.isCleansed(source)) continue;
+            if (source.isOf(MOLD)) molds += source.getCount();
+            else if (source.isOf(COLLAR)) support = true;
+        }
+        return molds >= 2 && support;
+    }
+
+    /** Armor chooses a preference, not an equip restriction; unavailable limbs fall back to the other pair. */
+    private static int[] individualOrder(ServerPlayerEntity player) {
+        boolean chest = !player.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
+        boolean legs = !player.getEquippedStack(EquipmentSlot.LEGS).isEmpty()
+                || !player.getEquippedStack(EquipmentSlot.FEET).isEmpty();
+        boolean feetFirst = chest || !legs && player.getRandom().nextBoolean();
+        return feetFirst ? new int[]{FEET, HANDS, NECK} : new int[]{HANDS, FEET, NECK};
     }
 
     /** Explicit item use can fit one pair, including after completion or collar loss. */
@@ -122,7 +148,8 @@ public final class TrainerLoot {
             if (source.isEmpty()) continue;
             remaining = true;
             int location = 1 << i;
-            if (!source.isOf(location == NECK ? COLLAR : MOLD) || fit(player, location) != Fit.SUITABLE) return false;
+            if (!source.isOf(location == NECK ? COLLAR : MOLD) || CleansedEquipment.isCleansed(source)
+                    || fit(player, location) != Fit.SUITABLE) return false;
             var slots = stacks(player, location);
             if (slots.isEmpty() || slots.stream().anyMatch(TrainerLoot::protectedArmor)) return false;
         }

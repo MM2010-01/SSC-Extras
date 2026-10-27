@@ -50,6 +50,7 @@ public final class Collars {
     private Collars() { }
 
     public static void register() {
+        CleansedEquipment.register();
         Registry.register(Registries.STATUS_EFFECT, new Identifier("ssc-extras", "curse_cleansed"), CURSE_CLEANSED);
         Registry.register(Registries.ITEM, new Identifier("ssc-extras", "feralizing_collar"), FERALIZING);
         Registry.register(Registries.ITEM, new Identifier("ssc-extras", "cursed_feralizing_collar"), CURSED);
@@ -100,6 +101,7 @@ public final class Collars {
 
     public static boolean tryEquip(PlayerEntity player, ItemStack source) {
         if (!(player instanceof ServerPlayerEntity) || source.isEmpty() || !source.isOf(CURSED)
+                || CleansedEquipment.isCleansed(source)
                 || FormAbilityManager.getForm(player).getIndex() == 3 || !canAutoEquip(player)) return false;
         CollarSlots.Slot destination = null;
         for (var slot : CollarSlots.get(player)) {

@@ -11,7 +11,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.world.GameRules;
 import sscextras.collar.CollarSlots;
-import sscextras.collar.Collars;
+import sscextras.collar.CleansedEquipment;
 
 public final class SoulboundEquipment {
     public static final Enchantment SOULBOUND = new Enchantment(Enchantment.Rarity.VERY_RARE,
@@ -27,9 +27,8 @@ public final class SoulboundEquipment {
     public static boolean bound(ItemStack stack) { return !stack.isEmpty() && EnchantmentHelper.getLevel(SOULBOUND, stack) > 0; }
 
     private static boolean cursed(ItemStack stack) {
-        return stack.isOf(Collars.CURSED) || stack.isOf(Collars.TAMING) || DrakeEquipment.isReins(stack)
-                || stack.getItem() instanceof DrakeShoesItem
-                || stack.isOf(DrakeEquipment.SADDLE) || EnchantmentHelper.get(stack).keySet().stream().anyMatch(Enchantment::isCursed);
+        return CleansedEquipment.eligible(stack)
+                || EnchantmentHelper.get(stack).keySet().stream().anyMatch(Enchantment::isCursed);
     }
 
     public static void enchant(ItemStack stack) {

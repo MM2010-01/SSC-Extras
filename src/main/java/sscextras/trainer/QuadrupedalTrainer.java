@@ -131,6 +131,7 @@ public final class QuadrupedalTrainer {
     public static boolean fullSet(PlayerEntity player) { return equipment(player) == (HANDS | FEET | NECK); }
     /** Individual molds bind only until their own anatomy is complete; a full course binds as a set. */
     public static boolean bound(PlayerEntity player, int location) {
+        if (sscextras.collar.CleansedEquipment.isCleansed(equipped(player, location, false))) return false;
         if (complete(player)) return false;
         if(player.getWorld().isClient)return EnchantmentHelper.hasBindingCurse(equipped(player,location,false));
         if(PlayerStance.quadrupedal(player)&&PlayerStance.snapshot(player).sources().stream().anyMatch(source->!source.equals(STANCE)))return false;

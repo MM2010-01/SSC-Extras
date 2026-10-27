@@ -25,6 +25,18 @@ public final class Stretchers {
     public static boolean matureMuzzle(PlayerEntity player) {
         return BodyMorphState.get(player).progress(BodyParts.FACE, SNOUT_SHAPE) == BodyMorphState.MAX_PROGRESS;
     }
+    private static String pantsRestriction(PlayerEntity player) {
+        return BodyMorphs.visible(player, BodyParts.TAIL, TAIL_SHAPE)
+                && BodyMorphState.get(player).progress(BodyParts.TAIL, TAIL_SHAPE) >= BodyMorphState.MAX_PROGRESS / 20
+                ? "message.ssc-extras.body_morph.tail.pants" : null;
+    }
+    public static boolean rejectsPants(PlayerEntity player, net.minecraft.item.ItemStack stack) {
+        return MorphArmor.rejects(stack, pantsRestriction(player));
+    }
+    /** Enforce the inclusive 5% tail threshold after the existing server anatomy update. */
+    public static void refreshPants(net.minecraft.server.network.ServerPlayerEntity player) {
+        MorphArmor.returnRejected(player, net.minecraft.entity.EquipmentSlot.LEGS, pantsRestriction(player));
+    }
     public static void register() {
         var recovery = new MorphRate(20, 20);
         BodyMorphs.registerShape(new MorphShape(SNOUT_SHAPE, Set.of(BodyParts.FACE), Stretchers::originalBody, recovery, player -> false,

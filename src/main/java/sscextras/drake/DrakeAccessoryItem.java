@@ -14,6 +14,7 @@ import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import sscextras.collar.CollarSlots;
 import sscextras.collar.Collars;
+import sscextras.collar.CleansedEquipment;
 import java.util.List;
 
 public class DrakeAccessoryItem extends AccessoryItem {
@@ -82,6 +83,8 @@ public class DrakeAccessoryItem extends AccessoryItem {
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> tooltip, TooltipContext context) {
         tooltip.add(Text.translatable("tooltip.ssc-extras." + description).formatted(Formatting.GRAY));
+        if (CleansedEquipment.isCleansed(stack))
+            tooltip.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(Formatting.AQUA));
         if (this == DrakeEquipment.CLAW_TIPS)
             tooltip.add(Text.translatable("tooltip.ssc-extras.netherite_claw_tips_feet").formatted(Formatting.GRAY));
         if (this == DrakeEquipment.BLINDING_REIN) tooltip.add(Text.translatable(BlindingRein.closed(stack)
@@ -92,7 +95,9 @@ public class DrakeAccessoryItem extends AccessoryItem {
                 ? "tooltip.ssc-extras.drake_chest_requirement" : "tooltip.ssc-extras.drake_permanent").formatted(Formatting.DARK_PURPLE));
         else {
             tooltip.add(Text.translatable("tooltip.ssc-extras.drake_mount_set").formatted(Formatting.GOLD));
-            tooltip.add(Text.translatable("tooltip.ssc-extras.drake_mount_set_bonus").formatted(Formatting.DARK_PURPLE));
+            tooltip.add(Text.translatable(CleansedEquipment.isCleansed(stack)
+                    ? "tooltip.ssc-extras.drake_mount_set_bonus_cleansed" : "tooltip.ssc-extras.drake_mount_set_bonus")
+                    .formatted(Formatting.DARK_PURPLE));
             if (this == DrakeEquipment.SADDLE)
                 tooltip.add(Text.translatable("tooltip.ssc-extras.drake_pillager_rider").formatted(Formatting.GRAY));
         }

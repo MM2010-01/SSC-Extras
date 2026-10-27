@@ -25,9 +25,14 @@ public final class TrainerMorphs {
             for (int i = 0; i < 4; i++) {
                 var limb = i < 2 ? BodyParts.ARMS.get(i) : BodyParts.LEGS.get(i - 2);
                 if (!BodyMorphs.visible(player, limb, SHAPE)) continue;
-                var paw = BodyParts.PAWS.get(i); float progress = BodyMorphs.progress(player, limb, SHAPE);
+                var paw = BodyParts.PAWS.get(i);
+                int units = BodyMorphState.get(player).progress(limb, SHAPE);
+                float progress = units / (float)BodyMorphState.MAX_PROGRESS;
                 result.put(paw, new BodyAnatomy.NativePart(SHAPE, progress, 1, new BodyPart.Attachment("ssc_trainer_paw")));
-                result.put(BodyParts.pads(paw), new BodyAnatomy.NativePart(SHAPE, progress, progress, new BodyPart.Attachment("ssc_trainer_pad")));
+                var pad = BodyParts.pads(paw);
+                result.put(pad, new BodyAnatomy.NativePart(SHAPE, progress,
+                        PawPads.moldGrowth(player, pad, units) / (float)BodyMorphState.MAX_PROGRESS,
+                        new BodyPart.Attachment("ssc_trainer_pad")));
                 for (int digit = 0; digit < 3; digit++) result.put(BodyParts.digit(paw, digit),
                         new BodyAnatomy.NativePart(SHAPE, progress, 1, new BodyPart.Attachment("ssc_trainer_toe" + digit)));
             }
@@ -46,12 +51,12 @@ public final class TrainerMorphs {
     public static void set(PlayerEntity player, int hands, int feet) {
         QuadrupedalTrainer.MOLD.morph(player, HANDS, hands, true);
         QuadrupedalTrainer.MOLD.morph(player, FEET, feet, true);
+        PawPads.retainCompleted(player);
     }
 
     /** Worn foot molds, visible foot claws, or the exact unmolded hind-limb threshold require open footwear. */
     public static boolean rejectsBoots(PlayerEntity player, net.minecraft.item.ItemStack stack) {
-        if(stack.isEmpty()||sscextras.player.MentalRequirements.morphscaleArmor(stack))return false;
-        return bootRestriction(player)!=null;
+        return MorphArmor.rejects(stack,bootRestriction(player));
     }
     private static String bootRestriction(PlayerEntity player) {
         if((QuadrupedalTrainer.equipment(player)&QuadrupedalTrainer.FEET)!=0)return "message.ssc-extras.trainer.mold_boots";
@@ -62,12 +67,6 @@ public final class TrainerMorphs {
     }
     /** Reuse the trainer's authoritative refresh; native inventory routing preserves the complete stack/NBT. */
     public static void refreshBoots(net.minecraft.server.network.ServerPlayerEntity player) {
-        if(!player.isAlive()||player.isSpectator())return;
-        var boots=player.getEquippedStack(net.minecraft.entity.EquipmentSlot.FEET);
-        if(!rejectsBoots(player,boots))return;
-        player.equipStack(net.minecraft.entity.EquipmentSlot.FEET,net.minecraft.item.ItemStack.EMPTY);
-        player.getInventory().offerOrDrop(boots);
-        player.currentScreenHandler.sendContentUpdates();
-        player.sendMessage(net.minecraft.text.Text.translatable(bootRestriction(player)),false);
+        MorphArmor.returnRejected(player,net.minecraft.entity.EquipmentSlot.FEET,bootRestriction(player));
     }
 }

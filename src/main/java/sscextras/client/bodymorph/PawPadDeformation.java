@@ -10,6 +10,13 @@ import sscextras.client.TrainerLimbModel;
 /** Pads are children of the real hands/feet, never an alternative body or pose owner. */
 public final class PawPadDeformation implements BodyMorphDeformation {
     private static final String ROOT = "ssc_magic_pads";
+    public static final java.util.List<String> SURFACES = java.util.List.of("palm", "toe0", "toe1", "toe2");
+    /** Bake each pad around its own fixed contact point, so growth never pulls toes into a cluster. */
+    public static void addSurface(ModelPartData parent, String name, int u, int v, float x, float y, float z,
+                                  float width, float height, float depth) {
+        parent.addChild(name, ModelPartBuilder.create().uv(u, v).cuboid(-width / 2, 0, -depth / 2, width, height, depth),
+                ModelTransform.pivot(x, y, z));
+    }
     /** Existing trainer geometry, retained verbatim on its actual paw and toe joints. */
     public static void addTrained(ModelPartData parent,int u,int v,boolean toe) {
         parent.addChild("ssc_trainer_pad",ModelPartBuilder.create().uv(u+4,v+9)
@@ -22,13 +29,12 @@ public final class PawPadDeformation implements BodyMorphDeformation {
             String name = (left ? "left" : "right") + (arm ? "_arm" : "_leg");
             int u = arm ? left ? 32 : 40 : left ? 16 : 0, v = left ? 48 : 16;
             float x = arm ? (left ? 1 : -1) * (slim ? .5f : 1) : 0;
-            var builder = ModelPartBuilder.create().uv(u + 4, v + 9);
-            // Both pads lie on the distal underside. Vanilla arms end at Y=10,
-            // legs at Y=12; the small overlap keeps the pad joined to the skin.
-            float underside = arm ? 9.98f : 11.98f;
-            builder.cuboid(-1.05f, underside, -.15f, 2.1f, .06f, 1.85f);
-            for (int toe = 0; toe < 3; toe++) builder.cuboid(-1.25f + toe * .87f, underside, -1.65f, .75f, .06f, 1.1f);
-            data.getRoot().getChild(name).addChild(ROOT, builder, ModelTransform.pivot(x, 0, 0));
+            // Keep even the mold's initial thin pad joined to, and just above, the skin.
+            var pads = data.getRoot().getChild(name).addChild(ROOT, ModelPartBuilder.create(),
+                    ModelTransform.pivot(x, arm ? 9.999f : 11.999f, 0));
+            addSurface(pads, "palm", u + 4, v + 9, 0, 0, .775f, 2.1f, .06f, 1.85f);
+            for (int toe = 0; toe < 3; toe++)
+                addSurface(pads, "toe" + toe, u + 4, v + 9, -.875f + toe * .87f, 0, -1.1f, .75f, .06f, 1.1f);
         }
     }
     @Override public void apply(PlayerEntityModel<?> model, PlayerEntity player) {
@@ -42,12 +48,12 @@ public final class PawPadDeformation implements BodyMorphDeformation {
                 var part = root.getChild(ROOT);
                 part.visible = view.present() && !view.inherited() && view.shape().equals(PawPads.SHAPE) && !NativeBodySurfaces.ownsLimb(player,BodyParts.PAWS.get(i));
                 float growth = view.growth();
-                // Spread across the underside without moving away from its contact plane.
-                part.xScale = part.zScale = MathHelper.lerp(growth, .15f, 1);
-                part.yScale = 1;
-                part.pivotX = part.getDefaultTransform().pivotX;
-                part.pivotY = part.pivotZ = 0;
-                surface(part, appearance, growth);
+                part.resetTransform(); part.xScale = part.yScale = part.zScale = 1;
+                for (var name : SURFACES) {
+                    var pad = part.getChild(name);
+                    configureSurface(pad, 1, 1, 1, growth);
+                    surface(pad, appearance, growth);
+                }
             }
             if (root.hasChild("ssc_trainer_paw")) {
                 var paw = TrainerLimbModel.joint(root, "paw");
@@ -61,12 +67,17 @@ public final class PawPadDeformation implements BodyMorphDeformation {
         surface.sscExtras$appearance(appearance); surface.sscExtras$padTint(tint(progress));
     }
     public static float tint(float progress) { return MathHelper.lerp(MathHelper.clamp(progress, 0, 1), .98f, .72f); }
+    /** The molds' existing footprint/thickness animation, shared by every added pad surface. */
+    public static void configureSurface(ModelPart pad, float width, float height, float depth, float progress) {
+        float amount = MathHelper.clamp(progress, 0, 1), footprint = MathHelper.lerp(amount, .5f, 1);
+        pad.xScale = width * footprint; pad.zScale = depth * footprint;
+        pad.yScale = height * MathHelper.lerp(amount, .04f, 1);
+    }
     /** Used before trainer ground-contact solving as well as after final poses. */
     public static void configure(ModelPart parent, float width, float depth, float progress, BodyMorphState.Appearance appearance) {
         if (!parent.hasChild("ssc_trainer_pad")) return;
-        var pad = parent.getChild("ssc_trainer_pad"); float footprint = MathHelper.lerp(MathHelper.clamp(progress, 0, 1), .5f, 1);
-        pad.xScale = width * footprint / parent.xScale; pad.zScale = depth * footprint / parent.zScale;
-        pad.yScale = MathHelper.lerp(MathHelper.clamp(progress, 0, 1), .04f, 1) / parent.yScale;
+        var pad = parent.getChild("ssc_trainer_pad");
+        configureSurface(pad, width / parent.xScale, 1 / parent.yScale, depth / parent.zScale, progress);
         surface(pad, appearance, progress);
     }
 }

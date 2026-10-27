@@ -1,8 +1,7 @@
 package sscextras.drake;
 
 import net.minecraft.client.item.TooltipContext;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
+import sscextras.collar.CleansedEquipment;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -27,7 +26,7 @@ public final class DrakeShoesItem extends DrakeAccessoryItem {
     }
 
     public static void bind(ItemStack stack) {
-        if (!EnchantmentHelper.hasBindingCurse(stack)) stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
+        CleansedEquipment.binding(stack, true);
     }
 
     @Override public ItemStack getDefaultStack() {
@@ -44,7 +43,11 @@ public final class DrakeShoesItem extends DrakeAccessoryItem {
         tooltip.add(Text.translatable("tooltip.ssc-extras.iron_drake_shoes_hands").formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.ssc-extras.iron_drake_shoes_feet").formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.ssc-extras.iron_drake_shoes_durability").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.ssc-extras.iron_drake_shoes_curse").formatted(Formatting.DARK_PURPLE));
+        tooltip.add(Text.translatable(CleansedEquipment.isCleansed(stack)
+                ? "tooltip.ssc-extras.iron_drake_shoes_curse_cleansed" : "tooltip.ssc-extras.iron_drake_shoes_curse")
+                .formatted(Formatting.DARK_PURPLE));
+        if (CleansedEquipment.isCleansed(stack))
+            tooltip.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(Formatting.AQUA));
         tooltip.add(Text.translatable("tooltip.ssc-extras.collar.gain", Collars.CURSED.strength(), Collars.CURSED.strength() * 2)
                 .formatted(Formatting.GRAY));
     }

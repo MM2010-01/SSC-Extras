@@ -2,7 +2,7 @@ package sscextras.drake;
 
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
+import sscextras.collar.CleansedEquipment;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
@@ -201,13 +201,7 @@ public final class DrakeEquipment {
     }
 
     private static void setBinding(ItemStack stack, boolean bound) {
-        if (stack.isEmpty() || EnchantmentHelper.hasBindingCurse(stack) == bound) return;
-        if (bound) stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
-        else {
-            var enchantments = EnchantmentHelper.get(stack);
-            enchantments.remove(Enchantments.BINDING_CURSE);
-            EnchantmentHelper.set(enchantments, stack);
-        }
+        CleansedEquipment.binding(stack, bound);
     }
 
     public static boolean canRide(Entity entity) {

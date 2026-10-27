@@ -42,6 +42,7 @@ public final class TrainerState {
     public void morph(int molds) {
         QuadrupedalTrainer.MOLD.morph(player, TrainerMorphs.HANDS, handsQuad, (molds & QuadrupedalTrainer.HANDS) != 0);
         QuadrupedalTrainer.MOLD.morph(player, TrainerMorphs.FEET, feetQuad, (molds & QuadrupedalTrainer.FEET) != 0);
+        sscextras.bodymorph.PawPads.retainCompleted(player);
     }
     public void write(NbtCompound root) {
         var nbt = new NbtCompound();

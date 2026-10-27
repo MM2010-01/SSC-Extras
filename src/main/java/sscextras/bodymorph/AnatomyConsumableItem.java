@@ -19,7 +19,7 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
         super(new Settings()); this.name = name; this.naturalColor = naturalColor;
     }
     protected abstract List<Identifier> sites(PlayerEntity player);
-    /** Return true only after starting new anatomy; never reset existing growth. */
+    /** Return true only after starting a growth buff; never reset existing growth or its timer. */
     protected abstract boolean grow(PlayerEntity player);
     protected final void registerUses() {
         net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> entries.add(this));

@@ -45,7 +45,8 @@ public final class TrainerItem extends AbstractMoldItem {
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData slot) {
         int location=collar?QuadrupedalTrainer.NECK:slot.slot().getPath().equals("feet")
                 ||slot.slot().getPath().equals("feet/shoes")?QuadrupedalTrainer.FEET:QuadrupedalTrainer.HANDS;
-        return entity instanceof PlayerEntity player && (player.isCreative() || !QuadrupedalTrainer.bound(player,location));
+        return entity instanceof PlayerEntity player && (player.isCreative()
+                || sscextras.collar.CleansedEquipment.isCleansed(stack) || !QuadrupedalTrainer.bound(player,location));
     }
     @Override public ItemStack getDefaultStack() {
         var stack = super.getDefaultStack(); QuadrupedalTrainer.binding(stack, true); return stack;
@@ -76,5 +77,7 @@ public final class TrainerItem extends AbstractMoldItem {
             lines.add(Text.translatable("tooltip.ssc-extras.trainer.set").formatted(Formatting.DARK_PURPLE));
             lines.add(Text.translatable("tooltip.ssc-extras.trainer.cure").formatted(Formatting.GRAY));
         }
+        if (sscextras.collar.CleansedEquipment.isCleansed(stack))
+            lines.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(Formatting.AQUA));
     }
 }

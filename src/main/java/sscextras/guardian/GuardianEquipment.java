@@ -2,7 +2,7 @@ package sscextras.guardian;
 
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
+import sscextras.collar.CleansedEquipment;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
@@ -223,7 +223,7 @@ public final class GuardianEquipment {
     private static void enchantSet(PlayerEntity player) {
         for (var location : LOCATIONS) {
             var stack = equipped(player, location);
-            if (!EnchantmentHelper.hasBindingCurse(stack)) stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
+            CleansedEquipment.binding(stack, true);
             SoulboundEquipment.enchant(stack);
         }
     }
@@ -231,7 +231,7 @@ public final class GuardianEquipment {
         private final boolean collar;
         Piece(boolean collar) { super(new Settings().maxCount(1)); this.collar = collar; }
         @Override public ItemStack getDefaultStack() {
-            var stack = super.getDefaultStack(); stack.addEnchantment(Enchantments.BINDING_CURSE, 1); return stack;
+            var stack = super.getDefaultStack(); CleansedEquipment.binding(stack, true); return stack;
         }
         @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData slot) {
             if (!(entity instanceof PlayerEntity) || !CollarSlots.isActive(slot)) return false;
@@ -246,7 +246,7 @@ public final class GuardianEquipment {
         @Override public void onEquip(ItemStack stack, LivingEntity entity, SlotData slot) { accessoryTick(stack, entity, slot); }
         @Override public void accessoryTick(ItemStack stack, LivingEntity entity, SlotData slot) {
             if (entity.getWorld().isClient || !(entity instanceof PlayerEntity player) || !CollarSlots.isActive(slot)) return;
-            if (!EnchantmentHelper.hasBindingCurse(stack)) stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
+            CleansedEquipment.binding(stack, true);
             stack.getOrCreateNbt().putString(Collars.INFUSION, Registries.STATUS_EFFECT.getId(RuneboundGuardian.CURSE).toString());
             if (FormAbilityManager.getForm(player) == RegPlayerForms.ORIGINAL_SHIFTER) applyCurse(player);
             else Collars.applyCurse(player, stack);
@@ -254,6 +254,8 @@ public final class GuardianEquipment {
         }
         @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
             lines.add(Text.translatable("tooltip.ssc-extras.guardian_equipment"));
+            if (CleansedEquipment.isCleansed(stack))
+                lines.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(net.minecraft.util.Formatting.AQUA));
             lines.add(Text.translatable(collar ? "tooltip.ssc-extras.guardian_collar" : "tooltip.ssc-extras.guardian_cuffs", RANGE));
         }
     }

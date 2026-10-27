@@ -1,8 +1,6 @@
 package sscextras.collar;
 
 import net.minecraft.client.item.TooltipContext;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -33,19 +31,13 @@ public final class CollarItem extends AccessoryItem {
     public int strength() { return cursed ? 2 : 1; }
 
     public void ensureBinding(ItemStack stack) {
-        if (cursed && !EnchantmentHelper.hasBindingCurse(stack)) {
-            stack.addEnchantment(Enchantments.BINDING_CURSE, 1);
-        }
+        if (cursed) CleansedEquipment.binding(stack, true);
     }
 
     private void refreshBinding(ItemStack stack, PlayerEntity player) {
         if (cursed && !taming && FormAbilityManager.getForm(player).getIndex() == 3) {
             // Curios checks the enchantment before consulting canUnequip.
-            if (EnchantmentHelper.hasBindingCurse(stack)) {
-                var enchantments = EnchantmentHelper.get(stack);
-                enchantments.remove(Enchantments.BINDING_CURSE);
-                EnchantmentHelper.set(enchantments, stack);
-            }
+            CleansedEquipment.binding(stack, false);
         } else {
             ensureBinding(stack);
         }
@@ -104,6 +96,7 @@ public final class CollarItem extends AccessoryItem {
     }
 
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData slot) {
+        if (CleansedEquipment.isCleansed(stack)) return true;
         if (entity instanceof PlayerEntity player && player.isCreative()) return true;
         if (taming) return false;
         if (cursed) return entity instanceof PlayerEntity player && FormAbilityManager.getForm(player).getIndex() == 3;
@@ -116,7 +109,10 @@ public final class CollarItem extends AccessoryItem {
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> tooltip, TooltipContext context) {
         tooltip.add(Text.translatable("tooltip.ssc-extras.collar.gain", strength(), strength() * 2).formatted(Formatting.GRAY));
-        if (cursed) {
+        if (CleansedEquipment.isCleansed(stack)) {
+            tooltip.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(Formatting.AQUA));
+            tooltip.add(Text.translatable("tooltip.ssc-extras.collar.cleansed").formatted(Formatting.GRAY));
+        } else if (cursed) {
             tooltip.add(Text.translatable(taming ? "tooltip.ssc-extras.taming_collar.restrictions" : "tooltip.ssc-extras.collar.cursed").formatted(Formatting.DARK_PURPLE));
             tooltip.add(Text.translatable(taming ? "tooltip.ssc-extras.taming_collar.release" : "tooltip.ssc-extras.collar.release").formatted(Formatting.GRAY));
         }

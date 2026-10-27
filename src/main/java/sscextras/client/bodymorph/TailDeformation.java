@@ -12,10 +12,10 @@ import sscextras.client.FormTailPhysics;
 import sscextras.client.PetrificationModelPose;
 import sscextras.client.RiggedMesh;
 
-/** Approved 26-pixel tail skinned across ten actual body/tail joints. */
+/** Thick 26-pixel tail skinned across five actual body/tail joints. */
 public final class TailDeformation implements BodyMorphDeformation {
     public static final String PREFIX="ssc_morph_tail_";
-    public static final int JOINTS=10;
+    public static final int JOINTS=5;
     // Original reference dimensions for the authoring tool. Runtime geometry uses
     // the approved doubled lengths and opened middle angle in the exported meshes.
     public static final float[] LENGTHS = {3, 3, 2.75f, 2.5f, 1.75f};
@@ -94,18 +94,17 @@ public final class TailDeformation implements BodyMorphDeformation {
         float walk=MathHelper.clamp(player.limbAnimator.getSpeed(delta),0,1),stride=player.limbAnimator.getPos(delta);
         for(int i=0;i<joints.length;i++) {
             float along=i/(float)(JOINTS-1);
-            boolean locked=resting||fixed&&i>0;
+            boolean locked=resting;
             joints[i].roll=0;
-            joints[i].yaw=locked?0:extend*(MathHelper.clamp(drag.horizontal()*(i==0?.28f:.055f+.085f*along),-.20f,.20f)
-                    +(fixed?0:MathHelper.sin(age*.11f-i*.45f)*.018f*(.5f+along)
-                    +MathHelper.cos(stride*.6662f-i*.32f)*walk*.035f));
+            joints[i].yaw=locked?0:extend*(MathHelper.clamp(drag.horizontal()*(i==0?.5f:.35f+.20f*along),-.35f,.35f)
+                    +MathHelper.sin(age/6-i*.7854f)*.05f*(1-walk)
+                    +MathHelper.cos(stride*.6662f-i*.7854f)*walk*(i==0?.12f:.06f));
             if(i==0&&player.isSleeping())joints[i].yaw=-60*MathHelper.RADIANS_PER_DEGREE*sleepFold(player);
             joints[i].pitch=(i==0?rootPitch(model,player,delta):0)
-                    -(locked?0:extend*MathHelper.clamp(drag.vertical()*(.05f+.06f*along),-.07f,.07f));
+                    -(locked?0:extend*MathHelper.clamp(drag.vertical()*(.20f+.12f*along),-.18f,.18f));
             if(i==0&&!player.isSleeping())FormTailPhysics.counterTilt(joints[i],model.body.pitch*extend);
-            // The new chain has shorter local offsets than the old five-joint
-            // rig, so never reinterpret its persisted frozen joint transforms.
-            PetrificationModelPose.joint("body_morph/tail_v3/"+i,joints[i]);
+            // Do not reinterpret transforms saved for the previous ten-joint rig.
+            PetrificationModelPose.joint("body_morph/tail_v4/"+i,joints[i]);
         }
         if(progress<=0)return;
         var texture=sscextras.petrification.Petrification.replaceTexture(player)

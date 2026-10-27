@@ -2,8 +2,6 @@ package sscextras.bodymorph;
 
 import java.util.*;
 import net.minecraft.client.item.TooltipContext;
-import net.minecraft.enchantment.EnchantmentHelper;
-import net.minecraft.enchantment.Enchantments;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -16,6 +14,7 @@ import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import sscextras.collar.AccessoryEquipment;
 import sscextras.collar.CollarSlots;
+import sscextras.collar.CleansedEquipment;
 
 /** Default cursed mold: select anatomical targets/rate; the framework owns progress, binding and recovery. */
 public abstract class AbstractMoldItem extends AccessoryItem {
@@ -80,7 +79,7 @@ public abstract class AbstractMoldItem extends AccessoryItem {
     }
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData data) {
         if (!(entity instanceof PlayerEntity player)) return false;
-        return player.isCreative() || locations.stream().filter(location -> location.matches(data))
+        return player.isCreative() || CleansedEquipment.isCleansed(stack) || locations.stream().filter(location -> location.matches(data))
                 .anyMatch(location -> !eligible(player, location) || complete(player, location));
     }
     @Override public ItemStack getDefaultStack() {
@@ -103,7 +102,7 @@ public abstract class AbstractMoldItem extends AccessoryItem {
     }
     /** Existing loot hooks call this for default molds; completed anatomy never refits automatically. */
     public final boolean equipAutomatically(ServerPlayerEntity player, ItemStack source) {
-        return usesDefaultProgression() && sscextras.collar.Collars.canAutoEquip(player)
+        return usesDefaultProgression() && !CleansedEquipment.isCleansed(source) && sscextras.collar.Collars.canAutoEquip(player)
                 && equip(player, source, true);
     }
     @Override public void inventoryTick(ItemStack stack, World world, net.minecraft.entity.Entity entity, int slot, boolean selected) {
@@ -141,12 +140,11 @@ public abstract class AbstractMoldItem extends AccessoryItem {
                 });
     }
     public static void binding(ItemStack stack, boolean bound) {
-        if (EnchantmentHelper.hasBindingCurse(stack) == bound) return;
-        var enchantments = EnchantmentHelper.get(stack);
-        if (bound) enchantments.put(Enchantments.BINDING_CURSE, 1); else enchantments.remove(Enchantments.BINDING_CURSE);
-        EnchantmentHelper.set(enchantments, stack);
+        CleansedEquipment.binding(stack, bound);
     }
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("tooltip.ssc-extras." + moldId().getPath()).formatted(Formatting.GRAY));
+        if (CleansedEquipment.isCleansed(stack))
+            lines.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(Formatting.AQUA));
     }
 }

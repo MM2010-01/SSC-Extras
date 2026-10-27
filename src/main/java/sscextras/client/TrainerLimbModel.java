@@ -53,6 +53,7 @@ public final class TrainerLimbModel {
         boolean quad = PlayerStance.quadrupedal(player);
         boolean canPlant = player.isOnGround() && !player.isSwimming() && !player.isFallFlying() && !player.hasVehicle() && !player.isSleeping();
         boolean hands = active(player, true), feet = active(player, false);
+        var anatomy = sscextras.bodymorph.BodyAnatomy.resolve(player);
         // Native shoulders/hips keep their owner and animation; the new joints
         // grow beneath them. Cloth and skin receive the exact same articulation.
         for (int i = 0; i < 4; i++) {
@@ -62,6 +63,7 @@ public final class TrainerLimbModel {
             var cloth = arm ? left ? model.leftSleeve : model.rightSleeve : left ? model.leftPants : model.rightPants;
             boolean enabled = arm ? hands : feet;
             float progress = QuadrupedalTrainer.progress(player, arm ? QuadrupedalTrainer.HANDS : QuadrupedalTrainer.FEET);
+            float padGrowth = anatomy.get(sscextras.bodymorph.BodyParts.PADS.get(i)).growth();
             boolean worn=!QuadrupedalTrainer.equipped(player,arm?QuadrupedalTrainer.HANDS:QuadrupedalTrainer.FEET,false).isEmpty();
             if (!arm && (enabled || worn) && canPlant && !quad && !(model instanceof AuthoredPlayerModel)) {
                 // A short, smooth stride keeps the fixed bones' support arc low.
@@ -80,16 +82,16 @@ public final class TrainerLimbModel {
             // Articulated bones retain their length during a stride. Projecting
             // the paw onto the floor divided by cos(pitch) stretched the shin.
             if (quad || !arm) end = 12 - (worn ? .7f : .18f*progress);
-            reshape(root, arm, left, enabled, progress, end, ground,false);
-            reshape(cloth, arm, left, enabled, progress, end, ground,true);
+            reshape(root, arm, left, enabled, progress, padGrowth, end, ground,false);
+            reshape(cloth, arm, left, enabled, progress, padGrowth, end, ground,true);
             if (enabled && ground) {
                 // Only the near-vertical support phase levels the paw. As the
                 // limb swings clear it rolls with the leg; airborne paws are free.
                 float pawPitch = supportPitch(root);
                 root.getChild(PREFIX + "paw").pitch = pawPitch;
                 cloth.getChild(PREFIX + "paw").pitch = pawPitch;
-                toes(root, progress, false);
-                toes(cloth, progress, true);
+                toes(root, progress, padGrowth, false);
+                toes(cloth, progress, padGrowth, true);
             }
         }
         boolean clawed=sscextras.bodymorph.Claws.hasAdditions(player);
@@ -182,7 +184,7 @@ public final class TrainerLimbModel {
                 ? Math.max(sole, DrakeShoeModel.trainedSoleHeight(root)) : sole;
     }
 
-    private static void reshape(ModelPart root, boolean arm, boolean left, boolean enabled, float amount, float end, boolean quad,boolean outer) {
+    private static void reshape(ModelPart root, boolean arm, boolean left, boolean enabled, float amount, float padGrowth, float end, boolean quad,boolean outer) {
         if (!root.hasChild(PREFIX + "upper")) return;
         if (enabled) sscextras.client.bodymorph.BodyMorphModels.claim(root);
         for (String name : new String[]{"upper", "lower", "pastern", "knee_joint", "hock_joint", "paw", "toe0", "toe1", "toe2"}) root.getChild(PREFIX + name).visible = enabled;
@@ -204,11 +206,11 @@ public final class TrainerLimbModel {
         paw.setPivot(ankle.x, ankle.y, ankle.z - .65f * p); paw.pitch = paw.yaw = paw.roll = 0;
         paw.xScale = 1 + .1f * p; paw.yScale = 1; paw.zScale = 1 + .15f * p;
         paw.visible=!outer;
-        if(!outer)pad(paw,1.1f,1.15f,p);
-        toes(root,p,outer);
+        if(!outer)pad(paw,1.1f,1.15f,padGrowth);
+        toes(root,p,padGrowth,outer);
     }
 
-    private static void toes(ModelPart root, float progress, boolean outer) {
+    private static void toes(ModelPart root, float progress, float padGrowth, boolean outer) {
         var paw=root.getChild(PREFIX+"paw");
         float size=.8f+.2f*progress;
         for (int toe = 0; toe < 3; toe++) {
@@ -221,7 +223,7 @@ public final class TrainerLimbModel {
             tip.pitch=paw.pitch; tip.roll=tip.yaw=0;
             tip.xScale=tip.yScale=size; tip.zScale=1;
             tip.visible=!outer;
-            if(!outer)pad(tip,1,1,progress);
+            if(!outer)pad(tip,1,1,padGrowth);
         }
     }
 

@@ -34,13 +34,13 @@ public final class SscExtrasClient implements ClientModInitializer {
         if (sscextras.collar.AccessoryEquipment.usesAccessories()) AccessoriesClientIntegration.register();
         MentalPerception.register();
         var intelligenceBar = new IntelligenceBarRenderer();
-        var quadBar = new QuadBarRenderer();
+        var bodyGauges = new BodyGaugeList();
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
                 sscextras.trainer.EnchantedTrainingSet.TYPE, EnchantedTrainingSetRenderer::new);
-        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(quadBar::render);
+        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(bodyGauges::render);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(intelligenceBar::render);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null || client.options.hudHidden) { intelligenceBar.reset(); quadBar.reset(); }
+            if (client.player == null || client.options.hudHidden) { intelligenceBar.reset(); bodyGauges.reset(); }
         });
         PetrificationClient.register();
         net.minecraft.client.item.ModelPredicateProviderRegistry.register(sscextras.statue.StatueCrates.ITEM,

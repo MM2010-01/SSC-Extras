@@ -59,6 +59,7 @@ public abstract class BodyMorphPlayerMixin implements BodyMorphState.Owner, Trai
     private void bodyMorphTick(CallbackInfo ci) {
         if ((Object)this instanceof ServerPlayerEntity player) {
             QuadrupedalTrainer.tick(player); BodyMorphs.tick(player);
+            Stretchers.refreshPants(player);
         }
     }
     @ModifyExpressionValue(method = "attack", at = @At(value = "INVOKE",

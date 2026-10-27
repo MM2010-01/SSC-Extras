@@ -1,6 +1,8 @@
 package sscextras.collar;
 
 import net.minecraft.client.item.TooltipContext;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.Item;
@@ -34,6 +36,7 @@ public final class CleansingKeyItem extends Item {
     }
 
     private static int cleanse(ServerPlayerEntity player, ItemStack key, Hand hand) {
+        if (!player.isAlive() || player.isSpectator()) return 0;
         int removed = 0;
         for (var slot : CollarSlots.includingLegacy(player)) {
             if (release(player, key, hand, slot.io(), slot.group(), "necklace", slot.index())) removed++;
@@ -68,6 +71,23 @@ public final class CleansingKeyItem extends Item {
             for (var worn : mold.equipped(player))
                 if (release(player,key,hand,io,worn.location().activeGroup(),worn.location().activeSlot(),worn.index())) removed++;
         }
+        // Include third-party Binding accessories in any native slot after the existing cursed gear.
+        if (io != null) {
+            var slots = AccessoryEquipment.backend() == null ? io.getEntitySlots(player) : AccessoryEquipment.backend().allSlots(player);
+            if (slots != null) for (var entry : slots.entrySet()) for (int i = 0; i < entry.getValue().size(); i++)
+                if (release(player, key, hand, io, entry.getKey().getLeft(), entry.getKey().getRight(), i)) removed++;
+        }
+        for (var slot : EquipmentSlot.values()) {
+            if (slot.getType() != EquipmentSlot.Type.ARMOR || !hasUse(key)) continue;
+            var stack = player.getEquippedStack(slot);
+            if (!EnchantmentHelper.hasBindingCurse(stack)) continue;
+            var dropped = stack.copy();
+            player.equipStack(slot, ItemStack.EMPTY);
+            if (!player.getEquippedStack(slot).isEmpty()) continue;
+            player.dropItem(dropped, false);
+            spendUse(player, key, hand);
+            removed++;
+        }
         if (removed == 0) return 0;
         sscextras.trainer.QuadrupedalTrainer.refresh(player);
         player.addStatusEffect(new StatusEffectInstance(Collars.CURSE_CLEANSED, 600, 0, false, false, true));
@@ -80,12 +100,11 @@ public final class CleansingKeyItem extends Item {
 
     private static boolean release(ServerPlayerEntity player, ItemStack key, Hand hand,
             AccessoryUtils.AccessoryIO io, String group, String name, int index) {
-        if (key != null && (key.isEmpty() || key.getDamage() >= key.getMaxDamage())) return false;
-        ItemStack stack = io.getEntitySlot(player, group, name, index);
-        if (stack == null || !(stack.isOf(Collars.CURSED) || stack.isOf(Collars.TAMING) || DrakeEquipment.isReins(stack)
-                || stack.isOf(GuardianEquipment.COLLAR) || stack.isOf(GuardianEquipment.CUFFS)
-                || stack.isOf(DrakeEquipment.SADDLE) || stack.isOf(DrakeEquipment.SHOES)
-                || stack.getItem() instanceof sscextras.bodymorph.AbstractMoldItem)) return false;
+        if (!hasUse(key)) return false;
+        var stacks = io.getEntitySlot(player, group, name);
+        if (stacks == null || index < 0 || index >= stacks.size()) return false;
+        ItemStack stack = stacks.get(index);
+        if (stack == null || !(CleansedEquipment.eligible(stack) || EnchantmentHelper.hasBindingCurse(stack))) return false;
         if (!AccessoryEquipment.clear(player, io, group, name, index, dropped -> {
             DrakeEquipment.clearSetBinding(dropped);
             if (dropped.getItem() instanceof sscextras.bodymorph.AbstractMoldItem)
@@ -93,6 +112,15 @@ public final class CleansingKeyItem extends Item {
             player.dropItem(dropped, false);
         })) return false;
         DrakeEquipment.refreshBinding(player);
+        spendUse(player, key, hand);
+        return true;
+    }
+
+    private static boolean hasUse(ItemStack key) {
+        return key == null || !key.isEmpty() && key.getDamage() < key.getMaxDamage();
+    }
+
+    private static void spendUse(ServerPlayerEntity player, ItemStack key, Hand hand) {
         if (key != null) {
             key.setDamage(key.getDamage() + 1);
             if (key.getDamage() >= key.getMaxDamage()) {
@@ -100,12 +128,12 @@ public final class CleansingKeyItem extends Item {
                 key.decrement(1);
             }
         }
-        return true;
     }
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("tooltip.ssc-extras.cleansing_key.release").formatted(Formatting.GRAY));
         lines.add(Text.translatable("tooltip.ssc-extras.cleansing_key.cleansed").formatted(Formatting.GRAY));
+        lines.add(Text.translatable("tooltip.ssc-extras.cleansing_key.smithing").formatted(Formatting.AQUA));
         lines.add(Text.translatable("tooltip.ssc-extras.cleansing_key.uses", stack.getMaxDamage() - stack.getDamage())
                 .formatted(Formatting.GRAY));
     }

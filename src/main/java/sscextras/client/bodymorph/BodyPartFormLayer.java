@@ -15,9 +15,10 @@ public final class BodyPartFormLayer extends GeoRenderLayer<FormAnimatable> {
     private final ModelPart pads;
     private final IdentityHashMap<GeoBone,TrainerFormLayer.Fit> fits=new IdentityHashMap<>();
     public BodyPartFormLayer(FormRenderer renderer) {
-        super(renderer);var data=new ModelData();var builder=ModelPartBuilder.create().uv(0,0).cuboid(-1.2f,0,-.1f,2.4f,.09f,2.4f);
-        for(int i=0;i<3;i++)builder.cuboid(-1.5f+i*1.1f,0,-2.1f,.9f,.09f,1.35f);
-        data.getRoot().addChild("pads",builder,ModelTransform.NONE);pads=TexturedModelData.of(data,1,1).createModel().getChild("pads");
+        super(renderer);var data=new ModelData();var root=data.getRoot().addChild("pads",ModelPartBuilder.create(),ModelTransform.NONE);
+        PawPadDeformation.addSurface(root,"palm",0,0,0,0,1.1f,2.4f,.09f,2.4f);
+        for(int i=0;i<3;i++)PawPadDeformation.addSurface(root,"toe"+i,0,0,-1.05f+i*1.1f,0,-1.425f,.9f,.09f,1.35f);
+        pads=TexturedModelData.of(data,1,1).createModel().getChild("pads");
     }
     @Override public void renderForBone(MatrixStack matrices,FormAnimatable form,GeoBone bone,RenderLayer layer,
             VertexConsumerProvider buffers,VertexConsumer vertices,float delta,int light,int overlay) {
@@ -30,10 +31,11 @@ public final class BodyPartFormLayer extends GeoRenderLayer<FormAnimatable> {
         var appearance=BodyPartMaterials.appearance(form.e,view.definition().id());
         var texture=BodyPartMaterials.texture(BodyPartMaterials.PLAIN,appearance);
         if(sscextras.petrification.Petrification.poseLocked(form.e)){texture=sscextras.client.PetrificationClient.texture(texture);appearance=BodyMorphState.Appearance.NATURAL;}
-        float growth=.15f+.85f*view.growth();
-        matrices.push();matrices.translate(fit.x(),fit.y(),fit.z());matrices.scale(fit.width()*growth,-1,fit.depth()*growth);
+        for(var name:PawPadDeformation.SURFACES)PawPadDeformation.configureSurface(pads.getChild(name),1,1,1,view.growth());
+        float tint=PawPadDeformation.tint(view.growth());
+        matrices.push();matrices.translate(fit.x(),fit.y(),fit.z());matrices.scale(fit.width(),-1,fit.depth());
         pads.render(matrices,buffers.getBuffer(BodyPartMaterials.layer(texture,1)),light,overlay,
-                BodyPartMaterials.channel(appearance,16)*.75f,BodyPartMaterials.channel(appearance,8)*.75f,BodyPartMaterials.channel(appearance,0)*.75f,1);
+                BodyPartMaterials.channel(appearance,16)*tint,BodyPartMaterials.channel(appearance,8)*tint,BodyPartMaterials.channel(appearance,0)*tint,1);
         matrices.pop();buffers.getBuffer(layer);
     }
 }

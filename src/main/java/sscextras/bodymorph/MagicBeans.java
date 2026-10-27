@@ -18,7 +18,7 @@ public final class MagicBeans extends AnatomyConsumableItem {
         Registry.register(Registries.RECIPE_SERIALIZER, BodyParts.id("magic_beans_dye"), DYE_RECIPE);
         ITEM.registerUses();
     }
-    @Override protected List<Identifier> sites(PlayerEntity player) { return PawPads.present(player); }
+    @Override protected List<Identifier> sites(PlayerEntity player) { return PawPads.GROWING.dyeSites(player, PawPads.present(player)); }
     @Override protected boolean grow(PlayerEntity player) { return PawPads.grow(player); }
     public static boolean apply(ServerPlayerEntity actor, ServerPlayerEntity target, Hand hand) { return ITEM.applyTo(actor, target, hand); }
 }
