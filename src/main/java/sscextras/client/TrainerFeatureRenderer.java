@@ -33,8 +33,8 @@ public final class TrainerFeatureRenderer extends FeatureRenderer<AbstractClient
                 neck.renderFitted(m,b,light,NeckDeformation.fitMiddleSupport(model,p,m));
                 m.pop();
             }
-        } else if (!support.isEmpty() && (!support.isOf(sscextras.bodymorph.Stretchers.NECK)
-                || sscextras.client.bodymorph.NeckDeformation.renderAmount(p) <= 0)) {
+        } else if (!support.isEmpty() && (!support.isOf(Stretchers.NECK)
+                || !NeckDeformation.usesBraceRig(model,p))) {
             m.push();
             if(QuadrupedalTrainer.pitch(p)==-90)m.translate(0,-2.5/16,0);
             model.head.rotate(m);

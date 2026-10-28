@@ -25,6 +25,10 @@ public final class Stretchers {
     public static boolean matureMuzzle(PlayerEntity player) {
         return BodyMorphState.get(player).progress(BodyParts.FACE, SNOUT_SHAPE) == BodyMorphState.MAX_PROGRESS;
     }
+    /** The two braces may develop together; a completed muzzle no longer needs its brace. */
+    public static boolean neckPrerequisite(PlayerEntity player) {
+        return matureMuzzle(player) || !SNOUT.equipped(player).isEmpty();
+    }
     private static String pantsRestriction(PlayerEntity player) {
         return BodyMorphs.visible(player, BodyParts.TAIL, TAIL_SHAPE)
                 && BodyMorphState.get(player).progress(BodyParts.TAIL, TAIL_SHAPE) >= BodyMorphState.MAX_PROGRESS / 20
@@ -44,7 +48,7 @@ public final class Stretchers {
         BodyMorphs.registerShape(new MorphShape(TAIL_SHAPE, Set.of(BodyParts.TAIL), Stretchers::originalBody, recovery, player -> false,
                 MorphRate.NONE, progression("tail", 2500)));
         BodyMorphs.registerShape(new MorphShape(NECK_SHAPE, Set.of(BodyParts.NECK), Stretchers::originalBody, recovery, player -> false,
-                MorphRate.NONE, progression("neck", 0), Stretchers::matureMuzzle));
+                MorphRate.NONE, progression("neck", 0), Stretchers::neckPrerequisite));
         Registry.register(Registries.ITEM, BodyParts.id("snout_stretcher"), SNOUT);
         Registry.register(Registries.ITEM, BodyParts.id("spine_stretcher"), SPINE);
         Registry.register(Registries.ITEM, BodyParts.id("draconic_neck_stretcher"), NECK);

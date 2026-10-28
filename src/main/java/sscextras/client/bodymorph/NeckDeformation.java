@@ -37,9 +37,14 @@ public final class NeckDeformation implements BodyMorphDeformation {
         return player == client.getCameraEntity() && client.options.getPerspective().isFirstPerson()
                 && client.currentScreen == null;
     }
+    public static boolean usesBraceRig(PlayerEntityModel<?> model, PlayerEntity player) {
+        return Stretchers.originalBody(player) && model.body.hasChild(PREFIX + 0);
+    }
+    private static boolean attachmentVisible(PlayerEntityModel<?> model, PlayerEntity player) {
+        return !firstPersonHead(player) && model.body.visible && model.head.visible && model.body.hasChild(PREFIX + 0);
+    }
     public static boolean visible(PlayerEntityModel<?> model, PlayerEntity player) {
-        return renderAmount(player) > 0 && !firstPersonHead(player) && model.body.visible && model.head.visible
-                && model.body.hasChild(PREFIX + 0);
+        return renderAmount(player) > 0 && attachmentVisible(model,player);
     }
     @Override public void reset(PlayerEntityModel<?> model) {
         var previous = offsets.remove(model);
@@ -52,11 +57,12 @@ public final class NeckDeformation implements BodyMorphDeformation {
         reset(model);
         if (!model.body.hasChild(PREFIX + 0)) return;
         float amount = renderAmount(player);
+        boolean braced = usesBraceRig(model,player) && fitted(player);
         for (int i = 0; i < HEAD_INFLUENCE.length; i++) {
-            var joint = model.body.getChild(PREFIX + i); joint.resetTransform(); joint.visible = amount > 0;
+            var joint = model.body.getChild(PREFIX + i); joint.resetTransform(); joint.visible = amount > 0 || braced;
             joint.xScale = joint.yScale = joint.zScale = 1;
         }
-        if (amount <= 0) return;
+        if (amount <= 0 && !braced) return;
         var offset = new Vector3f(0, -NeckMorph.rise(player) * amount, -NeckMorph.forward(player) * amount);
         // Native upright swimming rotates the complete model; an already
         // quadrupedal body keeps its own horizontal frame.
@@ -66,7 +72,7 @@ public final class NeckDeformation implements BodyMorphDeformation {
         // The upright swim renderer turns the complete rig by a quarter turn.
         // Keep this long muzzle looking along the swim direction instead of
         // leaving the supported head pointing vertically into the pool floor.
-        if (horizontal > 0) model.head.pitch = MathHelper.lerp(horizontal,
+        if (horizontal > 0 && amount > 0) model.head.pitch = MathHelper.lerp(horizontal,
                 player.getPitch() * MathHelper.RADIANS_PER_DEGREE, -MathHelper.HALF_PI);
         model.head.pivotX += offset.x; model.head.pivotY += offset.y; model.head.pivotZ += offset.z;
         offsets.put(model, offset);
@@ -164,7 +170,7 @@ public final class NeckDeformation implements BodyMorphDeformation {
     @Override public void render(PlayerEntityModel<?> model, AbstractClientPlayerEntity player, MatrixStack matrices,
             VertexConsumerProvider buffers, int light, float delta, Identifier skinTexture) {
         float amount = renderAmount(player);
-        if (!visible(model, player) || !fitted(player)) return;
+        if (!usesBraceRig(model,player) || !attachmentVisible(model,player) || !fitted(player)) return;
         StretcherMeshes.at("neck", amount).emit("gear", 1, matrices, gearMatrices(model, player, matrices),
                 buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(StretcherMeshes.MATERIAL)), light, 1, 1, 1, 1, OverlayTexture.DEFAULT_UV);
     }

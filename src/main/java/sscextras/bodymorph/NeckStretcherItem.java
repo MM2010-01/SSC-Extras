@@ -6,7 +6,7 @@ import net.minecraft.util.Identifier;
 import sscextras.trainer.QuadrupedalTrainer;
 import sscextras.trainer.TrainerMorphs;
 
-/** A neck support on compatible bodies; its independent anatomy needs a mature muzzle. */
+/** A neck brace on compatible bodies; anatomy grows alongside a fitted or completed muzzle. */
 public final class NeckStretcherItem extends AbstractMoldItem {
     public NeckStretcherItem() { super(new Settings().maxCount(1), TrainerMorphs.NECK); }
     @Override public Map<Identifier, Identifier> targets(Location location) {
@@ -21,7 +21,7 @@ public final class NeckStretcherItem extends AbstractMoldItem {
         if (entity instanceof net.minecraft.server.network.ServerPlayerEntity player
                 && sscextras.collar.CollarSlots.isActive(slot)) {
             QuadrupedalTrainer.refresh(player);
-            if (!Stretchers.matureMuzzle(player)) player.sendMessage(net.minecraft.text.Text.translatable(
+            if (!Stretchers.neckPrerequisite(player)) player.sendMessage(net.minecraft.text.Text.translatable(
                     "message.ssc-extras.body_morph.neck.waiting"), false);
         }
     }

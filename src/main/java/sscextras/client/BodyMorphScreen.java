@@ -1,6 +1,7 @@
 package sscextras.client;
 
 import java.util.*;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.MinecraftClient;
@@ -148,8 +149,11 @@ public final class BodyMorphScreen extends Screen {
                     : row.id().equals("tail") ? text("tail")
                     : Text.translatable("hud.ssc-extras.body." + row.id() + ".from").copy().append(" → ").append(Text.translatable("hud.ssc-extras.body." + row.id() + ".to"));
             if (!row.id().equals("tail")) {
+                RenderSystem.enableBlend();
+                RenderSystem.defaultBlendFunc();
                 GaugeGlyphs.icon(row.id(), false).draw(context, 176, y, 10);
                 GaugeGlyphs.icon(row.id(), true).draw(context, 386, y, 10);
+                RenderSystem.disableBlend();
             }
             context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(label.getString(), 192), 190, y + 1, 0xe8e0ed);
             context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Text.translatable("gui.ssc-extras.morph.target", row.target()).getString(), 220), 176, y + 13,
