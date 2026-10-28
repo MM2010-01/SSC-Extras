@@ -22,7 +22,7 @@ final class CommentedProperties extends Properties {
         var ordered = new LinkedHashMap<>(descriptions);
         stringPropertyNames().stream().filter(key -> !ordered.containsKey(key)).sorted()
                 .forEach(key -> ordered.put(key, "Unrecognized setting retained from the existing file."));
-        var output = new StringBuilder("# SSC Extras configuration. Restart to apply changes.\n\n");
+        var output = new StringBuilder("# SSC Extras configuration. Restart to apply changes. Use \"namespace:form\" for form IDs.\n\n");
         for (var entry : ordered.entrySet()) {
             output.append("# ").append(entry.getValue()).append('\n');
             // Reuse Java's escaping for keys, leading spaces, backslashes and embedded newlines.

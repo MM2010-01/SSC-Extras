@@ -11,11 +11,38 @@ import net.minecraft.util.Identifier;
 /** Native effects own the timer; BodyMorphState remains the sole anatomy owner. */
 public final class AnatomyGrowthEffect extends StatusEffect {
     public static final int DURATION = 3 * 60 * 20;
+    public static final int EXTRA_GROWTH = BodyMorphState.MAX_PROGRESS / 4;
     private final Function<PlayerEntity, Map<Identifier, Identifier>> targets;
 
     public AnatomyGrowthEffect(int color, Function<PlayerEntity, Map<Identifier, Identifier>> targets) {
         super(StatusEffectCategory.BENEFICIAL, color);
         this.targets = targets;
+    }
+
+    /** Read-only admission for eating; complete/native anatomy keeps ordinary dye use. */
+    public boolean canGrow(PlayerEntity player) {
+        if (!player.isAlive() || player.isSpectator()) return false;
+        var selected = targets.apply(player);
+        return !selected.isEmpty() && BodyMorphs.accepts(player, selected);
+    }
+
+    /** A first serving starts growth; further servings add 25 points and refresh three minutes. */
+    public boolean consume(PlayerEntity player) {
+        if (!(player instanceof ServerPlayerEntity) || !canGrow(player)) return false;
+        var selected = targets.apply(player);
+        var state = BodyMorphState.get(player);
+        boolean repeat = player.hasStatusEffect(this) || selected.entrySet().stream().anyMatch(target -> {
+            var entry = state.entry(target.getKey());
+            return entry != null && entry.shape().equals(target.getValue());
+        });
+        if (!player.hasStatusEffect(this) && !start(player)) return false;
+        player.setStatusEffect(new StatusEffectInstance(this, DURATION, 0, false, false, true), null);
+        if (repeat) selected.forEach((part, shape) -> {
+            var entry = state.entry(part);
+            BodyMorphs.set(player, Map.of(part, shape), BodyMorphState.MAX_PROGRESS,
+                    (entry == null ? 0 : entry.growth()) + EXTRA_GROWTH);
+        });
+        return true;
     }
 
     /** Starts a course without refreshing an active buff or resetting existing anatomy. */

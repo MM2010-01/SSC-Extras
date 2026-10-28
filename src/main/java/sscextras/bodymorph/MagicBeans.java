@@ -19,6 +19,7 @@ public final class MagicBeans extends AnatomyConsumableItem {
         ITEM.registerUses();
     }
     @Override protected List<Identifier> sites(PlayerEntity player) { return PawPads.GROWING.dyeSites(player, PawPads.present(player)); }
-    @Override protected boolean grow(PlayerEntity player) { return PawPads.grow(player); }
+    @Override protected AnatomyGrowthEffect growthEffect() { return PawPads.GROWING; }
+    @Override protected void afterGrowth(PlayerEntity player) { PawPads.retainCompleted(player); }
     public static boolean apply(ServerPlayerEntity actor, ServerPlayerEntity target, Hand hand) { return ITEM.applyTo(actor, target, hand); }
 }

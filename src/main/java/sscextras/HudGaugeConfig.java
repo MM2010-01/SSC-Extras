@@ -28,28 +28,41 @@ public final class HudGaugeConfig {
                 200, false, 5, id.equals("int") ? new Palette(0xffffff, 0xffffff, 0xf0dce8, 0x91edb5, 0xffa698) : DEFAULT_COLORS);
     }
     static void load(CommentedProperties properties) {
-        properties.define("bodyHudEnabled", "true", "Show the client body-morph gauge list (true/false; default true).");
-        properties.define("bodyHudRows", String.join(",", BODY_ROWS), "Client body rows in top-to-bottom order: head,neck,arms,hands,nails,pads,legs,feet,quad. Empty hides the list; unknown IDs and duplicates are ignored.");
+        properties.define("bodyHudEnabled", "true", "Show the client body-morph gauge list (default true).");
+        properties.define("bodyHudRows", String.join(",", BODY_ROWS), "Client body rows in top-to-bottom order, default: head,neck,arms,hands,nails,pads,legs,feet,quad.");
         properties.define("bodyHudRight", "8", "Client body list right margin in GUI pixels (0 to 8192; default 8).");
         properties.define("bodyHudBottom", "8", "Client body list bottom margin in GUI pixels (0 to 8192; default 8).");
         properties.define("bodyHudScale", "1", "Client body list scale (0.25 to 4; default 1).");
         properties.define("bodyHudSpacing", "5", "Client body list gap between rows in GUI pixels (2 to 80; default 5).");
-        properties.define("bodyHudAutoHide", "true", "Hide client anatomy gauges after 60 seconds without changes (true/false; default true).");
+        properties.define("bodyHudAutoHide", "true", "Hide client anatomy gauges after 60 seconds without changes (default true).");
         for (var entry : defaults().entrySet()) {
             String prefix = "gauge." + entry.getKey() + "."; var option = entry.getValue();
             String label = "Client " + entry.getKey() + " gauge: ";
-            properties.define(prefix + "enabled", "true", label + "show this row when eligible (true/false; default true).");
-            properties.define(prefix + "gainText", "", label + "literal gain popup text; empty uses the localized default.");
-            properties.define(prefix + "lossText", "", label + "literal loss popup text; empty uses the localized default.");
-            properties.define(prefix + "popupThreshold", Double.toString(option.popupThreshold()), label + "points pooled per popup (0 to 1000000); anatomy/QUAD use percentage points. Positive shows first change immediately; 0 uses per-change rounding.");
+            // English examples only; empty settings still use the client's selected language.
+            String popupLabel = switch (entry.getKey()) {
+                case "int" -> " INT";
+                case "head" -> "MUZZLE";
+                case "neck" -> "ANIMAL";
+                case "arms", "legs" -> "DIGI";
+                case "hands", "feet" -> "PAW";
+                case "nails" -> "Claws";
+                case "pads" -> "PAD";
+                case "quad" -> "QUAD";
+                default -> throw new IllegalArgumentException("Missing gauge popup description: " + entry.getKey());
+            };
+            String labelColor = String.format("%06X", option.palette().label());
+            properties.define(prefix + "enabled", "true", label + "show this row when eligible (default true).");
+            properties.define(prefix + "gainText", "", label + "custom gain popup text; empty uses the localized default \"+" + popupLabel + "\".");
+            properties.define(prefix + "lossText", "", label + "custom loss popup text; empty uses the localized default \"-" + popupLabel + "\".");
+            properties.define(prefix + "popupThreshold", Double.toString(option.popupThreshold()), label + "points pooled per popup text (0 to 1000000).");
             properties.define(prefix + "poolSeconds", "10", label + "popup pooling window in seconds (0.05 to 86400; default 10).");
-            properties.define(prefix + "rateOutline", "false", label + "show gain/depletion rate on the edges (true/false; default false).");
+            properties.define(prefix + "rateOutline", "false", label + "show gain/depletion rate on the edges (default false).");
             properties.define(prefix + "rateFullScale", "5", label + "points per second for a full-length rate line (0.001 to 1000000; default 5).");
-            properties.define(prefix + "fillColor", "FFFFFF", label + "filled bar RGB tint (six hex digits, optional #; default FFFFFF).");
-            properties.define(prefix + "emptyColor", "FFFFFF", label + "empty bar RGB tint (six hex digits, optional #; default FFFFFF).");
-            properties.define(prefix + "labelColor", String.format("%06X", option.palette().label()), label + "label RGB color (six hex digits, optional #).");
-            properties.define(prefix + "gainColor", "91EDB5", label + "gain popup/rate RGB color (six hex digits, optional #; default 91EDB5).");
-            properties.define(prefix + "lossColor", "FFA698", label + "loss popup/rate RGB color (six hex digits, optional #; default FFA698).");
+            properties.define(prefix + "fillColor", "FFFFFF", label + "filled bar RGB tint (default FFFFFF).");
+            properties.define(prefix + "emptyColor", "FFFFFF", label + "empty bar RGB tint (default FFFFFF).");
+            properties.define(prefix + "labelColor", labelColor, label + "label RGB color (default " + labelColor + ").");
+            properties.define(prefix + "gainColor", "91EDB5", label + "gain popup/rate RGB color (default 91EDB5).");
+            properties.define(prefix + "lossColor", "FFA698", label + "loss popup/rate RGB color (default FFA698).");
         }
         var rows = new LinkedHashSet<String>();
         for (String raw : properties.getProperty("bodyHudRows").split(",")) {

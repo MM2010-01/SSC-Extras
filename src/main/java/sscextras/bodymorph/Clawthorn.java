@@ -19,6 +19,6 @@ public final class Clawthorn extends AnatomyConsumableItem {
         ITEM.registerUses();
     }
     @Override protected List<Identifier> sites(PlayerEntity player) { return Claws.GROWING.dyeSites(player, Claws.present(player)); }
-    @Override protected boolean grow(PlayerEntity player) { return Claws.grow(player); }
+    @Override protected AnatomyGrowthEffect growthEffect() { return Claws.GROWING; }
     public static boolean apply(ServerPlayerEntity actor, ServerPlayerEntity target, Hand hand) { return ITEM.applyTo(actor, target, hand); }
 }

@@ -2,6 +2,7 @@ package sscextras.player;
 
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
+import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
@@ -14,6 +15,8 @@ import sscextras.trainer.QuadrupedalTrainer;
 /** Physical item handling, independent of intelligence and natural form abilities. */
 public final class PlayerMouth {
     public static final TagKey<Item> RANGED_WEAPONS = TagKey.of(RegistryKeys.ITEM, new Identifier("ssc-extras", "mouth_ranged_weapons"));
+    private static final java.util.Set<Identifier> USE_WHITELIST = java.util.Set.of(
+            new Identifier("ssc_xu_addon", "form_store_stone"));
     private PlayerMouth() { }
 
     public static boolean active(PlayerEntity player) {
@@ -36,6 +39,7 @@ public final class PlayerMouth {
     }
 
     public static boolean preventsUse(PlayerEntity player, ItemStack stack) {
-        return !stack.isEmpty() && active(player) && ranged(stack);
+        return !stack.isEmpty() && !USE_WHITELIST.contains(Registries.ITEM.getId(stack.getItem()))
+                && active(player) && ranged(stack);
     }
 }
