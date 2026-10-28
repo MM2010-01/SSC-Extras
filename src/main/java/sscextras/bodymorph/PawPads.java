@@ -18,7 +18,8 @@ public final class PawPads {
         net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.STATUS_EFFECT, BodyParts.id("growing_pads"), GROWING);
     }
     public static boolean supportsGrowth(PlayerEntity player) {
-        return FormAbilityManager.getForm(player).getBodyType() == PlayerFormBodyType.NORMAL;
+        return FormAbilityManager.getForm(player).getBodyType() == PlayerFormBodyType.NORMAL
+                || sscextras.SscExtrasGameRules.pawpadGrowthWhitelisted(player);
     }
     public static List<Identifier> present(PlayerEntity player) {
         var anatomy = BodyAnatomy.resolve(player);
@@ -27,6 +28,19 @@ public final class PawPads {
     public static float growth(PlayerEntity player, Identifier part) {
         var view = BodyAnatomy.part(player, part); return view == null ? 0 : view.growth();
     }
+    /** Bean and mold contributions already merge in resolved anatomy; native forms keep their powers. */
+    public static float footGrowth(PlayerEntity player) {
+        if (player.isSpectator()) return 0;
+        var anatomy = BodyAnatomy.resolve(player);
+        float total = 0;
+        for (var foot : BodyParts.FEET) {
+            var pad = anatomy.get(BodyParts.pads(foot));
+            if (pad.present() && (SHAPE.equals(pad.shape()) || TrainerMorphs.SHAPE.equals(pad.shape()))) total += pad.growth();
+        }
+        return total / 2;
+    }
+    public static float fallReduction(PlayerEntity player) { return .5f * footGrowth(player); }
+    public static float knockbackReduction(PlayerEntity player) { return .25f * footGrowth(player); }
     public static boolean grow(PlayerEntity player) {
         return GROWING.start(player);
     }
@@ -34,7 +48,18 @@ public final class PawPads {
     public static int moldGrowth(PlayerEntity player, Identifier part, int molded) {
         var entry = BodyMorphState.get(player).entry(part);
         int retained = supportsGrowth(player) && entry != null && entry.shape().equals(SHAPE) ? entry.growth() : 0;
+        if (supportsGrowth(player) && entry != null && entry.shape().equals(SHAPE) && entry.independentGrowth()) return retained;
         return Math.min(BodyMorphState.MAX_PROGRESS, molded + retained);
+    }
+    /** Preserve each visible pad independently before an operator changes its owning limb. */
+    public static void preserveSize(PlayerEntity player, Collection<Identifier> paws) {
+        if (player.getWorld().isClient || !supportsGrowth(player)) return;
+        var anatomy = BodyAnatomy.resolve(player);
+        for (var paw : paws) {
+            var pad = BodyParts.pads(paw); var view = anatomy.get(pad);
+            if (view.present() && !SHAPE.equals(view.shape()) && !TrainerMorphs.SHAPE.equals(view.shape())) continue;
+            BodyMorphs.independentGrowth(player, Map.of(pad, SHAPE), Math.round(view.growth() * BodyMorphState.MAX_PROGRESS));
+        }
     }
     /** Called after trainer reconciliation, before recovery can lower a completed combined pad. */
     public static void retainCompleted(PlayerEntity player) {

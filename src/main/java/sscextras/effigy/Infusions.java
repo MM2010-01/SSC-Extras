@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class Infusions {
+    private static final String NATURAL_MINING_SPEED = "SscExtrasNaturalMiningSpeed";
     private static final Identifier DROP_TOOL = new Identifier("shape-shifter-curse", "drop_tool_after_digging");
     private static final Identifier DROP_WEAPON = new Identifier("shape-shifter-curse", "drop_weapon_after_hit");
     private Infusions() { }
@@ -70,6 +71,7 @@ public final class Infusions {
         if (sscextras.drake.DrakeShoes.restricted(player)) return ItemStack.EMPTY;
         ItemStack best = sscextras.drake.EarthenDrake.clawTool(player, state);
         if (best.isEmpty()) best = sscextras.guardian.GuardianCombat.clawTool(player, state);
+        if (best.isEmpty()) best = sscextras.bodymorph.Claws.tool(player);
         for (InfusionSlot slot : InfusionSlot.values()) {
             if (slot.armor()) continue;
             ItemStack stack = active(player, slot);
@@ -81,8 +83,26 @@ public final class Infusions {
         return best;
     }
 
+    /** Temporary native tool for harvest/loot, with an independently specified base speed. Never store it. */
+    public static ItemStack naturalTool(Item item, float speed) {
+        if (!Float.isFinite(speed) || speed <= 0) throw new IllegalArgumentException("Invalid natural mining speed");
+        var stack = new ItemStack(item);
+        stack.getOrCreateNbt().putBoolean("Unbreakable", true);
+        stack.getOrCreateNbt().putFloat(NATURAL_MINING_SPEED, speed);
+        return stack;
+    }
+
+    /** Shared by effective-tool selection and the native inventory mining hook on both loaders. */
+    public static float toolSpeed(ItemStack stack, BlockState state) {
+        if (stack.hasNbt() && stack.getNbt().contains(NATURAL_MINING_SPEED, net.minecraft.nbt.NbtElement.NUMBER_TYPE)) {
+            float speed = stack.getNbt().getFloat(NATURAL_MINING_SPEED);
+            if (Float.isFinite(speed) && speed > 0) return speed;
+        }
+        return stack.getMiningSpeedMultiplier(state);
+    }
+
     private static float miningSpeed(ItemStack stack, BlockState state) {
-        float speed = stack.getMiningSpeedMultiplier(state);
+        float speed = toolSpeed(stack, state);
         int efficiency = EnchantmentHelper.getLevel(Enchantments.EFFICIENCY, stack);
         return speed > 1 && efficiency > 0 ? speed + efficiency * efficiency + 1 : speed;
     }

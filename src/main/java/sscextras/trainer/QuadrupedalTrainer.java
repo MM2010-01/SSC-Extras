@@ -303,11 +303,15 @@ public final class QuadrupedalTrainer {
         if (sscextras.player.PlayerMouth.preventsUse(player, player.getActiveItem())) player.clearActiveItem();
     }
     private static void advance(ServerPlayerEntity player, int amount, boolean molds) {
-        var state = TrainerState.get(player); int previous = state.quad();
+        var state = TrainerState.get(player);
         int trained = molds ? equipment(player) : HANDS | FEET;
-        state.quad(state.handsQuad + ((trained & HANDS) != 0 ? amount : 0),
-                state.feetQuad + ((trained & FEET) != 0 ? amount : 0));
-        state.morph(equipment(player));
+        applyTraining(player, state.handsQuad + ((trained & HANDS) != 0 ? amount : 0),
+                state.feetQuad + ((trained & FEET) != 0 ? amount : 0), equipment(player), molds);
+    }
+    private static void applyTraining(ServerPlayerEntity player, int hands, int feet, int create, boolean molds) {
+        var state = TrainerState.get(player); int previous = state.quad();
+        state.quad(hands, feet);
+        state.morph(create);
         int current = state.quad();
         if (molds) {
             int[] thresholds = {1200, 12000, MAX_PROGRESS};
@@ -334,6 +338,22 @@ public final class QuadrupedalTrainer {
         amount = net.minecraft.util.math.MathHelper.clamp(amount, -MAX_PROGRESS, MAX_PROGRESS);
         advance(player, amount, (worn & (HANDS | FEET)) != 0);
         if (amount < 0) {
+            if (state.quad() < MAX_PROGRESS) state.milestones &= ~12;
+            if (state.quad() < 12000) state.milestones &= ~2;
+            if (state.quad() < 1200) state.milestones &= ~1;
+        }
+        state.resetActivity(); state.resetGait(); state.recoveryTicks = 0;
+        refresh(player);
+    }
+    /** Absolute operator edit of gait contributions, optionally creating their linked molded limbs. */
+    public static void setProgress(ServerPlayerEntity player, int locations, int units, boolean anatomy) {
+        if (locations == 0 || (locations & ~(HANDS | FEET)) != 0) return;
+        var state = TrainerState.get(player); int previous = state.quad();
+        units = net.minecraft.util.math.MathHelper.clamp(units, 0, MAX_PROGRESS);
+        applyTraining(player, (locations & HANDS) != 0 ? units : state.handsQuad,
+                (locations & FEET) != 0 ? units : state.feetQuad,
+                equipment(player) | (anatomy ? locations : 0), anatomy);
+        if (state.quad() < previous) {
             if (state.quad() < MAX_PROGRESS) state.milestones &= ~12;
             if (state.quad() < 12000) state.milestones &= ~2;
             if (state.quad() < 1200) state.milestones &= ~1;

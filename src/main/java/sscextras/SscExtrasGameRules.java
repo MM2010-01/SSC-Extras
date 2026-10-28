@@ -16,6 +16,8 @@ public final class SscExtrasGameRules {
     public static final Identifier TRANSFORMATION_BLACKOUT_SYNC = new Identifier("ssc-extras", "transformation_blackout");
     public static final Identifier PERMANENT_PROGRESSION_SYNC = new Identifier("ssc-extras", "permanent_progression");
     public static final Identifier INT_SYSTEM_SYNC = new Identifier("ssc-extras", "int_system");
+    public static final Identifier ANATOMY_GROWTH_SYNC = new Identifier("ssc-extras", "anatomy_growth");
+    private static Set<String> clientClawGrowthWhitelist = Set.of(), clientPawpadGrowthWhitelist = Set.of();
     private static boolean clientIntSystemEnabled = true;
     private static boolean clientPermanentProgressionUnlocked = true;
     private static Set<Identifier> clientPermanentProgressionExceptions = Set.of();
@@ -61,6 +63,7 @@ public final class SscExtrasGameRules {
             syncBlackoutRule(handler.player, rules.getBoolean(REMOVE_BLACKOUT_DURING_TRANSFORMATION));
             syncPermanentProgression(handler.player, rules.getBoolean(UNLOCKED_PERMANENT_FORM_PROGRESSION_FOR_OTHER_FORMS));
             syncIntSystem(handler.player, rules.getBoolean(ENABLE_INT_SYSTEM));
+            syncGrowthWhitelists(handler.player);
         });
     }
 
@@ -69,6 +72,28 @@ public final class SscExtrasGameRules {
     }
 
     public static void setClientIntSystem(boolean enabled) { clientIntSystemEnabled = enabled; }
+
+    public static boolean clawGrowthWhitelisted(PlayerEntity player) {
+        return (player.getWorld().isClient ? clientClawGrowthWhitelist : SscExtrasConfig.clawGrowthWhitelist())
+                .contains(net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager.getForm(player).FormID.toString());
+    }
+
+    public static boolean pawpadGrowthWhitelisted(PlayerEntity player) {
+        return (player.getWorld().isClient ? clientPawpadGrowthWhitelist : SscExtrasConfig.pawpadGrowthWhitelist())
+                .contains(net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager.getForm(player).FormID.toString());
+    }
+
+    public static void setClientGrowthWhitelists(Set<String> claws, Set<String> pads) {
+        clientClawGrowthWhitelist = Set.copyOf(claws);
+        clientPawpadGrowthWhitelist = Set.copyOf(pads);
+    }
+
+    private static void syncGrowthWhitelists(ServerPlayerEntity player) {
+        var packet = PacketByteBufs.create();
+        packet.writeCollection(SscExtrasConfig.clawGrowthWhitelist(), (buf, id) -> buf.writeString(id));
+        packet.writeCollection(SscExtrasConfig.pawpadGrowthWhitelist(), (buf, id) -> buf.writeString(id));
+        ServerPlayNetworking.send(player, ANATOMY_GROWTH_SYNC, packet);
+    }
 
     private static void syncIntSystem(ServerPlayerEntity player, boolean enabled) {
         var packet = PacketByteBufs.create(); packet.writeBoolean(enabled);

@@ -125,6 +125,7 @@
     "PetrificationEntityMixin",
     "PetrificationNetworkMixin",
     "BodyMorphPlayerMixin",
+    "BodyMorphDefenseMixin",
     "MouthItemUseMixin",
     "TrainerLookMixin",
     "TrainerInventoryMixin"

@@ -73,6 +73,12 @@ public final class BodyMorphs {
         var targets = new LinkedHashMap<Identifier, Identifier>(); parts.forEach(part -> targets.put(part, shape));
         return Map.copyOf(targets);
     }
+    /** Explicit growth channel, without an inherited contribution. Providers opt in to this saved policy. */
+    public static boolean independentGrowth(PlayerEntity player, Map<Identifier, Identifier> targets, int growth) {
+        if (player.getWorld().isClient || !accepts(player, targets)) return false;
+        targets.forEach((part, shape) -> BodyMorphState.get(player).put(part, shape, BodyMorphState.MAX_PROGRESS, growth, true));
+        return true;
+    }
     /** Gameplay/debug progress: positive changes deliver the shape's effects and crossed hints once.
      * Assignment, migration and recovery use set/put and never charge or refund these effects. */
     public static boolean advance(ServerPlayerEntity player, Identifier part, Identifier target, int progress) {

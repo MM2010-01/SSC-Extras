@@ -33,6 +33,6 @@ public abstract class InfusionPlayerInventoryMixin {
     @Inject(method = "getBlockBreakingSpeed", at = @At("HEAD"), cancellable = true)
     private void sscExtras$toolSpeed(BlockState state, CallbackInfoReturnable<Float> cir) {
         ItemStack stack = InfusionHand.get(player);
-        if (!stack.isEmpty()) cir.setReturnValue(stack.getMiningSpeedMultiplier(state));
+        if (!stack.isEmpty()) cir.setReturnValue(sscextras.effigy.Infusions.toolSpeed(stack, state));
     }
 }

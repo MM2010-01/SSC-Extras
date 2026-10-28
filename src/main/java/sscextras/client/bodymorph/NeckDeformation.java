@@ -105,6 +105,30 @@ public final class NeckDeformation implements BodyMorphDeformation {
         matrices.push(); model.head.rotate(matrices); entries[HEAD_INFLUENCE.length] = matrices.peek(); matrices.pop();
         return entries;
     }
+    /** Rigid middle cuff and its rail ends follow the posed neck tangent on all fours. */
+    public static MatrixStack.Entry[] gearMatrices(PlayerEntityModel<?> model, PlayerEntity player, MatrixStack matrices) {
+        var entries = matrices(model, matrices);
+        float quad = PetrificationModelPose.parameter("neck/cuff_quad",
+                sscextras.player.PlayerStance.genericQuadruped(player) ? 1 : 0);
+        if (quad == 0) return entries;
+        var frame = StretcherMeshes.at("neck", renderAmount(player));
+        var lower = entries[1].getPositionMatrix().transformPosition(
+                frame.pivot("neck_section_1").sub(frame.pivot("neck_1")));
+        var upper = entries[3].getPositionMatrix().transformPosition(
+                frame.pivot("neck_section_3").sub(frame.pivot("neck_3")));
+        var direction = new Matrix4f(entries[2].getPositionMatrix()).invert().transformDirection(upper.sub(lower));
+        if (direction.lengthSquared() < 1.0e-8f) return entries;
+        var center = frame.pivot("cuff_center");
+        var normal = frame.pivot("cuff_normal").sub(center).normalize();
+        var rotation = new Quaternionf().rotationTo(normal, direction.normalize());
+        center.sub(frame.pivot("neck_2"));
+        // Postmultiply only gear binding 2. The skin keeps its approved section
+        // transforms, and every rail endpoint attached to this cuff moves with it.
+        var entry = entries[2];
+        entry.getPositionMatrix().translate(center).rotate(rotation).translate(-center.x,-center.y,-center.z);
+        entry.getNormalMatrix().rotate(rotation);
+        return entries;
+    }
     @Override public void renderSurface(PlayerEntityModel<?> model, AbstractClientPlayerEntity player, MatrixStack matrices,
             VertexConsumer vertices, int light, int overlay, float red, float green, float blue, float alpha) {
         float amount = renderAmount(player);
@@ -116,7 +140,7 @@ public final class NeckDeformation implements BodyMorphDeformation {
             VertexConsumerProvider buffers, int light, float delta, Identifier skinTexture) {
         float amount = renderAmount(player);
         if (amount <= 0 || firstPersonHead(player) || !model.head.visible || !model.body.visible || !fitted(player)) return;
-        StretcherMeshes.at("neck", amount).emit("gear", 1, matrices, matrices(model, matrices),
+        StretcherMeshes.at("neck", amount).emit("gear", 1, matrices, gearMatrices(model, player, matrices),
                 buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(StretcherMeshes.MATERIAL)), light, 1, 1, 1, 1, OverlayTexture.DEFAULT_UV);
     }
 }

@@ -15,7 +15,9 @@ public final class BodyMorphState {
         void sscExtras$bodyMorphSnapshot(NbtCompound snapshot);
         void sscExtras$refreshMorphDimensions(net.minecraft.entity.data.TrackedData<?> data);
     }
-    public record Entry(Identifier shape, int progress, int growth, int milestones) { }
+    public record Entry(Identifier shape, int progress, int growth, int milestones, boolean independentGrowth) {
+        public Entry(Identifier shape, int progress, int growth, int milestones) { this(shape, progress, growth, milestones, false); }
+    }
     /** Null dye/texture means inherit the body's current natural surface. */
     public record Appearance(Integer dye, Identifier texture) {
         public Appearance { if (dye != null) dye &= 0xffffff; }
@@ -50,13 +52,17 @@ public final class BodyMorphState {
         return put(part, shape, progress, progress);
     }
     boolean put(Identifier part, Identifier shape, int progress, int growth) {
+        var before = parts.get(part);
+        return put(part, shape, progress, growth, before != null && before.independentGrowth);
+    }
+    boolean put(Identifier part, Identifier shape, int progress, int growth, boolean independentGrowth) {
         if (!accepts(part, shape)) return false;
         int amount = MathHelper.clamp(progress, 0, MAX_PROGRESS);
         var before = parts.get(part);
         if (amount == 0) {
             if (parts.remove(part) != null) { dirty = true; clocks.remove(part); }
         } else {
-            var next = new Entry(shape, amount, MathHelper.clamp(growth, 0, MAX_PROGRESS), before == null ? 0 : before.milestones);
+            var next = new Entry(shape, amount, MathHelper.clamp(growth, 0, MAX_PROGRESS), before == null ? 0 : before.milestones, independentGrowth);
             if (!next.equals(before)) { parts.put(part, next); dirty = true; }
         }
         return true;
@@ -64,7 +70,7 @@ public final class BodyMorphState {
     void milestone(Identifier part, int bits) {
         var entry = parts.get(part);
         if (entry != null && (entry.milestones | bits) != entry.milestones) {
-            parts.put(part, new Entry(entry.shape, entry.progress, entry.growth, entry.milestones | bits)); dirty = true;
+            parts.put(part, new Entry(entry.shape, entry.progress, entry.growth, entry.milestones | bits, entry.independentGrowth)); dirty = true;
         }
     }
     public void clear(Identifier shape) {
@@ -83,13 +89,14 @@ public final class BodyMorphState {
     void retainClocks(Set<Identifier> active) { clocks.keySet().retainAll(active); }
     public void write(NbtCompound root) { root.put(SAVE_KEY, snapshot()); }
     public NbtCompound snapshot() {
-        var result = new NbtCompound(); result.putInt("Version", 2);
+        var result = new NbtCompound(); result.putInt("Version", 3);
         var list = new NbtList();
         parts.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(entry -> {
             var value = new NbtCompound();
             value.putString("Part", entry.getKey().toString()); value.putString("Shape", entry.getValue().shape.toString());
             value.putInt("Progress", entry.getValue().progress); value.putInt("Milestones", entry.getValue().milestones);
             value.putInt("Growth", entry.getValue().growth);
+            if (entry.getValue().independentGrowth) value.putBoolean("IndependentGrowth", true);
             list.add(value);
         });
         result.put("Parts", list);
@@ -113,7 +120,7 @@ public final class BodyMorphState {
             // Unknown, well-formed IDs survive saves. Their absent provider cannot render or advance them.
             if (part != null && shape != null && progress > 0)
                 parts.put(part, new Entry(shape, progress, value.contains("Growth")
-                        ? MathHelper.clamp(value.getInt("Growth"), 0, MAX_PROGRESS) : progress, value.getInt("Milestones")));
+                        ? MathHelper.clamp(value.getInt("Growth"), 0, MAX_PROGRESS) : progress, value.getInt("Milestones"), value.getBoolean("IndependentGrowth")));
         }
         var surfaces = snapshot.getList("Appearance", NbtElement.COMPOUND_TYPE);
         for (int i = 0; i < surfaces.size(); i++) {

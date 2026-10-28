@@ -1,0 +1,226 @@
+package sscextras.client;
+
+import java.util.*;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.tooltip.Tooltip;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.SliderWidget;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.MathHelper;
+import org.joml.Quaternionf;
+import sscextras.bodymorph.*;
+
+/** Native SSC color-menu framing and native entity rendering; edits travel through the server. */
+public final class BodyMorphScreen extends Screen {
+    private static final Identifier FRAME = new Identifier("shape-shifter-curse", "textures/gui/v2_form_color_select_menu.png");
+    private static final int WIDTH = 420, HEIGHT = 227, VISIBLE = 4, ROW_HEIGHT = 38;
+    private UUID targetId;
+    private int firstRow, cooldown, settle, pendingRow = -1, pendingUnits;
+    private float rotation = 155, tilt, zoom = 1;
+    private boolean rotating;
+    private MorphSlider draggingSlider;
+    private List<BodyMorphEditor.Row> rows = List.of();
+    private final List<MorphSlider> sliders = new ArrayList<>();
+    private ButtonWidget targetButton, previousRows, nextRows;
+    private Text status = Text.empty();
+
+    public BodyMorphScreen(UUID target) { super(text("title")); targetId = target; }
+    public static void register() {
+        net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
+                (stack, tint) -> 0x7842a0, BodyMorphScroll.ITEM);
+        ClientPlayNetworking.registerGlobalReceiver(BodyMorphScroll.REPLY, (client, handler, buffer, sender) -> {
+            UUID target = buffer.readUuid(); int result = buffer.readUnsignedByte();
+            client.execute(() -> {
+                if (result == 1) {
+                    if (client.currentScreen instanceof BodyMorphScreen screen) screen.select(target);
+                    else client.setScreen(new BodyMorphScreen(target));
+                } else if (client.currentScreen instanceof BodyMorphScreen screen && screen.targetId.equals(target)) {
+                    if (result == 0) { screen.close(); if (client.player != null) client.player.sendMessage(text("denied"), true); }
+                    else { screen.settle = 4; screen.status = result == 3 ? text("rejected") : Text.empty(); }
+                }
+            });
+        });
+    }
+    private static Text text(String suffix) { return Text.translatable("gui.ssc-extras.morph." + suffix); }
+    private float scale() { return Math.min(1, Math.min((width - 8) / (float)WIDTH, (height - 8) / (float)HEIGHT)); }
+    private float left() { return (width - WIDTH * scale()) / 2; }
+    private float top() { return (height - HEIGHT * scale()) / 2; }
+    private double localX(double x) { return (x - left()) / scale(); }
+    private double localY(double y) { return (y - top()) / scale(); }
+    private PlayerEntity target() { return client == null || client.world == null ? null : client.world.getPlayerByUuid(targetId); }
+    private static boolean viewport(double x, double y) { return x >= 20 && x < 162 && y >= 34 && y < 191; }
+    private void select(UUID target) {
+        pendingRow = -1; draggingSlider = null; rotating = false; targetId = target;
+        status = Text.empty(); settle = 0; refreshRows(); rebuild();
+    }
+    @Override protected void init() { refreshRows(); rebuild(); }
+    private void refreshRows() { var player = target(); rows = player == null ? List.of() : BodyMorphEditor.rows(player); }
+    private void rebuild() {
+        clearChildren(); sliders.clear();
+        button(20, 17, 14, 14, Text.literal("<"), () -> cycleTarget(-1));
+        targetButton = button(35, 17, 112, 14, Text.empty(), () -> { if (client.player != null) request(client.player.getUuid(), BodyMorphScroll.SELECT, 0); });
+        targetButton.setTooltip(Tooltip.of(text("select_help")));
+        button(148, 17, 14, 14, Text.literal(">"), () -> cycleTarget(1));
+        button(20, 196, 142, 14, text("reset_view"), () -> { rotation = 155; tilt = 0; zoom = 1; });
+        for (int i = firstRow; i < Math.min(rows.size(), firstRow + VISIBLE); i++) {
+            var slider = new MorphSlider(i, 176, 61 + (i - firstRow) * ROW_HEIGHT, 220);
+            sliders.add(addDrawableChild(slider));
+        }
+        previousRows = button(176, 196, 20, 14, Text.literal("<"), () -> scrollRows(-VISIBLE));
+        nextRows = button(252, 196, 20, 14, Text.literal(">"), () -> scrollRows(VISIBLE));
+        button(302, 196, 94, 14, Text.translatable("gui.done"), this::close);
+        updateWidgets();
+    }
+    private ButtonWidget button(int x, int y, int width, int height, Text label, Runnable action) {
+        return addDrawableChild(ButtonWidget.builder(label, b -> action.run()).dimensions(x, y, width, height).build());
+    }
+    private void updateWidgets() {
+        var player = target();
+        targetButton.setMessage(player == null ? text("unavailable") : Text.literal(textRenderer.trimToWidth(player.getGameProfile().getName(), 104)));
+        previousRows.active = firstRow > 0; nextRows.active = firstRow + VISIBLE < rows.size();
+        for (var slider : sliders) {
+            if (slider.index >= rows.size()) { slider.active = false; continue; }
+            var row = rows.get(slider.index); slider.active = row.editable();
+            if (slider != draggingSlider && pendingRow != slider.index && settle == 0) slider.synchronize(row.units());
+            Text hint = !row.editable() ? text(row.reason())
+                    : Set.of("arms", "hands", "legs", "feet", "quad").contains(row.id()) ? text("linked")
+                    : row.id().equals("pads") ? text("pads") : text("live");
+            slider.setTooltip(Tooltip.of(row.target().copy().append(Text.literal("\n")).append(hint)));
+        }
+    }
+    private void cycleTarget(int direction) {
+        flush();
+        var players = client.world.getPlayers().stream().filter(p -> p.isAlive() && p.squaredDistanceTo(client.player) <= 128 * 128)
+                .sorted(Comparator.comparing(p -> p.getGameProfile().getName(), String.CASE_INSENSITIVE_ORDER)).toList();
+        if (players.isEmpty()) return;
+        int index = 0;
+        for (int i = 0; i < players.size(); i++) if (players.get(i).getUuid().equals(targetId)) index = i;
+        request(players.get(Math.floorMod(index + direction, players.size())).getUuid(), BodyMorphScroll.SELECT, 0);
+    }
+    private void scrollRows(int amount) {
+        flush(); draggingSlider = null;
+        firstRow = MathHelper.clamp(firstRow + amount, 0, Math.max(0, rows.size() - VISIBLE)); rebuild();
+    }
+    private static void request(UUID target, int row, int units) {
+        var buffer = PacketByteBufs.create(); buffer.writeUuid(target); buffer.writeByte(row); buffer.writeInt(units);
+        ClientPlayNetworking.send(BodyMorphScroll.REQUEST, buffer);
+    }
+    private void flush() {
+        if (pendingRow < 0) return;
+        request(targetId, pendingRow, pendingUnits); pendingRow = -1; cooldown = 3; settle = 4;
+    }
+    @Override public void tick() {
+        if (client.player == null || !client.player.isAlive()
+                || !(client.player.getMainHandStack().isOf(BodyMorphScroll.ITEM) || client.player.getOffHandStack().isOf(BodyMorphScroll.ITEM))) {
+            pendingRow = -1; close(); return;
+        }
+        if (cooldown > 0) cooldown--;
+        if (settle > 0) settle--;
+        if (cooldown == 0) flush();
+        refreshRows(); updateWidgets();
+    }
+    @Override public boolean shouldPause() { return false; }
+    @Override public void close() { flush(); super.close(); }
+
+    @Override public void render(DrawContext context, int mouseX, int mouseY, float delta) {
+        renderBackground(context);
+        int mx = (int)localX(mouseX), my = (int)localY(mouseY);
+        var matrices = context.getMatrices(); matrices.push(); matrices.translate(left(), top(), 0); matrices.scale(scale(), scale(), 1);
+        context.drawTexture(FRAME, 0, 0, 0, 0, 169, 213, 420, 427);
+        // Replace the color controls with a matching dark panel; keep SSC's native left preview frame.
+        context.fill(169, 14, 403, 213, 0xff151019);
+        context.drawBorder(169, 14, 234, 199, 0xff8b7751);
+        context.drawTextWithShadow(textRenderer, title, 177, 21, 0xe4cc8b);
+        context.enableScissor((int)(left() + 20 * scale()), (int)(top() + 34 * scale()),
+                (int)(left() + 162 * scale()), (int)(top() + 191 * scale()));
+        try { if (target() != null) drawPlayer(context, target()); }
+        finally { context.disableScissor(); }
+        for (int i = firstRow; i < Math.min(rows.size(), firstRow + VISIBLE); i++) {
+            var row = rows.get(i); int y = 37 + (i - firstRow) * ROW_HEIGHT;
+            Text label = row.id().equals("quad") ? Text.translatable("hud.ssc-extras.quad.biped").copy().append(" → ").append(Text.translatable("hud.ssc-extras.quad.quad"))
+                    : row.id().equals("tail") ? text("tail")
+                    : Text.translatable("hud.ssc-extras.body." + row.id() + ".from").copy().append(" → ").append(Text.translatable("hud.ssc-extras.body." + row.id() + ".to"));
+            if (!row.id().equals("tail")) {
+                GaugeGlyphs.icon(row.id(), false).draw(context, 176, y, 10);
+                GaugeGlyphs.icon(row.id(), true).draw(context, 386, y, 10);
+            }
+            context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(label.getString(), 192), 190, y + 1, 0xe8e0ed);
+            context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Text.translatable("gui.ssc-extras.morph.target", row.target()).getString(), 220), 176, y + 13,
+                    row.editable() ? 0xbb99d1 : 0x88818c);
+        }
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal(Math.min(rows.size(), firstRow + 1) + "–" + Math.min(rows.size(), firstRow + VISIBLE) + "/" + rows.size()), 224, 199, 0xc1b3cd);
+        context.drawCenteredTextWithShadow(textRenderer, status.getString().isEmpty() ? text("controls") : status, WIDTH / 2, 216, 0xc6b4d0);
+        super.render(context, mx, my, delta);
+        matrices.pop();
+    }
+    private void drawPlayer(DrawContext context, PlayerEntity player) {
+        float body = player.bodyYaw, previousBody = player.prevBodyYaw, yaw = player.getYaw(), previousYaw = player.prevYaw;
+        float head = player.headYaw, previousHead = player.prevHeadYaw, pitch = player.getPitch(), previousPitch = player.prevPitch;
+        try {
+            player.bodyYaw = player.prevBodyYaw = player.headYaw = player.prevHeadYaw = rotation;
+            player.setYaw(rotation); player.prevYaw = rotation; player.setPitch(0); player.prevPitch = 0;
+            int size = Math.max(1, (int)(Math.min(65, 133 / Math.max(1.8f, player.getHeight())) * zoom));
+            InventoryScreen.drawEntity(context, 91, 182, size,
+                    new Quaternionf().rotateZ((float)Math.PI).rotateX((float)Math.toRadians(tilt)),
+                    new Quaternionf().rotateX((float)Math.toRadians(tilt)), player);
+        } finally {
+            player.bodyYaw = body; player.prevBodyYaw = previousBody; player.headYaw = head; player.prevHeadYaw = previousHead;
+            player.setYaw(yaw); player.prevYaw = previousYaw; player.setPitch(pitch); player.prevPitch = previousPitch;
+        }
+    }
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        double mx = localX(x), my = localY(y);
+        if (button == 0 && viewport(mx, my)) { rotating = true; setFocused(null); return true; }
+        draggingSlider = button == 0 ? sliders.stream().filter(s -> s.active && s.isMouseOver(mx, my)).findFirst().orElse(null) : null;
+        return super.mouseClicked(mx, my, button);
+    }
+    @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (rotating && button == 0) {
+            rotation = MathHelper.wrapDegrees(rotation - (float)(dx / scale()) * 1.2f);
+            tilt = MathHelper.clamp(tilt - (float)(dy / scale()) * .6f, -45, 45); return true;
+        }
+        return super.mouseDragged(localX(x), localY(y), button, dx / scale(), dy / scale());
+    }
+    @Override public boolean mouseReleased(double x, double y, int button) {
+        rotating = false; draggingSlider = null; flush();
+        return super.mouseReleased(localX(x), localY(y), button);
+    }
+    @Override public boolean mouseScrolled(double x, double y, double amount) {
+        double mx = localX(x), my = localY(y);
+        if (viewport(mx, my)) { zoom = MathHelper.clamp(zoom * (float)Math.pow(1.12, amount), .5f, 2.5f); return true; }
+        if (mx >= 169 && mx < 403 && my >= 34 && my < 193) { scrollRows(amount > 0 ? -1 : 1); return true; }
+        return super.mouseScrolled(mx, my, amount);
+    }
+    private final class MorphSlider extends SliderWidget {
+        final int index;
+        MorphSlider(int index, int x, int y, int width) {
+            super(x, y, width, 13, Text.empty(), rows.get(index).units() / (double)BodyMorphState.MAX_PROGRESS);
+            this.index = index; updateMessage();
+        }
+        void synchronize(int units) { value = units / (double)BodyMorphState.MAX_PROGRESS; updateMessage(); }
+        @Override public void renderButton(DrawContext context, int mouseX, int mouseY, float delta) {
+            int x = getX(), y = getY(), thumb = x + 4 + (int)Math.round(value * (width - 8));
+            context.fill(x, y, x + width, y + height, 0xff241a2d);
+            context.fill(x + 1, y + 1, thumb, y + height - 1, active ? 0xff653d80 : 0xff38303e);
+            context.drawBorder(x, y, width, height, active && (isHovered() || isFocused()) ? 0xffd4bbeb : 0xff77617e);
+            context.fill(thumb - 3, y + 1, thumb + 3, y + height - 1, active ? 0xffb795d0 : 0xff655c6c);
+            context.drawCenteredTextWithShadow(textRenderer, getMessage(), x + width / 2, y + (height - 8) / 2,
+                    active ? 0xfff5edfa : 0xff918798);
+        }
+        @Override protected void updateMessage() { setMessage(Text.literal(String.format(Locale.ROOT, "%.1f%%", value * 100))); }
+        @Override protected void applyValue() {
+            if (index >= rows.size()) return;
+            if (pendingRow >= 0 && pendingRow != index) flush();
+            int units = Math.max(rows.get(index).minimum(), (int)Math.round(value * BodyMorphState.MAX_PROGRESS));
+            value = units / (double)BodyMorphState.MAX_PROGRESS;
+            pendingRow = index; pendingUnits = units; status = Text.empty();
+        }
+    }
+}

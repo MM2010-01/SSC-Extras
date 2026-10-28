@@ -31,6 +31,7 @@ public final class SscExtras implements ModInitializer {
         sscextras.bodymorph.Stretchers.register();
         sscextras.bodymorph.MagicBeans.register();
         sscextras.bodymorph.Clawthorn.register();
+        sscextras.bodymorph.BodyMorphScroll.register();
         sscextras.trainer.EnchantedTrainingSet.register();
         sscextras.petrification.Petrification.register();
         sscextras.statue.StatueCrates.register();

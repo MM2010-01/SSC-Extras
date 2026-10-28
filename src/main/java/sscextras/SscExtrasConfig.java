@@ -9,7 +9,6 @@ import sscextras.rituals.RitualService;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
@@ -31,6 +30,7 @@ public final class SscExtrasConfig {
     private static int permanentFormIntIntervalTicks = 200;
     private static boolean intHudAutoHide = true, quadHudAutoHide = true;
     private static Set<Identifier> permanentFormProgressionExceptions = Set.of();
+    private static Set<String> clawGrowthWhitelist = Set.of(), pawpadGrowthWhitelist = Set.of();
     private static RitualService soulbindingService = new RitualService(RitualService.DEFAULT_TICKS);
     private static RitualService guardianAwakeningService = new RitualService(RitualService.DEFAULT_TICKS);
 
@@ -53,7 +53,7 @@ public final class SscExtrasConfig {
     }
 
     static void load(Path file) {
-        Properties config = new Properties();
+        var config = new CommentedProperties();
         boolean readable = true;
         try {
             if (Files.exists(file)) {
@@ -66,24 +66,27 @@ public final class SscExtrasConfig {
             config.clear();
             readable = false;
         }
-        boolean changed = config.putIfAbsent("instinctPerHit", "10.0") == null;
-        changed |= config.putIfAbsent("instinctPerPotion", Float.toString(200.0f / 3.0f)) == null;
-        changed |= config.putIfAbsent("PetrificationIIIMovementBreakChance", "0.01") == null;
+        config.define("instinctPerHit", "10.0", "Instinct gained per successful hit (greater than 0, at most 100; default 10).");
+        config.define("instinctPerPotion", Float.toString(200.0f / 3.0f), "Instinct gained per matching potion before stage cost multipliers (greater than 0, at most 100).");
+        config.define("permanentFormProgressionExceptions", "", "Extra stage 2 form IDs allowed without Echo Catalyst when UnlockedPermanentFormProgressionForOtherForms is false; comma-separated, empty by default.");
+        config.define("clawGrowthWhitelist", "", "Additional claw-growth form IDs, comma-separated (namespace:form_id). Built-in defaults always apply and are not listed here. Empty adds none; no compatibility or registry check.");
+        config.define("pawpadGrowthWhitelist", "", "Additional pawpad-growth form IDs, comma-separated (namespace:form_id). Built-in defaults always apply and are not listed here. Empty adds none; no compatibility or registry check.");
+        clawGrowthWhitelist = readAdditionalForms(config, "clawGrowthWhitelist");
+        pawpadGrowthWhitelist = readAdditionalForms(config, "pawpadGrowthWhitelist");
+        config.define("PetrificationIIIMovementBreakChance", "0.01", "Chance per fresh movement input to escape Petrification III into I (0 to 1; default 0.01 = 1%).");
         petrificationIIIMovementBreakChance = readValue(config, "PetrificationIIIMovementBreakChance", .01f, true);
-        changed |= config.putIfAbsent("permanentFormProgressionExceptions", "") == null;
-        changed |= config.putIfAbsent("instinctPerIntLoss", "10") == null;
-        changed |= config.putIfAbsent("instinctPerIntLossOverrides", "ssc-extras:earthen_drake=2.5") == null;
-        changed |= config.putIfAbsent("permanentFormIntLoss", "0.05") == null;
-        changed |= config.putIfAbsent("permanentFormIntIntervalSeconds", "10") == null;
-        changed |= config.putIfAbsent("intHudAutoHide", "true") == null;
-        changed |= config.putIfAbsent("quadHudAutoHide", "true") == null;
-        changed |= config.putIfAbsent("soulbindingServiceDays", "10") == null;
-        changed |= config.putIfAbsent("guardianAwakeningServiceDays", "10") == null;
+        config.define("instinctPerIntLoss", "10", "Actual instinct gained per 1 INT lost (0.01 to 1000000); requires InstinctGainINTDrain and EnableINTSystem.");
+        config.define("instinctPerIntLossOverrides", "ssc-extras:earthen_drake=2.5", "Comma-separated namespace:form_or_group_id=ratio (0.01 to 1000000). Exact form overrides group, then instinctPerIntLoss. Empty disables overrides.");
+        config.define("permanentFormIntLoss", "0.05", "INT lost each permanent-form interval (0 to 400); requires PermanentFormINTDrain and EnableINTSystem.");
+        config.define("permanentFormIntIntervalSeconds", "10", "Seconds between permanent-form INT losses (0.05 to 86400; default 10).");
+        config.define("soulbindingServiceDays", "10", "Minecraft service days required for Soulbinding (0.01 to " + RitualService.MAX_DAYS + "; decimals allowed). Server setting; reminders at 50% and 80%.");
+        config.define("guardianAwakeningServiceDays", "10", "Minecraft service days required for Guardian's Awakening (0.01 to " + RitualService.MAX_DAYS + "; decimals allowed). Server setting; reminders at 50% and 80%.");
+        config.define("intHudAutoHide", "true", "Hide the client INT gauge after 60 seconds without changes (true/false; default true).");
+        config.define("quadHudAutoHide", "true", "Hide the client QUAD gauge after 60 seconds without changes (true/false; default true).");
         soulbindingService = readService(config, "soulbindingServiceDays");
         guardianAwakeningService = readService(config, "guardianAwakeningServiceDays");
         intHudAutoHide = readBoolean(config, "intHudAutoHide", true);
         quadHudAutoHide = readBoolean(config, "quadHudAutoHide", true);
-        changed |= HudGaugeConfig.load(config);
         instinctPerIntLoss = readRange(config, "instinctPerIntLoss", 10, 0.01, 1000000);
         var ratios = new LinkedHashMap<Identifier, Double>();
         for (String entry : config.getProperty("instinctPerIntLossOverrides").split(",")) {
@@ -102,9 +105,11 @@ public final class SscExtrasConfig {
         permanentFormIntLoss = readRange(config, "permanentFormIntLoss", 0.05, 0, 400);
         permanentFormIntIntervalTicks = (int)Math.round(20 * readRange(config, "permanentFormIntIntervalSeconds", 10, 0.05, 86400));
         for (var entry : LOOT_DEFAULTS.entrySet()) {
-            changed |= config.putIfAbsent(entry.getKey(), Float.toString(entry.getValue())) == null;
+            config.define(entry.getKey(), Float.toString(entry.getValue()), lootDescription(entry.getKey())
+                    + " Chance from 0 to 1 (0 disables, 1 guarantees; 0.25 = 25%).");
             lootChances.put(entry.getKey(), readValue(config, entry.getKey(), entry.getValue(), true));
         }
+        HudGaugeConfig.load(config);
         instinctPerHit = readValue(config, "instinctPerHit", 10.0f, false);
         instinctPerPotion = readValue(config, "instinctPerPotion", 200.0f / 3.0f, false);
         var exceptions = new HashSet<Identifier>();
@@ -116,31 +121,33 @@ public final class SscExtrasConfig {
             else LOGGER.warn("Invalid permanentFormProgressionExceptions entry: {}; expected namespace:stage_2_form_id", value);
         }
         permanentFormProgressionExceptions = Set.copyOf(exceptions);
-        if (readable && changed) {
-            try {
-                Files.createDirectories(file.toAbsolutePath().getParent());
-                try (Writer writer = Files.newBufferedWriter(file)) {
-                    config.store(writer, "Restart to apply. Instinct amounts: greater than 0, at most 100.\n"
-                            + "soulbindingServiceDays / guardianAwakeningServiceDays: required Minecraft service days (0.01 to "
-                            + RitualService.MAX_DAYS + "; decimals allowed; default 10 each). Server settings; reminders at 50% and 80%.\n"
-                            + "intHudAutoHide / quadHudAutoHide: client HUD hides after 60 seconds without changes (true/false; default true).\n"
-                            + "instinctPerIntLoss: actual instinct gained per 1 INT lost (0.01 to 1000000).\n"
-                            + "instinctPerIntLossOverrides: comma-separated namespace:form_or_group_id=ratio; same range.\n"
-                            + "Exact form overrides group, then instinctPerIntLoss. Default: ssc-extras:earthen_drake=2.5. Empty disables overrides.\n"
-                            + "permanentFormIntLoss: INT lost each interval (0 to 400); permanentFormIntIntervalSeconds: 0.05 to 86400.\n"
-                            + "Both INT drains also require their gamerule and EnableINTSystem.\n"
-                            + "Loot/drop chances: 0 to 1 (0 disables, 1 guarantees; 0.25 = 25%).\n"
-                            + "PetrificationIIIMovementBreakChance: chance per fresh movement input to escape III into I (0 to 1; 0.01 = 1%).\n"
-                            + "Collars: eligible dungeon chests. Drake Curse potions: pillager outpost chests.\n"
-                            + "stable*LootChance: stable chests. stableDrake*DropChance: naturally equipped drake gear.\n"
-                            + "Natural gear retains +0.01 per Looting level unless disabled. Player-supplied gear always drops.\n"
-                            + "permanentFormProgressionExceptions: comma-separated stage 2 form IDs allowed without Echo Catalyst\n"
-                            + "when UnlockedPermanentFormProgressionForOtherForms is false (example: shape-shifter-curse:bat_2). Empty by default.");
-                }
-            } catch (IOException exception) {
-                LOGGER.warn("Could not save SSC Extras config defaults", exception);
-            }
+        if (readable) {
+            try { config.saveIfChanged(file); }
+            catch (IOException exception) { LOGGER.warn("Could not save SSC Extras config", exception); }
         }
+    }
+
+    private static Set<String> readAdditionalForms(Properties config, String key) {
+        var forms = new HashSet<String>();
+        for (String entry : config.getProperty(key).split(",")) {
+            String value = entry.trim();
+            if (!value.isEmpty()) forms.add(value);
+        }
+        return Set.copyOf(forms);
+    }
+
+    private static String lootDescription(String key) {
+        return switch (key) {
+            case "cursedCollarLootChance" -> "Cursed collar in an eligible dungeon chest.";
+            case "cursedTrainerLootChance" -> "Cursed trainer set in an eligible dungeon chest.";
+            case "drakeCursePotionLootChance" -> "Drake Curse potion in a pillager outpost chest.";
+            case "stableReinsLootChance" -> "Reins in a stable chest; rolled independently of saddles.";
+            case "stableSaddleLootChance" -> "Saddle in a stable chest; rolled independently of reins.";
+            case "stableBeastizationCatalystLootChance" -> "Beastization Catalyst in a stable chest.";
+            case "stableDrakeReinsDropChance" -> "Natural drake reins drop; +0.01 per Looting level unless disabled. Player-supplied gear always drops.";
+            case "stableDrakeSaddleDropChance" -> "Natural drake saddle drop; +0.01 per Looting level unless disabled. Player-supplied gear always drops.";
+            default -> throw new IllegalArgumentException("Missing loot setting description: " + key);
+        };
     }
 
     private static float readValue(Properties config, String key, float fallback, boolean chance) {
@@ -200,5 +207,7 @@ public final class SscExtrasConfig {
     public static int permanentFormIntIntervalTicks() { return permanentFormIntIntervalTicks; }
     public static boolean intHudAutoHide() { return intHudAutoHide; }
     public static boolean quadHudAutoHide() { return quadHudAutoHide; }
+    public static Set<String> clawGrowthWhitelist() { return clawGrowthWhitelist; }
+    public static Set<String> pawpadGrowthWhitelist() { return pawpadGrowthWhitelist; }
     public static Set<Identifier> permanentFormProgressionExceptions() { return permanentFormProgressionExceptions; }
 }

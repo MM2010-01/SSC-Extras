@@ -32,6 +32,7 @@ public final class SscExtrasClient implements ClientModInitializer {
                     }
                 });
         if (sscextras.collar.AccessoryEquipment.usesAccessories()) AccessoriesClientIntegration.register();
+        BodyMorphScreen.register();
         MentalPerception.register();
         var intelligenceBar = new IntelligenceBarRenderer();
         var bodyGauges = new BodyGaugeList();
@@ -58,6 +59,13 @@ public final class SscExtrasClient implements ClientModInitializer {
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 SscExtrasGameRules.setClientPermanentProgression(true, java.util.Set.of()));
+        ClientPlayNetworking.registerGlobalReceiver(SscExtrasGameRules.ANATOMY_GROWTH_SYNC, (client, handler, buf, sender) -> {
+            var claws = new java.util.HashSet<>(buf.readList(net.minecraft.network.PacketByteBuf::readString));
+            var pads = new java.util.HashSet<>(buf.readList(net.minecraft.network.PacketByteBuf::readString));
+            client.execute(() -> SscExtrasGameRules.setClientGrowthWhitelists(claws, pads));
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+                SscExtrasGameRules.setClientGrowthWhitelists(java.util.Set.of(), java.util.Set.of()));
         GuardianClient.register();
         GolemStatueControls.register();
         for (int stage = 0; stage < 4; stage++) {
