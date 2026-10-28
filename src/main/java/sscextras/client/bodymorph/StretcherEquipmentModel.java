@@ -14,15 +14,22 @@ public final class StretcherEquipmentModel {
         frame.emit(bone,1,m,null,vertices,light,1,1,1,1,OverlayTexture.DEFAULT_UV);
     }
     public void snout(PlayerEntityModel<?> model,PlayerEntity player,MatrixStack m,VertexConsumerProvider b,int light) {
-        var frame=StretcherMeshes.at("snout",SnoutDeformation.renderAmount(player));
-        m.push();model.head.rotate(m);
+        snout(model.head,SnoutDeformation.renderAmount(player),m,b,light);
+    }
+    public void snout(net.minecraft.client.model.ModelPart head,float amount,MatrixStack m,VertexConsumerProvider b,int light) {
+        var frame=StretcherMeshes.at("snout",amount);
+        m.push();head.rotate(m);
         draw(frame,"gear",m,b.getBuffer(RenderLayer.getEntityCutoutNoCull(StretcherMeshes.MATERIAL)),light);m.pop();
     }
     public void spine(PlayerEntityModel<?> model,PlayerEntity player,MatrixStack m,VertexConsumerProvider b,int light) {
-        var frame=StretcherMeshes.at("tail",TailDeformation.renderAmount(player));
-        var joints=TailDeformation.joints(model);if(joints.length==0)return;
+        tail(model.body,TailDeformation.joints(model),TailDeformation.renderAmount(player),m,b,light);
+    }
+    public void tail(net.minecraft.client.model.ModelPart body,net.minecraft.client.model.ModelPart[] joints,
+            float amount,MatrixStack m,VertexConsumerProvider b,int light) {
+        var frame=StretcherMeshes.at("tail",amount);
+        if(joints.length==0)return;
         var vertices=b.getBuffer(RenderLayer.getEntityCutoutNoCull(StretcherMeshes.MATERIAL));
-        m.push();model.body.rotate(m);draw(frame,"body",m,vertices,light);
+        m.push();body.rotate(m);draw(frame,"body",m,vertices,light);
         // Bridge the actual waist and cuff endpoints. Only the axial length of
         // the saved telescoping rods changes; cross-sections and UVs stay intact.
         var pose=new MatrixStack();joints[0].rotate(pose);

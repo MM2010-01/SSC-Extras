@@ -141,19 +141,40 @@ public final class TrainerLoot {
 
     /** Mob policy: indexed hand pair, foot pair, support. Native armor is never touched. */
     public static boolean canEquipFromMob(ServerPlayerEntity player, List<ItemStack> pieces) {
-        if (player.isCreative() || !canAutoFit(player) || pieces.size() != 3) return false;
+        return canEquipFromMob(player, TrainingSetKind.QUAD, pieces);
+    }
+
+    public static boolean canEquipFromMob(ServerPlayerEntity player, TrainingSetKind kind, List<ItemStack> pieces) {
+        if (player.isCreative() || pieces.size() != kind.pieces().size()) return false;
+        if (kind == TrainingSetKind.QUAD) {
+            if (!canAutoFit(player)) return false;
+        } else {
+            if (!Collars.canAutoEquip(player) || !sscextras.bodymorph.Stretchers.originalBody(player)
+                    || sscextras.bodymorph.MoldedDrake.complete(player)) return false;
+            // Finished QUAD and an existing all-fours stance do not finish the draconic anatomy.
+            if (kind.pieces().stream().allMatch(piece -> piece.item().equipped(player).stream()
+                    .anyMatch(worn -> worn.location().equals(piece.location())))) return false;
+        }
         boolean remaining = false;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < pieces.size(); i++) {
             var source = pieces.get(i);
             if (source.isEmpty()) continue;
             remaining = true;
-            int location = 1 << i;
-            if (!source.isOf(location == NECK ? COLLAR : MOLD) || CleansedEquipment.isCleansed(source)
-                    || fit(player, location) != Fit.SUITABLE) return false;
-            var slots = stacks(player, location);
+            var piece = kind.pieces().get(i);
+            if (!source.isOf(piece.item()) || CleansedEquipment.isCleansed(source) || !fits(player, piece)) return false;
+            var slots = piece.item().stacks(player, piece.location());
             if (slots.isEmpty() || slots.stream().anyMatch(TrainerLoot::protectedArmor)) return false;
         }
         return remaining;
+    }
+
+    private static boolean fits(ServerPlayerEntity player, TrainingSetKind.Piece piece) {
+        if (piece.item() instanceof TrainerItem) {
+            int location = piece.location().equals(TrainerMorphs.HANDS) ? HANDS
+                    : piece.location().equals(TrainerMorphs.FEET) ? FEET : NECK;
+            if (fit(player, location) != Fit.SUITABLE) return false;
+        } else if (!piece.item().eligible(player, piece.location())) return false;
+        return sscextras.bodymorph.BodyMorphs.canFit(player, piece.item().targets(piece.location()));
     }
 
     private static boolean protectedArmor(ItemStack stack) {
@@ -162,22 +183,28 @@ public final class TrainerLoot {
 
     /** Verified writes consume the mob's own stacks; partial failure leaves the rest with it. */
     public static boolean equipFromMob(ServerPlayerEntity player, List<ItemStack> pieces) {
-        if (!canEquipFromMob(player, pieces)) return false;
+        return equipFromMob(player, TrainingSetKind.QUAD, pieces);
+    }
+
+    public static boolean equipFromMob(ServerPlayerEntity player, TrainingSetKind kind, List<ItemStack> pieces) {
+        if (!canEquipFromMob(player, kind, pieces)) return false;
         boolean changed = false;
         var io = AccessoryEquipment.slots();
         java.util.function.Consumer<ItemStack> drop = stack -> player.dropItem(stack, true, false);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < pieces.size(); i++) {
             var source = pieces.get(i);
             if (source.isEmpty()) continue;
-            int location = 1 << i;
-            if (fit(player, location) != Fit.SUITABLE) break;
-            var slots = stacks(player, location);
+            var piece = kind.pieces().get(i);
+            if (!fits(player, piece)) break;
+            var location = piece.location();
+            var slots = piece.item().stacks(player, location);
             for (int index = 0; index < slots.size(); index++) {
-                if (protectedArmor(slots.get(index)) || !AccessoryEquipment.clear(player, io, group(location), slot(location), index, drop)) {
+                if (protectedArmor(slots.get(index)) || !AccessoryEquipment.clear(player, io,
+                        location.activeGroup(), location.activeSlot(), index, drop)) {
                     refresh(player); return changed;
                 }
             }
-            if (!equipPiece(player, location, source, drop)) break;
+            if (!equipPiece(player, piece, source, drop)) break;
             changed = true;
         }
         refresh(player);
@@ -190,12 +217,19 @@ public final class TrainerLoot {
 
     private static boolean equipPiece(ServerPlayerEntity player, int location, ItemStack source,
                                       java.util.function.Consumer<ItemStack> displaced) {
+        return equipPiece(player, TrainingSetKind.QUAD.pieces().get(Integer.numberOfTrailingZeros(location)), source, displaced);
+    }
+
+    private static boolean equipPiece(ServerPlayerEntity player, TrainingSetKind.Piece piece, ItemStack source,
+                                      java.util.function.Consumer<ItemStack> displaced) {
         var template = source.copyWithCount(1); binding(template, true);
-        var fitted = AccessoryEquipment.forceEquip(player, group(location), slot(location), template,
+        var location = piece.location();
+        var fitted = AccessoryEquipment.forceEquip(player, location.activeGroup(), location.activeSlot(), template,
                 stack -> stack.isOf(template.getItem()), displaced);
         if (fitted == null || !fitted.changed()) return false;
         // Consume only a verified write. No duplicate inventory or rollback state.
         source.decrement(1);
+        piece.item().onEquip(fitted.stack(), player, location.data(fitted.index()));
         return true;
     }
 }

@@ -30,6 +30,7 @@ public final class SscExtras implements ModInitializer {
         sscextras.bodymorph.BodyMorphs.register();
         sscextras.trainer.QuadrupedalTrainer.register();
         sscextras.bodymorph.Stretchers.register();
+        sscextras.bodymorph.MoldedDrake.register();
         sscextras.bodymorph.MagicBeans.register();
         sscextras.bodymorph.Clawthorn.register();
         sscextras.bodymorph.BodyMorphScroll.register();

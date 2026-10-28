@@ -13,6 +13,12 @@ import sscextras.drake.DrakeFeralization;
 public abstract class DrakeFeralInventoryMixin {
     @Inject(method = "clickSlot", at = @At("HEAD"), cancellable = true)
     private void sscExtras$foodInventory(int syncId, int slot, int button, SlotActionType action, PlayerEntity player, CallbackInfo ci) {
-        if (!DrakeFeralization.allowInventoryClick(player, slot, button, action)) ci.cancel();
+        if (sscextras.petrification.Petrification.frozen(player)
+                || !DrakeFeralization.allowInventoryClick(player, slot, button, action)) ci.cancel();
+    }
+    @Inject(method = {"clickCreativeStack", "dropCreativeStack"}, at = @At("HEAD"), cancellable = true)
+    private void sscExtras$frozenCreativeInventory(CallbackInfo ci) {
+        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        if (player != null && sscextras.petrification.Petrification.frozen(player)) ci.cancel();
     }
 }

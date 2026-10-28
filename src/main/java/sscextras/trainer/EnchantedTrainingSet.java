@@ -21,10 +21,20 @@ public final class EnchantedTrainingSet {
     public static final Item SPAWN_EGG = Registry.register(Registries.ITEM,
             QuadrupedalTrainer.id("enchanted_quad_training_set_spawn_egg"),
             new SpawnEggItem(TYPE, 0xb8c2d1, 0xb87ce8, new Item.Settings()));
+    public static final EntityType<EnchantedTrainingSetEntity> DRAKE_TYPE = Registry.register(Registries.ENTITY_TYPE,
+            QuadrupedalTrainer.id("enchanted_drake_training_set"),
+            FabricEntityTypeBuilder.create(SpawnGroup.MONSTER, EnchantedTrainingSetEntity::new)
+                    .dimensions(EntityDimensions.fixed(.9f, 1.2f)).trackRangeBlocks(64).trackedUpdateRate(2).build());
+    public static final Item DRAKE_SPAWN_EGG = Registry.register(Registries.ITEM,
+            QuadrupedalTrainer.id("enchanted_drake_training_set_spawn_egg"),
+            new SpawnEggItem(DRAKE_TYPE, 0x8268aa, 0xd9e1ee, new Item.Settings()));
 
     public static void register() {
         FabricDefaultAttributeRegistry.register(TYPE, EnchantedTrainingSetEntity.attributes());
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> entries.add(SPAWN_EGG));
+        FabricDefaultAttributeRegistry.register(DRAKE_TYPE, EnchantedTrainingSetEntity.attributes());
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
+            entries.add(SPAWN_EGG); entries.add(DRAKE_SPAWN_EGG);
+        });
     }
     private EnchantedTrainingSet() { }
 }

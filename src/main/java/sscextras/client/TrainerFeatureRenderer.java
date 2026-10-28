@@ -12,6 +12,7 @@ import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.Identifier;
 import sscextras.bodymorph.*;
 import sscextras.client.bodymorph.ClawDeformation;
+import sscextras.client.bodymorph.NeckDeformation;
 import sscextras.player.PlayerStance;
 import sscextras.trainer.QuadrupedalTrainer;
 
@@ -25,7 +26,14 @@ public final class TrainerFeatureRenderer extends FeatureRenderer<AbstractClient
         var model = getContextModel();
         var anatomy = Claws.hasAdditions(p) ? BodyAnatomy.resolve(p) : java.util.Map.<Identifier,BodyAnatomy.View>of();
         var support = QuadrupedalTrainer.equipped(p, QuadrupedalTrainer.NECK, true);
-        if (!support.isEmpty() && (!support.isOf(sscextras.bodymorph.Stretchers.NECK)
+        if (support.isOf(QuadrupedalTrainer.COLLAR) && NeckDeformation.renderAmount(p)>0
+                && model.body.hasChild(NeckDeformation.PREFIX+0)) {
+            if (NeckDeformation.visible(model,p)) {
+                m.push();
+                neck.renderFitted(m,b,light,NeckDeformation.fitMiddleSupport(model,p,m));
+                m.pop();
+            }
+        } else if (!support.isEmpty() && (!support.isOf(sscextras.bodymorph.Stretchers.NECK)
                 || sscextras.client.bodymorph.NeckDeformation.renderAmount(p) <= 0)) {
             m.push();
             if(QuadrupedalTrainer.pitch(p)==-90)m.translate(0,-2.5/16,0);

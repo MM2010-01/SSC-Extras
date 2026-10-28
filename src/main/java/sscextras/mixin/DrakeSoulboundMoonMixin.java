@@ -14,6 +14,6 @@ public abstract class DrakeSoulboundMoonMixin {
     // Native moon events are post-action notifications and cannot veto the transformation.
     @Inject(method = {"applyStartCursedMoonEffect", "applyEndCursedMoonEffect"}, at = @At("HEAD"), cancellable = true)
     private static void sscExtras$protectSoulboundForm(World world, PlayerEntity player, CallbackInfo ci) {
-        if (DrakeSoulbinding.bound(player)) ci.cancel();
+        if (DrakeSoulbinding.bound(player) || sscextras.bodymorph.MoldedDrake.complete(player)) ci.cancel();
     }
 }

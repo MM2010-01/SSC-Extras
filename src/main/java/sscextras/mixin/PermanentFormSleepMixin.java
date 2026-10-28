@@ -16,6 +16,7 @@ public abstract class PermanentFormSleepMixin {
             require = 1, allow = 1)
     private static void sscExtras$allowPermanentSleep(PlayerEntity player, Operation<Void> original) {
         if (!FormUtils.FinalForm.hasFlag(FormUtils.getPlayerForm(player)) && !DrakeSoulbinding.bound(player)
-                && sscextras.guardian.RuneboundGuardian.stage(player) < 1) original.call(player);
+                && sscextras.guardian.RuneboundGuardian.stage(player) < 1
+                && !sscextras.bodymorph.MoldedDrake.complete(player)) original.call(player);
     }
 }

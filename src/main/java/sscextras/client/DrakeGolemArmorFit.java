@@ -49,8 +49,12 @@ public final class DrakeGolemArmorFit {
     }
     private static void bind(DrakeGolemPlayerModel model,GeoBone bone,String joint,Vector3f point,float x,float y,float restPitch) {
         if (bone==null) return;
-        var part=new ModelPart(java.util.List.of(),java.util.Map.of());part.copyTransform(model.joint(joint));
-        part.pitch+=restPitch; RenderUtils.matchModelPartRot(part,bone);
+        // These ornaments were fitted in the saved mesh's axes. Convert from the
+        // current anatomical joint frame before applying their authored pitch.
+        var rotation=new org.joml.Matrix3f().rotation(model.meshRotation(joint)).getEulerAnglesZYX(new Vector3f());
+        var part=new ModelPart(java.util.List.of(),java.util.Map.of());
+        part.pitch=rotation.x+restPitch; part.yaw=rotation.y; part.roll=rotation.z;
+        RenderUtils.matchModelPartRot(part,bone);
         position(bone,model.posedPoint(joint,point),x,y);
     }
 }

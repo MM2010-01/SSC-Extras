@@ -37,6 +37,10 @@ public final class NeckDeformation implements BodyMorphDeformation {
         return player == client.getCameraEntity() && client.options.getPerspective().isFirstPerson()
                 && client.currentScreen == null;
     }
+    public static boolean visible(PlayerEntityModel<?> model, PlayerEntity player) {
+        return renderAmount(player) > 0 && !firstPersonHead(player) && model.body.visible && model.head.visible
+                && model.body.hasChild(PREFIX + 0);
+    }
     @Override public void reset(PlayerEntityModel<?> model) {
         var previous = offsets.remove(model);
         if (previous != null) {
@@ -67,6 +71,12 @@ public final class NeckDeformation implements BodyMorphDeformation {
         model.head.pivotX += offset.x; model.head.pivotY += offset.y; model.head.pivotZ += offset.z;
         offsets.put(model, offset);
         model.hat.copyTransform(model.head);
+        poseJoints(model, amount);
+        for (int i = 0; i < HEAD_INFLUENCE.length; i++)
+            PetrificationModelPose.joint("body_morph/neck_v2/" + i, model.body.getChild(PREFIX + i));
+    }
+    /** Shared saved neck binding for a posed body/head, including hollow animated equipment. */
+    public static void poseJoints(PlayerEntityModel<?> model, float amount) {
         var pose = new MatrixStack(); model.body.rotate(pose);
         var body = new Matrix4f(pose.peek().getPositionMatrix());
         var inverse = new Matrix4f(body).invert();
@@ -92,7 +102,6 @@ public final class NeckDeformation implements BodyMorphDeformation {
             var rotation = new Quaternionf(inverseRotation).mul(new Quaternionf(bodyRotation).slerp(headRotation, along));
             var angles = new Matrix4f().rotation(rotation).getEulerAnglesZYX(new Vector3f());
             joint.setAngles(angles.x, angles.y, angles.z);
-            PetrificationModelPose.joint("body_morph/neck_v2/" + i, joint);
         }
     }
     /** The last boundary belongs to the actual head, including its native aim and jaw descendants. */
@@ -107,11 +116,14 @@ public final class NeckDeformation implements BodyMorphDeformation {
     }
     /** Rigid middle cuff and its rail ends follow the posed neck tangent on all fours. */
     public static MatrixStack.Entry[] gearMatrices(PlayerEntityModel<?> model, PlayerEntity player, MatrixStack matrices) {
-        var entries = matrices(model, matrices);
         float quad = PetrificationModelPose.parameter("neck/cuff_quad",
                 sscextras.player.PlayerStance.genericQuadruped(player) ? 1 : 0);
+        return gearMatrices(model, renderAmount(player), quad, matrices);
+    }
+    public static MatrixStack.Entry[] gearMatrices(PlayerEntityModel<?> model, float amount, float quad, MatrixStack matrices) {
+        var entries = matrices(model, matrices);
         if (quad == 0) return entries;
-        var frame = StretcherMeshes.at("neck", renderAmount(player));
+        var frame = StretcherMeshes.at("neck", amount);
         var lower = entries[1].getPositionMatrix().transformPosition(
                 frame.pivot("neck_section_1").sub(frame.pivot("neck_1")));
         var upper = entries[3].getPositionMatrix().transformPosition(
@@ -129,17 +141,30 @@ public final class NeckDeformation implements BodyMorphDeformation {
         entry.getNormalMatrix().rotate(rotation);
         return entries;
     }
+    /** Position an alternate support in the cuff frame; return opening/height half sizes in model pixels. */
+    public static Vector3f fitMiddleSupport(PlayerEntityModel<?> model, PlayerEntity player, MatrixStack matrices) {
+        var frame = StretcherMeshes.at("neck", renderAmount(player));
+        var entry = gearMatrices(model, player, matrices)[2];
+        matrices.peek().getPositionMatrix().set(entry.getPositionMatrix());
+        matrices.peek().getNormalMatrix().set(entry.getNormalMatrix());
+        var center = frame.pivot("cuff_center");
+        var local = new Vector3f(center).sub(frame.pivot("neck_2"));
+        matrices.translate(local.x, local.y, local.z);
+        matrices.multiply(new Quaternionf().rotationTo(new Vector3f(0,-1,0), frame.pivot("cuff_normal").sub(center).normalize()));
+        return new Vector3f(frame.pivot("cuff_inner_side").distance(center),
+                frame.pivot("cuff_outer_top").distance(center), frame.pivot("cuff_inner_front").distance(center)).mul(16);
+    }
     @Override public void renderSurface(PlayerEntityModel<?> model, AbstractClientPlayerEntity player, MatrixStack matrices,
             VertexConsumer vertices, int light, int overlay, float red, float green, float blue, float alpha) {
         float amount = renderAmount(player);
-        if (amount <= 0 || firstPersonHead(player) || !model.body.visible || !model.head.visible || !model.body.hasChild(PREFIX + 0)) return;
+        if (!visible(model, player)) return;
         StretcherMeshes.at("neck", amount).emit("neck", 0, matrices, matrices(model, matrices), vertices,
                 light, red, green, blue, alpha, overlay);
     }
     @Override public void render(PlayerEntityModel<?> model, AbstractClientPlayerEntity player, MatrixStack matrices,
             VertexConsumerProvider buffers, int light, float delta, Identifier skinTexture) {
         float amount = renderAmount(player);
-        if (amount <= 0 || firstPersonHead(player) || !model.head.visible || !model.body.visible || !fitted(player)) return;
+        if (!visible(model, player) || !fitted(player)) return;
         StretcherMeshes.at("neck", amount).emit("gear", 1, matrices, gearMatrices(model, player, matrices),
                 buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(StretcherMeshes.MATERIAL)), light, 1, 1, 1, 1, OverlayTexture.DEFAULT_UV);
     }

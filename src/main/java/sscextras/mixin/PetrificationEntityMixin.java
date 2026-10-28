@@ -11,6 +11,11 @@ import sscextras.petrification.Petrification;
 @Mixin(Entity.class)
 public abstract class PetrificationEntityMixin {
     @Shadow protected abstract void checkBlockCollision();
+    @Inject(method = "isCollidable", at = @At("HEAD"), cancellable = true)
+    private void petrificationSolid(CallbackInfoReturnable<Boolean> cir) {
+        if ((Object)this instanceof LivingEntity living && Petrification.stone(living)
+                && !sscextras.statue.StatueCrates.packed(living)) cir.setReturnValue(true);
+    }
     @Inject(method = "move", at = @At("HEAD"), cancellable = true)
     private void petrificationNoMovement(MovementType type, Vec3d motion, CallbackInfo ci) {
         if ((Object)this instanceof LivingEntity living && sscextras.statue.StatueBodies.locked(living)) {

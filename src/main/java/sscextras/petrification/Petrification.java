@@ -96,7 +96,7 @@ public final class Petrification {
         Registry.register(Registries.RECIPE_SERIALIZER, id("petrification_bucket"), BUCKET_RECIPE);
         net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
             var stack = player.getStackInHand(hand);
-            return sscextras.statue.StatueBodies.locked(player) && stack.getUseAction() != net.minecraft.util.UseAction.DRINK
+            return frozen(player) || sscextras.statue.StatueBodies.locked(player) && stack.getUseAction() != net.minecraft.util.UseAction.DRINK
                     ? net.minecraft.util.TypedActionResult.fail(stack) : net.minecraft.util.TypedActionResult.pass(stack);
         });
         net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) ->

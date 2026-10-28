@@ -633,5 +633,8 @@
   "gui.ssc-extras.morph.pads": "Pad size is independent. Editing limb progress keeps the current pad size.",
   "gui.ssc-extras.morph.linked": "Arms and hands share training; legs and feet share training. Each pair contributes half of QUAD. QUAD also updates existing trained limbs.",
   "gui.ssc-extras.morph.live": "Changes apply immediately. Normal growth, recovery and INT costs still apply.",
-  "gui.ssc-extras.morph.tail": "Tail growth"
+  "gui.ssc-extras.morph.tail": "Tail growth",
+  "entity.ssc-extras.enchanted_drake_training_set": "Enchanted Drake Training Set",
+  "item.ssc-extras.enchanted_drake_training_set_spawn_egg": "Enchanted Drake Training Set Spawn Egg",
+  "message.ssc-extras.trainer.drake_pounced": "The enchanted drake training set springs onto you, fitting its molds and muzzle, neck, and tail stretchers!"
 }

@@ -14,7 +14,8 @@ public abstract class DrakeFeralHotbarMixin {
     @Inject(method = "renderHotbar", at = @At("TAIL"))
     private void sscExtras$passengerBar(float tickDelta, DrawContext context, CallbackInfo ci) {
         var client = MinecraftClient.getInstance();
-        if (client.player == null || !DrakeFeralization.controlled(client.player)) return;
+        if (client.player == null || !(DrakeFeralization.controlled(client.player)
+                || sscextras.petrification.Petrification.frozen(client.player))) return;
         int center = context.getScaledWindowWidth() / 2;
         int bottom = context.getScaledWindowHeight();
         context.getMatrices().push();

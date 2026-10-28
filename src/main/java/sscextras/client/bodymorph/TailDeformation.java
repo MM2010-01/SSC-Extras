@@ -56,23 +56,29 @@ public final class TailDeformation implements BodyMorphDeformation {
     }
     @Override public void apply(PlayerEntityModel<?> model,PlayerEntity player) {
         var joints=joints(model);if(joints.length==0)return;
-        float progress=renderAmount(player);var frame=StretcherMeshes.at("tail",progress);
+        float progress=renderAmount(player);
+        float horizontal=sscextras.player.PlayerStance.genericQuadruped(player)?1:player.getLeaningPitch(1);
+        poseJoints(model,progress,player.isSleeping()?0:horizontal);
+        joints[0].pitch=rootPitch(model,player,1);
+        if(player.isSleeping())joints[0].yaw=-60*MathHelper.RADIANS_PER_DEGREE*sleepFold(player);
+        if(!player.isSleeping())FormTailPhysics.counterTilt(joints[0],model.body.pitch*MathHelper.clamp(progress*4,0,1));
+    }
+    /** Bind the saved tail to a real body rig; callers supply posture and animation independently. */
+    public static void poseJoints(PlayerEntityModel<?> model,float progress,float horizontal) {
+        var joints=joints(model);if(joints.length==0)return;
+        var frame=StretcherMeshes.at("tail",progress);
         for(int i=0;i<JOINTS;i++) {
             var part=joints[i];part.resetTransform();part.visible=progress>0;
             part.xScale=part.yScale=part.zScale=1;
             var pivot=frame.pivot("tail_"+i).sub(frame.pivot(i==0?"body":"tail_"+(i-1))).mul(16);
             part.setPivot(pivot.x,pivot.y,pivot.z);
         }
-        float horizontal=sscextras.player.PlayerStance.genericQuadruped(player)?1:player.getLeaningPitch(1);
-        if(horizontal>0&&!player.isSleeping()) {
+        if(horizontal>0) {
             // Join the rear of the posed pelvis, rather than its upper surface.
             float extend=MathHelper.clamp(progress*4,0,1)*horizontal;
             joints[0].pivotY=MathHelper.lerp(extend,joints[0].pivotY,11.75f);
             joints[0].pivotZ=MathHelper.lerp(extend,joints[0].pivotZ,.45f);
         }
-        joints[0].pitch=rootPitch(model,player,1);
-        if(player.isSleeping())joints[0].yaw=-60*MathHelper.RADIANS_PER_DEGREE*sleepFold(player);
-        if(!player.isSleeping())FormTailPhysics.counterTilt(joints[0],model.body.pitch*MathHelper.clamp(progress*4,0,1));
     }
     /** Both surfaces at each shared boundary use this same actual native joint. */
     public static MatrixStack.Entry[] poseMatrices(ModelPart[] joints,MatrixStack matrices) {

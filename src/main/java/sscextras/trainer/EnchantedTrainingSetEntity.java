@@ -22,16 +22,16 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import static sscextras.trainer.QuadrupedalTrainer.*;
 
-/** The three physical stacks belong to the mob until a verified fit or death drop. */
+/** The loadout's physical stacks belong to the mob until a verified fit or death drop. */
 public final class EnchantedTrainingSetEntity extends HostileEntity {
     private static final TrackedData<Integer> PIECES = DataTracker.registerData(EnchantedTrainingSetEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Byte> PHASE = DataTracker.registerData(EnchantedTrainingSetEntity.class, TrackedDataHandlerRegistry.BYTE);
-    private final DefaultedList<ItemStack> pieces = DefaultedList.ofSize(3, ItemStack.EMPTY);
+    private final DefaultedList<ItemStack> pieces;
     private int recovery;
 
     public EnchantedTrainingSetEntity(EntityType<? extends EnchantedTrainingSetEntity> type, World world) {
         super(type, world);
-        pieces.set(0, MOLD.getDefaultStack()); pieces.set(1, MOLD.getDefaultStack()); pieces.set(2, COLLAR.getDefaultStack());
+        pieces = kind().createStacks(); syncPieces();
         setStepHeight(1);
         experiencePoints = 3;
     }
@@ -41,7 +41,7 @@ public final class EnchantedTrainingSetEntity extends HostileEntity {
                 .add(EntityAttributes.GENERIC_ARMOR, 4);
     }
     @Override protected void initDataTracker() {
-        super.initDataTracker(); dataTracker.startTracking(PIECES, HANDS | FEET | NECK); dataTracker.startTracking(PHASE, (byte)0);
+        super.initDataTracker(); dataTracker.startTracking(PIECES, 0); dataTracker.startTracking(PHASE, (byte)0);
     }
     @Override protected void initGoals() {
         goalSelector.add(0, new SwimGoal(this));
@@ -52,11 +52,12 @@ public final class EnchantedTrainingSetEntity extends HostileEntity {
                 target -> target instanceof ServerPlayerEntity player && suitable(player)));
     }
     public int pieces() { return dataTracker.get(PIECES); }
+    public TrainingSetKind kind() { return getType() == EnchantedTrainingSet.DRAKE_TYPE ? TrainingSetKind.DRAKE : TrainingSetKind.QUAD; }
     /** 0 = ordinary movement, 1 = crouched windup, 2 = airborne pounce. */
     public int phase() { return dataTracker.get(PHASE); }
     private void phase(int phase) { dataTracker.set(PHASE, (byte)phase); }
     private boolean suitable(ServerPlayerEntity player) {
-        return player.getWorld() == getWorld() && TrainerLoot.canEquipFromMob(player, pieces);
+        return player.getWorld() == getWorld() && TrainerLoot.canEquipFromMob(player, kind(), pieces);
     }
     private void syncPieces() {
         int mask = 0;
@@ -90,10 +91,11 @@ public final class EnchantedTrainingSetEntity extends HostileEntity {
         syncPieces();
     }
     private void fit(ServerPlayerEntity player) {
-        boolean changed = TrainerLoot.equipFromMob(player, pieces);
+        boolean changed = TrainerLoot.equipFromMob(player, kind(), pieces);
         syncPieces();
         if (changed) {
-            player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.trainer.pounced"), false);
+            player.sendMessage(net.minecraft.text.Text.translatable(kind() == TrainingSetKind.DRAKE
+                    ? "message.ssc-extras.trainer.drake_pounced" : "message.ssc-extras.trainer.pounced"), false);
             playSound(SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE, 1, .65f);
         }
         if (pieces() == 0) discard();

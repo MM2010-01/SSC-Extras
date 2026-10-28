@@ -126,7 +126,8 @@ public abstract class InstinctTickerMixin {
 
     @Inject(method = "checkThreshold", at = @At("HEAD"), cancellable = true)
     private static void sscExtras$threshold(ServerPlayerEntity player, float instinctValue, CallbackInfo ci) {
-        if ((FormUtils.LockInstinct.hasFlag(FormUtils.getPlayerForm(player)) && CreatureInstinct.permanentTarget(player) == null)
+        if (sscextras.bodymorph.MoldedDrake.complete(player)
+                || (FormUtils.LockInstinct.hasFlag(FormUtils.getPlayerForm(player)) && CreatureInstinct.permanentTarget(player) == null)
                 || sscextras.guardian.RuneboundGuardian.stage(player) >= 2
                 || InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false)
                 || SscTransforms.transforming(player)

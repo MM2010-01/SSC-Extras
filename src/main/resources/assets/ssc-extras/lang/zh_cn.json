@@ -633,5 +633,8 @@
   "gui.ssc-extras.morph.pads": "肉垫大小独立调整。修改肢体进度时会保留当前肉垫大小。",
   "gui.ssc-extras.morph.linked": "手臂与手共享训练进度，腿与脚也相同。每对肢体提供一半四足进度；调整四足进度也会改变已有的训练肢体。",
   "gui.ssc-extras.morph.live": "调整立即生效，正常生长、消退和智力消耗仍然适用。",
-  "gui.ssc-extras.morph.tail": "尾部生长"
+  "gui.ssc-extras.morph.tail": "尾部生长",
+  "entity.ssc-extras.enchanted_drake_training_set": "附魔龙兽训练套装",
+  "item.ssc-extras.enchanted_drake_training_set_spawn_egg": "附魔龙兽训练套装刷怪蛋",
+  "message.ssc-extras.trainer.drake_pounced": "附魔龙兽训练套装扑到你身上，装上塑形模具与吻部、颈部和尾部拉伸器！"
 }

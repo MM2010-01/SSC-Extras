@@ -38,6 +38,8 @@ public final class SscExtrasClient implements ClientModInitializer {
         var bodyGauges = new BodyGaugeList();
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
                 sscextras.trainer.EnchantedTrainingSet.TYPE, EnchantedTrainingSetRenderer::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(
+                sscextras.trainer.EnchantedTrainingSet.DRAKE_TYPE, EnchantedTrainingSetRenderer::new);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(bodyGauges::render);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(intelligenceBar::render);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {

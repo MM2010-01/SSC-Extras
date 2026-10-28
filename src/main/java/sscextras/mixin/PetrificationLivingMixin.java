@@ -10,6 +10,13 @@ import sscextras.petrification.Petrification;
 
 @Mixin(LivingEntity.class)
 public abstract class PetrificationLivingMixin {
+    @Inject(method = "tickActiveItemStack", at = @At("HEAD"), cancellable = true)
+    private void petrificationStopUsing(CallbackInfo ci) {
+        if ((Object)this instanceof net.minecraft.entity.player.PlayerEntity player && Petrification.frozen(player)) {
+            player.clearActiveItem();
+            ci.cancel();
+        }
+    }
     @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
     private void statueCrateNoExposedBody(net.minecraft.entity.damage.DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         if (sscextras.statue.StatueCrates.packed((LivingEntity)(Object)this)) cir.setReturnValue(false);

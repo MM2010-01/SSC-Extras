@@ -71,11 +71,16 @@ public final class PetrificationModelPose {
             var value=Petrification.state(current.entity).pose().retain("part/body/player/"+i,read(part));
             current.playerParts.put(part,value); apply(part,value);
         }
-        if (model instanceof AuthoredPlayerModel authored) authored.poseJoints().forEach((name, part) -> {
-            current.originals.computeIfAbsent(part, PetrificationModelPose::read);
-            var value = Petrification.state(current.entity).pose().retain("part/body/authored/" + name, read(part));
-            current.playerParts.put(part, value); apply(part, value);
-        });
+        if (model instanceof AuthoredPlayerModel authored) {
+            authored.poseJoints().forEach((name, part) -> {
+                current.originals.computeIfAbsent(part, PetrificationModelPose::read);
+                var value = Petrification.state(current.entity).pose().retain("part/body/authored/" + name, read(part));
+                current.playerParts.put(part, value); apply(part, value);
+            });
+            authored.onPoseRestored();
+            for (var part : parts) current.playerParts.put(part, read(part));
+            authored.poseJoints().values().forEach(part -> current.playerParts.put(part, read(part)));
+        }
     }
     /** Freeze an additional native joint after its final animation; its owner supplies a stable, unique name. */
     public static void joint(String name, ModelPart part) {

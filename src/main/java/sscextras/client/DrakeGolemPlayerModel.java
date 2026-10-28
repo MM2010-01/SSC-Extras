@@ -20,6 +20,8 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     public TrainerMeshMolds.Surface moldSurface(String bone) { return moldSurfaces.get(bone); }
     private final Map<String, ModelPart> joints = new LinkedHashMap<>();
     private final Map<String, Matrix4f> transforms = new LinkedHashMap<>();
+    private record JointFrame(Vector3f pivot, Quaternionf basis, Vector3f scale) { }
+    private final Map<String, JointFrame> frames = new LinkedHashMap<>();
     private AbstractClientPlayerEntity player;
     private VertexConsumerProvider buffers;
     private float delta;
@@ -40,7 +42,33 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         });
         for(String name:List.of("left_front_paw","right_front_paw","left_hock","right_hock"))
             moldSurfaces.put(name,TrainerMeshMolds.prepare(mesh.bones.get(name).parts()));
+        prepareFrames();
         applyPose(Map.of(), 0);
+    }
+    private void prepareFrames() {
+        for (var bone : mesh.bones.values())
+            frames.put(bone.name(), new JointFrame(new Vector3f(bone.pivot()), new Quaternionf(), new Vector3f(1)));
+        // The native torso runs from the chest toward the pelvis. Exclude the
+        // dorsal spines and socket ornaments when fitting its physical volume.
+        var torso = RiggedMesh.bounds(mesh.bones.get("bipedBody").parts().subList(0, 2));
+        var center = new Vector3f(torso[0]).add(torso[1]).mul(.5f);
+        var size = new Vector3f(torso[1]).sub(torso[0]);
+        frames.put("bipedBody", new JointFrame(new Vector3f(center.x, center.y, torso[0].z),
+                new Quaternionf().rotationX((float)java.lang.Math.PI / 2), new Vector3f(size.x/.5f, size.z/.75f, size.y/.25f)));
+        for (String side : List.of("Left", "Right")) for (boolean front : new boolean[]{true, false}) {
+            String name = "biped"+side+(front?"Arm":"Leg");
+            String end = side.toLowerCase(java.util.Locale.ROOT)+(front?"_forearm":"_hind_shin");
+            var bone = mesh.bones.get(name);
+            var basis = new Quaternionf().rotationTo(new Vector3f(0,1,0), rest(end).sub(bone.pivot()).normalize());
+            var inverse = new Quaternionf(basis).conjugate();
+            var min = new Vector3f(Float.POSITIVE_INFINITY); var max = new Vector3f(Float.NEGATIVE_INFINITY);
+            for (var part : bone.parts()) for (int i=0; i<part.vertices().length; i+=8) {
+                var v=part.vertices(); var point=new Vector3f(v[i],v[i+1],v[i+2]).sub(bone.pivot()).rotate(inverse);
+                min.min(point); max.max(point);
+            }
+            frames.put(name, new JointFrame(new Vector3f(bone.pivot()), basis, max.sub(min).div(.25f,.75f,.25f)));
+        }
+        frames.get("bipedHead").scale().set(1.08f,.62f,1.25f);
     }
     private static RiggedMesh load() {
         try { return RiggedMesh.load(DrakeGolem.id("golem/drake_golem.json"), DrakeGolem.id("textures/golem/")); }
@@ -67,9 +95,37 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     public RiggedMesh mesh() { return mesh; }
     public ModelPart joint(String name) { return joints.get(name); }
     @Override public Map<String, ModelPart> poseJoints() { return java.util.Collections.unmodifiableMap(joints); }
+    @Override public void onPoseRestored() {
+        // Through 1.35.0, saved Golem poses used these fixed torso scales and
+        // world-aligned rest axes. Convert their native parts without changing
+        // the saved pose, its ownership/token, or the visible statue posture.
+        if (body.xScale!=1.85f || body.yScale!=.85f || body.zScale!=3.6f) return;
+        for (String name : PLAYER_JOINTS) {
+            var part=joints.get(name); var oldPivot=rest(name); var frame=frames.get(name);
+            var rotation=new Quaternionf().rotationZYX(part.roll,part.yaw,part.pitch);
+            var position=new Vector3f(frame.pivot()).sub(oldPivot).rotate(rotation)
+                    .add(part.pivotX/16f,part.pivotY/16f,part.pivotZ/16f);
+            var angle=new Matrix3f().rotation(rotation.mul(frame.basis())).getEulerAnglesZYX(new Vector3f());
+            part.setPivot(position.x*16,position.y*16,position.z*16);
+            part.setAngles(angle.x,angle.y,angle.z);
+            part.xScale=frame.scale().x; part.yScale=frame.scale().y; part.zScale=frame.scale().z;
+        }
+        hat.copyTransform(head); jacket.copyTransform(body);
+        leftSleeve.copyTransform(leftArm); rightSleeve.copyTransform(rightArm);
+        leftPants.copyTransform(leftLeg); rightPants.copyTransform(rightLeg);
+    }
     public int jointCount() { return joints.size(); }
     public Vector3f rest(String name) { return new Vector3f(mesh.bones.get(name).pivot()); }
-    public Vector3f posedPoint(String name, Vector3f point) { return transforms.get(name).transformPosition(point); }
+    public Vector3f posedPoint(String name, Vector3f point) {
+        var matrices=new MatrixStack(); transform(matrices,name);
+        return matrices.peek().getPositionMatrix().transformPosition(point);
+    }
+    /** Saved-mesh deformation, read from the actual native part (including frozen poses). */
+    public Quaternionf meshRotation(String name) {
+        var part=joints.get(name);
+        return new Quaternionf().rotationZYX(part.roll,part.yaw,part.pitch)
+                .mul(new Quaternionf(frames.get(name).basis()).conjugate());
+    }
 
     /** Local animation deltas are resolved through the saved hierarchy once per pose.
      * Native player parts are the same world-space joint objects used for rendering. */
@@ -81,19 +137,15 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
             var pivot = bone.pivot(); var angle = rotations.getOrDefault(bone.name(), new Vector3f());
             matrix.translate(pivot).rotateZYX(angle.z, angle.y, angle.x).translate(-pivot.x,-pivot.y,-pivot.z);
             transforms.put(bone.name(), matrix);
-            var part = joints.get(bone.name()); var position = matrix.transformPosition(new Vector3f(pivot));
+            var frame = frames.get(bone.name());
+            var part = joints.get(bone.name()); var position = matrix.transformPosition(new Vector3f(frame.pivot()));
             // JOML 1.10.5's quaternion ZYX extraction loses pitch with combined
             // yaw/pitch; the matrix extraction round-trips this exact joint basis.
-            var rotation = matrix.getEulerAnglesZYX(new Vector3f());
+            var rotation = new Matrix4f(matrix).rotate(frame.basis()).getEulerAnglesZYX(new Vector3f());
             part.setPivot(position.x*16, position.y*16, position.z*16);
             part.pitch = rotation.x; part.yaw = rotation.y; part.roll = rotation.z;
-            part.xScale = part.yScale = part.zScale = 1;
+            part.xScale = frame.scale().x; part.yScale = frame.scale().y; part.zScale = frame.scale().z;
         }
-        // These are armor fit dimensions, never a second body or a visual body scale.
-        head.xScale = 1.08f; head.yScale = .62f; head.zScale = 1.25f;
-        body.xScale = 1.85f; body.yScale = .85f; body.zScale = 3.6f;
-        leftArm.xScale = rightArm.xScale = 1.3f; leftArm.zScale = rightArm.zScale = 1.45f;
-        leftLeg.xScale = rightLeg.xScale = 1.3f; leftLeg.zScale = rightLeg.zScale = 1.45f;
         hat.copyTransform(head); jacket.copyTransform(body);
         leftSleeve.copyTransform(leftArm); rightSleeve.copyTransform(rightArm);
         leftPants.copyTransform(leftLeg); rightPants.copyTransform(rightLeg);
@@ -104,9 +156,9 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     }
     public void transform(MatrixStack matrices, String name) {
         // Rotation is read from the actual joint; armor and attachments see this same pose.
-        var part = joints.get(name); var pivot = mesh.bones.get(name).pivot();
+        var part = joints.get(name); var pivot = frames.get(name).pivot();
         matrices.translate(part.pivotX/16f, part.pivotY/16f, part.pivotZ/16f);
-        matrices.multiply(new Quaternionf().rotationZYX(part.roll, part.yaw, part.pitch));
+        matrices.multiply(meshRotation(name));
         matrices.translate(-pivot.x,-pivot.y,-pivot.z);
     }
     public void atJoint(MatrixStack matrices, String name) {

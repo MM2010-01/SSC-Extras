@@ -49,6 +49,7 @@ public final class CreatureInstinct {
 
     /** Shared final gain boundary: native suppression/clamping, then INT loss for accepted instinct only. */
     public static float applyGain(PlayerEntity player, float current, float gain) {
+        if (gain > 0 && sscextras.bodymorph.MoldedDrake.complete(player)) return current;
         float next = sscextras.cuffs.MetalCuffs.apply(player, current, gain);
         sscextras.player.MentalProgression.instinctGained(player, Math.max(0, next - current));
         return next;
@@ -57,6 +58,7 @@ public final class CreatureInstinct {
     public static boolean canGain(PlayerEntity player, BaseTransformativeStatusEffect effect) {
         if (!(player instanceof ServerPlayerEntity) || !player.isAlive()
                 || player.isCreative() || player.isSpectator() || effect == null
+                || sscextras.bodymorph.MoldedDrake.complete(player)
                 || SscTransforms.transforming(player)
                 || InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false)) {
             return false;

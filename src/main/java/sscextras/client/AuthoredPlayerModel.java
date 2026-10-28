@@ -17,4 +17,6 @@ public abstract class AuthoredPlayerModel extends PlayerEntityModel<AbstractClie
     public float renderScale() { return 1; }
     /** Stable named parts outside vanilla's twelve player parts, for common frozen-pose persistence. */
     public java.util.Map<String, ModelPart> poseJoints() { return java.util.Map.of(); }
+    /** Adapt legacy saved joint frames after the shared frozen-pose owner restores every part. */
+    public void onPoseRestored() { }
 }

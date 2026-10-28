@@ -30,6 +30,14 @@ public final class TrainerNeckModel {
         float[] data=new float[vertices.size()];for(int i=0;i<data.length;i++)data[i]=vertices.get(i);
         return new RiggedMesh.Part(0,false,data,null);
     }
+    /** Same retained wedge and material, fitted around the draconic middle cuff's opening. */
+    public void renderFitted(MatrixStack matrices, VertexConsumerProvider buffers, int light, org.joml.Vector3f halfSize) {
+        matrices.push();
+        matrices.scale(halfSize.x/2.35f, halfSize.y/2.25f, halfSize.z/2.35f);
+        matrices.translate(0,.75/16,0);
+        RiggedMesh.emit(support,matrices,null,buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE)),light,.72f,.76f,.82f,1,OverlayTexture.DEFAULT_UV);
+        matrices.pop();
+    }
     public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         matrices.push(); matrices.translate(0,.25/16,2.5/16);
         matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(45));
