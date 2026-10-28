@@ -25,10 +25,10 @@ import sscextras.collar.AccessoryEquipment;
 import sscextras.drake.DrakeEquipment;
 import sscextras.drake.SoulboundEquipment;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.RegPlayerInstinctComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
 import sscextras.CreatureInstinct;
 import sscextras.InstinctTarget;
@@ -68,8 +68,8 @@ public final class GuardianEquipment {
         return (equipped(player,"wrist").isEmpty()?0:1) | (equipped(player,"ankle").isEmpty()?0:2) | (equipped(player,"necklace").isEmpty()?0:4);
     }
     public static boolean eligible(PlayerEntity player) {
-        return player.isAlive() && !player.isSpectator() && FormAbilityManager.getForm(player) == RegPlayerForms.ORIGINAL_SHIFTER
-                && !TransformManager.getPlayerTransformData(player).isTransforming && visuals(player) == 0;
+        return player.isAlive() && !player.isSpectator() && FormUtils.getPlayerForm(player) == RegPlayerForms.ORIGINAL_SHIFTER
+                && !sscextras.player.SscTransforms.transforming(player) && visuals(player) == 0;
     }
     public static boolean hasSlots(PlayerEntity player) {
         var io = DrakeEquipment.slots();
@@ -152,21 +152,21 @@ public final class GuardianEquipment {
         return result;
     }
     private static void applyCurse(PlayerEntity player) {
-        if (!player.isAlive() || player.isSpectator() || TransformManager.getPlayerTransformData(player).isTransforming
-                || FormAbilityManager.getForm(player) != RegPlayerForms.ORIGINAL_SHIFTER) return;
+        if (!player.isAlive() || player.isSpectator() || sscextras.player.SscTransforms.transforming(player)
+                || FormUtils.getPlayerForm(player) != RegPlayerForms.ORIGINAL_SHIFTER) return;
         var target = CreatureInstinct.getTarget(player);
-        if (target != null && target.getGroup() == RuneboundGuardian.GROUP && EffectManager.hasTransformativeEffect(player)) return;
-        var instinct = RegPlayerInstinctComponent.PLAYER_INSTINCT_COMP.get(player);
-        if (target != null && target.getGroup() != RuneboundGuardian.GROUP) instinct.instinctValue = 0;
-        ((InstinctTarget)instinct).sscExtras$setTarget(RuneboundGuardian.FORMS[0].FormID);
+        if (target != null && target.getFormGroup() == RuneboundGuardian.GROUP && EffectManager.hasTransformativeEffect(player)) return;
+        var instinct = PlayerFormComponent.COMPONENT.get(player);
+        if (target != null && target.getFormGroup() != RuneboundGuardian.GROUP) instinct.instinctValue = 0;
+        ((InstinctTarget)instinct).sscExtras$setTarget(RuneboundGuardian.FORMS[0].getFormID());
         EffectManager.overrideEffect(player, RuneboundGuardian.CURSE);
-        RegPlayerInstinctComponent.PLAYER_INSTINCT_COMP.sync(player);
+        PlayerFormComponent.COMPONENT.sync(player);
     }
     public static float instinctRate(PlayerEntity player) {
-        if (!player.isAlive() || player.isCreative() || player.isSpectator() || InstinctTicker.isPausing
-                || TransformManager.getPlayerTransformData(player).isTransforming) return 0;
+        if (!player.isAlive() || player.isCreative() || player.isSpectator() || InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false)
+                || sscextras.player.SscTransforms.transforming(player)) return 0;
         int stage = RuneboundGuardian.stage(player);
-        if (stage < 0 && (FormAbilityManager.getForm(player) != RegPlayerForms.ORIGINAL_SHIFTER
+        if (stage < 0 && (FormUtils.getPlayerForm(player) != RegPlayerForms.ORIGINAL_SHIFTER
                 || CreatureInstinct.getTarget(player) != RuneboundGuardian.FORMS[0]) || stage == 3) return 0;
         return Integer.bitCount(visuals(player)) * .05f;
     }
@@ -209,16 +209,34 @@ public final class GuardianEquipment {
         var oldState = RuneboundGuardian.state(oldPlayer);
         if (alive || oldState.soulboundStage < -1 && !oldState.coreDeath) return;
         if (oldState.coreDeath) {
+            // Reassert after all native/CCA copy callbacks, before restoring powers on the new entity.
+            resetDestroyedCoreForm(player);
+            sscextras.player.SscTransforms.cancel(player);
             GuardianCores.revert(player);
             var data = GuardianWorldState.get(player.getServer());
             data.villages.remove(player.getUuid()); data.markDirty();
         }
-        FormAbilityManager.applyForm(player, RegPlayerForms.ORIGINAL_SHIFTER);
+        FormUtils._loadForm(player, RegPlayerForms.ORIGINAL_SHIFTER, true);
+        FormUtils.updateFormHistory(player, RegPlayerForms.ORIGINAL_SHIFTER);
         RuneboundGuardian.state(player).coreDeath = false;
         RuneboundGuardian.state(player).soulboundStage = -2;
         applyCurse(player);
         // The next player tick enforces the boundary after the connection points at the new player.
         RuneboundGuardian.state(player).sync();
+    }
+
+    /** State-only reset for a confirmed core death; preserves unrelated native progression/perks. */
+    public static void resetDestroyedCoreForm(ServerPlayerEntity player) {
+        var component = PlayerFormComponent.COMPONENT.get(player);
+        component.setForm(RegPlayerForms.ORIGINAL_SHIFTER);
+        component.fallbackFormID = RegPlayerForms.ORIGINAL_SHIFTER.getFormID();
+        component.formHistory.clear();
+        component.formHistory.add(RegPlayerForms.ORIGINAL_SHIFTER);
+        component.isCursedMoonApplied = false;
+        component.lastTransformByCure = false;
+        component.BeforeCursedMoonAppliedForm = null;
+        component.AfterCursedMoonAppliedForm = null;
+        sscextras.player.SscTransforms.reset(player);
     }
     private static void enchantSet(PlayerEntity player) {
         for (var location : LOCATIONS) {
@@ -248,7 +266,7 @@ public final class GuardianEquipment {
             if (entity.getWorld().isClient || !(entity instanceof PlayerEntity player) || !CollarSlots.isActive(slot)) return;
             CleansedEquipment.binding(stack, true);
             stack.getOrCreateNbt().putString(Collars.INFUSION, Registries.STATUS_EFFECT.getId(RuneboundGuardian.CURSE).toString());
-            if (FormAbilityManager.getForm(player) == RegPlayerForms.ORIGINAL_SHIFTER) applyCurse(player);
+            if (FormUtils.getPlayerForm(player) == RegPlayerForms.ORIGINAL_SHIFTER) applyCurse(player);
             else Collars.applyCurse(player, stack);
             if (complete(player)) enchantSet(player);
         }

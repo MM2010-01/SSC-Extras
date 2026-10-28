@@ -3,7 +3,7 @@ package sscextras.drake;
 import net.minecraft.item.ItemStack;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import sscextras.rituals.RitualStage;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,7 +23,7 @@ public abstract class SoulRitual extends AbstractDrakeRitual {
         returnAt = returnedAt - animation.stages().get(animation.stages().size() - 1).duration();
     }
     private static boolean bodyReady(Context context, int stage) {
-        return EarthenDrake.stage(context.player()) >= stage && !TransformManager.getPlayerTransformData(context.player()).isTransforming;
+        return EarthenDrake.stage(context.player()) >= stage && !sscextras.player.SscTransforms.transforming(context.player());
     }
     private static List<RitualStage<Context>> sequence(int bodyStage, String animationId) {
         var result = new ArrayList<RitualStage<Context>>();
@@ -53,7 +53,7 @@ public abstract class SoulRitual extends AbstractDrakeRitual {
         return index == feeder() && checkpoint.feedingTicks > 0 ? catalyst() : ItemStack.EMPTY;
     }
     @Override protected boolean prepare(Context context) {
-        if (ticks() == 0 && TransformManager.getPlayerTransformData(context.player()).isTransforming) return false;
+        if (ticks() == 0 && sscextras.player.SscTransforms.transforming(context.player())) return false;
         if (ticks() == 0 && checkpoint.stages.elapsed() == 0) {
             DrakeSoulbinding.hint(context.player(), hintPrefix() + "_begin");
             if (EarthenDrake.stage(context.player()) < 2) DrakeSoulbinding.hint(context.player(), "ritual_change");

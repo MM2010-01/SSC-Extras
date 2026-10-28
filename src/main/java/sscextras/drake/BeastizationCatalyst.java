@@ -14,7 +14,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.world.World;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import java.util.List;
 
 public final class BeastizationCatalyst extends Item {
@@ -46,7 +46,7 @@ public final class BeastizationCatalyst extends Item {
             sscextras.player.PlayerMind.losePoints(serverPlayer, 50);
         }
         DrakeFeralization.relapse(player);
-        InstinctManager.applyImmediateEffect(player, "ssc-extras:full_beastization_catalyst", INSTINCT);
+        InstinctUtils.addInstinctEffect(player, new InstinctUtils.InstinctEffect(new net.minecraft.util.Identifier("ssc-extras:full_beastization_catalyst"), INSTINCT, 1), true);
         player.addStatusEffect(new StatusEffectInstance(TOTAL_FERALIZED, DURATION));
         DrakeFeralization.sync(player, DrakeOutpostOwnership.claim(player));
     }

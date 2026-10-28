@@ -5,7 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
 import sscextras.player.PlayerMind;
 
@@ -28,7 +28,7 @@ public final class IntelligenceBarRenderer extends AbstractGauge {
         if (!PlayerMind.enabled(player)) return null;
         var tier = PlayerMind.effectiveInt(player);
         return new Sample(PlayerMind.effectivePoints(player), (int)Math.round(PlayerMind.points(player) * 100), 100,
-                FormAbilityManager.getForm(player).FormID, tier != PlayerMind.baseInt(player), ICONS[tier.ordinal()], null,
+                FormUtils.getPlayerForm(player).getFormID(), tier != PlayerMind.baseInt(player), ICONS[tier.ordinal()], null,
                 tier.text().copy().styled(style -> style.withInsertion("ssc-extras:mental_hint")), null, null);
     }
     public void render(DrawContext context, float delta) {

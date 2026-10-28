@@ -61,10 +61,10 @@
     "TransformativeMobMixin",
     "TransformativeStatusMixin",
     "InstinctComponentMixin",
+    "InstinctActionMixin",
     "InstinctTickerMixin",
     "TransformEffectMixin",
     "TransformManagerMixin",
-    "FormAbilityManagerMixin",
     "CollarContainerMixin",
     "CollarCureMixin",
     "LootContextAccessor",
@@ -128,7 +128,10 @@
     "BodyMorphDefenseMixin",
     "MouthItemUseMixin",
     "TrainerLookMixin",
-    "TrainerInventoryMixin"
+    "TrainerInventoryMixin",
+    "TransformManagerAccessor",
+    "TransformativeBatMixin",
+    "LegacyInstinctPlayerMixin"
   ],
   "client": [
     "PlayerDebugKeyMixin",
@@ -162,6 +165,8 @@
     "DrakeGroundAlignmentMixin",
     "DrakeCameraMixin",
     "DrakeFormGearMixin",
+    "FormRendererLifecycleMixin",
+    "AuthoredFormRendererMixin",
     "DrakeRiderInventoryMixin",
     "GuardianModelMixin",
     "DrakeGolemPoseMixin",

@@ -15,7 +15,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.player.*;
 
 public final class DrakeFeralization {
@@ -101,7 +101,7 @@ public final class DrakeFeralization {
 
     public static void afterRespawn(ServerPlayerEntity player, boolean alive) {
         if (alive || !feral(player)) return;
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         if (form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_BEFORE_ENABLE)
             DrakeSoulbinding.clearFeralization(player);
@@ -207,16 +207,16 @@ public final class DrakeFeralization {
     }
 
     public static Text takeoverMessage(PlayerEntity player) {
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         return Text.translatable("message.ssc-extras.drake.feral_takeover", BrainProfiles.resolve(form).name().apply(form))
                 .styled(style -> style.withInsertion(TAKEOVER_TEXT_MARKER));
     }
 
     private static boolean selectBrain(ServerPlayerEntity player, Control control, int ticks) {
         PlayerControl.stop(player, FERAL_CONTROL);
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         var profile = BrainProfiles.resolve(form);
-        control.form = form.FormID;
+        control.form = form.getFormID();
         return PlayerControl.tryStart(player, FERAL_CONTROL, () -> profile.factory().apply(player, form), Math.max(1, ticks)) != null;
     }
 
@@ -227,7 +227,7 @@ public final class DrakeFeralization {
         if (!controlled(player)) return;
         var claim = DrakeOutpostOwnership.claim(player);
         var control = ((State)player).sscExtras$feralRuntime();
-        if (claim != null && claim.returning || FormAbilityManager.getForm(player).FormID.equals(control.form)) return;
+        if (claim != null && claim.returning || FormUtils.getPlayerForm(player).getFormID().equals(control.form)) return;
         if (!PlayerControl.owns(serverPlayer, FERAL_CONTROL)) { PlayerControl.clear(serverPlayer); return; }
         selectBrain(serverPlayer, control, PlayerControl.current(serverPlayer).remainingTicks());
         player.sendMessage(takeoverMessage(player), true);

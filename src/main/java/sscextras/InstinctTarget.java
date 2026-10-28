@@ -1,6 +1,7 @@
 package sscextras;
 
 import net.minecraft.util.Identifier;
+import net.minecraft.nbt.NbtList;
 
 public interface InstinctTarget {
     double sscExtras$getBlockedGain();
@@ -8,4 +9,7 @@ public interface InstinctTarget {
     Identifier sscExtras$getTarget();
 
     void sscExtras$setTarget(Identifier target);
+    float sscExtras$getAttemptedRate();
+    void sscExtras$setAttemptedRate(float rate);
+    NbtList sscExtras$takeLegacyImmediateEffects();
 }

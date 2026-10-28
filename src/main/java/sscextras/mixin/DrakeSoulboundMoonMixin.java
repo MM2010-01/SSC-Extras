@@ -1,6 +1,7 @@
 package sscextras.mixin;
 
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.cursed_moon.CursedMoon;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -10,8 +11,9 @@ import sscextras.drake.DrakeSoulbinding;
 
 @Mixin(value = CursedMoon.class, remap = false)
 public abstract class DrakeSoulboundMoonMixin {
-    @Inject(method = {"applyMoonEffect", "applyEndMoonEffect"}, at = @At("HEAD"), cancellable = true)
-    private static void sscExtras$protectSoulboundForm(ServerPlayerEntity player, CallbackInfo ci) {
+    // Native moon events are post-action notifications and cannot veto the transformation.
+    @Inject(method = {"applyStartCursedMoonEffect", "applyEndCursedMoonEffect"}, at = @At("HEAD"), cancellable = true)
+    private static void sscExtras$protectSoulboundForm(World world, PlayerEntity player, CallbackInfo ci) {
         if (DrakeSoulbinding.bound(player)) ci.cancel();
     }
 }

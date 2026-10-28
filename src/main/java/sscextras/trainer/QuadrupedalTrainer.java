@@ -13,7 +13,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.collar.AccessoryEquipment;
 import sscextras.drake.EarthenDrake;
 import sscextras.player.PlayerStance;
@@ -72,15 +72,16 @@ public final class QuadrupedalTrainer {
     public static boolean nativeQuadruped(PlayerEntity player) {
         // SSC's FERAL rigs already own their anatomy and animation. The upright
         // stage-two drake is the explicit exception in the installed dependency.
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         return form.getBodyType() == PlayerFormBodyType.FERAL && EarthenDrake.stage(player) != 2
-                && form.getGroup() != net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_FORM
-                && form.getGroup() != net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.SPIDER_FORM;
+                && form.getFormGroup() != net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_FORM
+                && form.getFormGroup() != net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.SPIDER_FORM;
     }
     public static boolean nativeDigitigrade(PlayerEntity player) {
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         return nativeQuadruped(player) || EarthenDrake.stage(player) >= 2
                 || sscextras.guardian.RuneboundGuardian.stage(player) >= 2
+                || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_3_SUB_AVALI
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.OCELOT_2
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.SNOW_FOX_2
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.FAMILIAR_FOX_2
@@ -88,11 +89,12 @@ public final class QuadrupedalTrainer {
     }
     public enum Fit { SUITABLE, FRAME, EXOTIC, FERAL, DIGITIGRADE, MORPH_CONFLICT }
     public static Fit fit(PlayerEntity player) {
-        var form = FormAbilityManager.getForm(player);
-        if (form.getGroup() == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.SPIDER_FORM
+        var form = FormUtils.getPlayerForm(player);
+        if (form.getFormGroup() == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.SPIDER_FORM
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ALLAY_SP) return Fit.EXOTIC;
         if (form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_2
                 || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_3
+                || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.BAT_3_SUB_AVALI
                 || sscextras.guardian.RuneboundGuardian.stage(player) == 3) return Fit.FRAME;
         if (EarthenDrake.stage(player) == 3) return Fit.FERAL;
         if (EarthenDrake.stage(player) == 2 || sscextras.guardian.RuneboundGuardian.stage(player) == 2) return Fit.DIGITIGRADE;

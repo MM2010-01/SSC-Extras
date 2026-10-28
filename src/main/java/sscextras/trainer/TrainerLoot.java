@@ -76,7 +76,7 @@ public final class TrainerLoot {
                 .filter(value -> value != Fit.SUITABLE).findFirst().orElse(Fit.SUITABLE);
         if (locations.isEmpty()) return false;
         if (body != Fit.SUITABLE || complete(player)) {
-            var form = net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager.getForm(player).FormID;
+            var form = net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player).getFormID();
             if (!form.equals(state.autoRejectedForm)) {
                 reject(player, body == Fit.SUITABLE ? Fit.FERAL : body); state.autoRejectedForm = form;
             }

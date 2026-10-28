@@ -10,6 +10,7 @@ public final class GuardianForm extends StoneGolemForm {
     public GuardianForm(int stage) {
         super(RuneboundGuardian.id("runebound_guardian_" + stage), stage == 3, GuardianBodyPower.armor(stage), stage >= 2);
         this.stage = stage;
+        sscextras.player.SscForms.configureStage(this, stage);
     }
     @Override public boolean statue(PlayerEntity player) {
         var state = RuneboundGuardian.state(player);

@@ -15,16 +15,17 @@ import sscextras.player.PlayerStance;
 @Mixin(value = DefaultModelAnimationSystem.class, remap = false)
 public abstract class StanceTailPoseMixin {
     @org.spongepowered.asm.mixin.Unique
-    private final java.util.Map<mod.azure.azurelib.cache.object.GeoBone, org.joml.Vector3f> sscExtras$tailRotations = new java.util.IdentityHashMap<>();
+    private final java.util.Map<software.bernie.geckolib.cache.object.GeoBone, org.joml.Vector3f> sscExtras$tailRotations = new java.util.IdentityHashMap<>();
     @Inject(method = "processAnimation", at = @At("TAIL"))
     private void levelTail(FormRenderer formRenderer, FormModel model, PlayerEntityRenderer renderer,
             PlayerEntity player, float limbAngle, float limbDistance, float delta, float age,
             float yaw, float pitch, CallbackInfo ci) {
         var animation = (DefaultModelAnimationSystem)(Object)this;
-        if (animation instanceof EarthenDrakeAnimation || !PlayerStance.genericQuadruped(player)) return;
+        if (animation instanceof EarthenDrakeAnimation || !PlayerStance.genericQuadruped(player)
+                || animation.tailChain == null || !animation.tailChain.canApply(player)) return;
         var body = model.getCachedGeoBone(animation.RM_BodyGeoBoneID);
         if (body == null) return;
-        for (var chain : model.BCD_TailChain) {
+        for (var chain : animation.tailChain.chain) {
             if (chain.size() < 2) continue;
             var root = model.getCachedGeoBone(chain.get(0));
             var tip = model.getCachedGeoBone(chain.get(chain.size() - 1));
@@ -42,7 +43,9 @@ public abstract class StanceTailPoseMixin {
 
     @Inject(method = "afterRender", at = @At("TAIL"))
     private void restoreNativeAxes(FormRenderer formRenderer, FormModel model, PlayerEntityRenderer renderer,
-            PlayerEntity player, float limbAngle, float limbDistance, float delta, float age,
+            PlayerEntity player, net.minecraft.client.util.math.MatrixStack matrices,
+            net.minecraft.client.render.VertexConsumerProvider buffers, int light,
+            float limbAngle, float limbDistance, float delta, float age,
             float yaw, float pitch, CallbackInfo ci) {
         sscExtras$tailRotations.forEach((tail, rotation) -> {
             tail.setRotX(rotation.x);tail.setRotY(rotation.y);tail.setRotZ(rotation.z);

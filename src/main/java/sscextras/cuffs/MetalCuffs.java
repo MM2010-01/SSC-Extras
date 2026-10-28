@@ -11,9 +11,9 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
 import sscextras.CreatureInstinct;
 
@@ -46,10 +46,10 @@ public final class MetalCuffs {
     }
 
     private static boolean canSuppress(PlayerEntity player) {
-        if (!player.isAlive() || player.isSpectator() || TransformManager.getPlayerTransformData(player).isTransforming) return false;
-        var form = FormAbilityManager.getForm(player);
-        return form.equals(RegPlayerForms.ORIGINAL_SHIFTER) || form.getIndex() >= 0 && form.getIndex() <= 2
-                && (form.getIndex() < 2 || CreatureInstinct.permanentTarget(player) != null);
+        if (!player.isAlive() || player.isSpectator() || sscextras.player.SscTransforms.transforming(player)) return false;
+        var form = FormUtils.getPlayerForm(player);
+        return form.equals(RegPlayerForms.ORIGINAL_SHIFTER) || sscextras.player.SscForms.stage(form) >= 0 && sscextras.player.SscForms.stage(form) <= 2
+                && (sscextras.player.SscForms.stage(form) < 2 || CreatureInstinct.permanentTarget(player) != null);
     }
 
     /** Negative means no cuffs are equipped; both pairs contribute their actual capacity. */
@@ -84,7 +84,7 @@ public final class MetalCuffs {
             remaining -= step;
         }
         if (remaining < gain) {
-            var instinct = net.onixary.shapeShifterCurseFabric.player_form.instinct.RegPlayerInstinctComponent.PLAYER_INSTINCT_COMP.get(player);
+            var instinct = net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT.get(player);
             ((sscextras.InstinctTarget) instinct).sscExtras$addBlockedGain(gain - remaining);
         }
         return MathHelper.clamp(current + (float) remaining, 0, 100);

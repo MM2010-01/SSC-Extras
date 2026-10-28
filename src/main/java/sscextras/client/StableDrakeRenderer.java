@@ -1,10 +1,10 @@
 package sscextras.client;
 
-import mod.azure.azurelib.cache.object.GeoBone;
-import mod.azure.azurelib.core.animation.AnimationState;
-import mod.azure.azurelib.model.GeoModel;
-import mod.azure.azurelib.renderer.GeoEntityRenderer;
-import mod.azure.azurelib.renderer.layer.GeoRenderLayer;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.core.animation.AnimationState;
+import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.renderer.GeoEntityRenderer;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import net.minecraft.client.render.*;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
@@ -40,9 +40,9 @@ public final class StableDrakeRenderer extends GeoEntityRenderer<StableDrakeEnti
     }
 
     @Override protected void applyRotations(StableDrakeEntity drake, MatrixStack matrices, float age, float yaw,
-            float tickDelta, float nativeScale) {
+            float tickDelta) {
         PetrificationModelPose.transform("stable_drake", matrices,
-                () -> super.applyRotations(drake, matrices, age, yaw + 180, tickDelta, nativeScale));
+                () -> super.applyRotations(drake, matrices, age, yaw + 180, tickDelta));
     }
     @Override protected float getDeathMaxRotation(StableDrakeEntity drake) {
         return drake.deathTime > 0 && sscextras.petrification.Petrification.stoneAppearance(drake) ? 0 : super.getDeathMaxRotation(drake);

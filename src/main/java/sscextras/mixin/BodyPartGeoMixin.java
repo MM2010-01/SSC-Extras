@@ -2,8 +2,8 @@ package sscextras.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.*;
 import com.llamalad7.mixinextras.sugar.Local;
-import mod.azure.azurelib.cache.object.*;
-import mod.azure.azurelib.renderer.GeoRenderer;
+import software.bernie.geckolib.cache.object.*;
+import software.bernie.geckolib.renderer.GeoRenderer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,7 +12,7 @@ import sscextras.client.bodymorph.*;
 
 @Mixin(value=GeoRenderer.class,remap=false)
 public interface BodyPartGeoMixin {
-    @WrapOperation(method="renderCubesOfBone",at=@At(value="INVOKE",target="Lmod/azure/azurelib/renderer/GeoRenderer;renderCube(Lnet/minecraft/client/util/math/MatrixStack;Lmod/azure/azurelib/cache/object/GeoCube;Lnet/minecraft/client/render/VertexConsumer;IIFFFF)V",remap=true),remap=false)
+    @WrapOperation(method="renderCubesOfBone",at=@At(value="INVOKE",target="Lsoftware/bernie/geckolib/renderer/GeoRenderer;renderCube(Lnet/minecraft/client/util/math/MatrixStack;Lsoftware/bernie/geckolib/cache/object/GeoCube;Lnet/minecraft/client/render/VertexConsumer;IIFFFF)V",remap=true),remap=false)
     default void bodySurface(GeoRenderer<?> renderer,MatrixStack matrices,GeoCube cube,VertexConsumer vertices,int light,int overlay,
             float red,float green,float blue,float alpha,Operation<Void> original,@Local(argsOnly=true) GeoBone bone) {
         var context=BodyPartMaterials.context();

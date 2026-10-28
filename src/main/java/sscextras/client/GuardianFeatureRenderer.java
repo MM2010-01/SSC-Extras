@@ -15,7 +15,7 @@ public final class GuardianFeatureRenderer extends FeatureRenderer<AbstractClien
         int stage = RuneboundGuardian.stage(player);
         if (player.isInvisible() || RuneboundGuardian.state(player).detached) return;
         if (stage < 0) {
-            if (net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager.getForm(player)
+            if (net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player)
                     == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER)
                 GuardianEquipmentRenderer.original(player, getContextModel(), matrices, buffers, light);
             return;

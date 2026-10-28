@@ -10,7 +10,7 @@ import net.minecraft.registry.tag.TagKey;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.petrification.Petrification;
 import java.util.UUID;
 
@@ -21,7 +21,7 @@ public final class StoneBodies {
     private StoneBodies() { }
 
     private static StoneGolemForm form(LivingEntity entity) {
-        return entity instanceof PlayerEntity player && FormAbilityManager.getForm(player) instanceof StoneGolemForm stone ? stone : null;
+        return entity instanceof PlayerEntity player && sscextras.player.SscForms.master(FormUtils.getPlayerForm(player)) instanceof StoneGolemForm stone ? stone : null;
     }
     public static boolean material(LivingEntity entity) { return entity.getType().isIn(TYPES) || form(entity) != null; }
     public static boolean natural(LivingEntity entity) {

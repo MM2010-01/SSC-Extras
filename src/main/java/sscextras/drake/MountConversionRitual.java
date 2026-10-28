@@ -6,7 +6,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import sscextras.events.EventAssignments;
 import sscextras.events.NpcEvent;
 import sscextras.rituals.RitualProgress;
@@ -26,9 +26,9 @@ public final class MountConversionRitual extends NpcEvent {
 
     public MountConversionRitual(MountMerchantEntity merchant, ServerPlayerEntity player, RitualProgress progress, boolean pretend) {
         this.merchant = merchant; this.player = player;
-        var transform = TransformManager.getPlayerTransformData(player);
-        observedStage = transform.isTransforming && transform.curFromForm != null
-                ? transform.curFromForm.getIndex() : EarthenDrake.stage(player);
+        var transform = sscextras.player.SscTransforms.data(player);
+        observedStage = sscextras.player.SscTransforms.transforming(player) && transform.transformStartForm != null
+                ? sscextras.player.SscForms.stage(transform.transformStartForm) : EarthenDrake.stage(player);
         assignments = DrakeOutpostOwnership.get(player.getServer()).assignments();
         stages = new RitualStageRunner<>(List.of(
                 RitualStage.afterAndWhen("answer", pretend ? 60 : 0, ritual -> ritual.merchant.squaredDistanceTo(ritual.player) <= 4, MountConversionRitual::harness),
@@ -40,7 +40,7 @@ public final class MountConversionRitual extends NpcEvent {
                             MountMerchantEntity.say(ritual.player, "return_to_counter"); return true;
                         })), progress);
     }
-    private boolean transforming() { return TransformManager.getPlayerTransformData(player).isTransforming; }
+    private boolean transforming() { return sscextras.player.SscTransforms.transforming(player); }
     private boolean harness() {
         for (var item : List.of(DrakeEquipment.REINS, DrakeEquipment.SADDLE))
             if (!DrakeEquipment.equipHarnessPiece(player, item)) return false;

@@ -8,7 +8,7 @@ import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
 import sscextras.drake.DrakeShoes;
 
 public final class DrakeShoesFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
@@ -18,7 +18,7 @@ public final class DrakeShoesFeatureRenderer extends FeatureRenderer<AbstractCli
 
     private static boolean original(net.minecraft.entity.player.PlayerEntity player) {
         if (player.isInvisible() || player.isSpectator()) return false;
-        var form = RegPlayerFormComponent.PLAYER_FORM.get(player).getCurrentForm();
+        var form = net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT.get(player).nowForm;
         return form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE;
     }
 

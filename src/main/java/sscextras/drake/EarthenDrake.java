@@ -22,7 +22,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.registry.tag.BlockTags;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.*;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.status_effects.BaseTransformativeStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.transformative_effects.TransformativeStatus;
@@ -31,17 +31,17 @@ import sscextras.effigy.Infusions;
 import sscextras.ConfiguredLootChance;
 
 public final class EarthenDrake {
-    public static final PlayerFormBase[] FORMS = new PlayerFormBase[4];
-    public static final PlayerFormGroup GROUP;
+    public static final IForm[] FORMS = new IForm[4];
+    public static final IFormGroup GROUP;
     public static final BaseTransformativeStatusEffect CURSE;
     public static final TransformativeStatusPotion POTION_EFFECT;
     public static final Potion POTION;
 
     static {
-        var group = new PlayerFormGroup(id("earthen_drake"));
+        var group = new NormalGroup(id("earthen_drake"));
         for (int stage = 0; stage < FORMS.length; stage++) {
             FORMS[stage] = RegPlayerForms.registerPlayerForm(new EarthenDrakeForm(stage));
-            group.addForm(FORMS[stage], stage);
+            group.registerForm(stage + 1, 1, FORMS[stage]);
         }
         GROUP = RegPlayerForms.registerPlayerFormGroup(group);
         CURSE = RegTStatusEffect.register(id("to_earthen_drake_0_effect"), new TransformativeStatus(FORMS[0]));
@@ -55,7 +55,7 @@ public final class EarthenDrake {
     public static Identifier id(String path) { return new Identifier("ssc-extras", path); }
 
     public static void register() {
-        sscextras.player.PlayerStance.registerGroup(GROUP.GroupID, new sscextras.player.PlayerStance.Profile() {
+        sscextras.player.PlayerStance.registerGroup(GROUP.getGroupID(), new sscextras.player.PlayerStance.Profile() {
             public boolean supports(PlayerEntity player, sscextras.player.PlayerStance.Stance stance) {
                 return stance != sscextras.player.PlayerStance.Stance.UPRIGHT || stage(player) < 3;
             }
@@ -102,8 +102,8 @@ public final class EarthenDrake {
     public static ItemStack potion(Item item) { return PotionUtil.setPotion(new ItemStack(item), POTION); }
 
     public static int stage(PlayerEntity player) {
-        var form = FormAbilityManager.getForm(player);
-        return form.getGroup() == GROUP ? form.getIndex() : -1;
+        var form = FormUtils.getPlayerForm(player);
+        return form.getFormGroup() == GROUP ? sscextras.player.SscForms.stage(form) : -1;
     }
 
     public static boolean onAllFours(PlayerEntity player) {

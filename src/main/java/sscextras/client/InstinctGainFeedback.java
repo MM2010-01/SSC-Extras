@@ -1,26 +1,28 @@
 package sscextras.client;
 
 import net.minecraft.entity.player.PlayerEntity;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBase;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.PlayerInstinctComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import sscextras.CreatureInstinct;
 import sscextras.InstinctTarget;
 import sscextras.cuffs.MetalCuffs;
 
 public final class InstinctGainFeedback {
-    private PlayerInstinctComponent previous;
-    private PlayerFormBase previousForm;
+    private PlayerFormComponent previous;
+    private IForm previousForm;
     private float previousValue;
     private double previousBlockedGain;
     private int previousTick, until;
-    private float rate, cooldown;
+    private float rate, cooldown, baseRate;
     private boolean suppressed;
 
-    public void update(PlayerEntity player, PlayerInstinctComponent instinct) {
-        var form = FormAbilityManager.getForm(player);
+    public void update(PlayerEntity player, PlayerFormComponent instinct) {
+        var form = FormUtils.getPlayerForm(player);
         suppressed = MetalCuffs.isSuppressing(player);
         cooldown = CreatureInstinct.cooldownRate(player, instinct);
+        baseRate = InstinctUtils.getBaseInstinctRate(player);
         int tick = player.age;
         double blockedGain = ((InstinctTarget) instinct).sscExtras$getBlockedGain();
         float blockedChange = (float) Math.max(0, blockedGain - previousBlockedGain);
@@ -31,9 +33,9 @@ public final class InstinctGainFeedback {
             until = tick;
         } else {
             if (tick >= until) rate = 0;
-            float extra = change - Math.max(0, instinct.currentInstinctRate) * Math.max(1, tick - previousTick);
+            float extra = change - Math.max(0, instinct.instinctRate) * Math.max(1, tick - previousTick);
             if (extra > 0.001f) {
-                rate = Math.max(rate, Math.max(0, instinct.currentInstinctRate) + extra / 20);
+                rate = Math.max(rate, Math.max(0, instinct.instinctRate) + extra / 20);
                 until = tick + 20;
             }
         }
@@ -44,11 +46,16 @@ public final class InstinctGainFeedback {
         previousTick = tick;
     }
 
-    public boolean increasing(PlayerInstinctComponent instinct) {
-        return rate > 0 || instinct.isInstinctIncreasing || suppressed && instinct.currentInstinctRate > 0;
+    public boolean increasing(PlayerFormComponent instinct) {
+        float attempted = ((InstinctTarget) instinct).sscExtras$getAttemptedRate();
+        return rate > 0 || attempted > baseRate + 0.000001f || suppressed && attempted > 0;
     }
-    public boolean decreasing(PlayerInstinctComponent instinct) {
-        return rate <= 0 && instinct.isInstinctDecreasing && instinct.currentInstinctRate - cooldown < -0.000001f;
+    public boolean decreasing(PlayerFormComponent instinct) {
+        float attempted = ((InstinctTarget) instinct).sscExtras$getAttemptedRate();
+        return rate <= 0 && attempted < 0 && attempted - cooldown < -0.000001f;
     }
-    public float rate(PlayerInstinctComponent instinct) { return Math.max(rate, instinct.currentInstinctRate); }
+    public float rate(PlayerFormComponent instinct) {
+        float attempted = ((InstinctTarget) instinct).sscExtras$getAttemptedRate();
+        return rate > 0 ? Math.max(rate, attempted) : attempted;
+    }
 }

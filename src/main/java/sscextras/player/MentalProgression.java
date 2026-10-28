@@ -13,7 +13,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.CreatureInstinct;
 import sscextras.SscExtrasConfig;
 import sscextras.SscExtrasGameRules;
@@ -53,7 +53,7 @@ public final class MentalProgression {
     public static void instinctGained(PlayerEntity entity, double amount) {
         if (!(entity instanceof ServerPlayerEntity player) || !eligible(player) || !Double.isFinite(amount) || amount <= 0
                 || !player.getWorld().getGameRules().getBoolean(SscExtrasGameRules.INSTINCT_GAIN_INT_DRAIN)) return;
-        if (FormAbilityManager.getForm(player).getIndex() >= 2 && CreatureInstinct.permanentTarget(player) == null) return;
+        if (sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) >= 2 && CreatureInstinct.permanentTarget(player) == null) return;
         var state = state(player);
         double pending = state.instinctRemainder
                 + amount / SscExtrasConfig.instinctPerIntLoss(CreatureInstinct.progressionForm(player));
@@ -75,7 +75,7 @@ public final class MentalProgression {
     public static void tick(ServerPlayerEntity player) {
         var state = state(player);
         if (!eligible(player) || !player.getWorld().getGameRules().getBoolean(SscExtrasGameRules.PERMANENT_FORM_INT_DRAIN)
-                || FormAbilityManager.getForm(player).getIndex() < 3) {
+                || sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) < 3) {
             state.permanentTicks = 0;
             return;
         }

@@ -1,7 +1,7 @@
 package sscextras.player;
 
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBase;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 
 /** Stone material and physical traits, independent of a form's movement or soul lifecycle. */
 public class StoneGolemForm extends sscextras.golem.AbstractGolemForm {

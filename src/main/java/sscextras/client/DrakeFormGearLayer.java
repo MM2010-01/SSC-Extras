@@ -1,8 +1,8 @@
 package sscextras.client;
 
-import mod.azure.azurelib.cache.object.GeoBone;
-import mod.azure.azurelib.cache.object.BakedGeoModel;
-import mod.azure.azurelib.renderer.layer.GeoRenderLayer;
+import software.bernie.geckolib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormAnimatable;
@@ -56,7 +56,7 @@ public final class DrakeFormGearLayer extends GeoRenderLayer<FormAnimatable> {
             shoes[stage].captureGrip(animatable.e, bone.getName(), matrices);
             gear[stage].render(bone.getName(), matrices, buffers, light, reins, saddle, chest, claws, vanillaSaddle, blinkers, blinkersClosed);
             shoes[stage].render(bone.getName(), matrices, buffers, light, handShoes, footShoes);
-            // AzureLib may retain the shared fallback buffer for the next body bone.
+            // GeckoLib may retain the shared fallback buffer for the next body bone.
             buffers.getBuffer(renderType);
         }
     }

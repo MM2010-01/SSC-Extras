@@ -6,8 +6,9 @@ import sscextras.player.StoneGolemForm;
 public final class DrakeGolemForm extends StoneGolemForm {
     public DrakeGolemForm() {
         super(DrakeGolem.id("drake_golem_3"));
-        setPhase(PlayerFormPhase.PHASE_3); setBodyType(PlayerFormBodyType.FERAL);
-        setOverrideHandAnim(true); setIgnoreCursedMoon(true); setIgnoreCatalyst(true);
+        sscextras.player.SscForms.configureStage(this, 3);
+        bodyType(PlayerFormBodyType.FERAL);
+        appendFlag(net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.CatalystImmune);
     }
     @Override public boolean statue(net.minecraft.entity.player.PlayerEntity player) {
         var body = DrakeGolemBody.get(player); return body != null && body.statue();

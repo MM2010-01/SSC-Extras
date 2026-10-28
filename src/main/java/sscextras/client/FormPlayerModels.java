@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 /** Client-only factories. Each native PlayerEntityRenderer owns its model instances. */
 public final class FormPlayerModels {
@@ -16,9 +16,10 @@ public final class FormPlayerModels {
         if (FACTORIES.putIfAbsent(form, factory) != null) throw new IllegalArgumentException("Duplicate player rig: " + form);
     }
     public static AuthoredPlayerModel resolve(PlayerEntity player, Map<Identifier, AuthoredPlayerModel> instances) {
-        var id = FormAbilityManager.getForm(player).FormID; var factory = FACTORIES.get(id);
+        var id = FormUtils.getPlayerForm(player).getFormID(); var factory = FACTORIES.get(id);
         return factory == null ? null : instances.computeIfAbsent(id, key -> factory.get());
     }
+    public static boolean owns(PlayerEntity player) { return FACTORIES.containsKey(FormUtils.getPlayerForm(player).getFormID()); }
     public static int generation() { return generation; }
     public static void reload() { generation++; }
 }

@@ -4,7 +4,7 @@ import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import java.util.Comparator;
 import sscextras.SscExtrasConfig;
 
@@ -16,7 +16,7 @@ public final class GuardianDialogue {
         var state = RuneboundGuardian.state(player);
         if (RuneboundGuardian.stage(player) != 2 || !player.isAlive() || player.isSpectator()
                 || state.detached || state.ritualTicks > 0
-                || TransformManager.getPlayerTransformData(player).isTransforming) {
+                || sscextras.player.SscTransforms.transforming(player)) {
             stop(player); return;
         }
         if (!state.stageTwoHintShown) {

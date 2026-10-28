@@ -70,9 +70,9 @@ public final class SscExtrasClient implements ClientModInitializer {
         GolemStatueControls.register();
         for (int stage = 0; stage < 4; stage++) {
             int index = stage;
-            FormPlayerModels.register(sscextras.guardian.RuneboundGuardian.FORMS[stage].FormID, () -> new GuardianPlayerModel(index));
+            FormPlayerModels.register(sscextras.guardian.RuneboundGuardian.FORMS[stage].getFormID(), () -> new GuardianPlayerModel(index));
         }
-        FormPlayerModels.register(sscextras.golem.DrakeGolem.FORM.FormID, DrakeGolemPlayerModel::new);
+        FormPlayerModels.register(sscextras.golem.DrakeGolem.FORM.getFormID(), DrakeGolemPlayerModel::new);
         DrakeEquipmentClient.register();
         DrakeCameraControl.register();
         FeralPerception.register();

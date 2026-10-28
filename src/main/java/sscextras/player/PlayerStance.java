@@ -7,7 +7,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 public final class PlayerStance {
     public enum Stance { FORM_DEFAULT, UPRIGHT, QUADRUPEDAL }
@@ -61,9 +61,9 @@ public final class PlayerStance {
     }
     public static Profile profile(PlayerEntity player) {
         if (state(player).sscExtras$stance() == null) return NATIVE;
-        var form = FormAbilityManager.getForm(player);
-        Profile profile = FORMS.get(form.FormID);
-        if (profile == null && form.getGroup() != null) profile = GROUPS.get(form.getGroup().GroupID);
+        var form = FormUtils.getPlayerForm(player);
+        Profile profile = FORMS.get(form.getFormID());
+        if (profile == null && form.getFormGroup() != null) profile = GROUPS.get(form.getFormGroup().getGroupID());
         if (profile != null) return profile;
         // SSC's ordinary humanoid rig already has the shared four-limb pose adapter.
         return form.getBodyType() == PlayerFormBodyType.NORMAL && sscextras.guardian.RuneboundGuardian.stage(player) < 0 ? HUMANOID : NATIVE;

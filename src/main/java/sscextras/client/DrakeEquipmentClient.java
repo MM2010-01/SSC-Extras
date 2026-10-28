@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.onixary.shapeShifterCurseFabric.integration.origins.OriginsClient;
+import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
 import sscextras.drake.*;
 
 public final class DrakeEquipmentClient {
@@ -27,7 +27,7 @@ public final class DrakeEquipmentClient {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             var player = client.player;
             if (player == null) { lastMount = null; chestPressed = false; return; }
-            boolean pressed = OriginsClient.useSecondaryActivePowerKeybind.isPressed();
+            boolean pressed = ShapeShifterCurseFabricClient.useActiveSkill5PowerKeybind.isPressed();
             if (pressed && !chestPressed && client.currentScreen == null
                     && !DrakeEquipment.equipped(player, DrakeEquipment.RIDERS_CHEST).isEmpty())
                 ClientPlayNetworking.send(DrakeRiding.CHEST, PacketByteBufs.create());

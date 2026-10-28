@@ -54,7 +54,7 @@ public abstract class DrakeMouthItemMixin {
     }
 
     @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
-            target = "Lnet/onixary/shapeShifterCurseFabric/player_form/PlayerFormBase;getBodyType()Lnet/onixary/shapeShifterCurseFabric/player_form/PlayerFormBodyType;"))
+            target = "Lnet/onixary/shapeShifterCurseFabric/player_form/IForm;getBodyType()Lnet/onixary/shapeShifterCurseFabric/player_form/PlayerFormBodyType;"))
     private PlayerFormBodyType sscExtras$feralMouth(PlayerFormBodyType type, MatrixStack matrices, VertexConsumerProvider vertices,
             int light, LivingEntity entity, float limbAngle, float limbDistance, float tickDelta, float age, float yaw, float pitch) {
         return entity instanceof PlayerEntity player && DrakeFeralization.carriesInMouth(player) ? PlayerFormBodyType.FERAL : type;

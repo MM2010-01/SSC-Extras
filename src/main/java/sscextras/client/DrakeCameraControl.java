@@ -2,7 +2,6 @@ package sscextras.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.Perspective;
@@ -10,8 +9,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.PillagerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
 import sscextras.drake.*;
 
 public final class DrakeCameraControl {
@@ -25,14 +22,6 @@ public final class DrakeCameraControl {
     private DrakeCameraControl() { }
 
     public static void register() {
-        ClientPlayNetworking.registerGlobalReceiver(DrakeRitualTransform.RESET, (client, handler, buf, sender) -> {
-            boolean resume = buf.readBoolean();
-            client.execute(() -> {
-                TransformManager.getPlayerTransformData(client.player).reset();
-                TransformManager.executeClientTransformCompleteEffect();
-                if (resume) InstinctTicker.isPausing = false;
-            });
-        });
         ClientTickEvents.START_CLIENT_TICK.register(DrakeCameraControl::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> restore(client));
     }

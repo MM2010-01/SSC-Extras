@@ -23,12 +23,13 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraft.world.RaycastContext;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBase;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.data.StaticParams;
 import java.util.Comparator;
 import sscextras.SscExtrasConfig;
+import sscextras.player.SscForms;
 
 public final class DrakeSoulbinding {
     public static final int DAY_TICKS = 24000;
@@ -148,7 +149,7 @@ public final class DrakeSoulbinding {
         if (player.isSleeping()) player.wakeUp();
         DrakeLeashing.detach(player, false);
         DrakeRitualTransform.finish(player);
-        if (EarthenDrake.stage(player) < 0) FormAbilityManager.applyForm(player, EarthenDrake.FORMS[0]);
+        if (EarthenDrake.stage(player) < 0) TransformManager.immediatelyTransform(player, EarthenDrake.FORMS[0]);
         player.teleport(world, bed.x, bed.y, bed.z, DrakeStableLayout.outwardYaw(claim.stable, claim.gate()), 0);
         player.clearActiveItem(); player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
         claim.tryingToEscape = false;
@@ -534,14 +535,15 @@ public final class DrakeSoulbinding {
         hint(player, punishment ? "punishment_complete" : "ritual_complete");
     }
 
-    public static void formChanged(PlayerEntity player, PlayerFormBase form) {
+    public static void formChanged(PlayerEntity player, IForm oldForm, IForm form) {
         if (player.getWorld().isClient || !player.isAlive()) return;
         var claim = DrakeOutpostOwnership.claim(player);
-        if (claim != null && claim.soulbound && form.getGroup() == EarthenDrake.GROUP && form.getIndex() > claim.soulboundStage) {
-            claim.soulboundStage = form.getIndex();
+        if (claim != null && claim.soulbound && form.getFormGroup() == EarthenDrake.GROUP && SscForms.stage(form) > claim.soulboundStage) {
+            claim.soulboundStage = SscForms.stage(form);
             DrakeOutpostOwnership.get(player.getServer()).markDirty();
         }
-        if (claim != null && (claim.soulbound || claim.feral) && !claim.awaitingRespawn && EarthenDrake.stage(player) >= 0 && form.getGroup() != EarthenDrake.GROUP) {
+        if (claim != null && (claim.soulbound || claim.feral) && !claim.awaitingRespawn
+                && oldForm != null && oldForm.getFormGroup() == EarthenDrake.GROUP && form.getFormGroup() != EarthenDrake.GROUP) {
             clearCurse(player, claim);
             DrakeOutpostOwnership.get(player.getServer()).markDirty();
             hint(player, claim.feral ? "body_reverted_feral" : "soul_freed");
@@ -619,12 +621,12 @@ public final class DrakeSoulbinding {
         if (!alive && (claim == null || !claim.soulbound)
                 && (EarthenDrake.stage(player) == 3 || claim != null && claim.feral && EarthenDrake.stage(player) >= 0)) {
             DrakeRitualTransform.finish(player);
-            FormAbilityManager.applyForm(player, net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER);
+            FormUtils.setForm(player, net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER);
         }
         if (claim == null) return;
         if (!claim.soulbound) {
             claim.awaitingRespawn = false;
-            var form = FormAbilityManager.getForm(player);
+            var form = FormUtils.getPlayerForm(player);
             if (claim.feral && (form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER
                     || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_BEFORE_ENABLE)) {
                 DrakeOutpostOwnership.release(player);
@@ -635,7 +637,9 @@ public final class DrakeSoulbinding {
             }
             return;
         }
-        FormAbilityManager.applyForm(player, EarthenDrake.FORMS[claim.soulboundStage]);
+        // Respawn can retain the same form through CCA: reload its powers even when its ID is unchanged.
+        FormUtils._loadForm(player, EarthenDrake.FORMS[claim.soulboundStage], true);
+        FormUtils.updateFormHistory(player, EarthenDrake.FORMS[claim.soulboundStage]);
         claim.awaitingRespawn = false;
         syncSoul(player);
         SoulboundEquipment.enchant(player);

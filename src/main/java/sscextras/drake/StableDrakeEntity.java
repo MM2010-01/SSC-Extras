@@ -1,9 +1,9 @@
 package sscextras.drake;
 
-import mod.azure.azurelib.animatable.GeoEntity;
-import mod.azure.azurelib.core.animatable.instance.AnimatableInstanceCache;
-import mod.azure.azurelib.core.animation.AnimatableManager;
-import mod.azure.azurelib.util.AzureLibUtil;
+import software.bernie.geckolib.animatable.GeoEntity;
+import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.core.animation.AnimatableManager;
+import software.bernie.geckolib.util.GeckoLibUtil;
 import net.minecraft.entity.*;
 import net.minecraft.entity.ai.goal.*;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
@@ -25,8 +25,8 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import sscextras.CreatureInstinct;
 import sscextras.SscExtrasConfig;
 import sscextras.collar.Collars;
@@ -38,7 +38,7 @@ public final class StableDrakeEntity extends PathAwareEntity implements GeoEntit
     private static final TrackedData<Boolean> BLINKERS_CLOSED = DataTracker.registerData(StableDrakeEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> VANILLA_SADDLE = DataTracker.registerData(StableDrakeEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> CHESTED = DataTracker.registerData(StableDrakeEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private final AnimatableInstanceCache cache = AzureLibUtil.createInstanceCache(this);
+    private final AnimatableInstanceCache cache = GeckoLibUtil.createInstanceCache(this);
     private int contactCooldown;
     private ItemStack saddle = ItemStack.EMPTY, reins = ItemStack.EMPTY;
     private ItemStack chest = ItemStack.EMPTY;
@@ -165,16 +165,16 @@ public final class StableDrakeEntity extends PathAwareEntity implements GeoEntit
     public static boolean eligible(PlayerEntity player) {
         return player.isAlive() && !player.isCreative() && !player.isSpectator()
                 && (CreatureInstinct.matchesForm(player, EarthenDrake.CURSE)
-                || FormAbilityManager.getForm(player) == RegPlayerForms.ORIGINAL_BEFORE_ENABLE);
+                || FormUtils.getPlayerForm(player) == RegPlayerForms.ORIGINAL_BEFORE_ENABLE);
     }
 
     @Override public boolean tryAttack(Entity target) {
         if (target instanceof PlayerEntity player && !mayCurse(player)) return false;
         if (target instanceof PlayerEntity player && eligible(player)) {
             if (!getWorld().isClient && contactCooldown <= 0) {
-                if (FormAbilityManager.getForm(player) == RegPlayerForms.ORIGINAL_BEFORE_ENABLE) {
-                    if (!TransformManager.getPlayerTransformData(player).isTransforming)
-                        TransformManager.handleDirectTransform(player, RegPlayerForms.ORIGINAL_SHIFTER, false);
+                if (FormUtils.getPlayerForm(player) == RegPlayerForms.ORIGINAL_BEFORE_ENABLE) {
+                    if (!sscextras.player.SscTransforms.transforming(player))
+                        TransformManager.startTransform(player, RegPlayerForms.ORIGINAL_SHIFTER, null);
                 } else CreatureInstinct.add(player, EarthenDrake.CURSE);
                 contactCooldown = 100;
             }

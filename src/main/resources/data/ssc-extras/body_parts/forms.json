@@ -1169,6 +1169,112 @@
       ]
     }
   },
+  "shape-shifter-curse:bat_3_sub_avali": {
+    "ssc-extras:head": {
+      "joint": "bipedHead",
+      "offset": [
+        0,
+        24,
+        0
+      ]
+    },
+    "ssc-extras:body": {
+      "joint": "bipedBody",
+      "offset": [
+        0,
+        24,
+        0
+      ]
+    },
+    "ssc-extras:tail": {
+      "joint": "tail_0",
+      "offset": [
+        0,
+        16,
+        -3
+      ]
+    },
+    "ssc-extras:left_arm": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -4,
+        23,
+        0
+      ]
+    },
+    "ssc-extras:left_hand": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -4,
+        23,
+        0
+      ]
+    },
+    "ssc-extras:left_wing": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -4,
+        23,
+        0
+      ]
+    },
+    "ssc-extras:right_arm": {
+      "joint": "bipedRightArm",
+      "offset": [
+        4,
+        23,
+        0
+      ]
+    },
+    "ssc-extras:right_hand": {
+      "joint": "bipedRightArm",
+      "offset": [
+        4,
+        23,
+        0
+      ]
+    },
+    "ssc-extras:right_wing": {
+      "joint": "bipedRightArm",
+      "offset": [
+        4,
+        23,
+        0
+      ]
+    },
+    "ssc-extras:left_leg": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        14,
+        -3
+      ]
+    },
+    "ssc-extras:left_foot": {
+      "joint": "leftArch",
+      "offset": [
+        -2,
+        9,
+        -3
+      ]
+    },
+    "ssc-extras:right_leg": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        14,
+        -3
+      ]
+    },
+    "ssc-extras:right_foot": {
+      "joint": "rightArch",
+      "offset": [
+        2,
+        9,
+        -3
+      ]
+    }
+  },
   "shape-shifter-curse:familiar_fox_0": {
     "ssc-extras:body": {
       "joint": "ear_b_0",
@@ -2680,6 +2786,136 @@
         2,
         12,
         0
+      ]
+    }
+  },
+  "shape-shifter-curse:snow_fox_3_sub_marbled_polecat": {
+    "ssc-extras:body": {
+      "joint": "bipedBody",
+      "offset": [
+        0,
+        24,
+        0
+      ]
+    },
+    "ssc-extras:tail": {
+      "joint": "tailMount",
+      "offset": [
+        0,
+        6.3,
+        -0.8
+      ]
+    },
+    "ssc-extras:left_arm": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_0/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_hand/digit_1/claw": {
+      "joint": "bipedLeftArm",
+      "offset": [
+        -5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_arm": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_0/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:right_hand/digit_1/claw": {
+      "joint": "bipedRightArm",
+      "offset": [
+        5,
+        22,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_0/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_foot/digit_1/claw": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:left_leg": {
+      "joint": "bipedLeftLeg",
+      "offset": [
+        -2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_0/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_foot/digit_1/claw": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:right_leg": {
+      "joint": "bipedRightLeg",
+      "offset": [
+        2,
+        12,
+        0
+      ]
+    },
+    "ssc-extras:neck": {
+      "joint": "neck_0",
+      "offset": [
+        0,
+        25,
+        0
+      ]
+    },
+    "ssc-extras:head": {
+      "joint": "ik_head",
+      "offset": [
+        0,
+        30.3,
+        4
       ]
     }
   },

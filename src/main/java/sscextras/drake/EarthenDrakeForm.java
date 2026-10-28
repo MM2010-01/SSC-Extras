@@ -16,10 +16,9 @@ import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimStateEnum;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimSystem;
 import net.onixary.shapeShifterCurseFabric.player_animation.v3.AnimUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormPhase;
 import net.onixary.shapeShifterCurseFabric.player_form.forms.Form_FeralBase;
 
-public final class EarthenDrakeForm extends Form_FeralBase {
+public final class EarthenDrakeForm extends Form_FeralBase implements net.onixary.shapeShifterCurseFabric.player_form.utils.ModifyCapeRender {
     private final int stage;
     private final AbstractAnimStateController hunchedIdle = animation("earthen_drake_hunched_idle");
     private final AbstractAnimStateController hunchedWalk = animation("earthen_drake_hunched_walk");
@@ -29,10 +28,11 @@ public final class EarthenDrakeForm extends Form_FeralBase {
     public EarthenDrakeForm(int stage) {
         super(EarthenDrake.id("earthen_drake_" + stage));
         this.stage = stage;
-        setPhase(PlayerFormPhase.valueOf("PHASE_" + stage));
-        setBodyType(stage >= 2 ? PlayerFormBodyType.FERAL : PlayerFormBodyType.NORMAL);
-        setOverrideHandAnim(stage >= 2);
+        sscextras.player.SscForms.configureStage(this, stage);
+        bodyType(stage >= 2 ? PlayerFormBodyType.FERAL : PlayerFormBodyType.NORMAL);
     }
+
+    @Override public boolean NeedModifyXRotationAngle() { return stage >= 2; }
 
     private static AbstractAnimStateController animation(String path) {
         return new OneAnimController(new AnimUtils.AnimationHolderData(EarthenDrake.id(path)));
@@ -46,13 +46,13 @@ public final class EarthenDrakeForm extends Form_FeralBase {
                     (body.pivotZ + 3.4f * MathHelper.cos(body.pitch)) / 16);
         }
         return stage == 3 ? new Vec3d(0, player.isInSneakingPose() ? .66875 : .70, -.35)
-                : super.getCapeIdleLoc(player);
+                : new Vec3d(0, 0, .125);
     }
 
     @Environment(EnvType.CLIENT)
     @Override public float getCapeBaseRotateAngle(AbstractClientPlayerEntity player) {
         if (stage == 2) return (float)Math.toDegrees(capeBody(player).pitch) - (player.isInSneakingPose() ? 25 : 0);
-        return stage == 3 ? (player.isInSneakingPose() ? 57 : 82) : super.getCapeBaseRotateAngle(player);
+        return stage == 3 ? (player.isInSneakingPose() ? 57 : 82) : 0;
     }
 
     @Environment(EnvType.CLIENT)

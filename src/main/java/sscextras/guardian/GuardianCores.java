@@ -27,7 +27,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.drake.DrakeEquipment;
 import java.util.*;
 import java.util.function.Consumer;
@@ -279,7 +279,7 @@ public final class GuardianCores {
             var state = RuneboundGuardian.state(player);
             player.setCameraEntity(player); removeAnchor(player);
             player.teleport((ServerWorld)shell.getWorld(), shell.getX(), shell.getY(), shell.getZ(), shell.getYaw(), 0);
-            FormAbilityManager.applyForm(player, RuneboundGuardian.FORMS[3]);
+            net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager.immediatelyTransform(player, RuneboundGuardian.FORMS[3]);
             player.getInventory().readNbt(shell.inventory); restoreAccessories(player, shell.accessories);
             if (!equip(player, core.copyWithCount(1))) return false;
             sscextras.bodymorph.BodyMorphState.get(player).readSnapshot(shell.bodyParts().snapshot());

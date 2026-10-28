@@ -1,6 +1,6 @@
 package sscextras.client;
 
-import mod.azure.azurelib.cache.object.*;
+import software.bernie.geckolib.cache.object.*;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.*;

@@ -18,7 +18,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.UUID;
 
 public final class DrakeLeashing {
@@ -34,7 +34,7 @@ public final class DrakeLeashing {
                 && (EarthenDrake.stage(player) >= 0 || originalWithReins(player));
     }
     public static boolean originalWithReins(PlayerEntity player) {
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         return (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE)
                 && !DrakeEquipment.equipped(player, DrakeEquipment.REINS).isEmpty();
     }

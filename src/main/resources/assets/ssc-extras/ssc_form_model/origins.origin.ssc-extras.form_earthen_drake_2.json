@@ -20,17 +20,17 @@
   "texture_mask": "ssc-extras:textures/form/earthen_drake_mask.png",
   "animation_system": "ssc-extras:earthen_drake",
   "animation_system_config": {
-    "stage": 2
-  },
-  "builtin_controller_data": {
-    "tail_chain": {
-      "tail": [
-        0,
-        1,
-        2,
-        3,
-        4
-      ]
+    "stage": 2,
+    "tail": {
+      "chain": {
+        "tail": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
     }
   }
 }

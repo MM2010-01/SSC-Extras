@@ -49,7 +49,7 @@ public final class GuardianRitual {
         if (village.ritualTicks > 0 || village.rebuildTicks > 0 || state.ritualTicks > 0 || state.detached
                 || sscextras.drake.DrakeOutpostOwnership.get(player.getServer()).assignments().owner(player.getUuid()) != null
                 || player.hasVehicle() || player.hasPassengers() || sscextras.drake.DrakeSoulbinding.ritualActive(player)
-                || net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager.getPlayerTransformData(player).isTransforming) return "busy";
+                || sscextras.player.SscTransforms.transforming(player)) return "busy";
         if (RuneboundGuardian.stage(player) != 2 || !GuardianEquipment.complete(player)) return "guardian_required";
         var world = player.getServer().getWorld(village.world);
         if (world == null) return "pedestal_unavailable";

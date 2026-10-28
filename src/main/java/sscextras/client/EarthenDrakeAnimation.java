@@ -1,7 +1,7 @@
 package sscextras.client;
 
 import com.google.gson.JsonObject;
-import mod.azure.azurelib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoBone;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;

@@ -16,9 +16,9 @@ import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctManager;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
 import sscextras.CreatureInstinct;
 
@@ -30,9 +30,9 @@ public final class DrakeInstinct {
     public static float costMultiplier(PlayerEntity player) {
         int stage = EarthenDrake.stage(player);
         if (stage >= 0) return stage < 3 ? INSTINCT_COST : 1;
-        if (FormAbilityManager.getForm(player) != RegPlayerForms.ORIGINAL_SHIFTER) return 1;
+        if (FormUtils.getPlayerForm(player) != RegPlayerForms.ORIGINAL_SHIFTER) return 1;
         var target = CreatureInstinct.getTarget(player);
-        if (target != null) return target.getGroup() == EarthenDrake.GROUP ? INSTINCT_COST : 1;
+        if (target != null) return target.getFormGroup() == EarthenDrake.GROUP ? INSTINCT_COST : 1;
         var curse = EffectManager.getTransformativeEffect(player);
         return curse != null && curse.getTransformativeEffectType() == EarthenDrake.CURSE ? INSTINCT_COST : 1;
     }
@@ -43,10 +43,10 @@ public final class DrakeInstinct {
         if (stage == 3) return amount;
         if (stage >= 0 && DrakeSoulbinding.drakeSoul(player)) amount *= 2;
         if (stage < 0) {
-            var form = FormAbilityManager.getForm(player);
+            var form = FormUtils.getPlayerForm(player);
             var target = CreatureInstinct.getTarget(player);
             var curse = EffectManager.getTransformativeEffect(player);
-            if (form.getIndex() >= 0 || !(target != null && target.getGroup() == EarthenDrake.GROUP
+            if (sscextras.player.SscForms.stage(form) >= 0 || !(target != null && target.getFormGroup() == EarthenDrake.GROUP
                     || target == null && curse != null && curse.getTransformativeEffectType() == EarthenDrake.CURSE)) return amount;
         }
         var claim = DrakeOutpostOwnership.claim(player);
@@ -86,7 +86,7 @@ public final class DrakeInstinct {
                     && sscextras.player.EmptySlot.bareMainHand(player)) {
                 var block = world.getBlockState(pos);
                 if (!block.isAir() && block.getHardness(world, pos) >= 0) {
-                    InstinctManager.applyImmediateEffect(player, "SSC_EXTRAS_DRAKE_DIG", 0.8f);
+                    InstinctUtils.addInstinctEffect(player, new InstinctUtils.InstinctEffect(new net.minecraft.util.Identifier("ssc-extras:drake_dig"), 0.8f, 1), true);
                 }
             }
             return ActionResult.PASS;
@@ -95,16 +95,16 @@ public final class DrakeInstinct {
 
     public static void pet(PlayerEntity player) {
         if (!player.getWorld().isClient && EarthenDrake.stage(player) < 3 && canGain(player))
-            InstinctManager.applyImmediateEffect(player, "SSC_EXTRAS_DRAKE_PET", .5f);
+            InstinctUtils.addInstinctEffect(player, new InstinctUtils.InstinctEffect(new net.minecraft.util.Identifier("ssc-extras:drake_pet"), .5f, 1), true);
     }
 
     public static void handFed(PlayerEntity player) {
         if (!player.getWorld().isClient && EarthenDrake.stage(player) <= 1 && canGain(player))
-            InstinctManager.applyImmediateEffect(player, "SSC_EXTRAS_DRAKE_HAND_FED", 2);
+            InstinctUtils.addInstinctEffect(player, new InstinctUtils.InstinctEffect(new net.minecraft.util.Identifier("ssc-extras:drake_hand_fed"), 2, 1), true);
     }
 
     private static boolean canGain(PlayerEntity player) {
-        return !InstinctTicker.isPausing && EarthenDrake.stage(player) >= 0
+        return !InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false) && EarthenDrake.stage(player) >= 0
                 && CreatureInstinct.canGain(player, EarthenDrake.CURSE);
     }
 }

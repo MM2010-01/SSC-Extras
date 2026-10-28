@@ -12,7 +12,7 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.*;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.status_effects.BaseTransformativeStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.transformative_effects.TransformativeStatus;
@@ -20,21 +20,19 @@ import net.onixary.shapeShifterCurseFabric.status_effects.transformative_effects
 
 public final class RuneboundGuardian {
     public static final Identifier STATUE_TOGGLE = id("guardian_statue_toggle");
-    public static final PlayerFormBase[] FORMS = new PlayerFormBase[4];
-    public static final PlayerFormGroup GROUP;
+    public static final IForm[] FORMS = new IForm[4];
+    public static final IFormGroup GROUP;
     public static final BaseTransformativeStatusEffect CURSE;
     public static final Potion POTION;
     public static final TagKey<Item> TOOLS = TagKey.of(RegistryKeys.ITEM, id("guardian_tools"));
     public static final TagKey<Item> STONES = TagKey.of(RegistryKeys.ITEM, id("guardian_stones"));
 
     static {
-        var group = new PlayerFormGroup(id("runebound_guardian"));
+        var group = new NormalGroup(id("runebound_guardian"));
         for (int stage = 0; stage < 4; stage++) {
-            var form = new GuardianForm(stage)
-                    .setPhase(PlayerFormPhase.valueOf("PHASE_" + stage))
-                    .setBodyType(PlayerFormBodyType.NORMAL).setIgnoreCursedMoon(stage == 3);
+            var form = new GuardianForm(stage);
             FORMS[stage] = RegPlayerForms.registerPlayerForm(form);
-            group.addForm(form, stage);
+            group.registerForm(stage + 1, 1, form);
         }
         GROUP = RegPlayerForms.registerPlayerFormGroup(group);
         CURSE = RegTStatusEffect.register(id("to_runebound_guardian_0_effect"), new TransformativeStatus(FORMS[0]));
@@ -47,14 +45,14 @@ public final class RuneboundGuardian {
     private RuneboundGuardian() { }
     public static Identifier id(String path) { return new Identifier("ssc-extras", path); }
     public static int stage(PlayerEntity player) {
-        var form = FormAbilityManager.getForm(player);
-        return form.getGroup() == GROUP ? form.getIndex() : -1;
+        var form = FormUtils.getPlayerForm(player);
+        return form.getFormGroup() == GROUP ? sscextras.player.SscForms.stage(form) : -1;
     }
     public static GuardianState state(PlayerEntity player) { return GuardianComponents.KEY.get(player); }
     public static boolean construct(PlayerEntity player) { return stage(player) >= 2; }
 
     public static void register() {
-        sscextras.player.PlayerStance.registerGroup(GROUP.GroupID, new sscextras.player.PlayerStance.Profile() {
+        sscextras.player.PlayerStance.registerGroup(GROUP.getGroupID(), new sscextras.player.PlayerStance.Profile() {
             public boolean supports(PlayerEntity player, sscextras.player.PlayerStance.Stance stance) { return true; }
             public sscextras.player.PlayerStance.Stance current(PlayerEntity player) {
                 return sscextras.player.PlayerStance.requested(player) ? sscextras.player.PlayerStance.Stance.QUADRUPEDAL : sscextras.player.PlayerStance.Stance.UPRIGHT;

@@ -8,7 +8,7 @@
   },
   "entity_action": {
     "type": "shape-shifter-curse:add_instinct",
-    "instinct_effect_id": "SSC_EXTRAS_DRAKE_RAW_FOOD",
+    "instinct_effect_id": "ssc-extras:drake_raw_food",
     "value": 0.1,
     "duration": 20
   }

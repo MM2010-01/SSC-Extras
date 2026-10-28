@@ -16,7 +16,7 @@ public final class GuardianAbilityPower extends Power implements Active {
     private long nextUse;
     public GuardianAbilityPower(PowerType<?> type, LivingEntity entity, boolean overdrive) {
         super(type, entity); this.overdrive = overdrive;
-        key.key = overdrive ? "key.origins.primary_active" : "key.origins.secondary_active";
+        key.key = overdrive ? "key.shape-shifter-curse.active_skill_1" : "key.shape-shifter-curse.active_skill_5";
     }
     @Override public Key getKey() { return key; }
     @Override public void setKey(Key key) { this.key = key; }

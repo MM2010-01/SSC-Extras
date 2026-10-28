@@ -8,7 +8,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.HudGaugeConfig;
 
 /** Read-only gauge lifecycle, tier calculation, native textures, presets and feedback. */
@@ -63,7 +63,9 @@ public abstract class AbstractGauge {
     /** display is in points; raw units drive feedback independently of effective caps. */
     public record Sample(double display, int rawUnits, int unitsPerPoint, Object context, boolean locked,
                          Icon leftIcon, Icon rightIcon, Text label, Text leftLabel, Text rightLabel) { }
-    private static final Identifier FULL = texture("instinct_bar_full"), EMPTY = texture("instinct_bar_empty"), LOCK = texture("instinct_bar_lock");
+    private record BarRegion(int u,int v) { }
+    private static final Identifier BAR = texture("instinct_bar");
+    private static final BarRegion FULL = new BarRegion(80,5), EMPTY = new BarRegion(0,5), LOCK = new BarRegion(0,35);
     private final String id, textPrefix, insertion;
     private final Mode mode;
     private final Preset preset;
@@ -85,7 +87,7 @@ public abstract class AbstractGauge {
     public static boolean allowed(MinecraftClient client) {
         return client.player != null && !client.options.hudHidden && client.interactionManager != null
                 && client.interactionManager.hasStatusBars()
-                && !FormAbilityManager.getForm(client.player).equals(RegPlayerForms.ORIGINAL_BEFORE_ENABLE);
+                && !FormUtils.getPlayerForm(client.player).equals(RegPlayerForms.ORIGINAL_BEFORE_ENABLE);
     }
     /** Call even while idle-hidden. A disabled or externally hidden gauge establishes a new baseline. */
     public final boolean update(PlayerEntity player, float delta) {
@@ -146,9 +148,9 @@ public abstract class AbstractGauge {
             feedback.render(context, x + (width - 27) / 2, barY - 7, sample.label() == null ? 16 : 8);
         }
     }
-    private static void tinted(DrawContext context, Identifier texture, int x, int y, int width, int totalWidth, int color) {
+    private static void tinted(DrawContext context, BarRegion region, int x, int y, int width, int totalWidth, int color) {
         context.setShaderColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1);
-        context.drawTexture(texture, x, y, width, 5, 0, 0, Math.round(WIDTH * width / (float)totalWidth), 5, WIDTH, 5);
+        context.drawTexture(BAR, x, y, width, 5, region.u(), region.v(), Math.round(WIDTH * width / (float)totalWidth), 5, 160, 40);
         context.setShaderColor(1, 1, 1, 1);
     }
     private static void label(DrawContext context, Text text, int x, int y, int width, float maxScale, boolean right, int color) {

@@ -16,9 +16,9 @@ import net.minecraft.util.Hand;
 import net.onixary.shapeShifterCurseFabric.util.Accessory.AccessoryUtils;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
 import sscextras.CreatureInstinct;
 import sscextras.collar.Collars;
@@ -100,11 +100,11 @@ public final class DrakeEquipment {
         if (fit.changed()) {
             var pending = CreatureInstinct.getTarget(player);
             // A successfully fitted harness starts its own curse, not an old species' buildup.
-            if (pending != null && pending.getGroup() != EarthenDrake.GROUP
-                    && FormAbilityManager.getForm(player) == RegPlayerForms.ORIGINAL_SHIFTER
+            if (pending != null && pending.getFormGroup() != EarthenDrake.GROUP
+                    && FormUtils.getPlayerForm(player) == RegPlayerForms.ORIGINAL_SHIFTER
                     && !EffectManager.hasTransformativeEffect(player)
-                    && !TransformManager.getPlayerTransformData(player).isTransforming)
-                InstinctTicker.clearInstinct(player);
+                    && !sscextras.player.SscTransforms.transforming(player))
+                InstinctUtils.clearInstinct(player);
             item.onEquip(fit.stack(), player, new AccessoryItem.SlotData(new net.minecraft.util.Identifier(
                     AccessoryEquipment.slotNamespace(),
                     AccessoryEquipment.backend() == null ? group + "/" + name : name), fit.index()));

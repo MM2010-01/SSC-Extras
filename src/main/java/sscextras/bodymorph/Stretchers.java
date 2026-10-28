@@ -7,7 +7,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.collar.AccessoryEquipment;
 import sscextras.player.PlayerMind;
 
@@ -19,7 +19,7 @@ public final class Stretchers {
     public static final NeckStretcherItem NECK = new NeckStretcherItem();
     private Stretchers() { }
     public static boolean originalBody(PlayerEntity player) {
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         return form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE || form == RegPlayerForms.ORIGINAL_SHIFTER;
     }
     public static boolean matureMuzzle(PlayerEntity player) {

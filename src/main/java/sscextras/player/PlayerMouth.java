@@ -7,7 +7,7 @@ import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.UseAction;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.drake.*;
 import sscextras.trainer.QuadrupedalTrainer;
 
@@ -22,7 +22,7 @@ public final class PlayerMouth {
 
     /** Existing form/feral/shoe mouth handling, before the trainer adds its own attachment. */
     public static boolean withoutTrainer(PlayerEntity player) {
-        return !player.isSpectator() && (FormAbilityManager.getForm(player).getBodyType() == PlayerFormBodyType.FERAL
+        return !player.isSpectator() && (FormUtils.getPlayerForm(player).getBodyType() == PlayerFormBodyType.FERAL
                 || DrakeFeralization.permanent(player)
                 || DrakeFeralization.temporary(player) && EarthenDrake.stage(player) >= 0
                 || DrakeShoes.hands(player));

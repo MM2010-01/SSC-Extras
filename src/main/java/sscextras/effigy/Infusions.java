@@ -18,7 +18,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,7 +32,7 @@ public final class Infusions {
 
     public static boolean restricted(PlayerEntity player, InfusionSlot slot, ItemStack stack) {
         if (!slot.accepts(stack)) return false;
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         if (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE) return false;
         var powers = PowerHolderComponent.KEY.get(player);
         if (slot.armor()) return powers.getPowers(RestrictArmorPower.class).stream()

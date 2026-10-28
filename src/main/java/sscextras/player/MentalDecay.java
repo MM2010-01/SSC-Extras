@@ -5,7 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 /** Form policy only. PlayerMind remains the sole owner of points, saves and synchronization. */
 public final class MentalDecay {
@@ -25,7 +25,7 @@ public final class MentalDecay {
     /** Call once after the action succeeds on the server, never from a permission check or renderer. */
     public static double onAction(ServerPlayerEntity player, Identifier action) {
         if (RULES.isEmpty()) return 0;
-        var rules = RULES.get(FormAbilityManager.getForm(player).FormID);
+        var rules = RULES.get(FormUtils.getPlayerForm(player).getFormID());
         if (rules == null) return 0;
         Double cost = rules.get(action);
         return cost == null ? 0 : PlayerMind.losePoints(player, cost);

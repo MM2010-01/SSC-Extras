@@ -1,8 +1,8 @@
 package sscextras.mixin;
 
-import mod.azure.azurelib.core.animatable.GeoAnimatable;
-import mod.azure.azurelib.renderer.GeoObjectRenderer;
-import mod.azure.azurelib.cache.object.GeoBone;
+import software.bernie.geckolib.core.animatable.GeoAnimatable;
+import software.bernie.geckolib.renderer.GeoObjectRenderer;
+import software.bernie.geckolib.cache.object.GeoBone;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormAnimatable;

@@ -5,21 +5,21 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.*;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.player.PlayerStance;
 
 /** The approved mature stone body; earlier stages and Guardian soul mechanics are separate work. */
 public final class DrakeGolem {
-    public static final PlayerFormBase FORM = RegPlayerForms.registerPlayerForm(new DrakeGolemForm());
-    public static final PlayerFormGroup GROUP = RegPlayerForms.registerPlayerFormGroup(
-            new PlayerFormGroup(id("drake_golem")).addForm(FORM, 3));
+    public static final IForm FORM = RegPlayerForms.registerPlayerForm(new DrakeGolemForm());
+    public static final IFormGroup GROUP = RegPlayerForms.registerPlayerFormGroup(
+            new NormalGroup(id("drake_golem")).registerForm(4, 1, FORM));
     private DrakeGolem() { }
     public static Identifier id(String path) { return new Identifier("ssc-extras", path); }
-    public static boolean is(PlayerEntity player) { return FormAbilityManager.getForm(player) == FORM; }
+    public static boolean is(PlayerEntity player) { return FORM.isPlayerFormSoft(player); }
     public static void register() {
         var factory = DrakeGolemBody.factory();
         Registry.register(ApoliRegistries.POWER_FACTORY, factory.getSerializerId(), factory);
-        PlayerStance.registerForm(FORM.FormID, new PlayerStance.Profile() {
+        PlayerStance.registerForm(FORM.getFormID(), new PlayerStance.Profile() {
             public boolean supports(PlayerEntity player, PlayerStance.Stance stance) { return stance != PlayerStance.Stance.UPRIGHT; }
             public PlayerStance.Stance current(PlayerEntity player) { return PlayerStance.Stance.QUADRUPEDAL; }
             public void refresh(net.minecraft.server.network.ServerPlayerEntity player) {

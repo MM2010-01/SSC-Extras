@@ -1,8 +1,8 @@
 package sscextras.client;
 
 import java.util.IdentityHashMap;
-import mod.azure.azurelib.cache.object.*;
-import mod.azure.azurelib.renderer.layer.GeoRenderLayer;
+import software.bernie.geckolib.cache.object.*;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;

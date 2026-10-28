@@ -15,9 +15,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
-import net.onixary.shapeShifterCurseFabric.render.form_render.FormAnimatable;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
 import sscextras.drake.DrakeSoulbinding;
@@ -85,14 +83,14 @@ public final class DrakeSoulRenderer {
         ghost.age = soul.owner.age;
         ghost.setPosition(soul.owner.getPos());
         var form = stage < 0 ? RegPlayerForms.ORIGINAL_SHIFTER : EarthenDrake.FORMS[stage];
-        RegPlayerFormComponent.PLAYER_FORM.get(ghost).setCurrentForm(form);
+        net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT.get(ghost).setForm(form);
         var playerRenderer = stage < 0 && soul.owner.getModel().equals("slim") ? slimRenderer : renderer;
         var body = playerRenderer.getModel();
         body.setVisible(true); body.child = false; body.sneaking = false; body.riding = false; body.handSwingProgress = 0;
         body.setAngles(ghost, 0, 0, ghost.age + tickDelta, 0, 0);
         if (stage == 2) EarthenDrakeAnimation.poseAllFours(body, 0, 0, ghost.age + tickDelta, 0, 0);
         if (stage == 3) EarthenDrakeAnimation.posePermanentRestBody(body);
-        var formRenderer = stage < 0 ? null : FormRenderUtils.getFormRenderer(form.getFormOriginLayerID(), form.getFormOriginID());
+        var formRenderer = stage < 0 ? null : FormRenderUtils.getFormRenderer(form.getFormLayer().getLeft(), form.getFormLayer().getRight());
         FormModel model = formRenderer == null ? null : (FormModel)formRenderer.getGeoModel();
         if (model != null) hideParts(body, model);
         float scale = stage == 3 ? 1.8f : stage == 2 ? 2.2f / 1.8f : stage == 1 ? 2f / 1.8f : 1;
@@ -103,7 +101,7 @@ public final class DrakeSoulRenderer {
         body.render(matrices, buffers.getBuffer(RenderLayer.getEntityTranslucent(skinRenderer.getTexture(ghost))),
                 LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, .62f, .84f, 1, alpha);
         if (model != null) {
-            var animatable = (FormAnimatable)formRenderer.getAnimatable();
+            var animatable = formRenderer.realAnimatable;
             var previousPlayer = animatable.e;
             var previousModelPlayer = model.entity;
             formRenderer.setPlayer(ghost, false);
@@ -114,13 +112,17 @@ public final class DrakeSoulRenderer {
                 matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180));
                 matrices.translate(0, -1.51, 0);
                 matrices.translate(-.5, -.5, -.5);
-                model.AnimationSystem.beforeRender(formRenderer, model, renderer, ghost, 0, 0, tickDelta, ghost.age + tickDelta, 0, 0);
+                model.AnimationSystem.beforeRender(formRenderer, model, renderer, ghost, matrices, buffers,
+                        LightmapTextureManager.MAX_LIGHT_COORDINATE, 0, 0, tickDelta, ghost.age + tickDelta, 0, 0);
                 model.AnimationSystem.processAnimation(formRenderer, model, renderer, ghost, 0, 0, tickDelta, ghost.age + tickDelta, 0, 0);
                 var layer = RenderLayer.getEntityTranslucent(model.getTextureResource(animatable));
                 formRenderer.reRender(baked, matrices, buffers, animatable, layer, buffers.getBuffer(layer), tickDelta,
                         LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, .62f, .84f, 1, alpha);
-                model.AnimationSystem.afterRender(formRenderer, model, renderer, ghost, 0, 0, tickDelta, ghost.age + tickDelta, 0, 0);
+                model.AnimationSystem.afterRender(formRenderer, model, renderer, ghost, matrices, buffers,
+                        LightmapTextureManager.MAX_LIGHT_COORDINATE, 0, 0, tickDelta, ghost.age + tickDelta, 0, 0);
                 matrices.pop();
+                model.AnimationSystem.finishRender(formRenderer, model, renderer, ghost, matrices, buffers,
+                        LightmapTextureManager.MAX_LIGHT_COORDINATE, 0, 0, tickDelta, ghost.age + tickDelta, 0, 0);
             } finally {
                 animatable.e = previousPlayer;
                 model.entity = previousModelPlayer;

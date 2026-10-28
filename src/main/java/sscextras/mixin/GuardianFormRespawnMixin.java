@@ -1,8 +1,6 @@
 package sscextras.mixin;
 
 import net.minecraft.server.network.ServerPlayerEntity;
-import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.RegPlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.util.PlayerEventHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -12,12 +10,12 @@ import sscextras.guardian.RuneboundGuardian;
 
 @Mixin(value = PlayerEventHandler.class, remap = false)
 public abstract class GuardianFormRespawnMixin {
-    @Inject(method = "copyFormAndAbility", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "copyFormData", at = @At("TAIL"))
     private static void sscExtras$coreDeathForm(ServerPlayerEntity oldPlayer, ServerPlayerEntity player, CallbackInfo ci) {
         if (!RuneboundGuardian.state(oldPlayer).coreDeath) return;
-        RegPlayerFormComponent.PLAYER_FORM.get(player).setCurrentForm(RegPlayerForms.ORIGINAL_SHIFTER);
+        // Keep the native ALWAYS_COPY data (including earned perks), then retire the destroyed body.
+        sscextras.guardian.GuardianEquipment.resetDestroyedCoreForm(player);
         // GuardianEquipment applies the form after the native respawn packet has installed the new player.
-        ci.cancel();
     }
 
     @Inject(method = "copyTransformativeEffect", at = @At("HEAD"), cancellable = true)

@@ -33,6 +33,10 @@
       "ssc-extras:tail",
       "ssc-extras:tail"
     ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
     "bipedBody": [
       "ssc-extras:body"
     ],
@@ -217,6 +221,10 @@
       "ssc-extras:body",
       "ssc-extras:body"
     ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
     "bipedBody": [
       "ssc-extras:body",
       "ssc-extras:body",
@@ -301,6 +309,10 @@
       "ssc-extras:body",
       "ssc-extras:body",
       "ssc-extras:body"
+    ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
     ],
     "bipedBody": [
       "ssc-extras:body",
@@ -686,6 +698,10 @@
       "ssc-extras:tail",
       "ssc-extras:tail"
     ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
     "bipedBody": [
       "ssc-extras:body",
       "ssc-extras:body",
@@ -1056,6 +1072,10 @@
       "ssc-extras:body",
       "ssc-extras:body"
     ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
     "bipedBody": [
       "ssc-extras:body",
       "ssc-extras:body",
@@ -1166,6 +1186,184 @@
       "ssc-extras:left_foot",
       "ssc-extras:right_hand",
       "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:bat_3_sub_avali": {
+    "bipedHead": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_r_a_0": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_r_b_0": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_l_a_0": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_l_b_0": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tailMount": [],
+    "tail_0": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_hand",
+      "ssc-extras:left_hand",
+      "ssc-extras:left_hand",
+      "ssc-extras:left_hand",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_wing",
+      "ssc-extras:left_hand"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_hand",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_wing",
+      "ssc-extras:right_hand"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg"
+    ],
+    "leftCalf": [
+      "ssc-extras:left_leg"
+    ],
+    "leftArch": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot",
+      "ssc-extras:left_foot"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg"
+    ],
+    "rightCalf": [
+      "ssc-extras:right_leg"
+    ],
+    "rightArch": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot",
+      "ssc-extras:right_foot"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ],
+    "$paw_bones": [
+      "bipedLeftArm",
+      "bipedRightArm",
+      "leftArch",
+      "rightArch"
     ]
   },
   "shape-shifter-curse:familiar_fox_0": {
@@ -1314,6 +1512,10 @@
       "ssc-extras:body",
       "ssc-extras:body"
     ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
     "bipedBody": [
       "ssc-extras:body",
       "ssc-extras:body",
@@ -1407,6 +1609,10 @@
       "ssc-extras:body",
       "ssc-extras:body",
       "ssc-extras:body"
+    ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
     ],
     "bipedBody": [
       "ssc-extras:body",
@@ -1502,6 +1708,10 @@
       "ssc-extras:body",
       "ssc-extras:body",
       "ssc-extras:body"
+    ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
     ],
     "bipedBody": [
       "ssc-extras:body",
@@ -1832,6 +2042,10 @@
       "ssc-extras:body",
       "ssc-extras:body"
     ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
     "bipedBody": [
       "ssc-extras:body",
       "ssc-extras:body",
@@ -2113,6 +2327,10 @@
       "ssc-extras:body",
       "ssc-extras:body"
     ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
     "bipedBody": [
       "ssc-extras:body",
       "ssc-extras:body"
@@ -2165,6 +2383,104 @@
       "ssc-extras:right_leg",
       "ssc-extras:right_foot/digit_0/claw",
       "ssc-extras:right_foot/digit_1/claw"
+    ],
+    "$limbs": [
+      "ssc-extras:left_hand",
+      "ssc-extras:left_foot",
+      "ssc-extras:right_hand",
+      "ssc-extras:right_foot"
+    ]
+  },
+  "shape-shifter-curse:snow_fox_3_sub_marbled_polecat": {
+    "bipedHead": [],
+    "bipedBody": [
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "lowerBody": [
+      "ssc-extras:body",
+      "ssc-extras:body",
+      "ssc-extras:body"
+    ],
+    "tailMount": [
+      "ssc-extras:tail",
+      "ssc-extras:tail"
+    ],
+    "tail_0": [
+      "ssc-extras:tail"
+    ],
+    "tail_1": [
+      "ssc-extras:tail"
+    ],
+    "tail_2": [
+      "ssc-extras:tail"
+    ],
+    "tail_3": [
+      "ssc-extras:tail"
+    ],
+    "tail_4": [
+      "ssc-extras:tail"
+    ],
+    "tail_5": [
+      "ssc-extras:tail"
+    ],
+    "bipedLeftArm": [
+      "ssc-extras:left_arm",
+      "ssc-extras:left_arm",
+      "ssc-extras:left_hand/digit_0/claw",
+      "ssc-extras:left_hand/digit_1/claw"
+    ],
+    "bipedRightArm": [
+      "ssc-extras:right_arm",
+      "ssc-extras:right_arm",
+      "ssc-extras:right_hand/digit_0/claw",
+      "ssc-extras:right_hand/digit_1/claw"
+    ],
+    "bipedLeftLeg": [
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_leg",
+      "ssc-extras:left_foot/digit_0/claw",
+      "ssc-extras:left_foot/digit_1/claw"
+    ],
+    "bipedRightLeg": [
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_foot/digit_0/claw",
+      "ssc-extras:right_foot/digit_1/claw",
+      "ssc-extras:right_leg",
+      "ssc-extras:right_leg"
+    ],
+    "neckMount": [],
+    "neck_0": [
+      "ssc-extras:neck"
+    ],
+    "neck_1": [
+      "ssc-extras:neck"
+    ],
+    "neck_2": [
+      "ssc-extras:neck"
+    ],
+    "ik_head": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_a_0": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "ear_b_0": [
+      "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
     ],
     "$limbs": [
       "ssc-extras:left_hand",
@@ -2260,6 +2576,10 @@
       "ssc-extras:head",
       "ssc-extras:head"
     ],
+    "eyeRoot": [
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
     "bipedBody": [
       "ssc-extras:body",
       "ssc-extras:body",
@@ -2333,6 +2653,10 @@
       "ssc-extras:head",
       "ssc-extras:head",
       "ssc-extras:head",
+      "ssc-extras:head",
+      "ssc-extras:head"
+    ],
+    "eyeRoot": [
       "ssc-extras:head",
       "ssc-extras:head"
     ],

@@ -35,9 +35,7 @@
     "java": ">=17",
     "minecraft": "1.20.1",
     "fabricloader": ">=0.15.0",
-    "shape-shifter-curse": [
-      "1.9.2",
-      "1.9.2-sinytra-connector"
-    ]
+    "shape-shifter-curse": "1.10.0",
+    "geckolib": ">=4.8.4 <5"
   }
 }

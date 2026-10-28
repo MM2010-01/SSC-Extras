@@ -72,7 +72,7 @@ public abstract class GuardianModelMixin extends LivingEntityRenderer<AbstractCl
     @Inject(method = "renderArm", at = @At("TAIL"))
     private void guardianOriginalCuff(MatrixStack matrices, VertexConsumerProvider buffers, int light,
             AbstractClientPlayerEntity player, ModelPart arm, ModelPart sleeve, CallbackInfo ci) {
-        if (net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager.getForm(player)
+        if (net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player)
                 != net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER
                 || sscextras.guardian.GuardianEquipment.equipped(player, "wrist").isEmpty()) return;
         sscextras.client.GuardianEquipmentRenderer.limb(player, arm, arm == ((PlayerEntityRenderer)(Object)this).getModel().leftArm,

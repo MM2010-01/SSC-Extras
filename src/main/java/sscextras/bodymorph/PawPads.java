@@ -4,7 +4,7 @@ import java.util.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.trainer.TrainerMorphs;
 
 /** Pad policy consumes the shared anatomy API; it owns no additional player state. */
@@ -18,7 +18,7 @@ public final class PawPads {
         net.minecraft.registry.Registry.register(net.minecraft.registry.Registries.STATUS_EFFECT, BodyParts.id("growing_pads"), GROWING);
     }
     public static boolean supportsGrowth(PlayerEntity player) {
-        return FormAbilityManager.getForm(player).getBodyType() == PlayerFormBodyType.NORMAL
+        return FormUtils.getPlayerForm(player).getBodyType() == PlayerFormBodyType.NORMAL
                 || sscextras.SscExtrasGameRules.pawpadGrowthWhitelisted(player);
     }
     public static List<Identifier> present(PlayerEntity player) {

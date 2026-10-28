@@ -4,7 +4,7 @@ import java.util.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.bodymorph.*;
 
 /** One adapter for all individual-morph rows; native whole-form anatomy is never counted. */
@@ -41,7 +41,7 @@ public final class BodyMorphGauge extends AbstractGauge {
         // Derived hands/feet use their owning arm/leg shape's body predicate.
         if (shape == null || !shape.supported().test(player)) return null;
         int units = (int)Math.round(BodyMorphGauges.progress(binding, source.read(player)) * BodyMorphState.MAX_PROGRESS);
-        return new Sample(units / 240d, units, 240, FormAbilityManager.getForm(player).FormID,
+        return new Sample(units / 240d, units, 240, FormUtils.getPlayerForm(player).getFormID(),
                 false, left, right, null, leftLabel, rightLabel);
     }
 }

@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 /** Explicit, source-authored form bindings. These describe existing anatomy without storing a second copy. */
 public final class NativeBodyParts {
@@ -33,13 +33,13 @@ public final class NativeBodyParts {
         BodyAnatomy.register(BodyParts.id("native_forms"), NativeBodyParts::parts);
     }
     private static Map<Identifier, BodyAnatomy.NativePart> parts(PlayerEntity player) {
-        var form = FormAbilityManager.getForm(player); var bindings = FORMS.get(form.FormID);
+        var form = FormUtils.getPlayerForm(player); var bindings = FORMS.get(form.getFormID());
         var result = new LinkedHashMap<Identifier, BodyAnatomy.NativePart>();
         // The vanilla body is also a provider; add-on rigs should explicitly register their extra anatomy.
         for (var part : List.of(BodyParts.BODY, BodyParts.HEAD, BodyParts.FACE, BodyParts.LEFT_ARM, BodyParts.RIGHT_ARM,
                 BodyParts.LEFT_LEG, BodyParts.RIGHT_LEG, BodyParts.LEFT_HAND, BodyParts.RIGHT_HAND, BodyParts.LEFT_FOOT, BodyParts.RIGHT_FOOT))
-            result.put(part, new BodyAnatomy.NativePart(form.FormID, 1, 1, BodyParts.get(part).attachment()));
-        if (bindings != null) bindings.forEach((part, attachment) -> result.put(part, new BodyAnatomy.NativePart(form.FormID, 1, 1, attachment)));
+            result.put(part, new BodyAnatomy.NativePart(form.getFormID(), 1, 1, BodyParts.get(part).attachment()));
+        if (bindings != null) bindings.forEach((part, attachment) -> result.put(part, new BodyAnatomy.NativePart(form.getFormID(), 1, 1, attachment)));
         return result;
     }
 }

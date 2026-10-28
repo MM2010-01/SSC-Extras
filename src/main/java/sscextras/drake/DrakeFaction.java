@@ -16,7 +16,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.onixary.shapeShifterCurseFabric.util.AttackEntityDataTracker;
 import net.onixary.shapeShifterCurseFabric.util.ModTags;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
 import sscextras.SscExtrasGameRules;
 import java.util.Comparator;
@@ -174,14 +174,14 @@ public final class DrakeFaction {
         if (reins && saddle && !upgrade) return null;
         boolean cursedPiece = reins || !DrakeEquipment.equipped(player, DrakeEquipment.SADDLE).isEmpty();
         var pending = sscextras.CreatureInstinct.getTarget(player);
-        boolean pendingDrake = FormAbilityManager.getForm(player).getIndex() < 0
-                && (pending != null && pending.getGroup() == EarthenDrake.GROUP
+        boolean pendingDrake = sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) < 0
+                && (pending != null && pending.getFormGroup() == EarthenDrake.GROUP
                 || player.hasStatusEffect(EarthenDrake.CURSE) || player.hasStatusEffect(EarthenDrake.POTION_EFFECT));
         var rules = player.getWorld().getGameRules();
         boolean drakeRecruiting = rules.getBoolean(SscExtrasGameRules.PILLAGER_RECRUIT_DRAKE)
                 && (EarthenDrake.stage(player) >= 0 || cursedPiece || pendingDrake);
         boolean uncursedRecruiting = rules.getBoolean(SscExtrasGameRules.PILLAGER_RECRUIT_UNCURSED)
-                && FormAbilityManager.getForm(player).getIndex() < 0
+                && sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) < 0
                 && (!EffectManager.hasTransformativeEffect(player) || cursedPiece || pendingDrake);
         if (!drakeRecruiting && !uncursedRecruiting) return null;
         if (upgrade) return DrakeEquipment.BLINDING_REIN;

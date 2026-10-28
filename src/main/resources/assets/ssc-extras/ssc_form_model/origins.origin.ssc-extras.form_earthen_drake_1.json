@@ -14,15 +14,15 @@
   "texture_mask": "ssc-extras:textures/form/earthen_drake_mask.png",
   "animation_system": "ssc-extras:earthen_drake",
   "animation_system_config": {
-    "stage": 1
-  },
-  "builtin_controller_data": {
-    "tail_chain": {
-      "tail": [
-        0,
-        1,
-        2
-      ]
+    "stage": 1,
+    "tail": {
+      "chain": {
+        "tail": [
+          0,
+          1,
+          2
+        ]
+      }
     }
   }
 }

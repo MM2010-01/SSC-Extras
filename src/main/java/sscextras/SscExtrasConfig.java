@@ -2,7 +2,7 @@ package sscextras;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBase;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import sscextras.rituals.RitualService;
@@ -196,12 +196,12 @@ public final class SscExtrasConfig {
     public static float petrificationIIIMovementBreakChance() { return petrificationIIIMovementBreakChance; }
     public static double instinctPerIntLoss() { return instinctPerIntLoss; }
     /** Exact stage override, then native form group override, then the global ratio. */
-    public static double instinctPerIntLoss(PlayerFormBase form) {
+    public static double instinctPerIntLoss(IForm form) {
         if (form == null) return instinctPerIntLoss;
-        Double exact = instinctPerIntLossOverrides.get(form.FormID);
+        Double exact = instinctPerIntLossOverrides.get(form.getFormID());
         if (exact != null) return exact;
-        return form.getGroup() == null ? instinctPerIntLoss
-                : instinctPerIntLossOverrides.getOrDefault(form.getGroup().GroupID, instinctPerIntLoss);
+        return form.getFormGroup() == null ? instinctPerIntLoss
+                : instinctPerIntLossOverrides.getOrDefault(form.getFormGroup().getGroupID(), instinctPerIntLoss);
     }
     public static double permanentFormIntLoss() { return permanentFormIntLoss; }
     public static int permanentFormIntIntervalTicks() { return permanentFormIntIntervalTicks; }

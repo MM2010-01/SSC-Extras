@@ -17,13 +17,11 @@ import net.minecraft.util.Formatting;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.text.Text;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBase;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormDynamic;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormPhase;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.RegPlayerInstinctComponent;
-import net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.status_effects.BaseTransformativeStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.CTPUtils;
@@ -61,6 +59,10 @@ public final class Collars {
         TamingCollar.register();
         if (AccessoryEquipment.backend() != null) {
             ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> CollarSlots.recoverLegacy(handler.player));
+            // SSC 1.10 skips its TrinketImpl when Curios wins; retain only legacy recovery callbacks.
+            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("trinkets")) {
+                LegacyCollarTrinket.register(FERALIZING, CURSED, TAMING);
+            }
         }
         Registry.register(Registries.ITEM_GROUP, new Identifier("ssc-extras", "main"), FabricItemGroup.builder()
                 .displayName(Text.translatable("itemGroup.ssc-extras"))
@@ -95,14 +97,14 @@ public final class Collars {
     }
 
     public static boolean isCursed(PlayerEntity player) {
-        return FormAbilityManager.getForm(player).getIndex() >= 0 || EffectManager.hasTransformativeEffect(player)
+        return sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) >= 0 || EffectManager.hasTransformativeEffect(player)
                 || CreatureInstinct.getTarget(player) != null;
     }
 
     public static boolean tryEquip(PlayerEntity player, ItemStack source) {
         if (!(player instanceof ServerPlayerEntity) || source.isEmpty() || !source.isOf(CURSED)
                 || CleansedEquipment.isCleansed(source)
-                || FormAbilityManager.getForm(player).getIndex() == 3 || !canAutoEquip(player)) return false;
+                || sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) == 3 || !canAutoEquip(player)) return false;
         CollarSlots.Slot destination = null;
         for (var slot : CollarSlots.get(player)) {
             if (!slot.stack().isEmpty()) return false;
@@ -204,19 +206,19 @@ public final class Collars {
         return id != null && Registries.STATUS_EFFECT.get(id) instanceof BaseTransformativeStatusEffect effect ? effect : null;
     }
 
-    public static PlayerFormBase infusionForm(ItemStack stack) {
+    public static IForm infusionForm(ItemStack stack) {
         if (!stack.hasNbt()) return null;
         Identifier id = Identifier.tryParse(stack.getNbt().getString(INFUSION_FORM));
         return id == null ? null : RegPlayerForms.getPlayerForm(id);
     }
 
-    public static boolean validForm(PlayerFormBase form) {
-        return form != null && form.getIndex() >= 0 && form.getPhase() != PlayerFormPhase.PHASE_CLEAR
-                && RegPlayerForms.playerForms.containsKey(form.FormID);
+    public static boolean validForm(IForm form) {
+        return form != null && sscextras.player.SscForms.stage(form) >= 0
+                && RegPlayerForms.playerForms.containsKey(form.getFormID());
     }
 
-    private static boolean availableForm(PlayerEntity player, PlayerFormBase form) {
-        return validForm(form) && (!(form instanceof PlayerFormDynamic dynamic) || dynamic.IsPlayerCanUse(player));
+    private static boolean availableForm(PlayerEntity player, IForm form) {
+        return validForm(form) && FormUtils.isFormCanUse(player, form);
     }
 
     public static List<BaseTransformativeStatusEffect> naturalCurses() {
@@ -241,46 +243,47 @@ public final class Collars {
     public static void applyCurse(PlayerEntity player, ItemStack stack) {
         if (!(player instanceof ServerPlayerEntity) || !player.isAlive() || player.isSpectator()) return;
         ensureNaturalCurse(stack, player.getRandom());
-        if (TransformManager.getPlayerTransformData(player).isTransforming
-                || FormAbilityManager.getForm(player).getIndex() >= 0 || EffectManager.hasTransformativeEffect(player)) return;
+        if (sscextras.player.SscTransforms.transforming(player)
+                || sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) >= 0 || EffectManager.hasTransformativeEffect(player)) return;
         BaseTransformativeStatusEffect effect = infusion(stack);
-        PlayerFormBase target = effect instanceof CustomTransformativeStatue ? infusionForm(stack)
+        IForm target = effect instanceof CustomTransformativeStatue ? infusionForm(stack)
                 : effect == null ? null : effect.getToForm(player);
         if (effect == null || !availableForm(player, target)) return;
         var pending = CreatureInstinct.getTarget(player);
         if (pending != null && pending != target) return;
-        if (FormAbilityManager.getForm(player) == RegPlayerForms.ORIGINAL_BEFORE_ENABLE) {
+        if (FormUtils.getPlayerForm(player) == RegPlayerForms.ORIGINAL_BEFORE_ENABLE) {
             stack.getOrCreateNbt().putBoolean(AWAKENING, true);
-            TransformManager.handleDirectTransform(player, RegPlayerForms.ORIGINAL_SHIFTER, false);
+            TransformManager.startTransform(player, RegPlayerForms.ORIGINAL_SHIFTER, null);
             return;
         }
         stack.getOrCreateNbt().remove(AWAKENING);
-        if (effect instanceof CustomTransformativeStatue) CTPUtils.setTransformativePotionForm(player, target.FormID);
+        if (effect instanceof CustomTransformativeStatue) CTPUtils.setTransformativePotionForm(player, target.getFormID());
         EffectManager.overrideEffect(player, effect);
-        ((InstinctTarget) RegPlayerInstinctComponent.PLAYER_INSTINCT_COMP.get(player)).sscExtras$setTarget(target.FormID);
-        RegPlayerInstinctComponent.PLAYER_INSTINCT_COMP.sync(player);
+        ((InstinctTarget) PlayerFormComponent.COMPONENT.get(player)).sscExtras$setTarget(target.getFormID());
+        PlayerFormComponent.COMPONENT.sync(player);
     }
 
     public static float instinctRate(PlayerEntity player) {
         if (!player.isAlive() || player.isSpectator()
-                || InstinctTicker.isPausing || TransformManager.getPlayerTransformData(player).isTransforming) return 0;
+                || InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false) || sscextras.player.SscTransforms.transforming(player)) return 0;
         int strength = strength(player);
         if (strength == 0) return 0;
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         if (form == RegPlayerForms.ORIGINAL_SHIFTER) {
             var effect = EffectManager.getTransformativeEffect(player);
             if (CreatureInstinct.getTarget(player) == null && effect != null) {
                 var target = effect.getTransformativeEffectType().getToForm(player);
-                if (target != null) ((InstinctTarget) RegPlayerInstinctComponent.PLAYER_INSTINCT_COMP.get(player)).sscExtras$setTarget(target.FormID);
+                if (target != null) ((InstinctTarget) PlayerFormComponent.COMPONENT.get(player)).sscExtras$setTarget(target.getFormID());
             }
             if (CreatureInstinct.getTarget(player) == null) return 0;
-        } else if (form.getIndex() < 0 || (form.getIndex() >= 2 && CreatureInstinct.permanentTarget(player) == null)) return 0;
+        } else if (sscextras.player.SscForms.stage(form) < 0 || (sscextras.player.SscForms.stage(form) >= 2 && CreatureInstinct.permanentTarget(player) == null)) return 0;
         return sscextras.drake.DrakeInstinct.stallGain(player, strength * 0.05f) / CreatureInstinct.costMultiplier(player);
     }
 
-    public static java.util.function.Consumer<net.minecraft.entity.Entity> ambientVoice(PlayerFormBase form) {
-        if (form == null || form.getGroup() == null || !form.getGroup().hasForm(3)) return null;
-        var originId = form.getGroup().getForm(3).getFormOriginID();
+    public static java.util.function.Consumer<net.minecraft.entity.Entity> ambientVoice(PlayerEntity player, IForm form) {
+        var finalForm = form == null ? null : sscextras.player.SscForms.firstAtStage(form.getFormGroup(), 3, player);
+        if (finalForm == null) return null;
+        var originId = finalForm.getFormLayer().getRight();
         if (!net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginRegistry.contains(originId)) return null;
         for (var power : net.onixary.shapeShifterCurseFabric.integration.origins.origin.OriginRegistry.get(originId).getPowerTypes()) {
             var id = power.getIdentifier();
@@ -301,9 +304,9 @@ public final class Collars {
     public static void voice(PlayerEntity player, ItemStack collar) {
         if (player.age % 200 != 0 || !player.isAlive() || player.isSleeping() || player.isSilent() || player.isSpectator()
                 || player.getRandom().nextFloat() >= .3f) return;
-        var form = FormAbilityManager.getForm(player);
-        float volume = Math.min(4, Math.max(1, form.getIndex() + 1)) * .25f;
-        if (form.getIndex() < 0) {
+        var form = FormUtils.getPlayerForm(player);
+        float volume = Math.min(4, Math.max(1, sscextras.player.SscForms.stage(form) + 1)) * .25f;
+        if (sscextras.player.SscForms.stage(form) < 0) {
             form = CreatureInstinct.getTarget(player);
             if (form == null) {
                 form = infusionForm(collar);
@@ -311,7 +314,7 @@ public final class Collars {
                 if (form == null && curse != null) form = curse.getToForm(player);
             }
         }
-        var action = ambientVoice(form);
+        var action = ambientVoice(player, form);
         if (action == null) return;
         float previous = VOICE_VOLUME.get();
         VOICE_VOLUME.set(volume);

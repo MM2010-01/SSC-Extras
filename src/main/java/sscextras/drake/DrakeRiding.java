@@ -57,7 +57,7 @@ public final class DrakeRiding {
         if(stage==3)return 1.15;
         if(stage==2)return .95;
         if(stage>=0&&mountForm(player))return stage==1?.87:.78;
-        if(net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager.getForm(player).getBodyType()
+        if(net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player).getBodyType()
                 ==net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType.FERAL)
             // SSC's common feral torso carries the saddle one model block above ground.
             // The seated player's pelvis is .4 blocks above its vehicle offset.

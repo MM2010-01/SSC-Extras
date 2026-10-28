@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.List;
 
 public final class CollarItem extends AccessoryItem {
@@ -35,7 +35,7 @@ public final class CollarItem extends AccessoryItem {
     }
 
     private void refreshBinding(ItemStack stack, PlayerEntity player) {
-        if (cursed && !taming && FormAbilityManager.getForm(player).getIndex() == 3) {
+        if (cursed && !taming && sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) == 3) {
             // Curios checks the enchantment before consulting canUnequip.
             CleansedEquipment.binding(stack, false);
         } else {
@@ -78,7 +78,7 @@ public final class CollarItem extends AccessoryItem {
             Collars.voice(player, stack);
             if (taming) TamingCollar.name(player, stack);
             if (stack.hasNbt() && stack.getNbt().getBoolean(Collars.AWAKENING)
-                    && !net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager.getPlayerTransformData(player).isTransforming) {
+                    && !sscextras.player.SscTransforms.transforming(player)) {
                 stack.getNbt().remove(Collars.AWAKENING);
                 Collars.applyCurse(player, stack);
             }
@@ -99,7 +99,7 @@ public final class CollarItem extends AccessoryItem {
         if (CleansedEquipment.isCleansed(stack)) return true;
         if (entity instanceof PlayerEntity player && player.isCreative()) return true;
         if (taming) return false;
-        if (cursed) return entity instanceof PlayerEntity player && FormAbilityManager.getForm(player).getIndex() == 3;
+        if (cursed) return entity instanceof PlayerEntity player && sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) == 3;
         return super.canUnequip(stack, entity, slot);
     }
 
@@ -119,7 +119,7 @@ public final class CollarItem extends AccessoryItem {
         var effect = Collars.infusion(stack);
         var form = Collars.infusionForm(stack);
         tooltip.add(effect == null ? Text.translatable("tooltip.ssc-extras.collar.infuse").formatted(Formatting.GRAY)
-                : Text.translatable("tooltip.ssc-extras.collar.infused", form == null ? effect.getName() : form.getFormName())
+                : Text.translatable("tooltip.ssc-extras.collar.infused", form == null ? effect.getName() : form.getContentText(net.onixary.shapeShifterCurseFabric.data.CodexData.ContentType.NAME))
                         .formatted(Formatting.LIGHT_PURPLE));
     }
 }

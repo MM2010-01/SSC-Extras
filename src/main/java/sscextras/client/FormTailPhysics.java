@@ -4,7 +4,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.onixary.shapeShifterCurseFabric.render.form_render.DefaultModelAnimationSystem;
 import sscextras.mixin.FormTailDataAccessor;
 import sscextras.mixin.FormTailStateAccessor;
-import mod.azure.azurelib.cache.object.GeoBone;
+import software.bernie.geckolib.cache.object.GeoBone;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -51,14 +51,15 @@ public final class FormTailPhysics {
     }
 
     public static Drag sample(PlayerEntity player, float tickDelta) {
-        // In SSC 1.9.2 these two hooks use only the player and tick delta.
-        ANIMATION.beforeRender(null, null, null, player, 0, 0, tickDelta, 0, 0, 0);
-        var state = (FormTailDataAccessor) FormTailStateAccessor.sscExtras$tails().get(player.getUuid());
+        // SSC 1.10 owns both the cached drag and its per-render integration.
+        // These two native hooks only consume the player and tick delta.
+        ANIMATION.beforeRender(null, null, null, player, null, null, 0, 0, 0, tickDelta, 0, 0, 0);
+        var state = (FormTailDataAccessor) FormTailStateAccessor.sscExtras$tails().get(player);
         var drag = new Drag(state.sscExtras$horizontalDrag(), state.sscExtras$verticalDrag());
-        ANIMATION.afterRender(null, null, null, player, 0, 0, tickDelta, 0, 0, 0);
+        ANIMATION.finishRender(null, null, null, player, null, null, 0, 0, 0, tickDelta, 0, 0, 0);
         return drag;
     }
 
-    public static void reset(PlayerEntity player) { FormTailStateAccessor.sscExtras$tails().remove(player.getUuid()); }
+    public static void reset(PlayerEntity player) { FormTailStateAccessor.sscExtras$tails().setDirtyA(player); }
     public static void clear() { FormTailStateAccessor.sscExtras$tails().clear(); }
 }

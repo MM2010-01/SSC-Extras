@@ -10,7 +10,7 @@ import net.minecraft.potion.PotionUtil;
 import net.minecraft.sound.SoundEvents;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomPotions;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,7 +23,7 @@ public abstract class WitchInstinctPotionMixin {
     @Inject(method = "attack", at = @At("HEAD"), cancellable = true)
     private void sscExtras$continueFamiliarPotions(LivingEntity target, float pullProgress, CallbackInfo ci) {
         if (!(target instanceof PlayerEntity player)
-                || FormAbilityManager.getForm(player).equals(RegPlayerForms.ORIGINAL_SHIFTER)
+                || FormUtils.getPlayerForm(player).equals(RegPlayerForms.ORIGINAL_SHIFTER)
                 || !CreatureInstinct.canGain(player, RegTStatusEffect.TO_FAMILIAR_FOX_0_EFFECT)) return;
         WitchEntity witch = (WitchEntity) (Object) this;
         var velocity = target.getVelocity();

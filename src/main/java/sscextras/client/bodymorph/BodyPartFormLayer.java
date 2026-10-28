@@ -1,8 +1,8 @@
 package sscextras.client.bodymorph;
 
 import java.util.*;
-import mod.azure.azurelib.cache.object.*;
-import mod.azure.azurelib.renderer.layer.GeoRenderLayer;
+import software.bernie.geckolib.cache.object.*;
+import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import net.minecraft.client.model.*;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
@@ -23,7 +23,7 @@ public final class BodyPartFormLayer extends GeoRenderLayer<FormAnimatable> {
     @Override public void renderForBone(MatrixStack matrices,FormAnimatable form,GeoBone bone,RenderLayer layer,
             VertexConsumerProvider buffers,VertexConsumer vertices,float delta,int light,int overlay) {
         if(form.e==null||form.e.isInvisible()||form.e.isSpectator()||bone.isHidden()||light==0x7ffffffe)return;
-        int index=switch(bone.getName()){case "bipedLeftArm"->0;case "bipedRightArm"->1;case "bipedLeftLeg"->2;case "bipedRightLeg"->3;default->-1;};
+        int index=NativeBodySurfaces.pawIndex(form.e,bone.getName());
         if(index<0||!NativeBodySurfaces.ownsLimb(form.e,BodyParts.PAWS.get(index)))return;
         var fit=fits.computeIfAbsent(bone,value->TrainerFormLayer.fit(value,false));if(fit==null)return;
         var view=BodyAnatomy.part(form.e,BodyParts.PADS.get(index));

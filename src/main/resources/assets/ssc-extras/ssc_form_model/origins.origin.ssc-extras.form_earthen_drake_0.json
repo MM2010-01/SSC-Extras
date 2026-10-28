@@ -9,13 +9,13 @@
   "texture_mask": "ssc-extras:textures/form/earthen_drake_mask.png",
   "animation_system": "ssc-extras:earthen_drake",
   "animation_system_config": {
-    "stage": 0
-  },
-  "builtin_controller_data": {
-    "tail_chain": {
-      "tail": [
-        0
-      ]
+    "stage": 0,
+    "tail": {
+      "chain": {
+        "tail": [
+          0
+        ]
+      }
     }
   }
 }

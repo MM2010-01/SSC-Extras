@@ -19,8 +19,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctManager;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import java.util.*;
 import sscextras.SscExtrasConfig;
 import sscextras.rituals.RitualService;
@@ -149,9 +149,9 @@ public final class GuardianVillages {
         }
         GuardianDialogue.tick(player);
         GuardianRepairEvent.update(player);
-        if (!InstinctTicker.isPausing && stage < 3 && !player.isCreative() && !player.isSpectator() && player.age % 100 == 0) {
-            if (inVillage(player)) InstinctManager.applyImmediateEffect(player, "SSC_EXTRAS_GUARDIAN_VILLAGE", .1f);
-            if (GuardianPedestal.standing(player)) InstinctManager.applyImmediateEffect(player, "SSC_EXTRAS_GUARDIAN_PEDESTAL", .2f);
+        if (!InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false) && stage < 3 && !player.isCreative() && !player.isSpectator() && player.age % 100 == 0) {
+            if (inVillage(player)) InstinctUtils.addInstinctEffect(player, new InstinctUtils.InstinctEffect(new net.minecraft.util.Identifier("ssc-extras:guardian_village"), .1f, 1), true);
+            if (GuardianPedestal.standing(player)) InstinctUtils.addInstinctEffect(player, new InstinctUtils.InstinctEffect(new net.minecraft.util.Identifier("ssc-extras:guardian_pedestal"), .2f, 1), true);
         }
         if (stage >= 2 && player.age % 20 == 0) sendVision(player);
         if(state.brain==null && state.protecting) stopProtecting(player);

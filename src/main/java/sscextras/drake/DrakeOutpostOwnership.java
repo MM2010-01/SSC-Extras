@@ -26,7 +26,7 @@ import net.minecraft.util.math.GlobalPos;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
-import net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -317,7 +317,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
     }
 
     private static boolean recruitEscaped(PlayerEntity player, Claim claim) {
-        var form = FormAbilityManager.getForm(player);
+        var form = FormUtils.getPlayerForm(player);
         boolean outside = (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE)
                 && (!player.getWorld().getRegistryKey().equals(claim.world)
                     || !DrakeCaptureGoal.near(claim.stable, player.getPos(), 16));
@@ -341,7 +341,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
         if (EarthenDrake.stage(player) < 0 || player.isSleeping() || !player.isAlive() || player.isSpectator()
                 || !claim.world.equals(player.getWorld().getRegistryKey())
                 || !DrakeCaptureGoal.near(claim.stable, player.getPos(), 16)
-                || net.onixary.shapeShifterCurseFabric.player_form.transform.TransformManager.getPlayerTransformData(player).isTransforming) return;
+                || sscextras.player.SscTransforms.transforming(player)) return;
         var data = get(player.getServer());
         var site = GlobalPos.create(claim.world, new BlockPos(claim.stable.getMinX(), claim.stable.getMinY(), claim.stable.getMinZ()));
         var seen = data.introductions.computeIfAbsent(player.getUuid(), id -> new java.util.LinkedHashSet<>());

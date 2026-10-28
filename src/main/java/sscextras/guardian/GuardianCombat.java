@@ -26,8 +26,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.TypedActionResult;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctManager;
-import net.onixary.shapeShifterCurseFabric.player_form.instinct.InstinctTicker;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import sscextras.CreatureInstinct;
 
 public final class GuardianCombat {
@@ -174,13 +174,13 @@ public final class GuardianCombat {
         return amount * new float[]{.9f, .75f, .4f, .2f}[stage];
     }
     public static void magicInstinct(PlayerEntity player) {
-        if (player.getWorld().isClient || InstinctTicker.isPausing || RuneboundGuardian.stage(player) < 1
+        if (player.getWorld().isClient || InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false) || RuneboundGuardian.stage(player) < 1
                 || RuneboundGuardian.stage(player) > 2 || player.isCreative() || player.isSpectator()) return;
         var state = RuneboundGuardian.state(player);
         long now = player.getWorld().getTime();
         if (state.magicInstinctAt != Long.MIN_VALUE && now - state.magicInstinctAt < 20) return;
         state.magicInstinctAt = now;
-        InstinctManager.applyImmediateEffect(player, "SSC_EXTRAS_GUARDIAN_MAGIC", 1);
+        InstinctUtils.addInstinctEffect(player, new InstinctUtils.InstinctEffect(new net.minecraft.util.Identifier("ssc-extras:guardian_magic"), 1, 1), true);
     }
     public static void potion(PlayerEntity player, ItemStack stack) {
         int stage = RuneboundGuardian.stage(player);

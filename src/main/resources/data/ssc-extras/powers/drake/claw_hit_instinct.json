@@ -9,8 +9,8 @@
   },
   "entity_action": {
     "type": "shape-shifter-curse:add_instinct",
-    "instinct_effect_id": "SSC_EXTRAS_DRAKE_CLAW_HIT",
+    "instinct_effect_id": "ssc-extras:drake_claw_hit",
     "value": 0.8,
-    "duration": 0
+    "duration": 1
   }
 }

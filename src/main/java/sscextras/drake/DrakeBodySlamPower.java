@@ -38,7 +38,7 @@ public final class DrakeBodySlamPower extends CooldownPower implements Active {
 
     public DrakeBodySlamPower(PowerType<?> type, LivingEntity entity) {
         super(type, entity, COOLDOWN, new HudRender(true, 4, new Identifier("origins", "textures/gui/resource_bar.png"), null, false));
-        key.key = "key.origins.primary_active";
+        key.key = "key.shape-shifter-curse.active_skill_1";
         lastUseTime = -COOLDOWN;
         setTicking(true);
     }

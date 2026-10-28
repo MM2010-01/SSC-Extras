@@ -59,25 +59,25 @@
       }
     },
     "extra_parts_map": {
-      "left_forearm": "leftForearm",
-      "@left@_forearm": "rightForearm",
-      "left_front_paw": "leftFrontPaw",
-      "@left@_front_paw": "rightFrontPaw",
-      "left_hind_shin": "leftHindShin",
-      "@left@_hind_shin": "rightHindShin",
-      "left_hind_paw": "leftHindPaw",
-      "@left@_hind_paw": "rightHindPaw"
-    }
-  },
-  "builtin_controller_data": {
-    "tail_chain": {
-      "tail": [
-        0,
-        1,
-        2,
-        3,
-        4
-      ]
+      "leftForearm": "left_forearm",
+      "rightForearm": "@left@_forearm",
+      "leftFrontPaw": "left_front_paw",
+      "rightFrontPaw": "@left@_front_paw",
+      "leftHindShin": "left_hind_shin",
+      "rightHindShin": "@left@_hind_shin",
+      "leftHindPaw": "left_hind_paw",
+      "rightHindPaw": "@left@_hind_paw"
+    },
+    "tail": {
+      "chain": {
+        "tail": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      }
     }
   }
 }

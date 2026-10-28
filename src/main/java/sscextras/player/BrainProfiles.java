@@ -7,11 +7,11 @@ import java.util.function.Function;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBase;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 
 public final class BrainProfiles {
-    public record Profile(BiFunction<ServerPlayerEntity, PlayerFormBase, PlayerBrain> factory,
-                          Function<PlayerFormBase, Text> name) { }
+    public record Profile(BiFunction<ServerPlayerEntity, IForm, PlayerBrain> factory,
+                          Function<IForm, Text> name) { }
     private static final Map<Identifier, Profile> FORMS = new HashMap<>(), GROUPS = new HashMap<>();
     private static Profile fallback;
     private BrainProfiles() { }
@@ -24,9 +24,9 @@ public final class BrainProfiles {
         if (fallback != null) throw new IllegalStateException("Brain fallback already registered");
         fallback = profile;
     }
-    public static Profile resolve(PlayerFormBase form) {
-        Profile profile = FORMS.get(form.FormID);
-        if (profile == null && form.getGroup() != null) profile = GROUPS.get(form.getGroup().GroupID);
+    public static Profile resolve(IForm form) {
+        Profile profile = FORMS.get(form.getFormID());
+        if (profile == null && form.getFormGroup() != null) profile = GROUPS.get(form.getFormGroup().getGroupID());
         return profile == null ? java.util.Objects.requireNonNull(fallback, "Brain profiles not initialized") : profile;
     }
 }

@@ -75,12 +75,12 @@ public final class SscExtrasGameRules {
 
     public static boolean clawGrowthWhitelisted(PlayerEntity player) {
         return (player.getWorld().isClient ? clientClawGrowthWhitelist : SscExtrasConfig.clawGrowthWhitelist())
-                .contains(net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager.getForm(player).FormID.toString());
+                .contains(net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player).getFormID().toString());
     }
 
     public static boolean pawpadGrowthWhitelisted(PlayerEntity player) {
         return (player.getWorld().isClient ? clientPawpadGrowthWhitelist : SscExtrasConfig.pawpadGrowthWhitelist())
-                .contains(net.onixary.shapeShifterCurseFabric.player_form.ability.FormAbilityManager.getForm(player).FormID.toString());
+                .contains(net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player).getFormID().toString());
     }
 
     public static void setClientGrowthWhitelists(Set<String> claws, Set<String> pads) {
