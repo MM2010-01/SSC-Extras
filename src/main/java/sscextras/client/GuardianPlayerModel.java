@@ -22,7 +22,8 @@ public final class GuardianPlayerModel extends AuthoredPlayerModel {
     private FormTailPhysics.Drag tailDrag = FormTailPhysics.Drag.NONE;
 
     public GuardianPlayerModel(int stage) {
-        super(PlayerEntityModel.getTexturedModelData(Dilation.NONE, false).getRoot().createPart(64, 64));
+        super(sscextras.client.bodymorph.BodyMorphModels.add(
+                PlayerEntityModel.getTexturedModelData(Dilation.NONE, false), false).getRoot().createPart(64, 64));
         this.stage = stage;
     }
 

@@ -51,7 +51,7 @@ public final class TrainerLoot {
         var state = TrainerState.get(player);
         boolean refitting = equipment(player) != 0 || state.handsTicks() > 0 || state.feetTicks() > 0;
         boolean individual = !hasCompleteSet(sources);
-        for (int location : individual ? individualOrder(player) : new int[]{HANDS, FEET, NECK}) {
+        for (int location : automaticOrder(player)) {
             if (individual && !refitting && location == NECK) continue;
             if (!equipped(player, location, false).isEmpty()) continue;
             // Automatic loot never displaces the player's currently worn gear.
@@ -107,11 +107,11 @@ public final class TrainerLoot {
     }
 
     /** Armor chooses a preference, not an equip restriction; unavailable limbs fall back to the other pair. */
-    private static int[] individualOrder(ServerPlayerEntity player) {
+    private static int[] automaticOrder(ServerPlayerEntity player) {
         boolean chest = !player.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
         boolean legs = !player.getEquippedStack(EquipmentSlot.LEGS).isEmpty()
                 || !player.getEquippedStack(EquipmentSlot.FEET).isEmpty();
-        boolean feetFirst = chest || !legs && player.getRandom().nextBoolean();
+        boolean feetFirst = chest || !legs;
         return feetFirst ? new int[]{FEET, HANDS, NECK} : new int[]{HANDS, FEET, NECK};
     }
 

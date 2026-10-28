@@ -32,7 +32,11 @@ public final class BodyMorphModels {
     public static void register(Identifier shape, BodyMorphDeformation deformation) {
         if (SHAPES.putIfAbsent(shape, deformation) != null) throw new IllegalArgumentException("Duplicate morph deformation: " + shape);
     }
-    public static void add(ModelData data, boolean slim) { SHAPES.values().forEach(shape -> shape.add(data, slim)); }
+    /** Opt a player-owned model into morph joints; shared vanilla builders must stay unchanged. */
+    public static ModelData add(ModelData data, boolean slim) {
+        SHAPES.values().forEach(shape -> shape.add(data, slim));
+        return data;
+    }
     public static void reset(PlayerEntityModel<?> model) { SHAPES.values().forEach(shape -> shape.reset(model)); }
     /** Claim a native surface for the active provider; inactive providers must not revoke another shape's claim. */
     public static void claim(net.minecraft.client.model.ModelPart part) { ((Surface)(Object)part).sscExtras$reshaped(true); }
