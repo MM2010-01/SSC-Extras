@@ -4,7 +4,7 @@ import java.util.*;
 
 /** Local presentation settings only; safe to load on a dedicated server. */
 public final class HudGaugeConfig {
-    public static final List<String> BODY_ROWS = List.of("head", "neck", "arms", "hands", "nails", "pads", "legs", "feet", "quad");
+    public static final List<String> BODY_ROWS = List.of("diet", "head", "neck", "arms", "hands", "nails", "pads", "legs", "feet", "tail", "quad");
     public record Palette(int full, int empty, int label, int gain, int loss) { }
     public record Options(boolean enabled, boolean autoHide, String gainText, String lossText,
                           double popupThreshold, int poolTicks, boolean rateOutline, double rateFullScale,
@@ -29,7 +29,11 @@ public final class HudGaugeConfig {
     }
     static void load(CommentedProperties properties) {
         properties.define("bodyHudEnabled", "true", "Show the client body-morph gauge list (default true).");
-        properties.define("bodyHudRows", String.join(",", BODY_ROWS), "Client body rows in top-to-bottom order, default: head,neck,arms,hands,nails,pads,legs,feet,quad.");
+        properties.define("bodyHudRows", String.join(",", BODY_ROWS), "Client body rows in top-to-bottom order, default: diet,head,neck,arms,hands,nails,pads,legs,feet,tail,quad.");
+        // Upgrade only the two historical defaults. Explicit custom row lists remain user-owned.
+        if (Set.of("head,neck,arms,hands,nails,pads,legs,feet,quad", "diet,head,neck,arms,hands,nails,pads,legs,feet,quad")
+                .contains(properties.getProperty("bodyHudRows")))
+            properties.setProperty("bodyHudRows", String.join(",", BODY_ROWS));
         properties.define("bodyHudRight", "8", "Client body list right margin in GUI pixels (0 to 8192; default 8).");
         properties.define("bodyHudBottom", "8", "Client body list bottom margin in GUI pixels (0 to 8192; default 8).");
         properties.define("bodyHudScale", "1", "Client body list scale (0.25 to 4; default 1).");
@@ -40,6 +44,7 @@ public final class HudGaugeConfig {
             String label = "Client " + entry.getKey() + " gauge: ";
             // English examples only; empty settings still use the client's selected language.
             String popupLabel = switch (entry.getKey()) {
+                case "diet" -> "DIET";
                 case "int" -> " INT";
                 case "head" -> "MUZZLE";
                 case "neck" -> "ANIMAL";
@@ -47,6 +52,7 @@ public final class HudGaugeConfig {
                 case "hands", "feet" -> "PAW";
                 case "nails" -> "Claws";
                 case "pads" -> "PAD";
+                case "tail" -> "TAIL";
                 case "quad" -> "QUAD";
                 default -> throw new IllegalArgumentException("Missing gauge popup description: " + entry.getKey());
             };

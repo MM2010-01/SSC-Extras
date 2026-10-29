@@ -13,7 +13,7 @@ public final class DrakeGearModel {
     public static final Identifier TEXTURE = EarthenDrake.id("textures/entity/drake_gear.png");
     private static final Identifier VANILLA_SADDLE_TEXTURE = EarthenDrake.id("textures/entity/drake_gear_vanilla.png");
     private final ModelPart reins, reinsMetal, blinkers, saddle, saddleMetal, chest, chestMetal, leftClaws, rightClaws;
-    private final ModelPart bodySaddle, bodyBuckle, bodyPadding;
+    private final ModelPart bodySaddle, bodyGirth, bodyBuckle, bodyPadding;
     private final float shieldX, openShieldX;
 
     public DrakeGearModel(int stage) {
@@ -124,7 +124,8 @@ public final class DrakeGearModel {
                 .cuboid(2.5f, -.9f, -3.2f, 1.1f, .5f, 6.4f)
                 .cuboid(-2.5f, -.65f, -3.2f, 5, .35f, 6.4f)
                 .cuboid(-3.7f, -1.2f, -3.5f, 7.4f, .8f, .6f)
-                .cuboid(-3.7f, -1.2f, 2.9f, 7.4f, .8f, .6f)
+                .cuboid(-3.7f, -1.2f, 2.9f, 7.4f, .8f, .6f), ModelTransform.NONE);
+        root.addChild("body_girth", ModelPartBuilder.create().uv(0, 16)
                 .cuboid(-4.2f, -.1f, -.45f, .4f, 4.5f, .9f)
                 .cuboid(3.8f, -.1f, -.45f, .4f, 4.5f, .9f)
                 .cuboid(-4.2f, 4, -.45f, 8.4f, .4f, .9f), ModelTransform.NONE);
@@ -140,13 +141,22 @@ public final class DrakeGearModel {
         chest = model.getChild("chests"); chestMetal = model.getChild("chest_metal");
         leftClaws = model.getChild("left_claws"); rightClaws = model.getChild("right_claws");
         bodySaddle = model.getChild("body_saddle"); bodyBuckle = model.getChild("body_buckle");
+        bodyGirth = model.getChild("body_girth");
         bodyPadding = model.getChild("body_padding");
     }
 
     /** Horizontal seat at the back surface, scaled by the owning rig's actual torso bounds. */
     public void renderBodySaddle(MatrixStack matrices, VertexConsumerProvider buffers, int light, boolean vanilla, float padding) {
+        renderBodySaddle(matrices, buffers, light, vanilla, padding, 1);
+    }
+
+    /** Seat thickness can remain rigid while the girth spans a deep authored torso. */
+    public void renderBodySaddle(MatrixStack matrices, VertexConsumerProvider buffers, int light, boolean vanilla, float padding, float seatScale) {
         var buffer = buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(vanilla ? VANILLA_SADDLE_TEXTURE : TEXTURE));
+        matrices.push(); matrices.scale(1, seatScale, 1);
         bodySaddle.render(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
+        matrices.pop();
+        bodyGirth.render(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
         bodyBuckle.render(matrices, buffer, light, OverlayTexture.DEFAULT_UV);
         if (padding > 0) {
             matrices.push(); matrices.scale(1, padding, 1);

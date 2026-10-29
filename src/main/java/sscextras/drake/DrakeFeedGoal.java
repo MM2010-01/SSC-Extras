@@ -76,6 +76,9 @@ public final class DrakeFeedGoal extends Goal {
     }
 
     static int catalystDelay(PlayerEntity player) { return 1200 + player.getRandom().nextInt(2401); }
+    private static boolean acceptsMeat(PlayerEntity player) {
+        return sscextras.diet.DietConditioning.multiplier(player, sscextras.diet.DietConditioning.Food.MEAT) > 0;
+    }
 
     @Override public boolean canStart() {
         if (pillager.hasVehicle() || pillager.age < nextSearch || DrakeFaction.fighting(pillager)
@@ -85,7 +88,7 @@ public final class DrakeFeedGoal extends Goal {
         player = pillager.getWorld().getEntitiesByClass(PlayerEntity.class, pillager.getBoundingBox().expand(12), candidate ->
                 inStall(candidate) && !candidate.isUsingItem() && !DrakeSoulbinding.ritualActive(candidate)
                 && DrakeOutpostOwnership.get(candidate.getServer()).assignments().owner(candidate.getUuid()) == null
-                && (candidate.getHungerManager().getFoodLevel() < 10 || canFeedCatalyst(candidate)
+                && (candidate.getHungerManager().getFoodLevel() < 10 && acceptsMeat(candidate) || canFeedCatalyst(candidate)
                     && (DrakeOutpostOwnership.claim(candidate).escapeCatalystDue
                         || DrakeOutpostOwnership.claim(candidate).nextCatalyst <= pillager.getWorld().getTime()))
                 && DrakeOutpostOwnership.claim(candidate).nextMeal <= pillager.getWorld().getTime()).stream()
@@ -99,7 +102,8 @@ public final class DrakeFeedGoal extends Goal {
         var claim = DrakeOutpostOwnership.claim(player);
         feedingClaim = claim;
         catalyst = canFeedCatalyst(player) && (claim.escapeCatalystDue
-                || player.getHungerManager().getFoodLevel() >= 10 && claim.nextCatalyst <= pillager.getWorld().getTime());
+                || (!acceptsMeat(player) || player.getHungerManager().getFoodLevel() >= 10)
+                    && claim.nextCatalyst <= pillager.getWorld().getTime());
         if (catalyst) claim.nextCatalyst = pillager.getWorld().getTime() + catalystDelay(player);
         claim.nextMeal = pillager.getWorld().getTime() + 200;
         DrakeOutpostOwnership.get(player.getServer()).markDirty();
@@ -118,6 +122,7 @@ public final class DrakeFeedGoal extends Goal {
                 || DrakeOutpostOwnership.get(player.getServer()).assignments().owner(player.getUuid()) != null
                 || DrakeSoulbinding.attendee(pillager) != null || DrakeSoulbinding.ritualActive(player)) return false;
         if (catalyst) return canFeedCatalyst(player) && pillager.age - started < 600;
+        if (sscextras.diet.DietConditioning.blocks(player, meal)) return false;
         return handFeeding ? earlyStage(player) && player.canConsume(false) && !player.isCreative() && !player.isSleeping()
                 && !player.hasVehicle() && !player.hasPassengers() && pillager.age - started < 600
                 : player.getHungerManager().getFoodLevel() < 10 && pillager.age - started < 160;

@@ -227,6 +227,13 @@ public final class RiggedMesh {
 
     public static void emit(Part mesh, MatrixStack matrices, MatrixStack.Entry[] perVertexJoints,
             VertexConsumer consumer, int light, float red, float green, float blue, float alpha, int overlay) {
+        emit(mesh, matrices, perVertexJoints, consumer, light, red, green, blue, alpha, overlay, null);
+    }
+
+    /** Optional native atlas sprite; query its UVs while drawing so animation visibility tracking remains native. */
+    public static void emit(Part mesh, MatrixStack matrices, MatrixStack.Entry[] perVertexJoints,
+            VertexConsumer consumer, int light, float red, float green, float blue, float alpha, int overlay,
+            net.minecraft.client.texture.Sprite sprite) {
         float[] v = mesh.vertices();
         if (mesh.tailJoints() != null) {
             var p = new Vector3f(); var n = new Vector3f();
@@ -235,13 +242,17 @@ public final class RiggedMesh {
                 joint.getPositionMatrix().transformPosition(v[i], v[i+1], v[i+2], p);
                 joint.getNormalMatrix().transform(v[i+5], v[i+6], v[i+7], n);
                 consumer.vertex(p.x, p.y, p.z).color(red, green, blue, alpha)
-                        .texture(v[i+3], v[i+4]).overlay(overlay).light(light).normal(n.x, n.y, n.z).next();
+                        .texture(sprite == null ? v[i+3] : sprite.getFrameU(v[i+3]*16),
+                                sprite == null ? v[i+4] : sprite.getFrameV(v[i+4]*16))
+                        .overlay(overlay).light(light).normal(n.x, n.y, n.z).next();
             }
             return;
         }
         var position = matrices.peek().getPositionMatrix(); var normal = matrices.peek().getNormalMatrix();
         for (int i = 0; i < v.length; i += 8) consumer.vertex(position, v[i], v[i+1], v[i+2])
-                .color(red, green, blue, alpha).texture(v[i+3], v[i+4]).overlay(overlay)
+                .color(red, green, blue, alpha)
+                .texture(sprite == null ? v[i+3] : sprite.getFrameU(v[i+3]*16),
+                        sprite == null ? v[i+4] : sprite.getFrameV(v[i+4]*16)).overlay(overlay)
                 .light(light).normal(normal, v[i+5], v[i+6], v[i+7]).next();
     }
 }

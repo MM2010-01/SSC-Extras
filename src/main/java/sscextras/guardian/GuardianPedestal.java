@@ -34,6 +34,7 @@ import java.util.List;
 public final class GuardianPedestal extends BlockWithEntity {
     public static final IntProperty PART = IntProperty.of("part", 0, 3);
     public static final BooleanProperty OFFERING = BooleanProperty.of("offering");
+    private static final sscextras.block.PlatformFootprint FOOTPRINT = new sscextras.block.PlatformFootprint(2, 2, .75, PART, null);
     public static final GuardianPedestal BLOCK = new GuardianPedestal();
     public static final BlockItem ITEM = new BlockItem(BLOCK, new Item.Settings());
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
@@ -60,16 +61,12 @@ public final class GuardianPedestal extends BlockWithEntity {
     @Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(World world, BlockState state, BlockEntityType<T> type) {
         return world.isClient ? null : checkType(type, GuardianOffering.TYPE, GuardianOffering::tick);
     }
-    public static BlockPos corner(BlockPos pos, BlockState state) { return pos.add(-(state.get(PART) & 1), 0, -((state.get(PART) >> 1) & 1)); }
-    public static BlockPos part(BlockPos corner, int part) { return corner.add(part & 1, 0, (part >> 1) & 1); }
+    public static BlockPos corner(BlockPos pos, BlockState state) { return FOOTPRINT.corner(pos, state); }
+    public static BlockPos part(BlockPos corner, int part) { return FOOTPRINT.part(corner, BLOCK.getDefaultState(), part); }
     public static boolean intact(World world, BlockPos corner) {
-        for (int i = 0; i < 4; i++) {
-            var state = world.getBlockState(part(corner, i));
-            if (!state.isOf(BLOCK) || state.get(PART) != i) return false;
-        }
-        return true;
+        return FOOTPRINT.intact(world, corner, BLOCK.getDefaultState());
     }
-    public static Vec3d position(BlockPos corner) { return new Vec3d(corner.getX() + 1, corner.getY() + .75, corner.getZ() + 1); }
+    public static Vec3d position(BlockPos corner) { return FOOTPRINT.center(corner, BLOCK.getDefaultState()); }
     public static java.util.UUID reservation(ServerWorld world, BlockPos pos) {
         return java.util.UUID.nameUUIDFromBytes(("guardian-pedestal:" + world.getRegistryKey().getValue() + ":" + pos.asLong())
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8));
@@ -119,27 +116,16 @@ public final class GuardianPedestal extends BlockWithEntity {
     @Override public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) { return SHAPES[state.get(PART)]; }
     @Override public boolean canPathfindThrough(BlockState state, BlockView world, BlockPos pos, net.minecraft.entity.ai.pathing.NavigationType type) { return false; }
     @Override public BlockState getPlacementState(ItemPlacementContext context) {
-        var world = context.getWorld(); var pos = context.getBlockPos();
-        for (int i = 0; i < 4; i++) {
-            var at = part(pos, i);
-            if (!world.getWorldBorder().contains(at) || !world.getBlockState(at).canReplace(context)
-                    || !world.getBlockState(at.down()).isSideSolidFullSquare(world, at.down(), Direction.UP)) return null;
-        }
-        return getDefaultState();
+        return FOOTPRINT.canPlace(context, getDefaultState()) ? getDefaultState() : null;
     }
     @Override public void onPlaced(World world, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
-        if (world.isClient) return;
-        for (int i = 1; i < 4; i++) world.setBlockState(part(pos, i), state.with(PART, i), Block.NOTIFY_LISTENERS);
-        for (int i = 0; i < 4; i++) world.updateNeighbors(part(pos, i), this);
+        FOOTPRINT.complete(world, pos, state);
     }
     @Override public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState next, boolean moved) {
         super.onStateReplaced(state, world, pos, next, moved);
         if (world.isClient || state.isOf(next.getBlock())) return;
         var corner = corner(pos, state);
-        for (int i = 0; i < 4; i++) {
-            var other = part(corner, i);
-            if (!other.equals(pos) && world.getBlockState(other).isOf(this)) world.removeBlock(other, false);
-        }
+        FOOTPRINT.removeOthers(world, pos, state);
         GuardianVillages.pedestalBroken((ServerWorld)world, corner);
     }
     @Override public List<ItemStack> getDroppedStacks(BlockState state, LootContextParameterSet.Builder builder) { return List.of(new ItemStack(ITEM)); }

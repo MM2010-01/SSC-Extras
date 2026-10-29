@@ -4,6 +4,8 @@
     {
       "id": "#curios:head",
       "required": false
-    }
+    },
+    "ssc-extras:int_drain_goggles",
+    "ssc-extras:cursed_int_drain_goggles"
   ]
 }

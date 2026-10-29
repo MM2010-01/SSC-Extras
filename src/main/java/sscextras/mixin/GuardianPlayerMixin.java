@@ -68,6 +68,7 @@ public abstract class GuardianPlayerMixin {
         int amount = (int)state.foodRemainder; state.foodRemainder -= amount;
         float saturation = hunger.getSaturationLevel();
         hunger.add(amount, 0);
-        hunger.setSaturationLevel(Math.min(hunger.getFoodLevel(), saturation + food.getHunger() * food.getSaturationModifier()));
+        hunger.setSaturationLevel(Math.min(hunger.getFoodLevel(), saturation + (float)(food.getHunger() * food.getSaturationModifier()
+                * sscextras.diet.DietConditioning.multiplier(player, stack))));
     }
 }

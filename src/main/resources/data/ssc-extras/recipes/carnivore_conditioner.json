@@ -1,0 +1,42 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "fabric:type": "fabric:difference",
+      "base": {
+        "tag": "ssc-extras:meat_foods"
+      },
+      "subtracted": {
+        "tag": "ssc-extras:rotten_foods"
+      }
+    },
+    {
+      "fabric:type": "fabric:difference",
+      "base": {
+        "tag": "ssc-extras:meat_foods"
+      },
+      "subtracted": {
+        "tag": "ssc-extras:rotten_foods"
+      }
+    },
+    {
+      "fabric:type": "fabric:difference",
+      "base": {
+        "tag": "ssc-extras:meat_foods"
+      },
+      "subtracted": {
+        "tag": "ssc-extras:rotten_foods"
+      }
+    },
+    {
+      "item": "shape-shifter-curse:untreated_moondust"
+    },
+    {
+      "item": "minecraft:bowl"
+    }
+  ],
+  "result": {
+    "item": "ssc-extras:carnivore_conditioner"
+  }
+}

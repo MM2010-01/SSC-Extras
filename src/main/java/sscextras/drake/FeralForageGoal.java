@@ -59,6 +59,7 @@ final class FeralForageGoal extends Goal {
         if (!player.isAlive() || !player.canConsume(false) || player.isUsingItem() || player.isSleeping()
                 || sscextras.guardian.GuardianCombat.locked(player) || sscextras.petrification.Petrification.frozen(player)) return;
         for (var hand : Hand.values()) if (edible.test(player.getStackInHand(hand))
+                && !sscextras.diet.DietConditioning.blocks(player, player.getStackInHand(hand))
                 && !FormItemRestrictions.prevents(player, player.getStackInHand(hand))) {
             player.setCurrentHand(hand);
             if (player.isUsingItem()) return;
@@ -73,6 +74,7 @@ final class FeralForageGoal extends Goal {
     private boolean reachable(ItemEntity item) {
         var holder = DrakeLeashing.holder(player);
         return item.isAlive() && edible(mob, item.getStack()) && mob.isInWalkTargetRange(item.getBlockPos())
+                && !sscextras.diet.DietConditioning.blocks(player, item.getStack())
                 && (holder == null || holder.squaredDistanceTo(item) <= 25);
     }
 

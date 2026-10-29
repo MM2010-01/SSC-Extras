@@ -15,6 +15,11 @@ public final class DrakeGearFeatureRenderer extends FeatureRenderer<AbstractClie
     @Override public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, AbstractClientPlayerEntity player,
             float limbAngle, float limbDistance, float tickDelta, float age, float yaw, float pitch) {
         if (player.isInvisible() || player.isSpectator() || EarthenDrake.stage(player) >= 0) return;
+        if (getContextModel() instanceof DrakeGolemPlayerModel golem) {
+            golem.renderEquipment(player, matrices, buffers, light);
+            if (DrakeEquipment.visible(player, DrakeEquipment.SADDLE)) authoredSaddle(matrices, buffers, light, player);
+            return;
+        }
         boolean reins = DrakeEquipment.visible(player, DrakeEquipment.REINS), saddle = DrakeEquipment.visible(player, DrakeEquipment.SADDLE);
         if (!reins && !saddle) return;
         matrices.push();
@@ -63,7 +68,8 @@ public final class DrakeGearFeatureRenderer extends FeatureRenderer<AbstractClie
             var shell=RiggedMesh.bounds(java.util.List.of(golem.mesh().bones.get("bipedBody").parts().get(0)));
             padding=(shell[0].y-box[0].y)*16*4/size.y;
         }
-        gear.renderBodySaddle(matrices, buffers, light, DrakeEquipment.saddle(player).isOf(net.minecraft.item.Items.SADDLE),padding);
+        gear.renderBodySaddle(matrices, buffers, light, DrakeEquipment.saddle(player).isOf(net.minecraft.item.Items.SADDLE),padding,
+                model instanceof DrakeGolemPlayerModel ? 4 / size.y : 1);
         matrices.pop();
         return true;
     }

@@ -11,7 +11,11 @@ public final class BodyGaugeList {
     private final Map<String, AbstractGauge> gauges = new LinkedHashMap<>();
     private final BodyMorphGauge.Source source = new BodyMorphGauge.Source();
     public BodyGaugeList() {
-        for (String id : HudGaugeConfig.BODY_ROWS) gauges.put(id, id.equals("quad") ? new QuadBarRenderer() : new BodyMorphGauge(id, source));
+        for (String id : HudGaugeConfig.BODY_ROWS) gauges.put(id, switch (id) {
+            case "diet" -> new DietGauge();
+            case "quad" -> new QuadBarRenderer();
+            default -> new BodyMorphGauge(id, source);
+        });
     }
     public void reset() { gauges.values().forEach(AbstractGauge::reset); source.reset(); }
     public static Layout layout(int width, int height, int rows, HudGaugeConfig.ListOptions config) {

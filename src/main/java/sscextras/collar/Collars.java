@@ -180,6 +180,8 @@ public final class Collars {
         for (Slot slot : player.currentScreenHandler.slots) {
             if (slot.inventory == player.getInventory() || !slot.canTakeItems(player)) continue;
             var source = slot.getStack();
+            if (source.getItem() instanceof sscextras.goggles.HypnoGoggles goggles
+                    && goggles.equip(player, source, true)) slot.markDirty();
             if (source.getItem() instanceof sscextras.bodymorph.AbstractMoldItem mold
                     && mold.equipAutomatically(player, source)) slot.markDirty();
         }

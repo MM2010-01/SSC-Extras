@@ -32,7 +32,8 @@ public final class CleansedEquipment {
 
     public static boolean eligible(ItemStack stack) {
         return !stack.isEmpty() && (stack.isOf(Collars.CURSED) || stack.isOf(Collars.TAMING)
-                || stack.getItem() instanceof AbstractMoldItem || DrakeEquipment.isReins(stack)
+                || stack.getItem() instanceof AbstractMoldItem || stack.getItem() instanceof sscextras.goggles.HypnoGoggles
+                || DrakeEquipment.isReins(stack)
                 || stack.isOf(DrakeEquipment.SADDLE) || stack.isOf(DrakeEquipment.SHOES)
                 || stack.isOf(GuardianEquipment.COLLAR) || stack.isOf(GuardianEquipment.CUFFS));
     }

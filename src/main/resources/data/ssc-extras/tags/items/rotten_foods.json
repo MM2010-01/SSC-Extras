@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:rotten_flesh",
+    {
+      "id": "#c:rotten_meats",
+      "required": false
+    },
+    {
+      "id": "#c:foods/rotten_meat",
+      "required": false
+    },
+    {
+      "id": "#forge:rotten_meats",
+      "required": false
+    }
+  ]
+}

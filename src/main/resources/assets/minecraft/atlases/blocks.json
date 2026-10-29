@@ -11,6 +11,11 @@
     {
       "type": "single",
       "resource": "ssc-extras:slot/core"
+    },
+    {
+      "type": "directory",
+      "source": "goggles",
+      "prefix": "goggles/"
     }
   ]
 }

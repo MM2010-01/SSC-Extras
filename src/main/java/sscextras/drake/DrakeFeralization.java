@@ -74,6 +74,7 @@ public final class DrakeFeralization {
     public static boolean canUse(PlayerEntity player, ItemStack stack) {
         return !controlled(player) && PlayerMind.allow(player, MentalContext.item(MentalContext.Action.USE, stack))
                 && (!itemsRestricted(player) || stack.isEmpty() || edible(stack) || MentalRequirements.morphscaleArmor(stack)
+                    || stack.getItem() instanceof sscextras.golem.RuneBatteryItem battery && battery.canConsume(player)
                     || !PlayerMind.enabled(player) && recovery(player) >= 1 && stack.getItem() instanceof net.minecraft.item.BlockItem);
     }
     public static boolean blocksAttack(PlayerEntity player) {
@@ -161,6 +162,7 @@ public final class DrakeFeralization {
         if (!PlayerMind.allowEquipmentClick(player, slot, button, action)) return false;
         if (controlled(player)) return false;
         if (!restricted(player)) return true;
+        if (sscextras.goggles.HypnoGoggles.allowsRemoval(player, slot, action)) return true;
         if (!PlayerMind.enabled(player) && (recovery(player) >= 2
                 || recovery(player) >= 1 && player.currentScreenHandler != player.playerScreenHandler)) return true;
         if (player.currentScreenHandler != player.playerScreenHandler) return false;

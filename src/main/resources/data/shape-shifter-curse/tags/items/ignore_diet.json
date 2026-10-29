@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ssc-extras:herbivore_conditioner",
+    "ssc-extras:omnivore_conditioner",
+    "ssc-extras:carnivore_conditioner",
+    "ssc-extras:scavenger_conditioner"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"item": "ssc-extras:small_rune_battery"},
+    {"item": "ssc-extras:small_rune_battery"}
+  ],
+  "result": {"item": "ssc-extras:large_rune_battery", "count": 1}
+}

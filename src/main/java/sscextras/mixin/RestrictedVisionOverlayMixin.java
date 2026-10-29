@@ -15,8 +15,9 @@ public abstract class RestrictedVisionOverlayMixin {
             target = "Lnet/minecraft/client/render/DiffuseLighting;enableGuiDepthLighting()V", shift = At.Shift.AFTER))
     private void sscExtras$blinkers(float tickDelta, long startTime, boolean tick, CallbackInfo ci) {
         var client = MinecraftClient.getInstance();
-        if (!tick || client.world == null || !RestrictedVision.firstPerson()) return;
+        if (!tick || client.world == null || !RestrictedVision.firstPerson() && !sscextras.client.HypnoGogglesVision.active()) return;
         var context = new DrawContext(client, client.getBufferBuilders().getEntityVertexConsumers());
+        sscextras.client.HypnoGogglesVision.render(context, tickDelta);
         RestrictedVision.renderOverlay(context);
         context.draw();
     }

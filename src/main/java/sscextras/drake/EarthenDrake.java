@@ -106,13 +106,18 @@ public final class EarthenDrake {
         return form.getFormGroup() == GROUP ? sscextras.player.SscForms.stage(form) : -1;
     }
 
+    /** Shared physical abilities/equipment only; curse, soul and ritual identity still use stage(). */
+    public static int traitStage(PlayerEntity player) {
+        return sscextras.golem.DrakeGolem.is(player) ? 3 : stage(player);
+    }
+
     public static boolean onAllFours(PlayerEntity player) {
         return stage(player) >= 0 && sscextras.player.PlayerStance.quadrupedal(player);
     }
 
     public static int eatingDuration(PlayerEntity player, ItemStack stack, int original) {
         if (!stack.isFood() || stack.isOf(BeastizationCatalyst.ITEM)) return original;
-        int stage = stage(player);
+        int stage = traitStage(player);
         return stage < 1 ? original : Math.max(1, (int)Math.ceil(original / (stage == 1 ? 1.5 : 2.0)));
     }
 
@@ -125,12 +130,13 @@ public final class EarthenDrake {
         if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.isSleeping() || !player.canConsume(false)) return false;
         var food = player.getMainHandStack().getItem().getFoodComponent();
         if (DrakeFeralization.restricted(player)) return DrakeFeralization.rawFood(player.getMainHandStack());
-        return food != null && food.isMeat() && stage(player) >= 2;
+        return food != null && food.isMeat() && traitStage(player) >= 2
+                && !sscextras.statue.StatueBodies.locked(player);
     }
 
     /** A temporary native tool lets normal mining speed, harvest levels and loot rules apply. */
     public static ItemStack clawTool(PlayerEntity player, BlockState block) {
-        int stage = stage(player);
+        int stage = traitStage(player);
         if (stage < 0 || player.isSpectator() || DrakeShoes.restricted(player)
                 || !sscextras.player.EmptySlot.bareMainHand(player)) return ItemStack.EMPTY;
         Item tool;

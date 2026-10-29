@@ -50,7 +50,7 @@ public class DrakeAccessoryItem extends AccessoryItem {
                     || this == DrakeEquipment.CLAW_TIPS && data.slot().getPath().equals(
                             sscextras.collar.AccessoryEquipment.isFlatSlot(data) ? "feet" : "feet/shoes"))
                 && (!stack.isOf(Items.SADDLE) || EarthenDrake.stage(player) >= 0 || DrakeRiding.quadruped(player))
-                && (!permanentOnly || EarthenDrake.stage(player) == 3);
+                && (!permanentOnly || EarthenDrake.traitStage(player) == 3);
     }
 
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData data) {

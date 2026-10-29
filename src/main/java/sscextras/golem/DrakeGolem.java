@@ -17,6 +17,7 @@ public final class DrakeGolem {
     public static Identifier id(String path) { return new Identifier("ssc-extras", path); }
     public static boolean is(PlayerEntity player) { return FORM.isPlayerFormSoft(player); }
     public static void register() {
+        DrakePedestal.register();
         var factory = DrakeGolemBody.factory();
         Registry.register(ApoliRegistries.POWER_FACTORY, factory.getSerializerId(), factory);
         PlayerStance.registerForm(FORM.getFormID(), new PlayerStance.Profile() {

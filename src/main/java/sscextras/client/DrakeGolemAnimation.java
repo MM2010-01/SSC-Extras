@@ -15,7 +15,9 @@ public final class DrakeGolemAnimation {
     public static void pose(DrakeGolemPlayerModel model, AbstractClientPlayerEntity player, float angle, float distance,
             float age, float yaw, float pitch, float delta, float attack) {
         var rotations=new HashMap<String,Vector3f>();
-        boolean frozen=sscextras.petrification.Petrification.poseLocked(player), sleeping=player.isInPose(net.minecraft.entity.EntityPose.SLEEPING);
+        var body = sscextras.golem.DrakeGolemBody.get(player);
+        boolean frozen=sscextras.petrification.Petrification.poseLocked(player), sleeping=player.isInPose(net.minecraft.entity.EntityPose.SLEEPING)
+                || body != null && body.resting();
         boolean crouch=player.isInSneakingPose(), airborne=!player.isOnGround() || player.isSwimming();
         float weight=frozen||sleeping?0:MathHelper.clamp(distance*1.5f,0,1);
         float drop=sleeping?.25f:crouch?.125f:0;

@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "ssc-extras:herbivore_conditioner",
+    "ssc-extras:omnivore_conditioner",
+    "ssc-extras:carnivore_conditioner",
+    "ssc-extras:scavenger_conditioner",
+    "shape-shifter-curse:catalyst",
+    "shape-shifter-curse:powerful_catalyst",
+    "shape-shifter-curse:inhibitor",
+    "shape-shifter-curse:powerful_inhibitor",
+    "shape-shifter-curse:creative_inhibitor",
+    "ssc-extras:full_beastization_catalyst",
+    "ssc-extras:sentient_catalyst"
+  ]
+}

@@ -29,6 +29,7 @@ public final class SscExtrasClient implements ClientModInitializer {
                         sscextras.client.bodymorph.NativeBodySurfaces.clear();
                         sscextras.client.bodymorph.StretcherMeshes.clear();
                         sscextras.client.bodymorph.ClawDeformation.clear();
+                        HypnoGogglesModel.clear();
                     }
                 });
         if (sscextras.collar.AccessoryEquipment.usesAccessories()) AccessoriesClientIntegration.register();
@@ -113,6 +114,7 @@ public final class SscExtrasClient implements ClientModInitializer {
                 helper.register(new GuardianFeatureRenderer(playerRenderer));
                 DrakeSoulRenderer.initialize(context);
                 helper.register(new CollarFeatureRenderer(playerRenderer));
+                helper.register(new HypnoGogglesFeatureRenderer(playerRenderer));
                 helper.register(new CuffsFeatureRenderer(playerRenderer));
                 helper.register(new TrainerFeatureRenderer(playerRenderer));
                 helper.register(new sscextras.client.bodymorph.BodyMorphFeatureRenderer(playerRenderer));

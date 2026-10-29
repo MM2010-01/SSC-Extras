@@ -1,0 +1,179 @@
+package sscextras.goggles;
+
+import java.util.List;
+import net.minecraft.client.item.TooltipContext;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
+import net.minecraft.util.*;
+import net.minecraft.world.World;
+import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
+import sscextras.collar.AccessoryEquipment;
+import sscextras.collar.CleansedEquipment;
+import sscextras.collar.Collars;
+import sscextras.player.IntLevel;
+import sscextras.player.MentalProgression;
+import sscextras.player.PlayerMind;
+
+/** A stack-owned program, driven only by the native equipped-accessory callback. */
+public final class HypnoGoggles extends AccessoryItem {
+    public static final HypnoGoggles NORMAL = new HypnoGoggles(false), CURSED = new HypnoGoggles(true);
+    private static final String PRESET = "HypnoPreset", COMPLETE = "HypnoComplete", TICKS = "HypnoTicks";
+    public enum Preset {
+        SUB_PAR(300), SIMPLE(200), DUMB(100), FERAL(0), FOREVER(Double.NEGATIVE_INFINITY);
+        public final double target;
+        Preset(double target) { this.target = target; }
+        public Text text() { return this == FOREVER ? Text.translatable("tooltip.ssc-extras.goggles.forever")
+                : IntLevel.valueOf(name()).text(); }
+    }
+    private final boolean cursed;
+    private HypnoGoggles(boolean cursed) { super(new Settings().maxCount(1)); this.cursed = cursed; }
+    public boolean cursed() { return cursed; }
+    public double rate() { return cursed ? 2.5 : 1; }
+    public static void register() {
+        Registry.register(Registries.ITEM, new Identifier("ssc-extras", "int_drain_goggles"), NORMAL);
+        Registry.register(Registries.ITEM, new Identifier("ssc-extras", "cursed_int_drain_goggles"), CURSED);
+        AccessoryEquipment.register(NORMAL);
+        AccessoryEquipment.register(CURSED);
+    }
+    public static String group() { return AccessoryEquipment.backend() == null ? "head" : ""; }
+    public static String slot() { return AccessoryEquipment.backend() == null ? "hat" : "head"; }
+    public static SlotData slotData(int index) {
+        return new SlotData(new Identifier(AccessoryEquipment.slotNamespace(),
+                AccessoryEquipment.backend() == null ? "head/hat" : "head"), index);
+    }
+    private static boolean activeSlot(SlotData data) { return slotData(data.index()).slot().equals(data.slot()); }
+    public static List<ItemStack> stacks(PlayerEntity player) {
+        var io = AccessoryEquipment.slots();
+        var stacks = io == null ? null : io.getEntitySlot(player, group(), slot());
+        return stacks == null ? List.of() : stacks;
+    }
+    public static ItemStack worn(PlayerEntity player, boolean visible) {
+        var stacks = stacks(player);
+        for (int i = 0; i < stacks.size(); i++) {
+            var stack = stacks.get(i);
+            if (stack.getItem() instanceof HypnoGoggles && (!visible || AccessoryEquipment.backend() == null
+                    || AccessoryEquipment.backend().visible(player, slot(), i))) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+    public Preset preset(ItemStack stack) {
+        if (cursed) return Preset.FOREVER;
+        int index = stack.hasNbt() ? stack.getNbt().getInt(PRESET) : 0;
+        return Preset.values()[Math.max(0, Math.min(Preset.values().length - 1, index))];
+    }
+    public boolean complete(ItemStack stack) { return !cursed && stack.hasNbt() && stack.getNbt().getBoolean(COMPLETE); }
+    public void cycle(ItemStack stack) {
+        if (cursed) return;
+        var tag = stack.getOrCreateNbt();
+        tag.putInt(PRESET, (preset(stack).ordinal() + 1) % Preset.values().length);
+        tag.remove(COMPLETE); tag.remove(TICKS);
+        CleansedEquipment.binding(stack, false);
+    }
+    private void binding(ItemStack stack, PlayerEntity player) {
+        CleansedEquipment.binding(stack, cursed || !complete(stack) && PlayerMind.enabled(player)
+                && PlayerMind.baseInt(player).ordinal() < IntLevel.SUB_PAR.ordinal());
+    }
+    private boolean finish(ItemStack stack, ServerPlayerEntity player) {
+        if (cursed || complete(stack) || PlayerMind.points(player) > preset(stack).target) return complete(stack);
+        stack.getOrCreateNbt().putBoolean(COMPLETE, true);
+        stack.getOrCreateNbt().remove(TICKS);
+        CleansedEquipment.binding(stack, false);
+        player.sendMessage(hint(Text.translatable("message.ssc-extras.goggles.complete")), false);
+        return true;
+    }
+    public static Text hint(Text text) {
+        return text.copy().formatted(Formatting.LIGHT_PURPLE).styled(style -> style.withInsertion("ssc-extras:mental_hint"));
+    }
+    /** Wrap the original decline hint so every source retains the native tier narrative. */
+    public static Text fallingHint(PlayerEntity player, Text original) {
+        return worn(player, false).isEmpty() ? original : Text.translatable("message.ssc-extras.goggles.falling", original);
+    }
+    /** Completion must permit taking off the headset even at Feral; native slot checks still run. */
+    public static boolean allowsRemoval(PlayerEntity player, int slot, net.minecraft.screen.slot.SlotActionType action) {
+        var handler = player.currentScreenHandler;
+        if (slot < 0 || slot >= handler.slots.size() || !handler.getCursorStack().isEmpty()) return false;
+        var stack = handler.getSlot(slot).getStack();
+        return stack.getItem() instanceof HypnoGoggles && !EnchantmentHelper.hasBindingCurse(stack)
+                && stacks(player).stream().anyMatch(worn -> worn == stack)
+                && (action == net.minecraft.screen.slot.SlotActionType.PICKUP
+                    || action == net.minecraft.screen.slot.SlotActionType.QUICK_MOVE
+                    || action == net.minecraft.screen.slot.SlotActionType.THROW);
+    }
+    @Override public ItemStack getDefaultStack() {
+        var stack = super.getDefaultStack();
+        if (cursed) CleansedEquipment.binding(stack, true);
+        return stack;
+    }
+    @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData data) {
+        return entity instanceof PlayerEntity && activeSlot(data);
+    }
+    @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData data) {
+        return entity instanceof PlayerEntity player && player.isCreative() || !EnchantmentHelper.hasBindingCurse(stack);
+    }
+    @Override public void onEquip(ItemStack stack, LivingEntity entity, SlotData data) {
+        if (entity instanceof ServerPlayerEntity player && activeSlot(data)) {
+            if (MentalProgression.eligible(player)) finish(stack, player);
+            binding(stack, player);
+        }
+    }
+    @Override public void accessoryTick(ItemStack stack, LivingEntity entity, SlotData data) {
+        if (!(entity instanceof ServerPlayerEntity player) || !activeSlot(data)) return;
+        binding(stack, player);
+        if (!MentalProgression.eligible(player) || finish(stack, player)) return;
+        var tag = stack.getOrCreateNbt();
+        int ticks = Math.max(0, Math.min(19, tag.getInt(TICKS))) + 1;
+        tag.putInt(TICKS, ticks % 20);
+        if (ticks < 20) return;
+        PlayerMind.losePoints(player, Math.min(rate(), PlayerMind.points(player) - preset(stack).target));
+        finish(stack, player);
+        binding(stack, player);
+    }
+    public boolean equip(ServerPlayerEntity player, ItemStack source, boolean automatic) {
+        if (!source.isOf(this) || !player.isAlive() || player.isSpectator()
+                || automatic && (!cursed || CleansedEquipment.isCleansed(source) || !Collars.canAutoEquip(player))) return false;
+        var stacks = stacks(player);
+        if (stacks.isEmpty() || stacks.stream().noneMatch(ItemStack::isEmpty)
+                || stacks.stream().anyMatch(s -> s.getItem() instanceof HypnoGoggles)) return false;
+        var fit = AccessoryEquipment.forceEquip(player, group(), slot(), source);
+        if (fit == null || !fit.changed()) return false;
+        source.decrement(1);
+        onEquip(fit.stack(), player, slotData(fit.index()));
+        player.getInventory().markDirty(); player.currentScreenHandler.sendContentUpdates();
+        player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_ARMOR_EQUIP_IRON, player.getSoundCategory(), .6f, 1.2f);
+        if (automatic) player.sendMessage(hint(Text.translatable("message.ssc-extras.goggles.auto_equipped")), false);
+        return true;
+    }
+    @Override public TypedActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
+        var stack = player.getStackInHand(hand);
+        if (world.isClient) return TypedActionResult.success(stack);
+        if (!(player instanceof ServerPlayerEntity server)) return TypedActionResult.fail(stack);
+        if (player.isSneaking()) {
+            cycle(stack);
+            server.sendMessage(hint(Text.translatable("message.ssc-extras.goggles.preset", preset(stack).text())), true);
+            server.currentScreenHandler.sendContentUpdates();
+            return TypedActionResult.consume(stack);
+        }
+        return equip(server, stack, false) ? TypedActionResult.consume(stack) : TypedActionResult.fail(stack);
+    }
+    @Override public void inventoryTick(ItemStack stack, World world, Entity entity, int slot, boolean selected) {
+        if (!cursed || !(entity instanceof ServerPlayerEntity player) || slot < 0
+                || slot >= player.getInventory().size() || player.getInventory().getStack(slot) != stack) return;
+        CleansedEquipment.binding(stack, true);
+        equip(player, stack, true);
+    }
+    @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
+        lines.add(Text.translatable("tooltip.ssc-extras.goggles.rate", rate()).formatted(Formatting.GRAY));
+        lines.add(Text.translatable("tooltip.ssc-extras.goggles.preset", preset(stack).text()).formatted(Formatting.LIGHT_PURPLE));
+        lines.add(Text.translatable("tooltip.ssc-extras.goggles." + (cursed ? "cursed" : "controls")).formatted(Formatting.GRAY));
+        if (complete(stack)) lines.add(Text.translatable("message.ssc-extras.goggles.complete").formatted(Formatting.GREEN));
+        if (CleansedEquipment.isCleansed(stack)) lines.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(Formatting.AQUA));
+    }
+}

@@ -15,6 +15,9 @@ public final class MountMerchantForms {
         return FormUtils.getPlayerForm(player).getFormGroup() == RegPlayerForms.ALLAY_FORM
                 || sscextras.guardian.RuneboundGuardian.stage(player) >= 0;
     }
+    public static boolean familiar(PlayerEntity player) {
+        return FormUtils.getPlayerForm(player).getFormGroup() == RegPlayerForms.FAMILIAR_FOX_FORM;
+    }
     public static int customerPrice(int basePrice, PlayerEntity customer) {
         return villageFaction(customer) ? basePrice + (basePrice + 1) / 2 : basePrice;
     }

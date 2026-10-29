@@ -64,6 +64,8 @@ public final class GuardianMesh {
     private final Map<String,TrainerMeshMolds.Surface> moldSurfaces=new HashMap<>(),moldBranches=new HashMap<>();
 
     public Vector3f pivot(String name) { return new Vector3f(bones.get(name).pivot); }
+    /** Authored skull surface only, excluding horns/ears; the first saved head part owns that surface. */
+    public Vector3f[] skullBounds() { return RiggedMesh.bounds(bones.get("bipedHead").parts.subList(0, 1)); }
     private List<Part> branchParts(String name) {
         return branches.computeIfAbsent(name, key -> {
             var result=new ArrayList<Part>();collect(bones.get(key),result);return List.copyOf(result);

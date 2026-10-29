@@ -21,4 +21,14 @@ public final class GuardianForm extends StoneGolemForm {
     @Override public void turnStatue(PlayerEntity player, float yaw) {
         var state = RuneboundGuardian.state(player); state.frozenYaw = yaw; state.sync();
     }
+    @Override public double energyCapacity(PlayerEntity player) { return stage >= 2 ? RuneboundGuardian.state(player).capacity() : 0; }
+    @Override public double energy(PlayerEntity player) { return stage >= 2 ? RuneboundGuardian.state(player).energy : 0; }
+    @Override public boolean chargeEnergy(ServerPlayerEntity player, double amount) {
+        var state = RuneboundGuardian.state(player);
+        if (stage < 2 || state.detached || !Double.isFinite(amount) || amount <= 0) return false;
+        double before = state.energy;
+        state.charge(amount);
+        if (state.energy == before) return false;
+        state.sync(); return true;
+    }
 }

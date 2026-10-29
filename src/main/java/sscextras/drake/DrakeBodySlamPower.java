@@ -55,7 +55,8 @@ public final class DrakeBodySlamPower extends CooldownPower implements Active {
 
     private boolean eligible(PlayerEntity player) {
         return player.isAlive() && !player.isSpectator() && !player.hasVehicle() && !player.isSleeping() && !DrakeSoulbinding.restrained(player)
-                && !DrakeFeralization.controlled(player) && EarthenDrake.stage(player) == 3 && isActive();
+                && !DrakeFeralization.controlled(player) && !sscextras.statue.StatueBodies.locked(player)
+                && EarthenDrake.traitStage(player) == 3 && isActive();
     }
 
     @Override public void onUse() {

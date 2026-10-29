@@ -16,6 +16,7 @@ import sscextras.golem.DrakeGolemBody;
 public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     private final RiggedMesh mesh;
     private final MeshEmission glowMeshes;
+    private final DrakeGolemGear gear = new DrakeGolemGear();
     private final Map<String,TrainerMeshMolds.Surface> moldSurfaces=new HashMap<>();
     public TrainerMeshMolds.Surface moldSurface(String bone) { return moldSurfaces.get(bone); }
     private final Map<String, ModelPart> joints = new LinkedHashMap<>();
@@ -93,6 +94,9 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     public FormTailPhysics.Drag tailDrag() { return tailDrag; }
     @Override public float renderScale() { return 1 / .9375f; }
     public RiggedMesh mesh() { return mesh; }
+    public void renderEquipment(AbstractClientPlayerEntity wearer, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        gear.render(this, wearer, matrices, buffers, light);
+    }
     public ModelPart joint(String name) { return joints.get(name); }
     @Override public Map<String, ModelPart> poseJoints() { return java.util.Collections.unmodifiableMap(joints); }
     @Override public void onPoseRestored() {
@@ -215,6 +219,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         String arm=left?"bipedLeftArm":"bipedRightArm"; var pivot=rest(arm);
         matrices.push(); matrices.translate((left?5:-5)/16f,2/16f,0); matrices.scale(.75f,.75f,.75f);
         matrices.translate(-pivot.x,-pivot.y,-pivot.z);
-        renderMesh(matrices,light,OverlayTexture.DEFAULT_UV,1,1,1,1,arm); matrices.pop();
+        renderMesh(matrices,light,OverlayTexture.DEFAULT_UV,1,1,1,1,arm);
+        gear.paw(this,player,matrices,buffers,light,left,true); matrices.pop();
     }
 }

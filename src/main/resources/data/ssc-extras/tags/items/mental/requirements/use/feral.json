@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ssc-extras:small_rune_battery",
+    "ssc-extras:large_rune_battery",
+    "ssc-extras:int_drain_goggles",
+    "ssc-extras:cursed_int_drain_goggles"
+  ]
+}

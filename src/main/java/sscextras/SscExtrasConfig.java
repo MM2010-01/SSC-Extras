@@ -29,6 +29,7 @@ public final class SscExtrasConfig {
             new Identifier("ssc-extras", "earthen_drake"), 2.5);
     private static int permanentFormIntIntervalTicks = 200;
     private static boolean intHudAutoHide = true, quadHudAutoHide = true;
+    private static float hypnoGogglesOverlayOpacity = .2f;
     private static Set<Identifier> permanentFormProgressionExceptions = Set.of();
     private static Set<String> clawGrowthWhitelist = Set.of(), pawpadGrowthWhitelist = Set.of();
     private static RitualService soulbindingService = new RitualService(RitualService.DEFAULT_TICKS);
@@ -83,10 +84,12 @@ public final class SscExtrasConfig {
         config.define("guardianAwakeningServiceDays", "10", "Minecraft days required for Guardian's Awakening ritual (0.01 to " + RitualService.MAX_DAYS + "; default 10).");
         config.define("intHudAutoHide", "true", "Hide the client INT gauge after 60 seconds without changes (default true).");
         config.define("quadHudAutoHide", "true", "Hide the client QUAD gauge after 60 seconds without changes (default true).");
+        config.define("hypnoGogglesOverlayOpacity", "0.2", "First-person hypno goggles swirl opacity on this client (0 to 1; 0 disables the overlay; default 0.2).");
         soulbindingService = readService(config, "soulbindingServiceDays");
         guardianAwakeningService = readService(config, "guardianAwakeningServiceDays");
         intHudAutoHide = readBoolean(config, "intHudAutoHide", true);
         quadHudAutoHide = readBoolean(config, "quadHudAutoHide", true);
+        hypnoGogglesOverlayOpacity = (float)readRange(config, "hypnoGogglesOverlayOpacity", .2, 0, 1);
         instinctPerIntLoss = readRange(config, "instinctPerIntLoss", 10, 0.01, 1000000);
         var ratios = new LinkedHashMap<Identifier, Double>();
         for (String entry : config.getProperty("instinctPerIntLossOverrides").split(",")) {
@@ -207,6 +210,7 @@ public final class SscExtrasConfig {
     public static int permanentFormIntIntervalTicks() { return permanentFormIntIntervalTicks; }
     public static boolean intHudAutoHide() { return intHudAutoHide; }
     public static boolean quadHudAutoHide() { return quadHudAutoHide; }
+    public static float hypnoGogglesOverlayOpacity() { return hypnoGogglesOverlayOpacity; }
     public static Set<String> clawGrowthWhitelist() { return clawGrowthWhitelist; }
     public static Set<String> pawpadGrowthWhitelist() { return pawpadGrowthWhitelist; }
     public static Set<Identifier> permanentFormProgressionExceptions() { return permanentFormProgressionExceptions; }

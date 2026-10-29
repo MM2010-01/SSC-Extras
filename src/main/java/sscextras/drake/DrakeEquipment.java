@@ -158,13 +158,13 @@ public final class DrakeEquipment {
     }
 
     public static ItemStack equipped(PlayerEntity player, DrakeAccessoryItem item) {
-        if (player.isSpectator() || item.permanentOnly && EarthenDrake.stage(player) != 3) return ItemStack.EMPTY;
+        if (player.isSpectator() || item.permanentOnly && EarthenDrake.traitStage(player) != 3) return ItemStack.EMPTY;
         for (ItemStack stack : stacks(player, item)) if (matches(stack, item)) return stack;
         return ItemStack.EMPTY;
     }
 
     public static ItemStack footClaws(PlayerEntity player) {
-        if (!player.isSpectator() && EarthenDrake.stage(player) == 3)
+        if (!player.isSpectator() && EarthenDrake.traitStage(player) == 3)
             for (var stack : DrakeShoes.stacks(player, true)) if (stack.isOf(CLAW_TIPS)) return stack;
         return ItemStack.EMPTY;
     }
@@ -174,6 +174,15 @@ public final class DrakeEquipment {
         var stacks = stacks(player, item);
         for (int i = 0; i < stacks.size(); i++) if ((matches(stacks.get(i), item) || item == SADDLE && stacks.get(i).isOf(Items.SADDLE))
                 && (AccessoryEquipment.backend() == null || AccessoryEquipment.backend().visible(player, item.curiosSlot(), i))) return true;
+        return false;
+    }
+
+    public static boolean footClawsVisible(PlayerEntity player) {
+        if (footClaws(player).isEmpty()) return false;
+        var stacks = DrakeShoes.stacks(player, true);
+        for (int i = 0; i < stacks.size(); i++)
+            if (stacks.get(i).isOf(CLAW_TIPS) && (AccessoryEquipment.backend() == null
+                    || AccessoryEquipment.backend().visible(player, "feet", i))) return true;
         return false;
     }
 

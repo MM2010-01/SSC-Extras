@@ -18,14 +18,16 @@
     "cardinal-components-entity": [
       "sscextras.effigy.InfusionComponents",
       "sscextras.guardian.GuardianComponents",
-      "sscextras.petrification.PetrificationComponents"
+      "sscextras.petrification.PetrificationComponents",
+      "sscextras.diet.DietComponents"
     ]
   },
   "custom": {
     "cardinal-components": [
       "ssc-extras:infusions",
       "ssc-extras:guardian",
-      "ssc-extras:petrification"
+      "ssc-extras:petrification",
+      "ssc-extras:diet"
     ]
   },
   "mixins": [

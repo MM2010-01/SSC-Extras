@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["IMI"],
+  "key": {
+    "I": {"item": "minecraft:iron_ingot"},
+    "M": {"item": "shape-shifter-curse:untreated_moondust"}
+  },
+  "result": {"item": "ssc-extras:small_rune_battery", "count": 1}
+}

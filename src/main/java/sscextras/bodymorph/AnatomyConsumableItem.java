@@ -1,21 +1,16 @@
 package sscextras.bodymorph;
 
 import java.util.*;
-import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.client.item.TooltipContext;
-import net.minecraft.advancement.criterion.Criteria;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvents;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.stat.Stats;
 import net.minecraft.text.Text;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
-import net.minecraft.world.event.GameEvent;
+import sscextras.player.PlayerConsumption;
 
 /** Shared one-item anatomy growth/dye exchange. BodyMorphState owns all body changes. */
 public abstract class AnatomyConsumableItem extends Item implements DyeableItem {
@@ -30,13 +25,7 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
     protected void afterGrowth(PlayerEntity player) { }
     protected final void registerUses() {
         net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> entries.add(this));
-        UseEntityCallback.EVENT.register((actor, world, hand, entity, hit) -> {
-            if (!actor.isSneaking() || !(entity instanceof PlayerEntity target) || !actor.getStackInHand(hand).isOf(this)) return ActionResult.PASS;
-            if (world.isClient) return ActionResult.SUCCESS;
-            // Claim failures too, preventing the same targeted click from falling back to self-use.
-            return actor instanceof ServerPlayerEntity user && target instanceof ServerPlayerEntity other && applyTo(user, other, hand)
-                    ? ActionResult.SUCCESS : ActionResult.FAIL;
-        });
+        PlayerConsumption.registerSneakUse(this, this::applyTo);
     }
     @Override public int getColor(ItemStack stack) { return hasColor(stack) ? DyeableItem.super.getColor(stack) : naturalColor; }
     @Override public UseAction getUseAction(ItemStack stack) { return UseAction.EAT; }
@@ -62,8 +51,7 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
     }
     public final boolean applyTo(ServerPlayerEntity actor, ServerPlayerEntity target, Hand hand) {
         var held = actor.getStackInHand(hand);
-        if (!held.isOf(this) || actor.isSpectator() || target.isSpectator() || !actor.isAlive() || !target.isAlive()
-                || actor.getWorld() != target.getWorld() || actor.squaredDistanceTo(target) > 36) return false;
+        if (!PlayerConsumption.valid(actor, target, hand, this)) return false;
         var state = BodyMorphState.get(target);
         int growthStage = growthEffect().consumptionStage(target);
         boolean dyed = hasColor(held), grown = growthEffect().consume(target);
@@ -88,23 +76,11 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
                 state.appearance(site, new BodyMorphState.Appearance(null, state.appearance(site).texture()));
         }
         if (grown) {
-            Criteria.CONSUME_ITEM.trigger(target, held);
-            target.incrementStat(Stats.USED.getOrCreateStat(this));
-            target.emitGameEvent(GameEvent.EAT);
-            if (actor != target) {
-                var mouth = target.getEyePos().add(target.getRotationVec(1).multiply(.25));
-                target.getServerWorld().spawnParticles(new ItemStackParticleEffect(ParticleTypes.ITEM, held.copyWithCount(1)),
-                        mouth.x, mouth.y - .15, mouth.z, 16, .12, .08, .12, .01);
-            }
+            PlayerConsumption.eaten(actor, target, held);
             output = ItemStack.EMPTY;
         }
         state.sync(target);
-        if (!actor.isCreative() || !grown) {
-            held.decrement(1);
-            if (held.isEmpty()) actor.setStackInHand(hand, output);
-            else if (!output.isEmpty()) actor.getInventory().offerOrDrop(output);
-        }
-        actor.getInventory().markDirty(); actor.currentScreenHandler.sendContentUpdates();
+        PlayerConsumption.exchange(actor, hand, output, grown);
         target.getWorld().playSound(null, target.getBlockPos(), grown ? SoundEvents.ENTITY_GENERIC_EAT : SoundEvents.ITEM_DYE_USE,
                 target.getSoundCategory(), .7f, 1);
         String hint = grown ? "grown" + (growthStage > 0 ? "." + growthStage : "") : dyed ? "dyed" : "cleared";

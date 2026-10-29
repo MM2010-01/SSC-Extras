@@ -16,9 +16,16 @@ public abstract class GuardianInputMixin {
         var player=(ClientPlayerEntity)(Object)this;
         boolean sneaking = player.input.sneaking;
         if (sneaking != sscExtras$statueSneaking
-                && (sneaking || MinecraftClient.getInstance().options.getSneakToggled().getValue())
-                && RuneboundGuardian.stage(player) == 3)
-            ClientPlayNetworking.send(RuneboundGuardian.STATUE_TOGGLE, PacketByteBufs.create());
+                && (sneaking || MinecraftClient.getInstance().options.getSneakToggled().getValue())) {
+            if (RuneboundGuardian.stage(player) == 3)
+                ClientPlayNetworking.send(RuneboundGuardian.STATUE_TOGGLE, PacketByteBufs.create());
+            else {
+                var body = sscextras.golem.DrakeGolemBody.get(player);
+                if (body != null && (body.resting() || sscextras.golem.DrakePedestal.standing(player))
+                        && ClientPlayNetworking.canSend(sscextras.golem.GolemStatues.TOGGLE))
+                    ClientPlayNetworking.send(sscextras.golem.GolemStatues.TOGGLE, PacketByteBufs.create());
+            }
+        }
         sscExtras$statueSneaking = sneaking;
         if(!GuardianCombat.locked(player)&&!RuneboundGuardian.state(player).protecting) return;
         var input=player.input; input.movementForward=input.movementSideways=0;

@@ -13,6 +13,7 @@ public abstract class DrakeFormGearMixin {
     @Inject(method = "<init>", at = @At("TAIL"))
     private void sscExtras$drakeGear(JsonObject config, CallbackInfo ci) {
         ((FormRenderer)(Object)this).addRenderLayer(new sscextras.client.CuffsFormLayer((FormRenderer)(Object)this));
+        ((FormRenderer)(Object)this).addRenderLayer(new sscextras.client.HypnoGogglesFormLayer((FormRenderer)(Object)this));
         ((FormRenderer)(Object)this).addRenderLayer(new sscextras.client.TrainerFormLayer((FormRenderer)(Object)this));
         ((FormRenderer)(Object)this).addRenderLayer(new sscextras.client.bodymorph.BodyPartFormLayer((FormRenderer)(Object)this));
         if (((FormRenderer)(Object)this).realModel.Hidden_Body

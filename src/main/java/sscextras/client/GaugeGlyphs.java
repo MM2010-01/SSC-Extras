@@ -6,7 +6,7 @@ import net.minecraft.util.Identifier;
 
 /** Approved artwork sampled directly from immutable atlases; no per-frame pixel masks or image generation. */
 final class GaugeGlyphs {
-    private static final Identifier BODY = atlas("body"), REFINED = atlas("refined"), QUAD = atlas("quad");
+    private static final Identifier BODY = atlas("body"), REFINED = atlas("refined"), QUAD = atlas("quad"), TAIL = atlas("tail");
     private record Pair(AbstractGauge.Icon human, AbstractGauge.Icon animal) { }
     // Rectangles exclude preview captions while preserving the approved silhouettes and transparent edges.
     private static final Map<String, Pair> ICONS = Map.of(
@@ -18,6 +18,8 @@ final class GaugeGlyphs {
             "pads", new Pair(region(BODY, 666, 648, 241, 233), region(BODY, 978, 660, 230, 221)),
             "legs", new Pair(region(BODY, 72, 922, 148, 254), region(BODY, 385, 922, 171, 249)),
             "feet", new Pair(region(BODY, 658, 971, 214, 198), region(BODY, 965, 933, 226, 243)),
+            "tail", new Pair(AbstractGauge.Icon.texture(TAIL, 237, 124, 462, 630, 1774, 887),
+                    AbstractGauge.Icon.texture(TAIL, 927, 124, 710, 690, 1774, 887)),
             "quad", new Pair(region(REFINED, 103, 674, 421, 446), region(QUAD, 61, 132, 1072, 947)));
     private GaugeGlyphs() { }
     static AbstractGauge.Icon icon(String id, boolean animal) {

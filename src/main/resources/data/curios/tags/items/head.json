@@ -3,6 +3,8 @@
   "values": [
     "ssc-extras:cursed_reins",
     "ssc-extras:blinding_rein",
-    "ssc-extras:snout_stretcher"
+    "ssc-extras:snout_stretcher",
+    "ssc-extras:int_drain_goggles",
+    "ssc-extras:cursed_int_drain_goggles"
   ]
 }

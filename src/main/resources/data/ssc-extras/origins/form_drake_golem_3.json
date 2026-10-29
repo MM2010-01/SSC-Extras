@@ -1,6 +1,27 @@
 {
   "powers": [
-    "ssc-extras:drake_golem/body"
+    "ssc-extras:drake_golem/body",
+    "ssc-extras:drake/attributes_3",
+    "ssc-extras:drake/claws_3",
+    "ssc-extras:drake/melee_3",
+    "ssc-extras:drake/complete_scales",
+    "ssc-extras:drake/permanent_speed",
+    "ssc-extras:drake/swim_3",
+    "ssc-extras:drake/armor_restrictions_3",
+    "ssc-extras:drake/no_tool_use",
+    "ssc-extras:drake/drop_tools",
+    "ssc-extras:drake/no_offhand",
+    "ssc-extras:drake/body_slam",
+    "ssc-extras:drake/netherite_claws",
+    "ssc-extras:drake/netherite_paws",
+    "ssc-extras:drake/food_beef",
+    "ssc-extras:drake/food_porkchop",
+    "ssc-extras:drake/food_chicken",
+    "ssc-extras:drake/food_mutton",
+    "ssc-extras:drake/food_rabbit",
+    "ssc-extras:drake/food_cod",
+    "ssc-extras:drake/food_salmon",
+    "ssc-extras:drake/food_potato"
   ],
   "icon": {
     "item": "minecraft:chiseled_stone_bricks"

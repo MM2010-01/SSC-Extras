@@ -16,6 +16,7 @@ public final class SscExtras implements ModInitializer {
         sscextras.drake.DrakeHaySleep.register();
         sscextras.effigy.FeralEffigy.register();
         sscextras.collar.Collars.register();
+        sscextras.goggles.HypnoGoggles.register();
         sscextras.cuffs.MetalCuffs.register();
         sscextras.drake.DrakeEquipment.register();
         sscextras.drake.DrakeStable.register();
@@ -25,7 +26,9 @@ public final class SscExtras implements ModInitializer {
         sscextras.guardian.RuneboundGuardian.register();
         sscextras.golem.DrakeGolem.register();
         sscextras.golem.GolemStatues.register();
+        sscextras.golem.RuneBatteryItem.register();
         sscextras.player.PlayerAspects.register();
+        sscextras.diet.ConditionerItem.register();
         sscextras.player.PlayerDebug.register();
         sscextras.bodymorph.BodyMorphs.register();
         sscextras.trainer.QuadrupedalTrainer.register();

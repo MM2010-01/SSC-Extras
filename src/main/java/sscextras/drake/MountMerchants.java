@@ -38,6 +38,16 @@ public final class MountMerchants {
     public static void register() {
         FabricDefaultAttributeRegistry.register(MERCHANT, net.minecraft.entity.mob.PillagerEntity.createPillagerAttributes());
         FabricDefaultAttributeRegistry.register(BUYER, net.minecraft.entity.mob.PillagerEntity.createPillagerAttributes());
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, entity) -> {
+            if (!(player instanceof net.minecraft.server.network.ServerPlayerEntity serverPlayer)
+                    || player.isCreative() || player.isSpectator()) return;
+            for (var merchant : world.getEntitiesByClass(MountMerchantEntity.class,
+                    new net.minecraft.util.math.Box(pos).expand(64), keeper -> keeper.isAlive() && !keeper.isRemoved() && keeper.site() != null)) {
+                var expected = MountMerchantMaintenance.expected(merchant.site(), pos);
+                if (expected != null && !expected.isAir() && DrakeStableMaintenance.matches(state, expected))
+                    merchant.shopBlockBroken(serverPlayer);
+            }
+        });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_WORLD_TICK.register(world -> {
             if (world.getServer().getTicks() % 20 == 0) MountMarket.get(world.getServer()).tickVacancies(world);
         });

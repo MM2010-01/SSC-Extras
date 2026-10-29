@@ -55,6 +55,7 @@ public final class DrakeRiding {
     public static double seatHeight(PlayerEntity player) {
         int stage=EarthenDrake.stage(player);
         if(stage==3)return 1.15;
+        if(sscextras.golem.DrakeGolem.is(player))return 1.05;
         if(stage==2)return .95;
         if(stage>=0&&mountForm(player))return stage==1?.87:.78;
         if(net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player).getBodyType()

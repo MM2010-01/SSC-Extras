@@ -21,7 +21,7 @@ import sscextras.bodymorph.*;
 /** Native SSC color-menu framing and native entity rendering; edits travel through the server. */
 public final class BodyMorphScreen extends Screen {
     private static final Identifier FRAME = new Identifier("shape-shifter-curse", "textures/gui/v2_form_color_select_menu.png");
-    private static final int WIDTH = 420, HEIGHT = 227, VISIBLE = 4, ROW_HEIGHT = 38;
+    private static final int WIDTH = 420, HEIGHT = 251, VISIBLE = 4, ROW_HEIGHT = 44, ICON_SIZE = 22;
     private UUID targetId;
     private int firstRow, cooldown, settle, pendingRow = -1, pendingUnits;
     private float rotation = 155, tilt, zoom = 1;
@@ -56,7 +56,7 @@ public final class BodyMorphScreen extends Screen {
     private double localX(double x) { return (x - left()) / scale(); }
     private double localY(double y) { return (y - top()) / scale(); }
     private PlayerEntity target() { return client == null || client.world == null ? null : client.world.getPlayerByUuid(targetId); }
-    private static boolean viewport(double x, double y) { return x >= 20 && x < 162 && y >= 34 && y < 191; }
+    private static boolean viewport(double x, double y) { return x >= 20 && x < 162 && y >= 34 && y < 215; }
     private void select(UUID target) {
         pendingRow = -1; draggingSlider = null; rotating = false; targetId = target;
         status = Text.empty(); settle = 0; refreshRows(); rebuild();
@@ -69,14 +69,14 @@ public final class BodyMorphScreen extends Screen {
         targetButton = button(35, 17, 112, 14, Text.empty(), () -> { if (client.player != null) request(client.player.getUuid(), BodyMorphScroll.SELECT, 0); });
         targetButton.setTooltip(Tooltip.of(text("select_help")));
         button(148, 17, 14, 14, Text.literal(">"), () -> cycleTarget(1));
-        button(20, 196, 142, 14, text("reset_view"), () -> { rotation = 155; tilt = 0; zoom = 1; });
+        button(20, 220, 142, 14, text("reset_view"), () -> { rotation = 155; tilt = 0; zoom = 1; });
         for (int i = firstRow; i < Math.min(rows.size(), firstRow + VISIBLE); i++) {
             var slider = new MorphSlider(i, 176, 61 + (i - firstRow) * ROW_HEIGHT, 220);
             sliders.add(addDrawableChild(slider));
         }
-        previousRows = button(176, 196, 20, 14, Text.literal("<"), () -> scrollRows(-VISIBLE));
-        nextRows = button(252, 196, 20, 14, Text.literal(">"), () -> scrollRows(VISIBLE));
-        button(302, 196, 94, 14, Text.translatable("gui.done"), this::close);
+        previousRows = button(176, 220, 20, 14, Text.literal("<"), () -> scrollRows(-VISIBLE));
+        nextRows = button(252, 220, 20, 14, Text.literal(">"), () -> scrollRows(VISIBLE));
+        button(302, 220, 94, 14, Text.translatable("gui.done"), this::close);
         updateWidgets();
     }
     private ButtonWidget button(int x, int y, int width, int height, Text label, Runnable action) {
@@ -134,34 +134,43 @@ public final class BodyMorphScreen extends Screen {
         renderBackground(context);
         int mx = (int)localX(mouseX), my = (int)localY(mouseY);
         var matrices = context.getMatrices(); matrices.push(); matrices.translate(left(), top(), 0); matrices.scale(scale(), scale(), 1);
-        context.drawTexture(FRAME, 0, 0, 0, 0, 169, 213, 420, 427);
+        context.drawTexture(FRAME, 0, 0, 169, 237, 0, 0, 169, 213, 420, 427);
         // Replace the color controls with a matching dark panel; keep SSC's native left preview frame.
-        context.fill(169, 14, 403, 213, 0xff151019);
-        context.drawBorder(169, 14, 234, 199, 0xff8b7751);
+        context.fill(169, 14, 403, 237, 0xff151019);
+        context.drawBorder(169, 14, 234, 223, 0xff8b7751);
         context.drawTextWithShadow(textRenderer, title, 177, 21, 0xe4cc8b);
         context.enableScissor((int)(left() + 20 * scale()), (int)(top() + 34 * scale()),
-                (int)(left() + 162 * scale()), (int)(top() + 191 * scale()));
+                (int)(left() + 162 * scale()), (int)(top() + 215 * scale()));
         try { if (target() != null) drawPlayer(context, target()); }
         finally { context.disableScissor(); }
         for (int i = firstRow; i < Math.min(rows.size(), firstRow + VISIBLE); i++) {
             var row = rows.get(i); int y = 37 + (i - firstRow) * ROW_HEIGHT;
-            Text label = row.id().equals("quad") ? Text.translatable("hud.ssc-extras.quad.biped").copy().append(" → ").append(Text.translatable("hud.ssc-extras.quad.quad"))
-                    : row.id().equals("tail") ? text("tail")
-                    : Text.translatable("hud.ssc-extras.body." + row.id() + ".from").copy().append(" → ").append(Text.translatable("hud.ssc-extras.body." + row.id() + ".to"));
-            if (!row.id().equals("tail")) {
-                RenderSystem.enableBlend();
-                RenderSystem.defaultBlendFunc();
-                GaugeGlyphs.icon(row.id(), false).draw(context, 176, y, 10);
-                GaugeGlyphs.icon(row.id(), true).draw(context, 386, y, 10);
-                RenderSystem.disableBlend();
-            }
-            context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(label.getString(), 192), 190, y + 1, 0xe8e0ed);
-            context.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Text.translatable("gui.ssc-extras.morph.target", row.target()).getString(), 220), 176, y + 13,
+            Text from = Text.translatable(row.id().equals("quad") ? "hud.ssc-extras.quad.biped" : "hud.ssc-extras.body." + row.id() + ".from");
+            Text to = Text.translatable(row.id().equals("quad") ? "hud.ssc-extras.quad.quad" : "hud.ssc-extras.body." + row.id() + ".to");
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+            GaugeGlyphs.icon(row.id(), false).draw(context, 176, y, ICON_SIZE);
+            GaugeGlyphs.icon(row.id(), true).draw(context, 396 - ICON_SIZE, y, ICON_SIZE);
+            RenderSystem.disableBlend();
+            endpoint(context, from, 202, y + 1, false);
+            context.drawCenteredTextWithShadow(textRenderer, Text.literal("→"), 286, y + 1, 0xe8e0ed);
+            endpoint(context, to, 294, y + 1, true);
+            context.drawCenteredTextWithShadow(textRenderer, textRenderer.trimToWidth(Text.translatable("gui.ssc-extras.morph.target", row.target()).getString(), 168), 286, y + 13,
                     row.editable() ? 0xbb99d1 : 0x88818c);
         }
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal(Math.min(rows.size(), firstRow + 1) + "–" + Math.min(rows.size(), firstRow + VISIBLE) + "/" + rows.size()), 224, 199, 0xc1b3cd);
-        context.drawCenteredTextWithShadow(textRenderer, status.getString().isEmpty() ? text("controls") : status, WIDTH / 2, 216, 0xc6b4d0);
+        context.drawCenteredTextWithShadow(textRenderer, Text.literal(Math.min(rows.size(), firstRow + 1) + "–" + Math.min(rows.size(), firstRow + VISIBLE) + "/" + rows.size()), 224, 223, 0xc1b3cd);
+        context.drawCenteredTextWithShadow(textRenderer, status.getString().isEmpty() ? text("controls") : status, WIDTH / 2, 240, 0xc6b4d0);
         super.render(context, mx, my, delta);
+        matrices.pop();
+    }
+    /** Keep translated endpoint names beside their icons without crossing the centered arrow. */
+    private void endpoint(DrawContext context, Text label, int x, int y, boolean right) {
+        int width = textRenderer.getWidth(label);
+        float fit = Math.min(1, 76f / Math.max(1, width));
+        var matrices = context.getMatrices(); matrices.push();
+        matrices.translate(x + (right ? 76 - width * fit : 0), y + (1 - fit) * 4, 0);
+        matrices.scale(fit, fit, 1);
+        context.drawTextWithShadow(textRenderer, label, 0, 0, 0xe8e0ed);
         matrices.pop();
     }
     private void drawPlayer(DrawContext context, PlayerEntity player) {
@@ -171,7 +180,7 @@ public final class BodyMorphScreen extends Screen {
             player.bodyYaw = player.prevBodyYaw = player.headYaw = player.prevHeadYaw = rotation;
             player.setYaw(rotation); player.prevYaw = rotation; player.setPitch(0); player.prevPitch = 0;
             int size = Math.max(1, (int)(Math.min(65, 133 / Math.max(1.8f, player.getHeight())) * zoom));
-            InventoryScreen.drawEntity(context, 91, 182, size,
+            InventoryScreen.drawEntity(context, 91, 206, size,
                     new Quaternionf().rotateZ((float)Math.PI).rotateX((float)Math.toRadians(tilt)),
                     new Quaternionf().rotateX((float)Math.toRadians(tilt)), player);
         } finally {
@@ -199,7 +208,7 @@ public final class BodyMorphScreen extends Screen {
     @Override public boolean mouseScrolled(double x, double y, double amount) {
         double mx = localX(x), my = localY(y);
         if (viewport(mx, my)) { zoom = MathHelper.clamp(zoom * (float)Math.pow(1.12, amount), .5f, 2.5f); return true; }
-        if (mx >= 169 && mx < 403 && my >= 34 && my < 193) { scrollRows(amount > 0 ? -1 : 1); return true; }
+        if (mx >= 169 && mx < 403 && my >= 34 && my < 217) { scrollRows(amount > 0 ? -1 : 1); return true; }
         return super.mouseScrolled(mx, my, amount);
     }
     private final class MorphSlider extends SliderWidget {

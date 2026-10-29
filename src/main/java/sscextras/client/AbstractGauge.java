@@ -83,6 +83,15 @@ public abstract class AbstractGauge {
     /** Override to supply an integration's own immutable colors and feedback policy. */
     protected HudGaugeConfig.Options settings() { return HudGaugeConfig.gauge(id); }
     protected boolean autoHide() { return options.autoHide(); }
+    /** Optional fixed positions/selector for an ordered continuum; no gameplay state belongs here. */
+    protected void drawBarMarkers(DrawContext context, int x, int y, int width, double fraction) { }
+    /** Normalized start of the filled interval: 0 for ordinary gauges, .5 for a centered continuum. */
+    protected double fillOrigin() { return 0; }
+    protected int centerLabelWidth() { return 26; }
+    /** Override only the filled pixels for a semantic palette; the base owns geometry and empty/lock art. */
+    protected void drawFill(DrawContext context, int x, int y, int offset, int width, int totalWidth, int tint) {
+        tinted(context, FULL, x, y, offset, width, totalWidth, tint);
+    }
     public final void reset() { if (feedback != null) feedback.reset(); sample = null; }
     public static boolean allowed(MinecraftClient client) {
         return client.player != null && !client.options.hudHidden && client.interactionManager != null
@@ -122,8 +131,10 @@ public abstract class AbstractGauge {
         double fraction = levels.at(sample.display(), mode).fraction();
         int filled = Math.max(0, Math.min(width, mode == Mode.DEPLETING
                 ? (int)Math.ceil(width * fraction) : (int)(width * fraction)));
+        int origin = Math.max(0, Math.min(width, (int)Math.round(width * fillOrigin())));
+        int fillStart = Math.min(origin, filled), fillWidth = Math.abs(filled - origin);
         tinted(context, EMPTY, x, barY, width, width, palette.empty());
-        if (filled > 0) tinted(context, FULL, x, barY, filled, width, palette.full());
+        if (fillWidth > 0) drawFill(context, x, barY, fillStart, fillWidth, width, palette.full());
         if (options.rateOutline() && feedback.rate() != 0) {
             int length = Math.max(1, (int)Math.round(width * Math.min(1, Math.abs(feedback.rate()) / options.rateFullScale())));
             int color = 0xff000000 | (feedback.rate() > 0 ? palette.gain() : palette.loss());
@@ -132,6 +143,7 @@ public abstract class AbstractGauge {
             context.fill(start, barY + 5, start + length, barY + 6, color);
         }
         if (sample.locked()) tinted(context, LOCK, x, barY, width, width, 0xffffff);
+        drawBarMarkers(context, x, barY, width, fraction);
         RenderSystem.enableBlend();
         int iconSize = preset == Preset.LEFT_ICON_RIGHT_TEXT ? 24 : DOUBLE_ICON_SIZE;
         int iconY = barY - (preset == Preset.LEFT_ICON_RIGHT_TEXT ? 27 : iconSize + 11);
@@ -144,13 +156,21 @@ public abstract class AbstractGauge {
         } else {
             label(context, sample.leftLabel(), x, barY - 9, 44, .65f, false, palette.label());
             label(context, sample.rightLabel(), x + width, barY - 9, 44, .65f, true, palette.label());
-            label(context, sample.label(), x + (width - 26) / 2, y + 1, 26, .65f, false, palette.label());
+            int centerWidth = centerLabelWidth();
+            int centerDrawn = sample.label() == null ? 0 : Math.min(centerWidth,
+                    Math.round(MinecraftClient.getInstance().textRenderer.getWidth(sample.label()) * .65f));
+            label(context, sample.label(), x + (width - centerDrawn) / 2, y + 1, centerWidth, .65f, false, palette.label());
             feedback.render(context, x + (width - 27) / 2, barY - 7, sample.label() == null ? 16 : 8);
         }
     }
     private static void tinted(DrawContext context, BarRegion region, int x, int y, int width, int totalWidth, int color) {
+        tinted(context, region, x, y, 0, width, totalWidth, color);
+    }
+    private static void tinted(DrawContext context, BarRegion region, int x, int y, int offset, int width, int totalWidth, int color) {
         context.setShaderColor((color >> 16 & 255) / 255f, (color >> 8 & 255) / 255f, (color & 255) / 255f, 1);
-        context.drawTexture(BAR, x, y, width, 5, region.u(), region.v(), Math.round(WIDTH * width / (float)totalWidth), 5, 160, 40);
+        int from = Math.round(WIDTH * offset / (float)totalWidth);
+        int to = Math.round(WIDTH * (offset + width) / (float)totalWidth);
+        context.drawTexture(BAR, x + offset, y, width, 5, region.u() + from, region.v(), to - from, 5, 160, 40);
         context.setShaderColor(1, 1, 1, 1);
     }
     private static void label(DrawContext context, Text text, int x, int y, int width, float maxScale, boolean right, int color) {

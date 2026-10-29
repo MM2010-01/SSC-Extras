@@ -40,6 +40,8 @@ public final class MountMerchantEntity extends PillagerEntity {
     public static final double MOVE_SPEED = 1.2;
     private static final int VILLAGE_AGGRO_TICKS = 24000;
     private final java.util.Map<UUID, Long> villageAggressors = new java.util.HashMap<>();
+    private record ShopDamage(int count, long lastBroken, boolean attacking) { }
+    private final java.util.Map<UUID, ShopDamage> shopDamage = new java.util.HashMap<>();
     private static final int BUYER_INTERVAL = MountMarketVisitors.INTERVAL, BUYER_DEADLINE = MountMarketVisitors.DEADLINE;
     private BlockPos site;
     private DrakeStablePiece destination;
@@ -269,6 +271,52 @@ public final class MountMerchantEntity extends PillagerEntity {
             player.sendMessage(Text.translatable("message.ssc-extras.merchant." + line, MountMerchantForms.name(player)), false); break;
         }
     }
+    void shopBlockBroken(ServerPlayerEntity player) {
+        if (site == null || !isAlive() || isRemoved() || !player.isAlive() || player.getWorld() != getWorld()) return;
+        long now = getWorld().getTime();
+        var previous = shopDamage.get(player.getUuid());
+        int count = previous == null || now - previous.lastBroken() >= 24000 ? 1 : (int)Math.min(Integer.MAX_VALUE, (long)previous.count() + 1);
+        shopDamage.put(player.getUuid(), new ShopDamage(count, now, false));
+        getLookControl().lookAt(player, 30, 30);
+        if (MountMerchantForms.familiar(player)) {
+            say(player, "damage.familiar." + (count == 100 ? 100 : Math.min(count, 7)));
+            if (count == 100) {
+                say(player, "damage.leave");
+                vacateShop();
+                discard();
+            }
+            return;
+        }
+        if (!MountMerchantForms.villageFaction(player) && count == 1) { say(player, "damage.warning"); return; }
+        if (isMerchandise(player)) return;
+        if (canAccept(player) && hasDemand(player) && (EarthenDrake.stage(player) >= 0 || hasStock())) {
+            if (getTarget() == player) setTarget(null);
+            beginOffer(player, false);
+            captured = true;
+            MountMarket.get(getServer()).offer(player, getUuid(), site, false);
+            say(player, "damage.capture");
+        } else {
+            shopDamage.put(player.getUuid(), new ShopDamage(count, now, true));
+            if (MountMerchantForms.villageFaction(player)) villageAggressors.put(player.getUuid(), now);
+            interrupt();
+            setTarget(player);
+            say(player, "damage.attack");
+        }
+    }
+    private boolean shopAggressor(LivingEntity target) {
+        if (!(target instanceof PlayerEntity player) || MountMerchantForms.familiar(player)) return false;
+        var damage = shopDamage.get(player.getUuid());
+        return damage != null && damage.attacking() && getWorld().getTime() - damage.lastBroken() < 24000;
+    }
+    private void expireShopDamage() {
+        long now = getWorld().getTime();
+        shopDamage.entrySet().removeIf(entry -> {
+            if (now - entry.getValue().lastBroken() < 24000) return false;
+            if (entry.getValue().attacking() && getTarget() != null && entry.getKey().equals(getTarget().getUuid())
+                    && !villageAggressor(getTarget()) && getTarget() != getAttacker()) setTarget(null);
+            return true;
+        });
+    }
     public static int emeralds(PlayerEntity player) { return player.getInventory().count(Items.EMERALD); }
     public static void say(PlayerEntity player, String message) {
         String name = MountMerchantForms.name(player);
@@ -391,7 +439,7 @@ public final class MountMerchantEntity extends PillagerEntity {
     }
     @Override public boolean canTarget(LivingEntity target) {
         return super.canTarget(target) && !DrakeFaction.member(target) && !isTeammate(target)
-                && (villageAggressor(target) || target == getAttacker() || site != null && pen().expand(16).contains(target.getPos())
+                && (villageAggressor(target) || shopAggressor(target) || target == getAttacker() || site != null && pen().expand(16).contains(target.getPos())
                 && DrakeFaction.hostileThreat(target));
     }
     private boolean villageAggressor(LivingEntity target) {
@@ -428,6 +476,7 @@ public final class MountMerchantEntity extends PillagerEntity {
     }
     @Override protected void mobTick() {
         if (getWorld() instanceof ServerWorld world) tickVillageAggressors(world);
+        if (!getWorld().isClient && age % 20 == 0) expireShopDamage();
         super.mobTick();
         if (!(getWorld() instanceof ServerWorld world) || site == null) return;
         if (!stocked && world.isRegionLoaded(site, site.add(12, 6, 10))) { recoverStock(); restock(); stocked = true; }
@@ -534,16 +583,17 @@ public final class MountMerchantEntity extends PillagerEntity {
         }
         return ActionResult.success(getWorld().isClient);
     }
-    @Override public void onDeath(DamageSource source) {
-        if (!getWorld().isClient) {
-            MountMarket.get(getServer()).vacateMerchant(this, stock);
-            cancelOffer();
-            for (var id : waiting) {
-                MountMarket.get(getServer()).release(id);
-                if (((ServerWorld)getWorld()).getEntity(id) instanceof ServerPlayerEntity player) DrakeLeashing.detach(player, false);
-            }
-            waiting.clear();
+    private void vacateShop() {
+        MountMarket.get(getServer()).vacateMerchant(this, stock);
+        cancelOffer();
+        for (var id : waiting) {
+            MountMarket.get(getServer()).release(id);
+            if (((ServerWorld)getWorld()).getEntity(id) instanceof ServerPlayerEntity player) DrakeLeashing.detach(player, false);
         }
+        waiting.clear();
+    }
+    @Override public void onDeath(DamageSource source) {
+        if (!getWorld().isClient) vacateShop();
         super.onDeath(source);
     }
     @Override public boolean canJoinRaid() { return false; }
@@ -555,6 +605,12 @@ public final class MountMerchantEntity extends PillagerEntity {
         var aggressors = new NbtList();
         villageAggressors.forEach((id, seen) -> { var entry = new NbtCompound(); entry.putUuid("Player", id); entry.putLong("LastSeen", seen); aggressors.add(entry); });
         tag.put("MarketVillageAggressors", aggressors);
+        var damage = new NbtList();
+        shopDamage.forEach((id, history) -> {
+            var entry = new NbtCompound(); entry.putUuid("Player", id); entry.putInt("Count", history.count());
+            entry.putLong("LastBroken", history.lastBroken()); entry.putBoolean("Attacking", history.attacking()); damage.add(entry);
+        });
+        tag.put("MarketShopDamage", damage);
         if (site != null) tag.putLong("MarketSite", site.asLong());
         tag.put("MarketDestination", MountMarket.writeStable(destination));
         if (seller != null) tag.putUuid("MarketSeller", seller);
@@ -577,6 +633,13 @@ public final class MountMerchantEntity extends PillagerEntity {
     @Override public void readCustomDataFromNbt(NbtCompound tag) {
         super.readCustomDataFromNbt(tag);
         villageAggressors.clear();
+        shopDamage.clear();
+        for (var element : tag.getList("MarketShopDamage", NbtElement.COMPOUND_TYPE)) {
+            var entry = (NbtCompound)element;
+            if (entry.containsUuid("Player") && entry.getInt("Count") > 0 && entry.contains("LastBroken"))
+                shopDamage.put(entry.getUuid("Player"), new ShopDamage(entry.getInt("Count"),
+                        entry.getLong("LastBroken"), entry.getBoolean("Attacking")));
+        }
         for (var element : tag.getList("MarketVillageAggressors", NbtElement.COMPOUND_TYPE)) {
             var entry = (NbtCompound)element;
             if (entry.containsUuid("Player")) villageAggressors.put(entry.getUuid("Player"), entry.getLong("LastSeen"));

@@ -43,8 +43,9 @@ public final class MentalProgression {
         for (int index = before.ordinal(); index != after.ordinal();) {
             index += direction;
             Text hint = direction > 0 ? SentientCatalyst.hint(index)
-                    : Text.translatable("message.ssc-extras.int.falling." + IntLevel.fromOrdinal(index).id())
-                        .formatted(Formatting.LIGHT_PURPLE).styled(style -> style.withInsertion("ssc-extras:mental_hint"));
+                    : sscextras.goggles.HypnoGoggles.fallingHint(player,
+                        Text.translatable("message.ssc-extras.int.falling." + IntLevel.fromOrdinal(index).id()))
+                        .copy().formatted(Formatting.LIGHT_PURPLE).styled(style -> style.withInsertion("ssc-extras:mental_hint"));
             player.sendMessage(hint, false);
         }
     }
