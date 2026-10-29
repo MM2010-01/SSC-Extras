@@ -20,7 +20,8 @@ public final class FormLifecycle {
         SSCEvent.FORM_CHANGE_START.register((player, oldForm, newForm) -> {
             // SSC has already stored newForm here. Always use the event's oldForm for change detection.
             DrakeSoulbinding.formChanged(player, oldForm, newForm);
-            if (!FormUtils.isFormEqual(oldForm, newForm)) {
+            if (!FormUtils.isFormEqual(oldForm, newForm)
+                    && !(CreatureInstinct.originalBody(oldForm) && CreatureInstinct.originalBody(newForm))) {
                 if (!player.getWorld().isClient && ((sscextras.InstinctTarget) PlayerFormComponent.COMPONENT.get(player)).sscExtras$getTarget() != null) {
                     CreatureInstinct.clearTarget(player);
                     PlayerFormComponent.COMPONENT.sync(player);

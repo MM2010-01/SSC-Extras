@@ -37,10 +37,10 @@ final class GuardianStoneCast {
 
     boolean harden(ServerWorld world, BlockPos pedestal, GuardianShellEntity body) {
         if (hardened) return true;
+        if (!blockers(world, pedestal, body).isEmpty()) return false;
         var positions = volume(pedestal);
         for (var pos : positions) {
-            if (!world.isInBuildLimit(pos) || !world.isChunkLoaded(pos) || !world.getBlockState(pos).isAir()
-                    || !world.getOtherEntities(body, new Box(pos), e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator()).isEmpty())
+            if (!world.isInBuildLimit(pos) || !world.isChunkLoaded(pos) || !world.getBlockState(pos).isAir())
                 return false;
         }
         for (var pos : positions) {
@@ -53,6 +53,15 @@ final class GuardianStoneCast {
         hardened = true;
         GuardianRitual.sound(world, body.getPos(), SoundEvents.BLOCK_STONE_PLACE, .7f);
         return true;
+    }
+
+    static boolean obstructs(BlockPos pedestal, Box box) {
+        return volume(pedestal).stream().anyMatch(pos -> box.intersects(new Box(pos)));
+    }
+    static List<LivingEntity> blockers(ServerWorld world, BlockPos pedestal, GuardianShellEntity body) {
+        var bounds = new Box(pedestal.add(-1, 0, -1), pedestal.add(3, 4, 3));
+        return world.getEntitiesByClass(LivingEntity.class, bounds,
+                e -> e != body && e.isAlive() && !e.isSpectator() && obstructs(pedestal, e.getBoundingBox()));
     }
 
     void carve(ServerWorld world, List<VillagerEntity> carvers) {

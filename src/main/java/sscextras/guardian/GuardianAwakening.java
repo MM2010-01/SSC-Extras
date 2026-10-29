@@ -1,6 +1,8 @@
 package sscextras.guardian;
 
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.util.Hand;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.particle.BlockStateParticleEffect;
@@ -63,6 +65,7 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
         String stage = stages.current().id();
         if ((stage.equals("encasing") || stage.equals("carving")) && shell() == null) return RitualStageRunner.Result.CANCELLED;
         boolean ready = assign();
+        if (ready && !stage.equals("release")) ready = clearPedestal();
         if (ready) ready = stage.equals("escort") ? approach() : positionActors();
         if (ready && (stage.equals("carving") || stage.equals("encasing") && village.awakening.elapsed() >= ENCASED - SOUL_SEALED - 1)) {
             ready = village.stoneCast.harden(world, village.pedestal, shell());
@@ -75,12 +78,44 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
         return failed ? RitualStageRunner.Result.CANCELLED : result;
     }
 
+    private boolean clearPedestal() {
+        for (var blocker : GuardianStoneCast.blockers(world, village.pedestal, shell())) {
+            if (blocker == player || villagers.contains(blocker)) continue;
+            var assignments = sscextras.drake.DrakeOutpostOwnership.get(player.getServer()).assignments();
+            if (blocker.hasVehicle() || blocker.hasPassengers() || !reserve(assignments, List.of(blocker.getUuid()))) return false;
+            var worker = villagers.subList(1, villagers.size()).stream()
+                    .min(java.util.Comparator.comparingDouble(v -> v.squaredDistanceTo(blocker))).orElseThrow();
+            worker.getLookControl().lookAt(blocker);
+            if (worker.squaredDistanceTo(blocker) > 16) {
+                var approach = safeStation(worker, blocker.getPos());
+                if (approach != null) walk(worker, approach, .8, true);
+                return false;
+            }
+            Vec3d destination = null;
+            for (var offset : new Vec3d[]{new Vec3d(5, -.75, 0), new Vec3d(-5, -.75, 0),
+                    new Vec3d(0, -.75, 5), new Vec3d(0, -.75, -5)}) {
+                destination = safeStation(blocker, center.add(offset), box -> !GuardianStoneCast.obstructs(village.pedestal, box)
+                        && world.getOtherEntities(blocker, box, e -> e.isAlive() && !e.isSpectator()).isEmpty());
+                if (destination != null) break;
+            }
+            if (destination == null) return false;
+            if (blocker instanceof GuardianShellEntity guardian) guardian.routes.stop(true);
+            else if (blocker instanceof MobEntity mob) mob.getNavigation().stop();
+            blocker.teleport(destination.x, destination.y, destination.z);
+            blocker.setVelocity(Vec3d.ZERO); blocker.fallDistance = 0;
+            worker.swingHand(Hand.MAIN_HAND);
+            sound(world, worker.getPos(), SoundEvents.ENTITY_VILLAGER_WORK_MASON, 1);
+            return false;
+        }
+        return true;
+    }
+
     private boolean approach() {
         var guide = villagers.get(COMPOSITION.index("guide"));
         prop(guide, Items.LEAD);
         var state = state();
         if (state.escort == null) {
-            walk(guide, player.getPos(), 1); guide.getLookControl().lookAt(player);
+            walk(guide, player.getPos(), 1, true); guide.getLookControl().lookAt(player);
             if (player.squaredDistanceTo(guide) > 6.25 || !guide.canSee(player)) return false;
             state.escort = new GuardianEscort(player, center);
             state.ritualGuideId = guide.getId();
@@ -88,7 +123,7 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
             player.getAbilities().flying = false; player.sendAbilitiesUpdate(); state.sync();
         }
         Vec3d target = safeStation(guide, center, COMPOSITION.index("guide"));
-        if (target != null) walk(guide, target, 1);
+        if (target != null) walk(guide, target, 1, true);
         if (center.squaredDistanceTo(player.getPos()) > .64) { state.escort.guide(); return false; }
         return true;
     }

@@ -44,7 +44,7 @@ public abstract class InstinctTickerMixin {
 
     @Inject(method = "getBaseInstinctRate", at = @At("RETURN"), cancellable = true)
     private static void sscExtras$baseRate(PlayerEntity player, CallbackInfoReturnable<Float> cir) {
-        float base = RegPlayerForms.ORIGINAL_SHIFTER.isPlayerForm(player) ? 0
+        float base = CreatureInstinct.originalBody(FormUtils.getPlayerForm(player)) ? 0
                 : CreatureInstinct.permanentTarget(player) != null
                 ? StaticParams.INSTINCT_INCREASE_RATE / CreatureInstinct.PERMANENT_INSTINCT_COST : cir.getReturnValue();
         cir.setReturnValue(Collars.gain(player, base) / CreatureInstinct.progressionCostMultiplier(player));

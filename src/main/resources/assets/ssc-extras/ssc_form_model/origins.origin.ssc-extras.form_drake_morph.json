@@ -1,0 +1,7 @@
+{
+  "load_priority": 0,
+  "name": "ssc-extras.form_drake_morph.model_name",
+  "layer": "origins:origin",
+  "form": "ssc-extras:form_drake_morph",
+  "wide_only": true
+}

@@ -19,11 +19,13 @@ public final class GuardianRitual {
     public static final Item CHISEL = new Item(new Item.Settings().maxCount(1));
     public static final Item LIQUID_STONE = new Item(new Item.Settings().maxCount(1));
     public static final int SOUL_START = 120, SOUL_SEALED = 200, ENCASED = 360, SCULPTED = 560, COMPLETE = 660;
+    private static final int STUCK_TICKS = 5 * 20;
     private static final Map<VillagerEntity, Route> ROUTES = new WeakHashMap<>();
     private static final class Route {
-        Vec3d position;
+        final Vec3d target;
+        double remaining;
         int stuck;
-        Route(Vec3d position) { this.position = position; }
+        Route(Vec3d target, double remaining) { this.target = target; this.remaining = remaining; }
     }
     private GuardianRitual() { }
     private static Vec3d station(Vec3d center,int index) {
@@ -129,24 +131,33 @@ public final class GuardianRitual {
         GuardianWorldState.get(player.getServer()).markDirty();
     }
     static boolean walk(VillagerEntity villager, Vec3d target, double speed) {
+        return walk(villager, target, speed, false);
+    }
+    static boolean walk(VillagerEntity villager, Vec3d target, double speed, boolean recoverDistant) {
         villager.addCommandTag("ssc_extras_guardian_worker");
         villager.setAiDisabled(false);
         if (villager.isSleeping()) villager.wakeUp();
         if (villager.squaredDistanceTo(target) < 1.44) {
             villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager); return true;
         }
-        var route = ROUTES.computeIfAbsent(villager, v -> new Route(v.getPos()));
-        if (villager.squaredDistanceTo(route.position) > .25) { route.position = villager.getPos(); route.stuck = 0; }
+        double remaining = villager.getPos().distanceTo(target);
+        var route = ROUTES.get(villager);
+        if (route == null || route.target.squaredDistanceTo(target) > 1) {
+            route = new Route(target, remaining); ROUTES.put(villager, route);
+        }
+        if (remaining < route.remaining - .5) { route.remaining = remaining; route.stuck = 0; }
         else route.stuck++;
         if (villager.age % 10 == 0 || villager.getNavigation().isIdle()) villager.getNavigation().startMovingTo(target.x, target.y, target.z, speed);
         openRouteDoors(villager);
         if (villager.horizontalCollision && villager.isOnGround() && target.y > villager.getY() + .3)
             villager.setVelocity(villager.getVelocity().add(0, .42, 0));
-        if (route.stuck >= 100 && villager.squaredDistanceTo(target) < 16
-                && villager.getWorld().getBlockState(BlockPos.ofFloored(target).down()).isSolidBlock(villager.getWorld(), BlockPos.ofFloored(target).down())
-                && villager.getWorld().isSpaceEmpty(villager, villager.getDimensions(villager.getPose()).getBoxAt(target))) {
-            villager.refreshPositionAndAngles(target.x, target.y, target.z, villager.getYaw(), 0);
-            villager.getNavigation().stop(); ROUTES.remove(villager); return true;
+        if (route.stuck >= STUCK_TICKS && (recoverDistant || remaining < 4)) {
+            var safe = safeStation(villager, target);
+            if (safe != null && safe.squaredDistanceTo(target) < 1.44) {
+                villager.refreshPositionAndAngles(safe.x, safe.y, safe.z, villager.getYaw(), 0);
+                villager.setVelocity(Vec3d.ZERO); villager.fallDistance = 0;
+                villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager); return true;
+            }
         }
         return false;
     }
@@ -221,15 +232,26 @@ public final class GuardianRitual {
     static Vec3d safeStation(VillagerEntity villager, Vec3d center, int index) {
         return safeStation(villager, station(center, index));
     }
-    static Vec3d safeStation(VillagerEntity villager, Vec3d desired) {
-        var world = villager.getWorld();
+    static Vec3d safeStation(LivingEntity entity, Vec3d desired) {
+        return safeStation(entity, desired, box -> true);
+    }
+    static Vec3d safeStation(LivingEntity entity, Vec3d desired, java.util.function.Predicate<net.minecraft.util.math.Box> allowed) {
+        var world = entity.getWorld();
+        // Keep supported fractional surfaces, including the pedestal's .75-height top.
+        var desiredBox = entity.getDimensions(entity.getPose()).getBoxAt(desired);
+        var desiredFeet = BlockPos.ofFloored(desired);
+        if (world.isChunkLoaded(desiredFeet) && world.isInBuildLimit(desiredFeet) && world.getWorldBorder().contains(desiredBox)
+                && allowed.test(desiredBox) && world.getFluidState(desiredFeet).isEmpty() && world.isSpaceEmpty(entity, desiredBox)
+                && world.getBlockCollisions(entity, desiredBox.offset(0, -.05, 0)).iterator().hasNext()) return desired;
         for (int radius = 0; radius <= 2; radius++) for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
             if (Math.max(Math.abs(x), Math.abs(z)) != radius) continue;
             for (int dy : new int[]{0, 1, -1, 2, -2}) {
                 var feet = BlockPos.ofFloored(desired).add(x, dy, z); var floor = feet.down();
                 var at = new Vec3d(feet.getX() + .5, feet.getY(), feet.getZ() + .5);
-                if (world.getWorldBorder().contains(feet) && world.getBlockState(floor).isSideSolidFullSquare(world, floor, net.minecraft.util.math.Direction.UP)
-                        && world.getFluidState(feet).isEmpty() && world.isSpaceEmpty(villager, villager.getDimensions(villager.getPose()).getBoxAt(at))) return at;
+                var box = entity.getDimensions(entity.getPose()).getBoxAt(at);
+                if (world.isChunkLoaded(feet) && world.isInBuildLimit(feet) && world.getWorldBorder().contains(box) && allowed.test(box)
+                        && world.getBlockState(floor).isSideSolidFullSquare(world, floor, net.minecraft.util.math.Direction.UP)
+                        && world.getFluidState(feet).isEmpty() && world.isSpaceEmpty(entity, box)) return at;
             }
         }
         return null;

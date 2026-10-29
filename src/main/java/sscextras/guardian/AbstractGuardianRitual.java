@@ -48,7 +48,7 @@ public abstract class AbstractGuardianRitual<C> extends AbstractRitual<C> {
         for (int i = 0; i < villagers.size(); i++) {
             var villager = villagers.get(i);
             Vec3d target = GuardianRitual.safeStation(villager, composition.position(center, 1, i));
-            ready &= target != null && GuardianRitual.walk(villager, target, .8);
+            ready &= target != null && GuardianRitual.walk(villager, target, .8, true);
             villager.getLookControl().lookAt(center.x, center.y + 1.6, center.z);
         }
         return ready;

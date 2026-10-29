@@ -20,6 +20,11 @@ public final class CreatureInstinct {
 
     private CreatureInstinct() { }
 
+    /** A partial Drake Morph keeps the Original Shifter's creature-curse buildup. */
+    public static boolean originalBody(IForm form) {
+        return form == RegPlayerForms.ORIGINAL_SHIFTER || form == sscextras.bodymorph.MoldedDrake.MORPH;
+    }
+
     public static boolean add(PlayerEntity player, BaseTransformativeStatusEffect effect) {
         return add(player, effect, SscExtras.instinctPerHit());
     }
@@ -28,7 +33,7 @@ public final class CreatureInstinct {
         if (!canGain(player, effect)) return false;
         IForm current = FormUtils.getPlayerForm(player);
         IForm target = effect.getToForm(player);
-        boolean original = RegPlayerForms.ORIGINAL_SHIFTER.equals(current);
+        boolean original = originalBody(current);
 
         PlayerFormComponent instinct = PlayerFormComponent.COMPONENT.get(player);
         InstinctTarget state = (InstinctTarget) instinct;
@@ -73,7 +78,7 @@ public final class CreatureInstinct {
         if (target == null || SscForms.stage(target) < 0 || target.getFormGroup() == null) {
             return false;
         }
-        boolean original = RegPlayerForms.ORIGINAL_SHIFTER.equals(current);
+        boolean original = originalBody(current);
         if (!original && (SscForms.stage(current) < 0
                 || (SscForms.stage(current) >= 2 && permanentTarget(player) == null)
                 || current.getFormGroup() == null
@@ -89,7 +94,7 @@ public final class CreatureInstinct {
                 || SscTransforms.transforming(player)
                 || InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false)) return 0;
         IForm form = FormUtils.getPlayerForm(player);
-        float rate = form.equals(RegPlayerForms.ORIGINAL_SHIFTER) ? -0.025f
+        float rate = originalBody(form) ? -0.025f
                 : permanentTarget(player) != null ? -0.005f : 0;
         return rate / progressionCostMultiplier(player);
     }
@@ -114,7 +119,7 @@ public final class CreatureInstinct {
     public static float progressionCostMultiplier(PlayerEntity player) {
         int stage = RuneboundGuardian.stage(player);
         if (stage >= 0) return stage < 3 ? GUARDIAN_INSTINCT_COST : 1;
-        if (FormUtils.getPlayerForm(player) == RegPlayerForms.ORIGINAL_SHIFTER) {
+        if (originalBody(FormUtils.getPlayerForm(player))) {
             var target = getTarget(player);
             if (target != null) {
                 if (target.getFormGroup() == RuneboundGuardian.GROUP) return GUARDIAN_INSTINCT_COST;
@@ -135,7 +140,7 @@ public final class CreatureInstinct {
     /** Current form, or the pending creature/curse form while still an Original Shifter. */
     public static IForm progressionForm(PlayerEntity player) {
         IForm current = FormUtils.getPlayerForm(player);
-        if (!RegPlayerForms.ORIGINAL_SHIFTER.equals(current)) return current;
+        if (!originalBody(current)) return current;
         IForm target = getTarget(player);
         if (target != null) return target;
         var curse = EffectManager.getTransformativeEffect(player);

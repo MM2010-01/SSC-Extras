@@ -17,7 +17,7 @@ public final class BodyMorphs {
     public static void register() {
         NativeBodyParts.register();
         ServerPlayerEvents.COPY_FROM.register((old, player, alive) -> {
-            BodyMorphState.get(player).copyFrom(BodyMorphState.get(old), player, alive);
+            BodyMorphState.get(player).copyFrom(BodyMorphState.get(old), player, alive || MoldedDrake.complete(old));
             BodyMorphState.get(player).sync(player);
         });
     }

@@ -26,6 +26,14 @@ public final class AnatomyGrowthEffect extends StatusEffect {
         return !selected.isEmpty() && BodyMorphs.accepts(player, selected);
     }
 
+    /** Pre-serving quarter of the least-grown eligible site; -1 means no incomplete sites. */
+    public int consumptionStage(PlayerEntity player) {
+        var selected = targets.apply(player);
+        if (selected.isEmpty()) return -1;
+        var anatomy = BodyAnatomy.resolve(player);
+        return selected.keySet().stream().mapToInt(part -> (int)(anatomy.get(part).growth() * 4)).min().orElse(-1);
+    }
+
     /** A first serving starts growth; further servings add 25 points and refresh three minutes. */
     public boolean consume(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity) || !canGrow(player)) return false;

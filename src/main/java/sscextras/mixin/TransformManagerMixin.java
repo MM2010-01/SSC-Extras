@@ -18,7 +18,7 @@ public abstract class TransformManagerMixin {
             "Lnet/onixary/shapeShifterCurseFabric/player_form/IForm;_getNextForm"))
     private static IForm sscExtras$chooseCreature(IForm current, PlayerEntity player, ITransformReason reason) {
         IForm target = CreatureInstinct.getTarget(player);
-        if (RegPlayerForms.ORIGINAL_SHIFTER.isEquals(current) && target != null && FormUtils.isFormCanUse(player, target))
+        if (CreatureInstinct.originalBody(current) && target != null && FormUtils.isFormCanUse(player, target))
             return target;
         return current._getNextForm(player, reason);
     }

@@ -14,7 +14,8 @@ final class GuardianVillageGoal extends Goal {
     GuardianVillageGoal(GuardianShellEntity guardian) {
         this.guardian = guardian; setControls(EnumSet.of(Control.MOVE, Control.LOOK, Control.JUMP));
     }
-    @Override public boolean canStart() { return guardian.resident() && guardian.powered() && !guardian.core.isEmpty() && !guardian.placedStatue() && guardian.work() == 0 && GuardianCores.id(guardian.core) == null; }
+    @Override public boolean canStart() { return guardian.resident() && guardian.powered() && !guardian.core.isEmpty() && !guardian.placedStatue() && guardian.work() == 0 && GuardianCores.id(guardian.core) == null
+            && !(sscextras.drake.DrakeOutpostOwnership.get(guardian.getServer()).assignments().owner(guardian.getUuid()) instanceof AbstractGuardianRitual<?>); }
     @Override public boolean shouldRunEveryTick() { return true; }
     @Override public void stop() {
         guardian.routes.stop(true); guardian.awake(false);

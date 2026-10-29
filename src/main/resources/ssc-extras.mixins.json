@@ -85,6 +85,7 @@
     "CollarVoiceMixin",
     "GuardianDamageMixin",
     "GuardianPlayerMixin",
+    "GuardianFallMixin",
     "GuardianHungerMixin",
     "GuardianConsumeMixin",
     "GuardianPotionMixin",

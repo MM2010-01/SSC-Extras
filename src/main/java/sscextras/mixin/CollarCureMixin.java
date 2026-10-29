@@ -23,9 +23,17 @@ import sscextras.player.SscTransforms;
 
 @Mixin(value = TransformRelatedItems.class, remap = false)
 public abstract class CollarCureMixin {
+    @Inject(method = "OnUseCreativeCure", at = @At("HEAD"))
+    private static void sscExtras$clearMoldedDrakeBody(PlayerEntity player, ItemStack stack, CallbackInfo ci) {
+        if (player instanceof ServerPlayerEntity wearer && sscextras.bodymorph.MoldedDrake.active(player)) {
+            sscextras.trainer.QuadrupedalTrainer.cure(wearer);
+            sscextras.bodymorph.BodyMorphs.cure(wearer);
+        }
+    }
+
     @Inject(method = "OnUseCureFinal", at = @At("HEAD"), cancellable = true)
     private static void sscExtras$revertPermanentForm(PlayerEntity player, ItemStack stack, CallbackInfo ci) {
-        if (player instanceof ServerPlayerEntity wearer) {
+        if (player instanceof ServerPlayerEntity wearer && !sscextras.bodymorph.MoldedDrake.complete(player)) {
             sscextras.trainer.QuadrupedalTrainer.cure(wearer);
             sscextras.bodymorph.BodyMorphs.cure(wearer);
         }
@@ -52,7 +60,7 @@ public abstract class CollarCureMixin {
     private static void sscExtras$calmInstinct(PlayerEntity player, ItemStack stack, CallbackInfo ci) {
         if (!(player instanceof ServerPlayerEntity)) return;
         var form = FormUtils.getPlayerForm(player);
-        if (form == RegPlayerForms.ORIGINAL_SHIFTER || CreatureInstinct.permanentTarget(player) != null) {
+        if (CreatureInstinct.originalBody(form) || CreatureInstinct.permanentTarget(player) != null) {
             var instinct = PlayerFormComponent.COMPONENT.get(player);
             instinct.instinctValue = Math.max(0, instinct.instinctValue - 25);
             PlayerFormComponent.COMPONENT.sync(player);

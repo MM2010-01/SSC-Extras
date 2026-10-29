@@ -6,7 +6,6 @@ import net.minecraft.registry.Registries;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
-import net.minecraft.util.UseAction;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.drake.*;
@@ -33,9 +32,8 @@ public final class PlayerMouth {
 
     public static boolean ranged(ItemStack stack) {
         var item = stack.getItem();
-        return item instanceof RangedWeaponItem || item instanceof TridentItem || stack.isIn(RANGED_WEAPONS)
-                || stack.getUseAction() == UseAction.BOW || stack.getUseAction() == UseAction.CROSSBOW
-                || stack.getUseAction() == UseAction.SPEAR;
+        // Charging animations are also used by non-weapons such as Warp Stones.
+        return item instanceof RangedWeaponItem || item instanceof TridentItem || stack.isIn(RANGED_WEAPONS);
     }
 
     public static boolean preventsUse(PlayerEntity player, ItemStack stack) {

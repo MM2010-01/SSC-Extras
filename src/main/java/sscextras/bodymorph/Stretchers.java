@@ -20,7 +20,8 @@ public final class Stretchers {
     private Stretchers() { }
     public static boolean originalBody(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
-        return form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE || form == RegPlayerForms.ORIGINAL_SHIFTER;
+        return form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE || form == RegPlayerForms.ORIGINAL_SHIFTER
+                || MoldedDrake.active(player);
     }
     public static boolean matureMuzzle(PlayerEntity player) {
         return BodyMorphState.get(player).progress(BodyParts.FACE, SNOUT_SHAPE) == BodyMorphState.MAX_PROGRESS;

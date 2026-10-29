@@ -38,7 +38,8 @@ public final class QuadrupedalTrainer {
         AccessoryEquipment.register(COLLAR);
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, player, alive) -> {
             var nbt = new net.minecraft.nbt.NbtCompound();
-            if (alive || player.getWorld().getGameRules().getBoolean(sscextras.SscExtrasGameRules.RESPAWN_RESET_QUAD))
+            if (alive || sscextras.bodymorph.MoldedDrake.complete(oldPlayer)
+                    || player.getWorld().getGameRules().getBoolean(sscextras.SscExtrasGameRules.RESPAWN_RESET_QUAD))
                 TrainerState.get(oldPlayer).write(nbt);
             TrainerState.get(player).read(nbt);
             TrainerState.get(player).sync(player, 0);

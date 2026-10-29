@@ -9,16 +9,17 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import sscextras.CreatureInstinct;
+import sscextras.bodymorph.MoldedDrake;
 import sscextras.drake.EarthenDrake;
 
 @Mixin(value = CodexData.class, remap = false)
 public abstract class CodexInstinctMixin {
     @Inject(method = "getPlayerStatusText", at = @At("RETURN"), cancellable = true)
     private static void sscExtras$drakeTransformationStatus(PlayerEntity player, CallbackInfoReturnable<Text> cir) {
-        int stage = EarthenDrake.stage(player);
-        if (stage >= 0) {
+        if (EarthenDrake.stage(player) >= 0 || MoldedDrake.active(player)) {
+            var formId = FormUtils.getPlayerForm(player).getFormID();
             cir.setReturnValue(cir.getReturnValue().copy().append("\n\n")
-                    .append(Text.translatable("codex.form.ssc-extras.earthen_drake_" + stage + ".status")));
+                    .append(Text.translatable("codex.form." + formId.getNamespace() + "." + formId.getPath() + ".status")));
         }
     }
 

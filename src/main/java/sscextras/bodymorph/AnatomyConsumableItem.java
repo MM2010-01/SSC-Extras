@@ -65,8 +65,13 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
         if (!held.isOf(this) || actor.isSpectator() || target.isSpectator() || !actor.isAlive() || !target.isAlive()
                 || actor.getWorld() != target.getWorld() || actor.squaredDistanceTo(target) > 36) return false;
         var state = BodyMorphState.get(target);
+        int growthStage = growthEffect().consumptionStage(target);
         boolean dyed = hasColor(held), grown = growthEffect().consume(target);
-        if (grown) afterGrowth(target);
+        if (grown) {
+            afterGrowth(target);
+            // A first bean on partially molded pads may start only the buff, even above 75%.
+            growthStage = growthEffect().canGrow(target) ? Math.min(2, growthStage) : 3;
+        }
         var sites = sites(target);
         if (sites.isEmpty()) return false;
         var output = held.copyWithCount(1);
@@ -102,7 +107,8 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
         actor.getInventory().markDirty(); actor.currentScreenHandler.sendContentUpdates();
         target.getWorld().playSound(null, target.getBlockPos(), grown ? SoundEvents.ENTITY_GENERIC_EAT : SoundEvents.ITEM_DYE_USE,
                 target.getSoundCategory(), .7f, 1);
-        target.sendMessage(Text.translatable("message.ssc-extras." + name + "." + (grown ? "grown" : dyed ? "dyed" : "cleared")), true);
+        String hint = grown ? "grown" + (growthStage > 0 ? "." + growthStage : "") : dyed ? "dyed" : "cleared";
+        target.sendMessage(Text.translatable("message.ssc-extras." + name + "." + hint), true);
         return true;
     }
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
