@@ -50,7 +50,9 @@ public final class DrakeBodySlamPower extends CooldownPower implements Active {
 
     @Override public boolean canUse() {
         return super.canUse() && !rushing && entity instanceof PlayerEntity player && eligible(player)
-                && player.getHungerManager().getFoodLevel() >= HUNGER_COST;
+                && (sscextras.golem.AbstractGolemForm.usesEnergy(player)
+                    ? sscextras.guardian.RuneboundGuardian.state(player).energy >= HUNGER_COST
+                    : player.getHungerManager().getFoodLevel() >= HUNGER_COST);
     }
 
     private boolean eligible(PlayerEntity player) {
@@ -66,9 +68,12 @@ public final class DrakeBodySlamPower extends CooldownPower implements Active {
         direction = new Vec3d(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
         rushWorld = player.getWorld().getRegistryKey();
         rushing = true;
-        var hunger = player.getHungerManager();
-        hunger.setFoodLevel(hunger.getFoodLevel() - HUNGER_COST);
-        hunger.setSaturationLevel(Math.min(hunger.getSaturationLevel(), hunger.getFoodLevel()));
+        if (sscextras.golem.AbstractGolemForm.usesEnergy(player)) sscextras.guardian.RuneboundGuardian.state(player).spend(HUNGER_COST);
+        else {
+            var hunger = player.getHungerManager();
+            hunger.setFoodLevel(hunger.getFoodLevel() - HUNGER_COST);
+            hunger.setSaturationLevel(Math.min(hunger.getSaturationLevel(), hunger.getFoodLevel()));
+        }
         player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ENTITY_GOAT_LONG_JUMP,
                 player.getSoundCategory(), .8f, .7f);
         use();

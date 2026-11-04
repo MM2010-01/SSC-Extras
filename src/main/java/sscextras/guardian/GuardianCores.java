@@ -29,6 +29,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameMode;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.drake.DrakeEquipment;
+import sscextras.golem.AbstractGolemForm;
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -56,7 +57,7 @@ public final class GuardianCores {
         FabricDefaultAttributeRegistry.register(SHELL, GuardianShellEntity.attributes());
         AccessoryEquipment.register(CORE);
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
-            if (!(entity instanceof ServerPlayerEntity player) || RuneboundGuardian.stage(player) != 3) return true;
+            if (!(entity instanceof ServerPlayerEntity player) || !AbstractGolemForm.hasCore(player)) return true;
             var state = RuneboundGuardian.state(player);
             var record = record(player);
             if (record != null && record.destroyed) { invalidate(player); return true; }
@@ -65,7 +66,7 @@ public final class GuardianCores {
             breakBody(player); return false;
         });
         UseEntityCallback.EVENT.register((actor, world, hand, target, hit) -> {
-            if (!(target instanceof ServerPlayerEntity guardian) || RuneboundGuardian.stage(guardian) != 3
+            if (!(target instanceof ServerPlayerEntity guardian) || !AbstractGolemForm.hasCore(guardian)
                     || !(actor instanceof ServerPlayerEntity) || actor.isSpectator() || hand != Hand.MAIN_HAND) return ActionResult.PASS;
             var held = actor.getStackInHand(hand);
             if (!held.isOf(CORE) || !valid(actor.getServer(), held) || GuardianCombat.locked(guardian)) return ActionResult.PASS;
@@ -84,7 +85,7 @@ public final class GuardianCores {
     }
 
     public static void updateSlot(PlayerEntity player) {
-        setSlotEnabled(player, RuneboundGuardian.stage(player) == 3);
+        setSlotEnabled(player, AbstractGolemForm.hasCore(player));
     }
 
     public static void beforeSpawn(ServerPlayerEntity player) {
@@ -94,7 +95,7 @@ public final class GuardianCores {
             handler.trinkets$updateTrinketSlots(false);
     }
 
-    static void setSlotEnabled(PlayerEntity player, boolean enabled) {
+    public static void setSlotEnabled(PlayerEntity player, boolean enabled) {
         if (player.getWorld().isClient) return;
         // Keep the registered capacity so existing saved cores survive inventory loading.
         double amount = enabled ? 0 : -1;
@@ -167,14 +168,14 @@ public final class GuardianCores {
         var data = GuardianWorldState.get(player.getServer()); var record = new GuardianWorldState.Core();
         record.id = UUID.randomUUID(); record.owner = player.getUuid(); record.holder = player.getUuid();
         record.world = player.getWorld().getRegistryKey(); record.pos = player.getBlockPos(); record.previousMode = player.interactionManager.getGameMode().getName();
-        record.name = "Guardian #" + sscextras.golem.GolemDesignations.suffix(player.getRandom());
+        record.name = (sscextras.golem.DrakeGolem.is(player) ? "Drake #" : "Guardian #") + sscextras.golem.GolemDesignations.suffix(player.getRandom());
         data.cores.put(record.id, record); data.markDirty(); RuneboundGuardian.state(player).coreId = record.id; return record;
     }
     public static void initialize(ServerPlayerEntity player) {
         updateSlot(player);
         var record = create(player); var state = RuneboundGuardian.state(player);
         if (!equip(player, stack(record))) {
-            throw new IllegalStateException("Runebound Guardian requires its registered core accessory slot");
+            throw new IllegalStateException("Golem requires its registered core accessory slot");
         }
         state.guardianName = record.name; state.sync(); refreshName(player);
     }
@@ -188,10 +189,10 @@ public final class GuardianCores {
             state.guardianName = "";
             state.sync(); refreshName(player);
         }
-        if (RuneboundGuardian.stage(player) == 3 && state.coreId == null && !state.detached) initialize(player);
+        if (AbstractGolemForm.hasCore(player) && state.coreId == null && !state.detached) initialize(player);
         var record = record(player); if (record == null) return;
         if (record.destroyed) { destroyOwner(player); return; }
-        if (!state.detached && RuneboundGuardian.stage(player) == 3 && !TRANSFERRING.contains(player.getUuid())) {
+        if (!state.detached && AbstractGolemForm.hasCore(player) && !TRANSFERRING.contains(player.getUuid())) {
             var socket = equipped(player);
             if (!record.id.equals(id(socket))) {
                 var incoming = socket.copy(); equip(player, ItemStack.EMPTY);
@@ -212,7 +213,7 @@ public final class GuardianCores {
             return;
         }
         follow(player, record);
-        var claim = GuardianVillages.claim(player);
+        var claim = RuneboundGuardian.stage(player) >= 0 ? GuardianVillages.claim(player) : null;
         if (claim == null || claim.ritualTicks == 0) GuardianRecovery.tick(player, claim);
     }
 
@@ -229,13 +230,14 @@ public final class GuardianCores {
             if (physical.isEmpty() && record.location.equals("body"))
                 update(record, player.getServerWorld(), "item", player.getBlockPos(), null);
             GuardianShellEntity shell = broken ? null : SHELL.create(player.getServerWorld());
+            if (shell != null) shell.captureForm(player);
             var accessories = takeAccessories(player);
             if (broken) {
                 player.getInventory().dropAll();
                 for (int i = 0; i < accessories.size(); i++) player.dropItem(ItemStack.fromNbt(accessories.getCompound(i).getCompound("Stack")), true);
             } else {
                 shell.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ(), player.getYaw(), 0);
-                shell.formerOwner = player.getUuid(); shell.stage(RuneboundGuardian.stage(player)); shell.energy = state.energy;
+                shell.formerOwner = player.getUuid(); shell.stage(AbstractGolemForm.stage(player)); shell.energy = state.energy;
                 shell.weatherTicks = state.weatherTicks; shell.setHealth(Math.max(1, player.getHealth()));
                 shell.setCustomName(player.getName()); shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.accessories = accessories;
                 shell.bodyParts(sscextras.bodymorph.BodyMorphState.get(player).snapshot());
@@ -279,12 +281,15 @@ public final class GuardianCores {
             var state = RuneboundGuardian.state(player);
             player.setCameraEntity(player); removeAnchor(player);
             player.teleport((ServerWorld)shell.getWorld(), shell.getX(), shell.getY(), shell.getZ(), shell.getYaw(), 0);
-            net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager.immediatelyTransform(player, RuneboundGuardian.FORMS[3]);
+            net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager.immediatelyTransform(player, shell.bodyForm());
+            shell.restoreForm(player);
+            updateSlot(player);
             player.getInventory().readNbt(shell.inventory); restoreAccessories(player, shell.accessories);
             if (!equip(player, core.copyWithCount(1))) return false;
             sscextras.bodymorph.BodyMorphState.get(player).readSnapshot(shell.bodyParts().snapshot());
             sscextras.bodymorph.BodyMorphState.get(player).sync(player);
-            state.detached = false; state.deactivated = false; state.statueMode = false; state.energy = Math.min(200, shell.energy); state.weatherTicks = shell.weatherTicks;
+            state.detached = false; state.deactivated = false; state.statueMode = false;
+            state.energy = GuardianEnergy.clamp(shell.energy, state.capacity()); state.weatherTicks = shell.weatherTicks;
             state.canGiveUp = false;
             state.guardianName = record.name; state.ritualTicks = 0;
             player.changeGameMode(GameMode.byName(record.previousMode, GameMode.SURVIVAL));

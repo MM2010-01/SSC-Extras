@@ -26,6 +26,9 @@ public final class DrakeGolemAnimation {
                         - MathHelper.lerpAngleDegrees(delta, entity.prevBodyYaw, entity.bodyYaw)), entity.getPitch(delta),
                 0, false, entity.resting(), false, !entity.isOnGround());
     }
+    public static void shell(DrakeGolemPlayerModel model, sscextras.guardian.GuardianShellEntity entity, float delta) {
+        pose(model, entity, 0, 0, entity.age + delta, 0, 0, 0, true, entity.drakeResting(), false, false);
+    }
     private static void pose(DrakeGolemPlayerModel model, net.minecraft.entity.LivingEntity player, float angle,
             float distance, float age, float yaw, float pitch, float attack, boolean frozen, boolean sleeping,
             boolean crouch, boolean airborne) {
@@ -54,15 +57,9 @@ public final class DrakeGolemAnimation {
                         name+(front?"_front_paw":"_hock"),-lift,z,drop,front?-1:1);
             }
         }
-        float lookYaw=MathHelper.clamp(yaw,-65,65)*MathHelper.RADIANS_PER_DEGREE;
-        float lookPitch=MathHelper.clamp(pitch,-40,45)*MathHelper.RADIANS_PER_DEGREE;
-        var neck=new Vector3f(sleeping?.10f:lookPitch*.30f+(crouch?-.07f:0),sleeping?0:lookYaw*.30f,0);
-        rotations.put("neck",neck);
-        // Share the camera direction between neck and head. Composition keeps the
-        // final head aim exact even when yaw and pitch are applied together.
-        rotations.put("bipedHead",new Matrix3f().rotation(new Quaternionf().rotationZYX(neck.z,neck.y,neck.x).invert()
-                .mul(new Quaternionf().rotationYXZ(sleeping?0:lookYaw,sleeping?0:lookPitch,0)))
-                .getEulerAnglesZYX(new Vector3f()));
+        var look=sscextras.golem.DrakeGolemRig.look(yaw,pitch,crouch,sleeping);
+        rotations.put("neck",look.neck());
+        rotations.put("bipedHead",look.head());
         float jaw=!frozen&&!sleeping&&(player.isUsingItem()||attack>0)?.065f*(1-MathHelper.cos(age*(float)Math.PI/6)):0;
         rotations.put("jaw",new Vector3f(jaw,0,0));
         var drag=model.tailDrag();

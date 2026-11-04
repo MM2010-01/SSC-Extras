@@ -127,7 +127,8 @@ public final class EarthenDrake {
     }
 
     public static boolean wantsMouthMeat(PlayerEntity player) {
-        if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.isSleeping() || !player.canConsume(false)) return false;
+        if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.isSleeping() || !player.canConsume(false)
+                || sscextras.golem.AbstractGolemForm.usesEnergy(player)) return false;
         var food = player.getMainHandStack().getItem().getFoodComponent();
         if (DrakeFeralization.restricted(player)) return DrakeFeralization.rawFood(player.getMainHandStack());
         return food != null && food.isMeat() && traitStage(player) >= 2

@@ -17,7 +17,7 @@ public final class PlayerAspects {
         MentalRequirements.register();
         MentalEnergy.register();
         PlayerNames.register(new Identifier("ssc-extras", "guardian"), 300, player -> {
-            if (RuneboundGuardian.stage(player) != 3) return null;
+            if (!sscextras.golem.AbstractGolemForm.hasCore(player)) return null;
             String name = RuneboundGuardian.state(player).guardianName;
             return !name.isBlank() ? Text.literal(name) : null;
         });

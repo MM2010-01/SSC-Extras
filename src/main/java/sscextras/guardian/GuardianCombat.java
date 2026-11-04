@@ -118,10 +118,10 @@ public final class GuardianCombat {
         boolean permanentInhibitor = RuneboundGuardian.stage(player) == 3
                 && stack.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.POWERFUL_INHIBITOR);
         return !locked(player) && !blockedTool(player, stack)
-                && !(RuneboundGuardian.construct(player) && stack.isFood() && !permanentInhibitor);
+                && !(sscextras.golem.AbstractGolemForm.usesEnergy(player) && stack.isFood() && !permanentInhibitor);
     }
     public static boolean stone(PlayerEntity player, ItemStack stack) {
-        return RuneboundGuardian.construct(player) && stack.isIn(RuneboundGuardian.STONES);
+        return sscextras.golem.AbstractGolemForm.usesEnergy(player) && stack.isIn(RuneboundGuardian.STONES);
     }
 
     public static ItemStack clawTool(PlayerEntity player, BlockState block) {
@@ -138,6 +138,8 @@ public final class GuardianCombat {
     }
 
     public static boolean immune(PlayerEntity player, DamageSource source) {
+        if (sscextras.golem.AbstractGolemForm.hasCore(player) && RuneboundGuardian.state(player).detached
+                && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
         int stage = RuneboundGuardian.stage(player);
         if (stage < 0 || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (RuneboundGuardian.state(player).detached) return true;

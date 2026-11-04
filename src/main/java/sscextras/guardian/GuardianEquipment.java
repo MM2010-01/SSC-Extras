@@ -220,8 +220,8 @@ public final class GuardianEquipment {
         FormUtils.updateFormHistory(player, RegPlayerForms.ORIGINAL_SHIFTER);
         RuneboundGuardian.state(player).coreDeath = false;
         RuneboundGuardian.state(player).soulboundStage = -2;
-        applyCurse(player);
-        // The next player tick enforces the boundary after the connection points at the new player.
+        if (RuneboundGuardian.stage(oldPlayer) >= 0 || oldState.soulboundStage >= -1 || complete(player)) applyCurse(player);
+        // Core death is shared; Guardian curse/service policy remains specific to that form/equipment.
         RuneboundGuardian.state(player).sync();
     }
 

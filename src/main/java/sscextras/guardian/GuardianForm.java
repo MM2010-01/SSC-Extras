@@ -12,6 +12,11 @@ public final class GuardianForm extends StoneGolemForm {
         this.stage = stage;
         sscextras.player.SscForms.configureStage(this, stage);
     }
+    @Override public int golemStage() { return stage; }
+    @Override public double reserveCapacity() { return stage == 3 ? 200 : stage == 2 ? 100 : 0; }
+    @Override public boolean onPedestal(PlayerEntity player) { return GuardianPedestal.standing(player); }
+    @Override public boolean resting(PlayerEntity player) { return GuardianSleep.statue(player) || RuneboundGuardian.state(player).deactivated; }
+    @Override public boolean canPowerOn(PlayerEntity player) { return !RuneboundGuardian.state(player).statueMode; }
     @Override public boolean statue(PlayerEntity player) {
         var state = RuneboundGuardian.state(player);
         return stage == 3 && state.deactivated && !state.detached && state.ritualTicks == 0;
@@ -20,15 +25,5 @@ public final class GuardianForm extends StoneGolemForm {
     @Override public boolean toggleStatue(ServerPlayerEntity player) { return RuneboundGuardian.state(player).toggleStatueMode(); }
     @Override public void turnStatue(PlayerEntity player, float yaw) {
         var state = RuneboundGuardian.state(player); state.frozenYaw = yaw; state.sync();
-    }
-    @Override public double energyCapacity(PlayerEntity player) { return stage >= 2 ? RuneboundGuardian.state(player).capacity() : 0; }
-    @Override public double energy(PlayerEntity player) { return stage >= 2 ? RuneboundGuardian.state(player).energy : 0; }
-    @Override public boolean chargeEnergy(ServerPlayerEntity player, double amount) {
-        var state = RuneboundGuardian.state(player);
-        if (stage < 2 || state.detached || !Double.isFinite(amount) || amount <= 0) return false;
-        double before = state.energy;
-        state.charge(amount);
-        if (state.energy == before) return false;
-        state.sync(); return true;
     }
 }

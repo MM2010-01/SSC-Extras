@@ -187,7 +187,8 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         boolean core=state==null || state.corePresent();
         var client=MinecraftClient.getInstance();
         boolean hideHead=arm==null && player==client.getCameraEntity() && client.options.getPerspective().isFirstPerson() && client.currentScreen==null;
-        renderGeometry(matrices,buffers,light,overlay,red,green,blue,alpha,arm,weathered,active,core,hideHead,player);
+        renderGeometry(matrices,buffers,light,overlay,red,green,blue,alpha,arm,weathered,active,core,hideHead,
+                sscextras.bodymorph.BodyMorphState.get(player));
     }
     public void renderResident(sscextras.golem.DrakeWorkerEntity entity, float delta, MatrixStack matrices,
             VertexConsumerProvider buffers, int light) {
@@ -195,14 +196,22 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         DrakeGolemAnimation.resident(this,entity,delta);
         renderGeometry(matrices,buffers,light,OverlayTexture.DEFAULT_UV,1,1,1,1,null,false,!entity.resting(),true,false,null);
     }
+    public void renderShell(sscextras.guardian.GuardianShellEntity entity, float delta, MatrixStack matrices,
+            VertexConsumerProvider buffers, int light) {
+        child=false; setVisible(true); tailDrag=FormTailPhysics.Drag.NONE;
+        DrakeGolemAnimation.shell(this,entity,delta);
+        renderGeometry(matrices,buffers,light,OverlayTexture.DEFAULT_UV,1,1,1,1,null,entity.weathered(),false,entity.corePresent(),false,entity.bodyParts());
+        gear.render(this, entity.drakeGear(), matrices, buffers, light);
+    }
     private void renderGeometry(MatrixStack matrices, VertexConsumerProvider buffers, int light, int overlay,
             float red, float green, float blue, float alpha, String arm, boolean weathered, boolean active,
-            boolean core, boolean hideHead, AbstractClientPlayerEntity appearanceOwner) {
+            boolean core, boolean hideHead, sscextras.bodymorph.BodyMorphState appearanceOwner) {
         String stem="textures/golem/drake_golem"+(weathered?"_weathered":"")+(active?"":"_runes_off");
         var color=DrakeGolem.id(stem+".png"); var glow=DrakeGolem.id(stem+"_emission.png");
         for (var bone:mesh.bones.values()) {
             var owner=owner(bone.name());
-            if (owner==null || !joints.get(owner).visible || arm!=null && !owner.equals(arm) || hideHead && owner.equals("bipedHead")) continue;
+            if (owner==null || !joints.get(owner).visible || arm!=null && !owner.equals(arm)
+                    || hideHead && (owner.equals("bipedHead") || bone.name().equals("neck"))) continue;
             matrices.push(); transform(matrices,bone.name());
             for (var part:bone.parts()) {
                 if (part.core() && !core) continue;

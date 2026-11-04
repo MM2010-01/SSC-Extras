@@ -10,30 +10,33 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import sscextras.player.AuthoredFormDimensions;
+import sscextras.guardian.GuardianCores;
+import sscextras.guardian.RuneboundGuardian;
 
-/** Apoli owns persistence and tracking synchronization for this form's appearance and reserve. */
+/** Apoli owns appearance/rest pose; the shared golem component owns the reserve and physical core. */
 public final class DrakeGolemBody extends Power {
     public static final double ENERGY_CAPACITY = 100;
-    private double energy = ENERGY_CAPACITY;
-    private boolean weathered, runesOff, coreAbsent, manualStatue, pedestalRest, pedestalChargeDirty;
-    public DrakeGolemBody(PowerType<?> type, LivingEntity entity) { super(type, entity); setTicking(); }
+    public static final float WIDTH = 1.14f, HEIGHT = 1.97f, EYE_HEIGHT = 1.67f;
+    private Double legacyEnergy;
+    private boolean weathered, runesOff, coreAbsent, manualStatue, pedestalRest;
+    public DrakeGolemBody(PowerType<?> type, LivingEntity entity) { super(type, entity); }
     public static DrakeGolemBody get(PlayerEntity player) {
         return PowerHolderComponent.getPowers(player, DrakeGolemBody.class).stream().findFirst().orElse(null);
     }
     public boolean weathered() { return weathered; }
-    public double energy() { return energy; }
+    public double energy() { return entity instanceof PlayerEntity player ? RuneboundGuardian.state(player).energy : 0; }
     public boolean charge(double amount) {
-        if (!addEnergy(amount)) return false;
-        sync(); return true;
+        return entity instanceof net.minecraft.server.network.ServerPlayerEntity player
+                && AbstractGolemForm.get(player) instanceof DrakeGolemForm form && form.chargeEnergy(player, amount);
     }
-    private boolean addEnergy(double amount) {
-        if (entity.getWorld().isClient || !Double.isFinite(amount) || amount <= 0) return false;
-        double next = Math.min(ENERGY_CAPACITY, energy + amount);
-        if (next == energy) return false;
-        energy = next; return true;
+    /** Import pre-shared-state saves once, after CCA and Apoli have both restored their data. */
+    public void migrateEnergy() {
+        if (legacyEnergy == null || !(entity instanceof net.minecraft.server.network.ServerPlayerEntity player)) return;
+        var state = RuneboundGuardian.state(player); state.energy = legacyEnergy; legacyEnergy = null; state.sync();
     }
-    private void sync() { pedestalChargeDirty = false; PowerHolderComponent.syncPower(entity, getType()); }
-    public boolean statue() { return manualStatue || runesOff || coreAbsent; }
+    private void sync() { PowerHolderComponent.syncPower(entity, getType()); }
+    public boolean canPowerOn() { return !manualStatue && !runesOff && !coreAbsent; }
+    public boolean statue() { return !canPowerOn() || entity instanceof PlayerEntity player && RuneboundGuardian.state(player).deactivated; }
     public boolean resting() { return pedestalRest && manualStatue; }
     public boolean runesOn() { return !statue() && !entity.isInPose(net.minecraft.entity.EntityPose.SLEEPING); }
     private boolean canRest(net.minecraft.server.network.ServerPlayerEntity player) {
@@ -71,38 +74,39 @@ public final class DrakeGolemBody extends Power {
         player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.drake_pedestal.rest"), true);
         return true;
     }
-    public boolean corePresent() { return !coreAbsent; }
+    public boolean corePresent() {
+        return !coreAbsent && entity instanceof PlayerEntity player
+                && RuneboundGuardian.state(player).coreId != null && !RuneboundGuardian.state(player).detached;
+    }
     public void appearance(boolean weathered, boolean runesOn, boolean corePresent) {
         if (entity.getWorld().isClient) return;
         this.weathered = weathered; runesOff = !runesOn || !corePresent; coreAbsent = !corePresent;
         sscextras.petrification.Petrification.state(entity).updateLock();
         PowerHolderComponent.syncPower(entity, getType());
     }
-    public void resize() { AuthoredFormDimensions.apply(entity, 1.14f, 1.97f, 1.67f); }
-    @Override public void tick() {
-        if (!(entity instanceof net.minecraft.server.network.ServerPlayerEntity player)) return;
-        boolean charging = player.isAlive() && !player.isCreative() && !player.isSpectator() && !player.hasVehicle()
-                && statue() && !sscextras.statue.StatueCrates.packed(player) && DrakePedestal.standing(player);
-        if (charging) pedestalChargeDirty |= addEnergy(DrakePedestal.RECHARGE_PER_TICK);
-        if (pedestalChargeDirty && (!charging || player.age % 20 == 0 || energy == ENERGY_CAPACITY)) sync();
-        if (!statue()) sscextras.drake.EarthenDrake.eatHeldMeat(player);
+    public void resize() { AuthoredFormDimensions.apply(entity, WIDTH, HEIGHT, EYE_HEIGHT); }
+    @Override public void onAdded() {
+        if (entity instanceof PlayerEntity player) GuardianCores.setSlotEnabled(player, true);
+        resize();
     }
-    @Override public void onAdded() { resize(); }
     @Override public void onRespawn() {
         if (pedestalRest) { pedestalRest = false; manualStatue = false; }
-        resize();
+        onAdded();
     }
     @Override public void onRemoved() { AuthoredFormDimensions.reset(entity); }
     @Override public NbtElement toTag() {
         var tag = new NbtCompound(); tag.putBoolean("Weathered", weathered);
-        tag.putDouble("RuneEnergy", energy);
+        // Retain the legacy field as a compatibility snapshot, never as a second reserve owner.
+        tag.putDouble("RuneEnergy", legacyEnergy == null ? energy() : legacyEnergy);
+        tag.putBoolean("SharedEnergy", legacyEnergy == null);
         tag.putBoolean("PedestalRest", resting());
         tag.putBoolean("RunesOff", runesOff); tag.putBoolean("CoreAbsent", coreAbsent); tag.putBoolean("StatueMode", manualStatue); return tag;
     }
     @Override public void fromTag(NbtElement value) {
         if (value instanceof NbtCompound tag) {
             double saved = tag.contains("RuneEnergy") ? tag.getDouble("RuneEnergy") : ENERGY_CAPACITY;
-            energy = Double.isFinite(saved) ? net.minecraft.util.math.MathHelper.clamp(saved, 0, ENERGY_CAPACITY) : ENERGY_CAPACITY;
+            legacyEnergy = !tag.getBoolean("SharedEnergy")
+                    ? Double.isFinite(saved) ? net.minecraft.util.math.MathHelper.clamp(saved, 0, ENERGY_CAPACITY) : ENERGY_CAPACITY : null;
             weathered = tag.getBoolean("Weathered"); runesOff = tag.getBoolean("RunesOff"); coreAbsent = tag.getBoolean("CoreAbsent");
             manualStatue = tag.getBoolean("StatueMode");
             pedestalRest = manualStatue && tag.getBoolean("PedestalRest");

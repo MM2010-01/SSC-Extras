@@ -144,7 +144,7 @@ public final class StatueCrates {
         StatueWorldState.get(player.getServer()).remove(o);
         PetrificationComponents.KEY.sync(player);
         if (o.status == DESTROYED) {
-            if (RuneboundGuardian.stage(player) == 3) GuardianCores.destroyPackagedSoul(player);
+            if (sscextras.golem.AbstractGolemForm.hasCore(player)) GuardianCores.destroyPackagedSoul(player);
             else player.damage(player.getDamageSources().genericKill(), Float.MAX_VALUE);
         }
     }

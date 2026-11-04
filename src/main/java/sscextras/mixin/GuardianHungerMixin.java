@@ -12,6 +12,6 @@ import sscextras.guardian.RuneboundGuardian;
 public abstract class GuardianHungerMixin {
     @Inject(method = "update", at = @At("HEAD"), cancellable = true)
     private void sscExtras$energyInsteadOfHunger(PlayerEntity player, CallbackInfo ci) {
-        if (RuneboundGuardian.construct(player)) ci.cancel();
+        if (sscextras.golem.AbstractGolemForm.usesEnergy(player)) ci.cancel();
     }
 }

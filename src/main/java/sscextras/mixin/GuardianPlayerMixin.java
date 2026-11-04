@@ -17,6 +17,10 @@ import sscextras.guardian.*;
 
 @Mixin(PlayerEntity.class)
 public abstract class GuardianPlayerMixin {
+    @Inject(method = "addExhaustion", at = @At("HEAD"), cancellable = true)
+    private void sscExtras$noFoodExhaustion(float amount, CallbackInfo ci) {
+        if (sscextras.golem.AbstractGolemForm.usesEnergy((PlayerEntity)(Object)this)) ci.cancel();
+    }
     @WrapOperation(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"))
     private boolean sscExtras$clawArea(Entity target, net.minecraft.entity.damage.DamageSource source, float amount, Operation<Boolean> original) {
         boolean hit = original.call(target, source, amount);
@@ -37,7 +41,7 @@ public abstract class GuardianPlayerMixin {
             if (player instanceof net.minecraft.server.network.ServerPlayerEntity server) GuardianCombat.clawSwipe(server);
             ci.cancel(); return;
         }
-        if (!player.getWorld().isClient && RuneboundGuardian.construct(player)) RuneboundGuardian.state(player).spend(.05);
+        if (!player.getWorld().isClient && sscextras.golem.AbstractGolemForm.usesEnergy(player)) RuneboundGuardian.state(player).spend(.05);
     }
     @Inject(method = "getBlockBreakingSpeed", at = @At("RETURN"), cancellable = true)
     private void sscExtras$guardianTools(BlockState block, CallbackInfoReturnable<Float> cir) {
@@ -54,11 +58,12 @@ public abstract class GuardianPlayerMixin {
     @Inject(method = "jump", at = @At("TAIL"))
     private void sscExtras$guardianJump(CallbackInfo ci) {
         PlayerEntity player = (PlayerEntity)(Object)this;
-        if (!player.getWorld().isClient && RuneboundGuardian.construct(player)) RuneboundGuardian.state(player).spend(.025);
+        if (!player.getWorld().isClient && sscextras.golem.AbstractGolemForm.usesEnergy(player)) RuneboundGuardian.state(player).spend(.025);
     }
     @WrapOperation(method = "eatFood", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/HungerManager;eat(Lnet/minecraft/item/Item;Lnet/minecraft/item/ItemStack;)V"))
     private void sscExtras$guardianFood(HungerManager hunger, Item item, ItemStack stack, Operation<Void> original) {
         PlayerEntity player = (PlayerEntity)(Object)this;
+        if (sscextras.golem.AbstractGolemForm.usesEnergy(player)) return;
         int stage = RuneboundGuardian.stage(player);
         if (stage < 1) { original.call(hunger, item, stack); return; }
         if (stage >= 2 || item.getFoodComponent() == null) return;

@@ -22,6 +22,10 @@ import java.util.UUID;
 
 /** An empty vessel has no player consciousness and keeps the body's inventory until occupied again. */
 public final class GuardianShellEntity extends PathAwareEntity {
+    private static final TrackedData<NbtCompound> DRAKE_BODY = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
+    private boolean drakeBody;
+    private sscextras.drake.DrakeGearVisuals drakeGear = sscextras.drake.DrakeGearVisuals.read(new NbtCompound());
+    private final java.util.Map<net.minecraft.entity.EquipmentSlot, ItemStack> drakeArmor = new java.util.EnumMap<>(net.minecraft.entity.EquipmentSlot.class);
     private static final TrackedData<NbtCompound> BODY_PARTS = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
     private final sscextras.bodymorph.BodyMorphState bodyParts = new sscextras.bodymorph.BodyMorphState();
     private NbtCompound lastBodyParts;
@@ -72,6 +76,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
                 .add(EntityAttributes.GENERIC_FLYING_SPEED, .3);
     }
     @Override protected void initDataTracker() {
+        dataTracker.startTracking(DRAKE_BODY, new NbtCompound());
         dataTracker.startTracking(BODY_PARTS,new NbtCompound());
         super.initDataTracker(); dataTracker.startTracking(STAGE, 3); dataTracker.startTracking(WORK, 0); dataTracker.startTracking(WEATHERED, false);
         dataTracker.startTracking(AWAKE, false); dataTracker.startTracking(CORE_PRESENT, false);
@@ -79,10 +84,61 @@ public final class GuardianShellEntity extends PathAwareEntity {
         dataTracker.startTracking(FLYING, false); dataTracker.startTracking(RESERVE, 0f);
     }
     public int stage() { return dataTracker.get(STAGE); }
+    /** The shared vessel retains the body's species; inserting a core does not turn a Drake into a Guardian. */
+    public boolean drake() { return drakeBody; }
+    public boolean drakeResting() { return dataTracker.get(DRAKE_BODY).getBoolean("PedestalRest"); }
+    public sscextras.drake.DrakeGearVisuals drakeGear() { return drakeGear; }
+    public ItemStack drakeArmor(net.minecraft.entity.EquipmentSlot slot) { return drakeArmor.getOrDefault(slot, ItemStack.EMPTY); }
+    public net.onixary.shapeShifterCurseFabric.player_form.IForm bodyForm() {
+        return drake() ? sscextras.golem.DrakeGolem.FORM : RuneboundGuardian.FORMS[3];
+    }
+    public void captureForm(PlayerEntity player) {
+        var body = sscextras.golem.DrakeGolemBody.get(player);
+        var snapshot = body == null ? new NbtCompound() : (NbtCompound)body.toTag();
+        if (body != null) {
+            snapshot.put("GearVisuals", sscextras.drake.DrakeGearVisuals.of(player).write());
+            var armor = new NbtCompound();
+            for (var slot : net.minecraft.entity.EquipmentSlot.values()) if (slot.getType() == net.minecraft.entity.EquipmentSlot.Type.ARMOR)
+                armor.put(slot.getName(), player.getEquippedStack(slot).writeNbt(new NbtCompound()));
+            snapshot.put("ArmorVisuals", armor);
+        }
+        dataTracker.set(DRAKE_BODY, snapshot);
+        if (drake()) {
+            getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(player.getMaxHealth());
+            getAttributeInstance(EntityAttributes.GENERIC_ARMOR).setBaseValue(10);
+        }
+    }
+    public void restoreForm(PlayerEntity player) {
+        var body = sscextras.golem.DrakeGolemBody.get(player);
+        if (!drake() || body == null) return;
+        var tag = dataTracker.get(DRAKE_BODY).copy();
+        tag.putBoolean("SharedEnergy", true); tag.putBoolean("CoreAbsent", false);
+        tag.putBoolean("StatueMode", false); tag.putBoolean("PedestalRest", false);
+        body.fromTag(tag);
+        io.github.apace100.apoli.component.PowerHolderComponent.syncPower(player, body.getType());
+    }
+    @Override public void onTrackedDataSet(TrackedData<?> data) {
+        super.onTrackedDataSet(data);
+        if (DRAKE_BODY.equals(data)) {
+            var snapshot = dataTracker.get(DRAKE_BODY);
+            drakeBody = !snapshot.isEmpty(); calculateDimensions();
+            drakeGear = sscextras.drake.DrakeGearVisuals.read(snapshot.getCompound("GearVisuals"));
+            drakeArmor.clear();
+            for (var slot : net.minecraft.entity.EquipmentSlot.values()) if (slot.getType() == net.minecraft.entity.EquipmentSlot.Type.ARMOR)
+                drakeArmor.put(slot, ItemStack.fromNbt(snapshot.getCompound("ArmorVisuals").getCompound(slot.getName())));
+        }
+    }
+    @Override public net.minecraft.entity.EntityDimensions getDimensions(net.minecraft.entity.EntityPose pose) {
+        return drake() ? net.minecraft.entity.EntityDimensions.fixed(sscextras.golem.DrakeGolemBody.WIDTH,
+                sscextras.golem.DrakeGolemBody.HEIGHT) : super.getDimensions(pose);
+    }
+    @Override protected float getActiveEyeHeight(net.minecraft.entity.EntityPose pose, net.minecraft.entity.EntityDimensions dimensions) {
+        return drake() ? sscextras.golem.DrakeGolemBody.EYE_HEIGHT : super.getActiveEyeHeight(pose, dimensions);
+    }
     public void stage(int value) { dataTracker.set(STAGE, value); }
     public int work() { return dataTracker.get(WORK); }
     public void work(int value) { dataTracker.set(WORK, value); }
-    public boolean weathered() { return dataTracker.get(WEATHERED); }
+    public boolean weathered() { return drake() ? dataTracker.get(DRAKE_BODY).getBoolean("Weathered") : dataTracker.get(WEATHERED); }
     public boolean awake() { return dataTracker.get(AWAKE); }
     void awake(boolean value) { dataTracker.set(AWAKE, value && !core.isEmpty()); }
     public boolean corePresent() { return dataTracker.get(CORE_PRESENT); }
@@ -254,6 +310,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
         bodyParts.write(nbt);
         if (formerOwner != null) nbt.putUuid("FormerOwner", formerOwner);
         nbt.put("BodyItems", inventory); nbt.put("BodyAccessories", accessories); nbt.put("Core", core.writeNbt(new NbtCompound()));
+        if (drake()) nbt.put("DrakeBody", dataTracker.get(DRAKE_BODY).copy());
         nbt.putInt("GuardianStage", stage()); nbt.putInt("Work", work()); nbt.putInt("Weather", weatherTicks); nbt.putDouble("Energy", energy);
         if (home != null) nbt.putLong("VillageHome", home.asLong());
         if (farm != null) nbt.putLong("FarmOrigin", farm.origin().asLong());
@@ -266,6 +323,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
     }
     @Override public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
+        dataTracker.set(DRAKE_BODY, nbt.getCompound("DrakeBody").copy());
         bodyParts(nbt.getCompound(sscextras.bodymorph.BodyMorphState.SAVE_KEY));
         formerOwner = nbt.containsUuid("FormerOwner") ? nbt.getUuid("FormerOwner") : null;
         inventory = nbt.getList("BodyItems", 10); accessories = nbt.getList("BodyAccessories", 10); core = ItemStack.fromNbt(nbt.getCompound("Core"));

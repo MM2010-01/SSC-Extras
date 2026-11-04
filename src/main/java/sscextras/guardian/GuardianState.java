@@ -11,8 +11,9 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import java.util.UUID;
 import java.util.Locale;
+import sscextras.golem.AbstractGolemForm;
 
-/** Player-owned reserves and presentation; core identity and village service live in world saved data. */
+/** Shared player golem energy/core data; keeps its original CCA key for save compatibility. */
 public final class GuardianState implements AutoSyncedComponent, ServerTickingComponent {
     private static final int SUNLIGHT_ESCALATION_TICKS = GuardianEnergy.SUNLIGHT_ESCALATION_TICKS;
     public final PlayerEntity owner;
@@ -35,6 +36,7 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
     public long magicInstinctAt = Long.MIN_VALUE;
     public long nextClawSwipe;
     public int lastStage = -1;
+    private net.minecraft.util.Identifier lastForm;
     public boolean stageTwoHintShown;
     public Vec3d previousPosition;
     public Vec3d cuffPosition;
@@ -48,13 +50,17 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
     private boolean lastDetached, lastProtecting, lastDeactivated, lastFlying, syncedFlying;
 
     public GuardianState(PlayerEntity owner) { this.owner = owner; }
-    public double capacity() { return RuneboundGuardian.stage(owner) == 3 ? 200 : 100; }
+    public double capacity() {
+        var form = AbstractGolemForm.get(owner);
+        return form != null && form.reserveCapacity() > 0 ? form.reserveCapacity() : 100;
+    }
     public double fraction() { return MathHelper.clamp(energy / capacity(), 0, 1); }
     public void charge(double amount) { energy = MathHelper.clamp(energy + amount, 0, capacity()); }
     public boolean rechargeOnPedestal(long ticks) {
+        var form = AbstractGolemForm.get(owner);
         if (ticks <= 0 || owner.getWorld().isClient || !owner.isAlive() || owner.isCreative() || owner.isSpectator()
-                || detached || !RuneboundGuardian.construct(owner) || !GuardianPedestal.standing(owner)
-                || !GuardianSleep.statue(owner) && !deactivated) return false;
+                || detached || owner.hasVehicle() || sscextras.statue.StatueCrates.packed(owner)
+                || form == null || form.golemStage() < 2 || !form.onPedestal(owner) || !form.resting(owner)) return false;
         double before = energy;
         charge(ticks * GuardianEnergy.PEDESTAL_RECHARGE);
         return energy != before;
@@ -105,10 +111,15 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
         if (sscextras.statue.StatueCrates.packed(player)) return;
         GuardianEquipment.tick(player);
         GuardianOffering.standing(player);
-        int stage = RuneboundGuardian.stage(player);
+        int guardianStage = RuneboundGuardian.stage(player);
+        var form = AbstractGolemForm.get(player);
+        int stage = AbstractGolemForm.stage(player);
+        var formId = form == null ? null : form.getFormID();
+        var drakeBody = sscextras.golem.DrakeGolemBody.get(player);
+        if (drakeBody != null) drakeBody.migrateEnergy();
         if (stage < 2) sunlightTicks = 0;
         if (stage < 0 && lastStage < 0 && coreId == null && !detached && !flightGranted && !replacedHunger) return;
-        if (stage != lastStage) {
+        if (stage != lastStage || !java.util.Objects.equals(formId, lastForm)) {
             GuardianVillages.stopRepair(player);
             GuardianDialogue.stop(player);
             if (stage < 2) stageTwoHintShown = false;
@@ -133,8 +144,11 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
             if (stage < 3 && coreId != null && ritualTicks == 0) GuardianCores.revert(player);
             if (stage < 0) { weatherTicks = 0; vision = true; GuardianCores.revert(player); }
             GuardianCores.updateSlot(player);
+            if (stage >= 2) energy = GuardianEnergy.clamp(energy, capacity());
+            if (guardianStage < 3) { overdrive = false; statueMode = false; }
             previousPosition = null;
             lastStage = stage;
+            lastForm = formId;
             sync();
         }
         if (stage < 0) {
@@ -146,7 +160,7 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
         GuardianCores.tick(player);
         if (detached) {
             sunlightTicks = 0;
-            var village = GuardianVillages.claim(player);
+            var village = guardianStage >= 0 ? GuardianVillages.claim(player) : null;
             if (village != null && village.ritualTicks > 0) GuardianRitual.tick(player, village);
             syncChanged(player); return;
         }
@@ -159,17 +173,17 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
                         ? player.getPos().subtract(previousPosition).length() : 0;
                 double cost = GuardianEnergy.activity(stage, distance, player.isSprinting(), player.getAbilities().flying);
                 if (protecting && player.isSprinting()) cost *= 1.2;
-                boolean pedestal = GuardianPedestal.standing(player);
+                boolean pedestal = form.onPedestal(player);
                 boolean sunlit = GuardianBodyPower.sunlit(player);
                 sunlightTicks = sunlit && !pedestal ? Math.min(sunlightTicks + 1, SUNLIGHT_ESCALATION_TICKS + 1) : 0;
-                if (!pedestal && !deactivated) spend(cost);
+                if (!pedestal && !deactivated && !form.statue(player)) spend(cost);
                 if (sunlightTicks > 0) charge(-GuardianEnergy.sunlight(capacity(), sunlightTicks));
                 if (stage == 3 && energy <= 0 && !deactivated) {
                     deactivate(player);
                     systemMessage(player, "power_empty");
                 }
                 if (pedestal) rechargeOnPedestal(1);
-                if (deactivated && !statueMode && energy >= 2) {
+                if (deactivated && form.canPowerOn(player) && energy >= GuardianEnergy.RESTART) {
                     deactivated = false;
                     systemMessage(player, "power_online", (guardianName.isBlank() ? player.getName().getString() : guardianName).toUpperCase(Locale.ROOT));
                 }
@@ -187,12 +201,11 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
                 player.bodyYaw = frozenYaw;
                 player.setVelocity(0, player.getVelocity().y, 0);
             }
-            GuardianBodyPower.flight(player, energy > 0 && !deactivated && !ritualRestrained() && !player.isSleeping());
+            GuardianBodyPower.flight(player, guardianStage >= 2 && energy > 0 && !deactivated && !ritualRestrained() && !player.isSleeping());
         } else GuardianBodyPower.flight(player, false);
         previousPosition = player.getPos();
-        GuardianVillages.tick(player);
-        GuardianSleep.tick(player);
-        if (stage == 3 && player.age % 20 == 0 && GuardianBodyPower.sunlit(player)) {
+        if (guardianStage >= 0) { GuardianVillages.tick(player); GuardianSleep.tick(player); }
+        if (guardianStage == 3 && player.age % 20 == 0 && GuardianBodyPower.sunlit(player)) {
             var biome = player.getWorld().getBiome(player.getBlockPos()).value();
             if (biome.hasPrecipitation() && biome.getTemperature() > .15f && biome.getTemperature() < 1)
                 weatherTicks = Math.min(72000, weatherTicks + 20);

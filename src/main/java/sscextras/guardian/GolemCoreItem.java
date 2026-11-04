@@ -17,7 +17,7 @@ public final class GolemCoreItem extends AccessoryItem {
         return entity instanceof PlayerEntity player && id != null && CollarSlots.isActive(slot)
                 && (slot.slot().getPath().equals("core") || slot.slot().getPath().equals("chest/core"))
                 && (id.equals(RuneboundGuardian.state(player).loadingCoreId)
-                    || RuneboundGuardian.stage(player) == 3 && !GuardianCombat.locked(player)
+                    || sscextras.golem.AbstractGolemForm.hasCore(player) && !GuardianCombat.locked(player)
                         && (player.getWorld().isClient || GuardianCores.valid(player.getServer(), stack)));
     }
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData slot) { return true; }

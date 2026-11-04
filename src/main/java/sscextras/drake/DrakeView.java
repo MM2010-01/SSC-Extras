@@ -13,6 +13,19 @@ public final class DrakeView {
 
     public static Vec3d atHead(Entity entity, float tickDelta, Vec3d eyes) {
         if (!(entity instanceof PlayerEntity player) || player.isSleeping()) return eyes;
+        if (sscextras.golem.DrakeGolem.is(player)) {
+            float body = MathHelper.lerpAngleDegrees(tickDelta, player.prevBodyYaw, player.bodyYaw);
+            float head = MathHelper.lerpAngleDegrees(tickDelta, player.prevHeadYaw, player.headYaw);
+            var power = sscextras.golem.DrakeGolemBody.get(player);
+            var point = sscextras.golem.DrakeGolemRig.eyes(MathHelper.wrapDegrees(head - body), player.getPitch(tickDelta),
+                    player.isInSneakingPose(), power != null && power.resting());
+            double width = ScaleUtils.getModelWidthScale(player, tickDelta);
+            double height = ScaleUtils.getModelHeightScale(player, tickDelta);
+            double yaw = Math.toRadians(body);
+            return clip(player, eyes, new Vec3d((point.x * Math.cos(yaw) + point.z * Math.sin(yaw)) * width,
+                    (1.501 - point.y) * height - player.getEyeHeight(player.getPose()),
+                    (point.x * Math.sin(yaw) - point.z * Math.cos(yaw)) * width));
+        }
         int stage = EarthenDrake.stage(player);
         int guardian = sscextras.guardian.RuneboundGuardian.stage(player);
         boolean adapted = sscextras.player.PlayerStance.genericQuadruped(player)
@@ -32,6 +45,10 @@ public final class DrakeView {
         double vertical = stage == 3 ? .104 * (Math.cos(pitch) - 1) - .206 * Math.sin(pitch) : 0;
         Vec3d offset = new Vec3d((-Math.sin(bodyYaw)*pivot-Math.sin(yaw)*forward)*width,
                 vertical*height, (Math.cos(bodyYaw)*pivot+Math.cos(yaw)*forward)*width);
+        return clip(player, eyes, offset);
+    }
+
+    private static Vec3d clip(PlayerEntity player, Vec3d eyes, Vec3d offset) {
         Vec3d head = eyes.add(offset);
         var hit = player.getWorld().raycast(new RaycastContext(eyes, head,
                 RaycastContext.ShapeType.VISUAL, RaycastContext.FluidHandling.NONE, player));

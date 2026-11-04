@@ -13,15 +13,7 @@
     "ssc-extras:drake/no_offhand",
     "ssc-extras:drake/body_slam",
     "ssc-extras:drake/netherite_claws",
-    "ssc-extras:drake/netherite_paws",
-    "ssc-extras:drake/food_beef",
-    "ssc-extras:drake/food_porkchop",
-    "ssc-extras:drake/food_chicken",
-    "ssc-extras:drake/food_mutton",
-    "ssc-extras:drake/food_rabbit",
-    "ssc-extras:drake/food_cod",
-    "ssc-extras:drake/food_salmon",
-    "ssc-extras:drake/food_potato"
+    "ssc-extras:drake/netherite_paws"
   ],
   "icon": {
     "item": "minecraft:chiseled_stone_bricks"

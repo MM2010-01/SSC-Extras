@@ -8,7 +8,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.*;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.player.PlayerStance;
 
-/** The approved mature stone body; earlier stages and Guardian soul mechanics are separate work. */
+/** The approved mature quadruped, sharing golem core/energy mechanics through its form adapter. */
 public final class DrakeGolem {
     public static final IForm FORM = RegPlayerForms.registerPlayerForm(new DrakeGolemForm());
     public static final IFormGroup GROUP = RegPlayerForms.registerPlayerFormGroup(

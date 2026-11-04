@@ -45,8 +45,13 @@ public final class DrakeGearFeatureRenderer extends FeatureRenderer<AbstractClie
     }
 
     private boolean authoredSaddle(MatrixStack matrices, VertexConsumerProvider buffers, int light, AbstractClientPlayerEntity player) {
+        return authoredSaddle(getContextModel(), gear, matrices, buffers, light,
+                DrakeEquipment.saddle(player).isOf(net.minecraft.item.Items.SADDLE));
+    }
+
+    public static boolean authoredSaddle(PlayerEntityModel<?> model, DrakeGearModel gear, MatrixStack matrices,
+            VertexConsumerProvider buffers, int light, boolean vanilla) {
         org.joml.Vector3f[] box;
-        var model = getContextModel();
         if (model instanceof GuardianPlayerModel guardian) box = guardian.mesh().bounds("bipedBody");
         else if (model instanceof DrakeGolemPlayerModel golem) box = RiggedMesh.bounds(golem.mesh().bones.get("bipedBody").parts());
         else return false;
@@ -68,7 +73,7 @@ public final class DrakeGearFeatureRenderer extends FeatureRenderer<AbstractClie
             var shell=RiggedMesh.bounds(java.util.List.of(golem.mesh().bones.get("bipedBody").parts().get(0)));
             padding=(shell[0].y-box[0].y)*16*4/size.y;
         }
-        gear.renderBodySaddle(matrices, buffers, light, DrakeEquipment.saddle(player).isOf(net.minecraft.item.Items.SADDLE),padding,
+        gear.renderBodySaddle(matrices, buffers, light, vanilla,padding,
                 model instanceof DrakeGolemPlayerModel ? 4 / size.y : 1);
         matrices.pop();
         return true;

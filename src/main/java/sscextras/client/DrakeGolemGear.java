@@ -12,26 +12,27 @@ public final class DrakeGolemGear {
 
     public void render(DrakeGolemPlayerModel model, AbstractClientPlayerEntity player,
             MatrixStack matrices, VertexConsumerProvider buffers, int light) {
-        boolean reins = DrakeEquipment.visible(player, DrakeEquipment.REINS);
-        boolean chest = !DrakeEquipment.equipped(player, DrakeEquipment.RIDERS_CHEST).isEmpty()
-                && DrakeEquipment.visible(player, DrakeEquipment.RIDERS_CHEST);
-        if (reins) {
+        render(model, DrakeGearVisuals.of(player), matrices, buffers, light);
+    }
+
+    public void render(DrakeGolemPlayerModel model, DrakeGearVisuals visible,
+            MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        if (visible.reins()) {
             matrices.push(); model.transform(matrices, "bipedHead");
             matrices.translate(0, 17.95 / 16, -2.5 / 16); matrices.scale(1.56f, -1.4f, -1.72f);
             gear.render("bipedHead", matrices, buffers, light, true, false, false, false, false,
-                    DrakeEquipment.visible(player, DrakeEquipment.BLINDING_REIN),
-                    BlindingRein.closed(DrakeEquipment.equipped(player, DrakeEquipment.BLINDING_REIN)));
+                    visible.blinkers(), visible.closed());
             matrices.pop();
         }
-        if (chest) {
+        if (visible.chest()) {
             matrices.push(); model.transform(matrices, "bipedBody");
             matrices.translate(0, 19.1 / 16, 0); matrices.scale(1.54f, -1.4f, -1.6f);
             gear.render("bipedBody", matrices, buffers, light, false, false, true, false);
             matrices.pop();
         }
         for (boolean left : new boolean[]{true, false}) {
-            paw(model, player, matrices, buffers, light, left, true);
-            paw(model, player, matrices, buffers, light, left, false);
+            paw(model, matrices, buffers, light, left, true, visible.handShoes(), visible.handClaws());
+            paw(model, matrices, buffers, light, left, false, visible.footShoes(), visible.footClaws());
         }
     }
 
@@ -42,6 +43,10 @@ public final class DrakeGolemGear {
         boolean claws = !iron && !(front ? DrakeEquipment.equipped(player, DrakeEquipment.CLAW_TIPS)
                 : DrakeEquipment.footClaws(player)).isEmpty() && (front ? DrakeEquipment.visible(player, DrakeEquipment.CLAW_TIPS)
                         : DrakeEquipment.footClawsVisible(player));
+        paw(model, matrices, buffers, light, left, front, iron, claws);
+    }
+    private void paw(DrakeGolemPlayerModel model, MatrixStack matrices, VertexConsumerProvider buffers,
+            int light, boolean left, boolean front, boolean iron, boolean claws) {
         if (!iron && !claws) return;
         String bone = (left ? "left" : "right") + (front ? "_front_paw" : "_hind_paw");
         matrices.push(); model.transform(matrices, bone);

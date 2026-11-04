@@ -158,7 +158,7 @@ public final class GuardianClient {
     }
     public static boolean energy() {
         var player = MinecraftClient.getInstance().player;
-        return player != null && RuneboundGuardian.stage(player) >= 2 && !RuneboundGuardian.state(player).detached;
+        return player != null && sscextras.golem.AbstractGolemForm.usesEnergy(player) && !RuneboundGuardian.state(player).detached;
     }
     public static void energyBar(DrawContext context, int width, int height) {
         if (!energy()) return;
