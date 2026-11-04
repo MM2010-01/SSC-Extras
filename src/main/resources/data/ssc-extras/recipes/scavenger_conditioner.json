@@ -3,13 +3,31 @@
   "category": "misc",
   "ingredients": [
     {
-      "tag": "ssc-extras:rotten_foods"
+      "fabric:type": "fabric:difference",
+      "base": {
+        "tag": "ssc-extras:rotten_foods"
+      },
+      "subtracted": {
+        "item": "ssc-extras:rotten_mush"
+      }
     },
     {
-      "tag": "ssc-extras:rotten_foods"
+      "fabric:type": "fabric:difference",
+      "base": {
+        "tag": "ssc-extras:rotten_foods"
+      },
+      "subtracted": {
+        "item": "ssc-extras:rotten_mush"
+      }
     },
     {
-      "tag": "ssc-extras:rotten_foods"
+      "fabric:type": "fabric:difference",
+      "base": {
+        "tag": "ssc-extras:rotten_foods"
+      },
+      "subtracted": {
+        "item": "ssc-extras:rotten_mush"
+      }
     },
     {
       "item": "minecraft:bone"

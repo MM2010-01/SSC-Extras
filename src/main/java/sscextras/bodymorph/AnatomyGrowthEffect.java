@@ -10,7 +10,7 @@ import net.minecraft.util.Identifier;
 
 /** Native effects own the timer; BodyMorphState remains the sole anatomy owner. */
 public final class AnatomyGrowthEffect extends StatusEffect {
-    public static final int DURATION = 3 * 60 * 20;
+    public static final int DURATION = 3 * 60 * 20 * MorphTraining.TIME_MULTIPLIER;
     public static final int EXTRA_GROWTH = BodyMorphState.MAX_PROGRESS / 4;
     private final Function<PlayerEntity, Map<Identifier, Identifier>> targets;
 
@@ -34,7 +34,7 @@ public final class AnatomyGrowthEffect extends StatusEffect {
         return selected.keySet().stream().mapToInt(part -> (int)(anatomy.get(part).growth() * 4)).min().orElse(-1);
     }
 
-    /** A first serving starts growth; further servings add 25 points and refresh three minutes. */
+    /** A first serving starts growth; further servings add 25 points and refresh the full course. */
     public boolean consume(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity) || !canGrow(player)) return false;
         var selected = targets.apply(player);
@@ -80,10 +80,12 @@ public final class AnatomyGrowthEffect extends StatusEffect {
         if (!(entity instanceof ServerPlayerEntity player) || !player.isAlive() || player.isSpectator()) return;
         var effect = player.getStatusEffect(this);
         if (effect == null) return;
-        // Distribute 24,000 units exactly across 3,600 ticks, including the final effect tick.
+        // Distribute the complete course exactly, including the final effect tick.
         int phase = Math.floorMod(DURATION - effect.getDuration(), DURATION);
-        int amount = (phase + 1) * BodyMorphState.MAX_PROGRESS / DURATION
-                - phase * BodyMorphState.MAX_PROGRESS / DURATION;
+        long units = (long)BodyMorphState.MAX_PROGRESS * MorphTraining.clockTicks(player);
+        long duration = (long)DURATION * MorphTraining.CLOCK_SCALE;
+        int amount = (int)(((phase + 1) * units / duration) - (phase * units / duration));
+        if (amount == 0) return;
         var state = BodyMorphState.get(player);
         targets.apply(player).forEach((part, shape) -> {
             var entry = state.entry(part);

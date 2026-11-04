@@ -43,6 +43,9 @@ public final class MentalRequirements {
         return stack.getItem() instanceof ArmorItem && net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, stack);
     }
     public static IntLevel required(MentalContext context) {
+        return required(context, null);
+    }
+    public static IntLevel required(MentalContext context, net.minecraft.entity.player.PlayerEntity player) {
         ItemStack stack = context.stack();
         if (morphscaleArmor(stack) && context.action() != Action.CRAFT) return IntLevel.FERAL;
         String kind = context.recipe() != null ? "recipes" : context.block() != null ? "blocks" : context.entity() != null ? "entities" : "items";
@@ -72,6 +75,7 @@ public final class MentalRequirements {
         if ((context.action() == Action.READ || context.action() == Action.USE) && MentalProgression.isBook(stack)) return IntLevel.SIMPLE;
         Item item = stack.getItem();
         if (stack.isFood() && context.action() != Action.CRAFT) return IntLevel.FERAL;
+        if (player != null && context.action() == Action.USE && sscextras.diet.DietConditioning.food(player, stack) != null) return IntLevel.FERAL;
         IntLevel mod = modLevel(context.id().getNamespace());
         if (item instanceof AliasedBlockItem && ((AliasedBlockItem)item).getBlock() instanceof CropBlock) return IntLevel.DUMB;
         if (context.action() != Action.CRAFT && item instanceof BlockItem block) return block(block.getBlock().getDefaultState());

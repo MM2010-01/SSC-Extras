@@ -6,8 +6,10 @@ import net.minecraft.item.*;
 import net.minecraft.text.Text;
 import sscextras.diet.*;
 
-/** Seven stops on the shared body HUD; the middle stop is always omnivore. */
+/** Continuous progress with seven tier markers; the middle marker is balanced Omnivore. */
 public final class DietGauge extends AbstractGauge {
+    private static final int PLANT_COLOR = 0x66bd45, MEAT_COLOR = 0xd9463e, ROTTEN_COLOR = 0x7e7939;
+    private static final Text PLANT_GAIN = popup("loss"), MEAT_GAIN = popup("gain"), ROTTEN_GAIN = popup("gain_rotten");
     private NativeDiet.View diet;
     private static final Icon PLANT = icon(Items.CARROT), MEAT = icon(Items.BEEF), ROTTEN = icon(Items.ROTTEN_FLESH);
     public DietGauge() {
@@ -21,18 +23,31 @@ public final class DietGauge extends AbstractGauge {
         };
     }
     @Override protected double fillOrigin() { return .5; }
+    private static Text popup(String suffix) {
+        return Text.translatable("hud.ssc-extras.diet." + suffix).styled(style -> style.withInsertion("ssc-extras:physical_hint"));
+    }
+    private static Text popupOverride(String override, Text fallback) {
+        return override.isEmpty() ? fallback : Text.literal(override).styled(style -> style.withInsertion("ssc-extras:physical_hint"));
+    }
+    @Override protected void prepareFeedback(GaugeFeedback feedback, sscextras.HudGaugeConfig.Options options) {
+        // Shared default popup colors select the diet palette; explicit custom RGB values still win.
+        int gain = options.palette().gain() == 0x91edb5 ? diet.scavenger() ? ROTTEN_COLOR : MEAT_COLOR : options.palette().gain();
+        int loss = options.palette().loss() == 0xffa698 ? PLANT_COLOR : options.palette().loss();
+        feedback.presentation(popupOverride(options.lossText(), PLANT_GAIN),
+                popupOverride(options.gainText(), diet.scavenger() ? ROTTEN_GAIN : MEAT_GAIN), gain, loss);
+    }
     @Override protected int centerLabelWidth() { return diet != null && diet.locked() ? 112 : 64; }
     @Override protected Sample sample(PlayerEntity player) {
-        diet = NativeDiet.view(player); int step = diet.step();
+        diet = NativeDiet.view(player);
         if (diet.locked()) return new Sample(50, 0, 3, diet.special(), true, null, null,
                 endpoint(diet.special()), null, null);
-        return new Sample((step + 3) * 100d / 6, step * 100, 3, diet.scavenger(), false,
+        return new Sample((diet.progress() + 100) / 2, diet.progressUnits(), DietState.UNITS_PER_POINT, diet.scavenger(), false,
                 PLANT, diet.scavenger() ? ROTTEN : MEAT,
                 Text.translatable("hud.ssc-extras.diet.omnivore"),
                 endpoint("herbivore"), endpoint(diet.scavenger() ? "scavenger" : "carnivore"));
     }
     @Override protected void drawFill(DrawContext context, int x, int y, int offset, int width, int totalWidth, int tint) {
-        int color = diet.step() < 0 ? 0x66bd45 : diet.scavenger() ? 0x7e7939 : 0xd9463e;
+        int color = diet.progressUnits() < 0 ? PLANT_COLOR : diet.scavenger() ? ROTTEN_COLOR : MEAT_COLOR;
         color = ((color >> 16 & 255) * (tint >> 16 & 255) / 255 << 16)
                 | ((color >> 8 & 255) * (tint >> 8 & 255) / 255 << 8) | (color & 255) * (tint & 255) / 255;
         context.fill(x + offset, y + 1, x + offset + width, y + 4, 0xff000000 | color);

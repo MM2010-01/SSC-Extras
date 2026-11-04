@@ -9,17 +9,19 @@ import net.minecraft.text.Text;
 /** Bounded, read-only delta feedback shared by native-style HUD gauges. */
 public final class GaugeFeedback {
     private static final int LIFETIME = 24, MAX_VISIBLE = 48;
-    private static final int IDLE_TICKS = 60 * 20;
-    private record Popup(boolean gain, float born, float speed, int lane) { }
+    private static final long IDLE_MILLIS = 60_000;
+    private record Popup(Text text, int color, float born, float speed, int lane) { }
     private final ArrayDeque<Popup> popups = new ArrayDeque<>();
-    private final Text loss, gain;
+    private Text loss, gain;
     private final double pooledPointsPerPopup;
-    private final int poolTicks, gainColor, lossColor;
+    private final int poolTicks;
+    private int gainColor, lossColor;
     private PlayerEntity previous;
     private int previousUnits, previousTick, sequence;
-    private int lastChangeTick;
+    private long activityTime, lastChangeTime;
     private Object previousContext;
     private double previousDisplay;
+    private boolean displayObserved, activityObserved;
     private long pendingLoss, pendingGain;
     private long lossRemainder, gainRemainder;
     private boolean lossStarted, gainStarted;
@@ -46,20 +48,39 @@ public final class GaugeFeedback {
     }
     public void reset() {
         previous = null; previousContext = null; popups.clear();
+        displayObserved = activityObserved = false;
         pendingLoss = pendingGain = lossRemainder = gainRemainder = 0; sequence = 0;
         lossStarted = gainStarted = false;
         lastLossTick = lastGainTick = 0;
         nextLoss = nextGain = 0;
         rate = 0; rateUnits = 0;
     }
+    /** Semantic labels may change without losing the sampled value or relabeling visible popups.
+     * Queued/remainder feedback for a changed direction is discarded before its new meaning begins. */
+    public void presentation(Text loss, Text gain, int gainColor, int lossColor) {
+        if (!this.loss.equals(loss) || this.lossColor != lossColor) {
+            this.loss = loss.copy(); this.lossColor = lossColor;
+            pendingLoss = lossRemainder = 0; lossStarted = false; nextLoss = 0;
+        }
+        if (!this.gain.equals(gain) || this.gainColor != gainColor) {
+            this.gain = gain.copy(); this.gainColor = gainColor;
+            pendingGain = gainRemainder = 0; gainStarted = false; nextGain = 0;
+        }
+    }
     public void update(PlayerEntity player, int units, int unitsPerPoint, float delta) {
+        update(player, units, unitsPerPoint, delta, player.age * 50L);
+    }
+    /** Supply monotonic milliseconds for elapsed-time hiding; popup/rate timing still follows player ticks. */
+    public void update(PlayerEntity player, int units, int unitsPerPoint, float delta, long activityTime) {
         if (unitsPerPoint <= 0) throw new IllegalArgumentException("Units per point must be positive");
         now = player.age + delta;
+        this.activityTime = activityTime;
         if (previous != player || player.age < previousTick) {
-            reset(); lastChangeTick = rateTick = player.age;
+            reset(); lastChangeTime = activityTime; rateTick = player.age;
         }
         else if (units != previousUnits) {
-            lastChangeTick = player.age;
+            activityObserved = true;
+            lastChangeTime = activityTime;
             boolean up = units > previousUnits;
             long changed = Math.abs((long)units - previousUnits);
             rateUnits += (long)units - previousUnits;
@@ -113,10 +134,16 @@ public final class GaugeFeedback {
     public double rate() { return rate; }
     /** Call after update, even while idle-hidden, so real changes wake this gauge immediately. */
     public boolean visible(boolean autoHide, Object context, double displayedValue) {
+        return visible(autoHide, context, displayedValue, false);
+    }
+    /** changesOnly keeps the initial observation silent; disabling auto-hide still forces visibility. */
+    public boolean visible(boolean autoHide, Object context, double displayedValue, boolean changesOnly) {
         if (!java.util.Objects.equals(previousContext, context) || Double.compare(previousDisplay, displayedValue) != 0) {
-            previousContext = context; previousDisplay = displayedValue; lastChangeTick = previousTick;
+            if (displayObserved) activityObserved = true;
+            previousContext = context; previousDisplay = displayedValue; lastChangeTime = activityTime;
         }
-        return !autoHide || previousTick - lastChangeTick < IDLE_TICKS;
+        displayObserved = true;
+        return !autoHide || (!changesOnly || activityObserved) && activityTime - lastChangeTime < IDLE_MILLIS;
     }
     /** Draw from the supplied popup origin, rising at most 18 GUI pixels. */
     public void render(DrawContext context, int x, int y) {
@@ -137,12 +164,12 @@ public final class GaugeFeedback {
             float offsetY = Math.min(-age * .75f, previousY - 8);
             if (offsetY < -maxRise) continue;
             previousY = offsetY;
-            Text text = popup.gain ? gain : loss;
+            Text text = popup.text;
             float scale = Math.min(.75f, 25f / Math.max(1, renderer.getWidth(text)));
             context.getMatrices().push();
             context.getMatrices().translate(x + popup.lane, y + offsetY, 0);
             context.getMatrices().scale(scale, scale, 1);
-            context.drawTextWithShadow(renderer, text, 0, 0, alpha << 24 | (popup.gain ? gainColor : lossColor));
+            context.drawTextWithShadow(renderer, text, 0, 0, alpha << 24 | popup.color);
             context.getMatrices().pop();
         }
     }
@@ -151,6 +178,6 @@ public final class GaugeFeedback {
         float speed = 8 / spacing(pending);
         if ((now - time) * speed >= LIFETIME) return;
         if (popups.size() == MAX_VISIBLE) popups.removeFirst();
-        popups.addLast(new Popup(gain, time, speed, sequence++ % 3));
+        popups.addLast(new Popup(gain ? this.gain.copy() : loss.copy(), gain ? gainColor : lossColor, time, speed, sequence++ % 3));
     }
 }

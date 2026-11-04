@@ -27,7 +27,7 @@ public abstract class DrakeFeralUseMixin {
                 || hand == Hand.OFF_HAND && sscextras.trainer.QuadrupedalTrainer.mouth(player)
                 || !sscextras.drake.DrakeShoes.canUse(player, hand)
                 || !sscextras.player.PlayerMind.enabled(player) && DrakeFeralization.itemsRestricted(player)
-                    && !DrakeFeralization.edible(player.getStackInHand(hand))
+                    && !DrakeFeralization.edible(player, player.getStackInHand(hand))
                 || !sscextras.player.PlayerMind.allow(player, sscextras.player.MentalContext.item(
                     sscextras.player.MentalContext.Action.USE, player.getStackInHand(hand))))) ci.cancel();
     }

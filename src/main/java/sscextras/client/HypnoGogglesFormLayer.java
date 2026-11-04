@@ -31,7 +31,7 @@ public final class HypnoGogglesFormLayer extends GeoRenderLayer<FormAnimatable> 
         matrices.push();
         matrices.translate((bounds[0].x+bounds[1].x)/2, bounds[0].y+height*(1-vertical), (bounds[0].z+bounds[1].z)/2);
         matrices.scale((bounds[1].x-bounds[0].x)*2, -height*vertical*2, -depth*2);
-        HypnoGogglesModel.render(matrices, buffers, light, stack.isOf(HypnoGoggles.CURSED), extension);
+        HypnoGogglesModel.render(matrices, buffers, light, stack, extension);
         matrices.pop(); buffers.getBuffer(layer);
     }
     private static Fit skull(GeoBone bone) {

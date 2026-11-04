@@ -14,6 +14,10 @@ public abstract class DietPlayerMixin {
     private ItemStack sscExtras$dietMeal(World world, ItemStack stack, Operation<ItemStack> original) {
         var player = (PlayerEntity)(Object)this;
         if (!DietConditioning.allow(player, stack)) return stack;
-        try (var meal = new DietMeal(player, stack)) { return original.call(world, stack); }
+        try (var meal = new DietMeal(player, stack)) {
+            var result = original.call(world, stack);
+            meal.complete();
+            return result;
+        }
     }
 }

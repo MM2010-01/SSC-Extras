@@ -282,10 +282,12 @@ public final class QuadrupedalTrainer {
             // Mounted transport, swimming, flying and teleports do not train a walking gait.
             boolean moving = state.moving && player.isOnGround();
             int mode = !moving ? 0 : player.isSprinting() || player.isSneaking() ? 2 : 1;
-            var rate = MOLD.rate(player, mode);
-            if (++state.activityTicks[mode] >= rate.interval()) {
-                state.activityTicks[mode] = 0;
-                advance(player, rate.units(), true);
+            var rate = sscextras.bodymorph.MorphTraining.rate(MOLD.rate(player, mode));
+            state.activityTicks[mode] += sscextras.bodymorph.MorphTraining.clockTicks(player);
+            if (state.activityTicks[mode] >= rate.interval()) {
+                int steps = state.activityTicks[mode] / rate.interval();
+                state.activityTicks[mode] %= rate.interval();
+                advance(player, rate.units() * steps, true);
             }
             state.recoveryTicks = 0;
         } else {

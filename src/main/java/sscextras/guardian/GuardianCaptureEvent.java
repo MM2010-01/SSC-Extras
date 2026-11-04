@@ -21,6 +21,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     private final ServerPlayerEntity player;
     private final ServerWorld world;
     private final BlockPos pedestal;
+    private final boolean farmDelivery;
     private PlayerControl.Handle control;
     private VillagerEntity worker;
     private int ticks, fittingTicks, heldTicks;
@@ -29,17 +30,20 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
 
     private GuardianCaptureEvent(GuardianShellEntity guardian, ServerPlayerEntity player, BlockPos pedestal) {
         this.guardian = guardian; this.player = player; world = player.getServerWorld(); this.pedestal = pedestal;
+        farmDelivery = guardian.farm() != null;
     }
     static GuardianCaptureEvent start(GuardianShellEntity guardian, ServerPlayerEntity player) {
-        if (!guardian.powered() || guardian.core.isEmpty() || guardian.recharging() || guardian.energy < 20 || !PlayerControl.available(player) || PlayerControl.active(player) || !GuardianEquipment.hasSlots(player)) return null;
+        if (!guardian.powered() || guardian.core.isEmpty() || guardian.recharging() || guardian.energy < 20
+                || !PlayerControl.available(player) || PlayerControl.active(player)
+                || (guardian.farm() == null ? !GuardianEquipment.hasSlots(player) : !sscextras.farm.FarmProtection.captureEligible(player))) return null;
         var world = player.getServerWorld();
-        var candidates = GuardianPedestal.nearby(world, guardian.home(), 128);
-        candidates.sort(Comparator.comparingDouble(pos -> player.squaredDistanceTo(GuardianPedestal.position(pos))));
+        var candidates = guardian.farm() == null ? GuardianPedestal.nearby(world, guardian.home(), 128) : guardian.farm().waitingPlaces();
+        candidates.sort(Comparator.comparingDouble(pos -> player.squaredDistanceTo(Vec3d.ofCenter(pos))));
         var assignments = DrakeOutpostOwnership.get(world.getServer()).assignments();
         for (var pos : candidates) {
-            if (!GuardianPedestal.vacant(world, pos, player, null)) continue;
-            if (!guardian.routes.reachable(GuardianPedestal.position(pos).add(0, .5, 0))) continue;
             var event = new GuardianCaptureEvent(guardian, player, pos);
+            if (!event.destinationAvailable()) continue;
+            if (!guardian.routes.reachable(event.destination().add(0, .5, 0))) continue;
             if (event.reserve(assignments, List.of(guardian.getUuid(), player.getUuid(), GuardianPedestal.reservation(world, pos)))) {
                 event.resume(); return event;
             }
@@ -48,8 +52,9 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     }
     void tick() {
         if (!guardian.isAlive() || guardian.isRemoved() || !player.isAlive() || player.isCreative() || player.isSpectator()
-                || player.isDisconnected() || guardian.getWorld() != world || player.getWorld() != world || ++ticks > 1200
-                || !owns(player.getUuid()) || !owns(guardian.getUuid()) || !GuardianPedestal.vacant(world, pedestal, player, this)) {
+                || player.isDisconnected() || guardian.getWorld() != world || player.getWorld() != world || ++ticks > (farmDelivery ? 3600 : 1200)
+                || !owns(player.getUuid()) || !owns(guardian.getUuid()) || !destinationAvailable()
+                || farmDelivery && !sscextras.farm.FarmProtection.captureEligible(player)) {
             finish(); return;
         }
         if (control == null) {
@@ -59,13 +64,19 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             control = PlayerControl.tryStart(player, GuardianVillageMobs.STRUGGLE, () -> new Hold(), 0);
             if (control == null) { finish(); return; }
             guardian.grabbing(true);
-            player.sendMessage(Text.translatable("message.ssc-extras.guardian.captured"), false);
+            player.sendMessage(Text.translatable(farmDelivery ? "message.ssc-extras.farm.captured" : "message.ssc-extras.guardian.captured"), false);
         }
         if (!control.active()) { finish(); return; }
-        Vec3d center = GuardianPedestal.position(pedestal);
+        Vec3d center = destination();
         if (!arrived) {
             if (ticks % 10 == 1 || !guardian.flying()) guardian.routes.moveTo(center.add(0, .5, 0), .8, false);
             if (!placeOnPedestal()) return;
+        }
+        if (farmDelivery) {
+            player.setPosition(center); PlayerControl.syncPosition(player);
+            sscextras.farm.FarmProtection.delivered(guardian, player);
+            player.sendMessage(Text.translatable("message.ssc-extras.farm.delivered"), false);
+            finish(); return;
         }
         heldTicks++;
         var offering = (GuardianOffering)world.getBlockEntity(pedestal);
@@ -90,7 +101,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     }
     private boolean placeOnPedestal() {
         if (arrived) return true;
-        var center = GuardianPedestal.position(pedestal);
+        var center = destination();
         if (guardian.squaredDistanceTo(center) > 2.25
                 || !world.isSpaceEmpty(player, player.getBoundingBox().offset(center.subtract(player.getPos())))) return false;
         arrived = true; guardian.routes.stop(false);
@@ -98,6 +109,13 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         PlayerControl.syncPosition(player);
         guardian.getLookControl().lookAt(player, 30, 30);
         return true;
+    }
+    private Vec3d destination() {
+        return farmDelivery ? sscextras.farm.FarmSite.waitingPosition(world, pedestal) : GuardianPedestal.position(pedestal);
+    }
+    private boolean destinationAvailable() {
+        return farmDelivery ? guardian.farm() != null && guardian.farm().waitingClear(world, pedestal, player, this)
+                : GuardianPedestal.vacant(world, pedestal, player, this);
     }
     private boolean attendantReady() {
         if (worker != null && (!worker.isAlive() || worker.isRemoved() || worker.getWorld() != world || !owns(worker.getUuid()))) {
@@ -136,7 +154,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         guardian.grabbing(false); guardian.routes.stop(!guardian.recharging() || !guardian.powered());
         guardian.recaptureAfter = world.getTime() + 100;
         if (worker != null && owns(worker.getUuid())) GuardianRitual.releaseWorker(worker);
-        if (world.getBlockEntity(pedestal) instanceof GuardianOffering offering) offering.cancelFlight(player.getUuid());
+        if (!farmDelivery && world.getBlockEntity(pedestal) instanceof GuardianOffering offering) offering.cancelFlight(player.getUuid());
         if (control != null && control.active()) control.close();
         player.fallDistance = 0;
     }
@@ -150,7 +168,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             // Native movement happens after the goal tick. Complete arrival before checking the carried body's next step.
             placeOnPedestal();
             double radians = Math.toRadians(guardian.bodyYaw);
-            Vec3d destination = arrived ? GuardianPedestal.position(pedestal)
+            Vec3d destination = arrived ? GuardianCaptureEvent.this.destination()
                     : guardian.getPos().add(-Math.sin(radians) * 1.05, .85, Math.cos(radians) * 1.05);
             if (!arrived) {
                 Vec3d safe = null;

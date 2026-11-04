@@ -49,6 +49,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
     public double energy;
     public int weatherTicks;
     private BlockPos home;
+    private sscextras.farm.FarmSite farm;
     private boolean sentry, placedStatue;
     private boolean depleted, recharging;
     private int sunlightTicks;
@@ -91,6 +92,26 @@ public final class GuardianShellEntity extends PathAwareEntity {
     public BlockPos home() { return home; }
     public boolean sentry() { return sentry; }
     public boolean resident() { return home != null; }
+    public sscextras.farm.FarmSite farm() { return farm; }
+    public double energyCapacity() { return farm == null ? GuardianEnergy.PERMANENT_CAPACITY : 1000; }
+    public void farmDuty(sscextras.farm.FarmSite site) {
+        farm = site; energy = energyCapacity();
+        getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(256);
+        setCustomName(net.minecraft.text.Text.translatable("entity.ssc-extras.farm_guardian",
+                sscextras.golem.GolemDesignations.suffix(getRandom())));
+        syncAppearance();
+    }
+    public boolean respondingTo(net.minecraft.entity.LivingEntity target) {
+        return target.getUuid().equals(offender) && getWorld().getTime() <= alertUntil;
+    }
+    public boolean canRespond() {
+        return resident() && powered() && !core.isEmpty() && !recharging && isAlive() && work() == 0
+                && GuardianCores.id(core) == null && capture == null
+                && (offender == null || getWorld().getTime() > alertUntil);
+    }
+    public void clearOffender(UUID id) {
+        if (id.equals(offender)) { offender = null; alertUntil = 0; }
+    }
     public boolean flying() { return dataTracker.get(FLYING); }
     public double energyReserve() { return getWorld().isClient ? dataTracker.get(RESERVE) : energy; }
     public boolean powered() { return energy > 0 && !depleted; }
@@ -133,7 +154,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
         dataTracker.set(EQUIPMENT, GuardianEquipment.bodyVisuals(accessories));
         dataTracker.set(RESERVE, (float)energy);
     }
-    public void alarm(ServerPlayerEntity player) {
+    public void alarm(net.minecraft.entity.LivingEntity player) {
         if (!resident() || !powered() || core.isEmpty() || recharging || !isAlive() || work() != 0 || GuardianCores.id(core) != null || capture != null) return;
         placedStatue = false; offender = player.getUuid(); alertUntil = getWorld().getTime() + 1200; awake(true);
     }
@@ -151,7 +172,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
             }
             boolean atHome = squaredDistanceTo(GuardianPedestal.position(home)) < .1 && GuardianPedestal.intact(getWorld(), home);
             if (energy < returnReserve()) recharging = true;
-            else if (atHome && energy >= 100) recharging = false;
+            else if (atHome && energy >= energyCapacity() / 2) recharging = false;
             if (recharging) {
                 if (capture != null) capture.finish();
                 offender = null;
@@ -185,7 +206,8 @@ public final class GuardianShellEntity extends PathAwareEntity {
         }
         sunlightTicks = !pedestal && GuardianBodyPower.sunlit(this)
                 ? Math.min(sunlightTicks + 1, GuardianEnergy.SUNLIGHT_ESCALATION_TICKS + 1) : 0;
-        energy = GuardianEnergy.clamp(energy - GuardianEnergy.sunlight(GuardianEnergy.PERMANENT_CAPACITY, sunlightTicks), GuardianEnergy.PERMANENT_CAPACITY);
+        // The farm capacitor stores more charges; the same stone body has the ordinary exposure cost.
+        energy = GuardianEnergy.clamp(energy - GuardianEnergy.sunlight(GuardianEnergy.PERMANENT_CAPACITY, sunlightTicks), energyCapacity());
         if (energy <= 0 && !depleted) {
             depleted = true; if (capture != null) capture.finish();
             routes.stop(true); awake(false); offender = null;
@@ -217,6 +239,12 @@ public final class GuardianShellEntity extends PathAwareEntity {
         }
         super.onDeath(source);
     }
+    @Override public boolean damage(DamageSource source, float amount) {
+        boolean damaged = super.damage(source, amount);
+        if (damaged && farm != null && getWorld() instanceof ServerWorld server)
+            sscextras.farm.FarmProtection.offence(server, source.getAttacker(), getBlockPos());
+        return damaged;
+    }
     @Override public void remove(RemovalReason reason) {
         if (!getWorld().isClient && capture != null) capture.finish();
         super.remove(reason);
@@ -228,6 +256,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
         nbt.put("BodyItems", inventory); nbt.put("BodyAccessories", accessories); nbt.put("Core", core.writeNbt(new NbtCompound()));
         nbt.putInt("GuardianStage", stage()); nbt.putInt("Work", work()); nbt.putInt("Weather", weatherTicks); nbt.putDouble("Energy", energy);
         if (home != null) nbt.putLong("VillageHome", home.asLong());
+        if (farm != null) nbt.putLong("FarmOrigin", farm.origin().asLong());
         nbt.putBoolean("VillageSentry", sentry);
         nbt.putBoolean("VillageAwake", awake()); nbt.putBoolean("VillagePlacedStatue", placedStatue);
         nbt.putBoolean("VillageDepleted", depleted); nbt.putBoolean("VillageRecharging", recharging);
@@ -243,7 +272,9 @@ public final class GuardianShellEntity extends PathAwareEntity {
         stage(nbt.contains("GuardianStage") ? nbt.getInt("GuardianStage") : 3); work(nbt.getInt("Work"));
         weatherTicks = nbt.getInt("Weather"); energy = nbt.getDouble("Energy");
         home = nbt.contains("VillageHome") ? BlockPos.fromLong(nbt.getLong("VillageHome")) : null;
-        if (resident()) energy = GuardianEnergy.clamp(energy, GuardianEnergy.PERMANENT_CAPACITY);
+        farm = nbt.contains("FarmOrigin") && resident() ? new sscextras.farm.FarmSite(BlockPos.fromLong(nbt.getLong("FarmOrigin"))) : null;
+        if (farm != null) getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(256);
+        if (resident()) energy = GuardianEnergy.clamp(energy, energyCapacity());
         depleted = nbt.getBoolean("VillageDepleted") || resident() && energy <= 0;
         recharging = nbt.getBoolean("VillageRecharging") || resident() && energy < 20;
         sunlightTicks = net.minecraft.util.math.MathHelper.clamp(nbt.getInt("VillageSunlightTicks"), 0, GuardianEnergy.SUNLIGHT_ESCALATION_TICKS + 1);

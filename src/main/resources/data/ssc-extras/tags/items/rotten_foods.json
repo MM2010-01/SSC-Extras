@@ -2,6 +2,7 @@
   "replace": false,
   "values": [
     "minecraft:rotten_flesh",
+    "ssc-extras:rotten_mush",
     {
       "id": "#c:rotten_meats",
       "required": false

@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.10.5'
 }
 
-version = '1.36.4'
+version = '1.36.13'
 group = 'sscextras'
 
 repositories {
@@ -30,6 +30,7 @@ dependencies {
     modRuntimeOnly fileTree('.work/runtime') { include '*.jar'; exclude 'azurelib-*.jar' }
     modCompileOnly fileTree('.work/runtime') { include 'player-animation-lib-*.jar' }
     modCompileOnly files('.work/compat/bondofthebeast.jar')
+    compileOnly files('.work/compat/appleskin-api.jar')
 }
 
 java {

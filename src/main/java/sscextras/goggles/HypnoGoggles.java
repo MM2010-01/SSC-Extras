@@ -70,6 +70,10 @@ public final class HypnoGoggles extends AccessoryItem {
         return Preset.values()[Math.max(0, Math.min(Preset.values().length - 1, index))];
     }
     public boolean complete(ItemStack stack) { return !cursed && stack.hasNbt() && stack.getNbt().getBoolean(COMPLETE); }
+    /** Saved program power, independent of temporary progression pauses and accessory visibility. */
+    public static boolean powered(ItemStack stack) {
+        return stack.getItem() instanceof HypnoGoggles goggles && !goggles.complete(stack);
+    }
     public void cycle(ItemStack stack) {
         if (cursed) return;
         var tag = stack.getOrCreateNbt();
@@ -94,7 +98,7 @@ public final class HypnoGoggles extends AccessoryItem {
     }
     /** Wrap the original decline hint so every source retains the native tier narrative. */
     public static Text fallingHint(PlayerEntity player, Text original) {
-        return worn(player, false).isEmpty() ? original : Text.translatable("message.ssc-extras.goggles.falling", original);
+        return powered(worn(player, false)) ? Text.translatable("message.ssc-extras.goggles.falling", original) : original;
     }
     /** Completion must permit taking off the headset even at Feral; native slot checks still run. */
     public static boolean allowsRemoval(PlayerEntity player, int slot, net.minecraft.screen.slot.SlotActionType action) {
@@ -173,7 +177,6 @@ public final class HypnoGoggles extends AccessoryItem {
         lines.add(Text.translatable("tooltip.ssc-extras.goggles.rate", rate()).formatted(Formatting.GRAY));
         lines.add(Text.translatable("tooltip.ssc-extras.goggles.preset", preset(stack).text()).formatted(Formatting.LIGHT_PURPLE));
         lines.add(Text.translatable("tooltip.ssc-extras.goggles." + (cursed ? "cursed" : "controls")).formatted(Formatting.GRAY));
-        if (complete(stack)) lines.add(Text.translatable("message.ssc-extras.goggles.complete").formatted(Formatting.GREEN));
         if (CleansedEquipment.isCleansed(stack)) lines.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(Formatting.AQUA));
     }
 }

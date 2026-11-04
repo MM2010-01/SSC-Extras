@@ -62,7 +62,7 @@ public final class PlayerMind {
     }
     public record Decision(boolean allowed, IntLevel required, net.minecraft.text.Text reason) { }
     public static Decision check(PlayerEntity player, MentalContext context) {
-        IntLevel required = MentalRequirements.required(context);
+        IntLevel required = MentalRequirements.required(context, player);
         return new Decision(permits(player, required), required, net.minecraft.text.Text.translatable(
                 MentalProgression.isBook(context.stack()) && effectiveInt(player) == IntLevel.DUMB
                         ? "message.ssc-extras.int.book.dumb" : "message.ssc-extras.int.required", required.text())

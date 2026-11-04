@@ -1,0 +1,4 @@
+{
+  "structures": [{"structure": "ssc-extras:drake_farm", "weight": 1}],
+  "placement": {"type": "ssc-extras:near_plains_village"}
+}

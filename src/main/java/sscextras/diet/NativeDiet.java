@@ -2,25 +2,32 @@ package sscextras.diet;
 
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.Power;
+import io.github.apace100.apoli.power.ModifyFoodPower;
+import net.minecraft.item.ItemStack;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import sscextras.golem.AbstractGolemForm;
 
 /** Active Origins powers own the baseline; learned ordinary diets belong to DietState. */
 public final class NativeDiet {
-    public record View(int step, boolean scavenger, String special) {
+    public record View(int step, boolean scavenger, String special, int progressUnits) {
+        public View(int step, boolean scavenger, String special) { this(step, scavenger, special, step * DietState.STEP_UNITS); }
         public boolean locked() { return special != null; }
+        public double progress() { return progressUnits / (double)DietState.UNITS_PER_POINT; }
     }
     private NativeDiet() { }
     public static View view(PlayerEntity player) {
         var nativeView = baseline(player);
         var state = DietState.get(player);
-        return nativeView.locked() || !state.trained() ? nativeView : new View(state.step(), state.scavenger(), null);
+        return nativeView.locked() || !state.trained() ? nativeView : new View(state.step(), state.scavenger(), null, state.progressUnits());
     }
     public static boolean trainable(PlayerEntity player) { return !baseline(player).locked(); }
-    private static View baseline(PlayerEntity player) {
+    public static View baseline(PlayerEntity player) {
         var golem = AbstractGolemForm.get(player);
         if (golem != null && golem.energyCapacity(player) > 0) return new View(0, false, "energy");
+        return powerBaseline(player);
+    }
+    private static View powerBaseline(PlayerEntity player) {
         int step = 0;
         for (var power : PowerHolderComponent.getPowers(player, Power.class)) {
             var id = power.getType().getIdentifier();
@@ -58,6 +65,29 @@ public final class NativeDiet {
     }
     /** Suppress only known ordinary diet penalties; preserve bonuses, actions and special diets. */
     public static boolean replaces(PlayerEntity player, Identifier id) {
-        return DietState.get(player).trained() && ordinaryStep(id) != 0 && trainable(player);
+        return DietState.get(player).trained() && !rawOnly(id) && ordinaryStep(id) != 0 && trainable(player);
+    }
+    public static boolean rawOnly(Identifier id) {
+        return id.toString().equals("shape-shifter-curse:form_ocelot_2_raw_meat_only");
+    }
+    public static boolean rawOnlyBlocks(PlayerEntity player, ItemStack stack) {
+        return PowerHolderComponent.getPowers(player, ModifyFoodPower.class).stream()
+                .anyMatch(power -> rawOnly(power.getType().getIdentifier()) && (power.doesApply(stack) || DietFoods.extra(player, stack) != null));
+    }
+    /** START still has the old active powers; END has the new ones. Same-form restoration is excluded. */
+    public static void beginChange(PlayerEntity player, net.onixary.shapeShifterCurseFabric.player_form.IForm oldForm,
+                                   net.onixary.shapeShifterCurseFabric.player_form.IForm newForm) {
+        if (!player.getWorld().isClient && !net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.isFormEqual(oldForm, newForm)
+                && !DietState.get(player).trained()) DietState.get(player).set(powerBaseline(player).step(), false);
+    }
+    public static void endChange(PlayerEntity player, net.onixary.shapeShifterCurseFabric.player_form.IForm oldForm,
+                                 net.onixary.shapeShifterCurseFabric.player_form.IForm newForm) {
+        if (player.getWorld().isClient || net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.isFormEqual(oldForm, newForm)) return;
+        var target = baseline(player);
+        if (target.locked() || target.step() == 0) return;
+        var state = DietState.get(player);
+        if (Math.abs(state.step()) == 3) return; // Only conditioners retrain a completed ordinary diet.
+        int delta = net.minecraft.util.math.MathHelper.clamp(target.progressUnits() - state.progressUnits(), -DietState.STEP_UNITS, DietState.STEP_UNITS);
+        state.setProgress(state.progressUnits() + delta, false, state.scavengerHistory());
     }
 }

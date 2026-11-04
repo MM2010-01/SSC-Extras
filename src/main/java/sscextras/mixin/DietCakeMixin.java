@@ -17,8 +17,10 @@ public abstract class DietCakeMixin {
     private static ActionResult sscExtras$dietCake(WorldAccess world, BlockPos pos, BlockState state, PlayerEntity player,
                                                   Operation<ActionResult> original) {
         if (!DietConditioning.allowCake(player)) return ActionResult.FAIL;
-        try (var meal = new DietMeal(player, DietConditioning.multiplier(player, DietConditioning.Food.PLANT))) {
-            return original.call(world, pos, state, player);
+        try (var meal = new DietMeal(player, DietConditioning.Food.PLANT)) {
+            var result = original.call(world, pos, state, player);
+            meal.complete();
+            return result;
         }
     }
 }

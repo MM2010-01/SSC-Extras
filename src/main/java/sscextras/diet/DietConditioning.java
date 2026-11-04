@@ -23,8 +23,10 @@ public final class DietConditioning {
         return nativeFood == null ? stack.getItem().getFoodComponent() : nativeFood;
     }
     public static Food classify(PlayerEntity player, ItemStack stack) {
+        if (stack.isIn(DietFoods.FORAGE)) return Food.PLANT;
+        if (stack.isOf(Items.BONE) && DietFoods.extra(player, stack) != null) return Food.ROTTEN;
         if (stack.isIn(ROTTEN)) return Food.ROTTEN;
-        if (stack.isIn(MEAT)) return Food.MEAT;
+        if (stack.isIn(MEAT) || DietFoods.taggedRaw(stack)) return Food.MEAT;
         if (stack.isIn(VEGETARIAN)) return Food.PLANT;
         var food = food(player, stack);
         if (food != null && food.isMeat()) return Food.MEAT;
@@ -34,7 +36,11 @@ public final class DietConditioning {
     public static boolean exempt(ItemStack stack) { return stack.getItem() instanceof ConditionerItem || stack.isIn(EXEMPT); }
     public static double multiplier(PlayerEntity player, ItemStack stack) {
         if (exempt(stack) || food(player, stack) == null) return 1;
-        return multiplier(player, classify(player, stack));
+        var category = classify(player, stack);
+        var diet = NativeDiet.view(player);
+        if (!diet.locked() && diet.step() > 0 && !diet.scavenger() && category == Food.MEAT)
+            return DietFoods.raw(player.getWorld(), stack) ? 1 + diet.step() * .5 : diet.step() == 3 ? 0 : 1 - diet.step() * .25;
+        return multiplier(player, category);
     }
     public static double multiplier(PlayerEntity player, Food food) {
         var state = DietState.get(player); int step = state.step();
@@ -46,18 +52,27 @@ public final class DietConditioning {
     public static boolean blocks(PlayerEntity player, ItemStack stack) {
         if (stack.getItem() instanceof ConditionerItem item)
             return !NativeDiet.trainable(player) || item.target() == Target.CARNIVORE && DietState.get(player).scavenger();
+        if (!exempt(stack) && food(player, stack) != null && rawOnlyBlocks(player, stack)) return true;
         return !exempt(stack) && food(player, stack) != null && multiplier(player, stack) <= 0;
+    }
+    private static boolean rawCarnivore(NativeDiet.View diet) {
+        return !diet.locked() && diet.step() == 3 && !diet.scavenger();
+    }
+    private static boolean rawOnlyBlocks(PlayerEntity player, ItemStack stack) {
+        return NativeDiet.rawOnlyBlocks(player, stack) || rawCarnivore(NativeDiet.view(player))
+                && (classify(player, stack) != Food.MEAT || !DietFoods.raw(player.getWorld(), stack));
     }
     /** Private, rate-limited rejection shared by manual, forced and completed food use. */
     public static boolean allow(PlayerEntity player, ItemStack stack) {
         if (!blocks(player, stack)) return true;
         return reject(player, stack.getItem() instanceof ConditionerItem ? NativeDiet.trainable(player) ? "craving_rotten" : "locked"
-                : "reject." + diet(DietState.get(player)));
+                : rawOnlyBlocks(player, stack) ? "raw_only" : "reject." + diet(DietState.get(player)));
     }
     public static boolean allowCake(PlayerEntity player) {
+        if (rawCarnivore(NativeDiet.view(player))) return reject(player, "raw_only");
         return multiplier(player, Food.PLANT) > 0 || reject(player, "reject." + diet(DietState.get(player)));
     }
-    private static boolean reject(PlayerEntity player, String key) {
+    static boolean reject(PlayerEntity player, String key) {
         var state = DietState.get(player);
         if (player instanceof ServerPlayerEntity && player.getWorld().getTime() >= state.nextHint) {
             state.nextHint = player.getWorld().getTime() + 40;
@@ -72,20 +87,48 @@ public final class DietConditioning {
         return Text.translatable("message.ssc-extras.diet." + suffix)
                 .styled(style -> style.withInsertion("ssc-extras:physical_hint"));
     }
-    /** One bowl = one exact third. Reaching the center resets the scavenger endpoint. */
+    /** One bowl adds 33.5 points to the existing meter; Omnivore stops at the center. */
     public static boolean condition(ServerPlayerEntity player, Target target) {
         var state = DietState.get(player);
         if (!NativeDiet.trainable(player)) return false;
         if (target == Target.CARNIVORE && state.scavenger()) return false;
-        int before = NativeDiet.view(player).step(); boolean oldScavenger = state.scavenger();
-        int direction = target == Target.OMNIVORE ? -Integer.signum(before) : target == Target.HERBIVORE ? -1 : 1;
+        var view = NativeDiet.view(player);
+        if (!state.trained()) state.set(view.step(), view.scavenger());
+        int before = state.step(), oldProgress = state.progressUnits(); boolean oldScavenger = state.scavenger();
+        int direction = target == Target.OMNIVORE ? -Integer.signum(oldProgress) : target == Target.HERBIVORE ? -1 : 1;
+        int amount = target == Target.OMNIVORE ? Math.min(Math.abs(oldProgress), DietState.CONDITIONER_UNITS) : DietState.CONDITIONER_UNITS;
         boolean narrative = target == Target.SCAVENGER || target != Target.CARNIVORE && state.scavengerHistory();
-        state.set(before + direction, target == Target.SCAVENGER || oldScavenger, narrative);
+        int next = oldProgress + direction * amount;
+        boolean branch = target == Target.SCAVENGER || oldScavenger && (oldProgress == 0 || Integer.signum(next) == Integer.signum(oldProgress));
+        state.setProgress(next, branch, narrative);
         int after = state.step();
-        String branch = narrative ? "scavenger" : "carnivore";
-        String key = before == after && oldScavenger == state.scavenger() ? "steady." + diet(state)
-                : (direction > 0 ? "toward." : "away.") + branch + "." + (after + 3);
+        String key = oldProgress == state.progressUnits() && oldScavenger == state.scavenger() ? "steady." + diet(state)
+                : before == after && oldScavenger == state.scavenger() ? "progress." + target.name().toLowerCase(java.util.Locale.ROOT)
+                : (direction > 0 ? "toward." : "away.") + (narrative ? "scavenger" : "carnivore") + "." + (after + 3);
         player.sendMessage(hint(key), false);
         return true;
+    }
+    /** Commit once after a real native meal finishes, using the tier that nourished that meal. */
+    public static void eaten(PlayerEntity player, Food food) {
+        if (!(player instanceof ServerPlayerEntity server)) return;
+        var view = NativeDiet.view(player); int level = Math.abs(view.step());
+        if (view.locked() || level == 3) return;
+        int direction = food == Food.PLANT ? -1 : food == (view.scavenger() ? Food.ROTTEN : Food.MEAT) ? 1 : 0;
+        int before = view.progressUnits(), sign = Integer.signum(before);
+        boolean related = direction != 0 && (sign == 0 || direction == sign);
+        if (sign == 0 && !related) return; // Rotten food cannot select the Scavenger branch.
+        // Weak habits unwind faster near the center, even while an earned tier is retained.
+        int amount = related ? level == 0 ? 75 : level == 1 ? 150 : 300
+                : Math.abs(before) < DietState.STEP_UNITS ? 300 : level == 1 ? 45 : 30;
+        int next = related ? before + direction * amount : before - sign * Math.min(Math.abs(before), amount);
+        var state = DietState.get(player);
+        if (!state.trained()) state.set(view.step(), view.scavenger());
+        state.setProgress(next, view.scavenger(), state.scavengerHistory());
+        if (!related && level >= 2) player.addStatusEffect(new net.minecraft.entity.effect.StatusEffectInstance(
+                net.minecraft.entity.effect.StatusEffects.NAUSEA, 100, 0));
+        if (state.step() != view.step()) {
+            String diet = view.step() < 0 || state.step() < 0 ? "herbivore" : view.scavenger() ? "scavenger" : "carnivore";
+            server.sendMessage(hint("eating." + (Math.abs(state.step()) > level ? "gain." : "loss.") + diet + "." + Math.abs(state.step())), false);
+        }
     }
 }

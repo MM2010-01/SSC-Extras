@@ -23,7 +23,7 @@ public final class BodyMorphState {
         public Appearance { if (dye != null) dye &= 0xffffff; }
         public static final Appearance NATURAL = new Appearance(null, null);
     }
-    private record Clock(Identifier source, int ticks) { }
+    private record Clock(Identifier source, MorphRate rate, int ticks) { }
     private final Map<Identifier, Entry> parts = new LinkedHashMap<>();
     private final Map<Identifier, Appearance> appearances = new LinkedHashMap<>();
     private final Map<Identifier, Clock> clocks = new HashMap<>();
@@ -80,10 +80,14 @@ public final class BodyMorphState {
         });
     }
     int elapsed(Identifier part, Identifier source, MorphRate rate) {
+        return elapsed(part, source, rate, 1);
+    }
+    int elapsed(Identifier part, Identifier source, MorphRate rate, int elapsedTicks) {
         var previous = clocks.get(part);
-        int ticks = previous == null || !previous.source.equals(source) ? 1 : previous.ticks + 1;
-        if (ticks >= rate.interval()) { clocks.put(part, new Clock(source, 0)); return rate.units(); }
-        clocks.put(part, new Clock(source, ticks)); return 0;
+        int ticks = (previous == null || !previous.source.equals(source) || !previous.rate.equals(rate)
+                ? 0 : previous.ticks) + elapsedTicks;
+        clocks.put(part, new Clock(source, rate, ticks % rate.interval()));
+        return ticks / rate.interval() * rate.units();
     }
     void resetClock(Identifier part) { clocks.remove(part); }
     void retainClocks(Set<Identifier> active) { clocks.keySet().retainAll(active); }

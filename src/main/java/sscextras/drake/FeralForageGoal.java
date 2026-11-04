@@ -52,7 +52,7 @@ final class FeralForageGoal extends Goal {
 
     /** Held food is an immediate Feral reflex; ground foraging retains species diets. */
     static void eatHeldFood(ServerPlayerEntity player) {
-        eatHeldFood(player, DrakeFeralization::edible);
+        eatHeldFood(player, stack -> DrakeFeralization.edible(player, stack));
     }
 
     private static void eatHeldFood(ServerPlayerEntity player, java.util.function.Predicate<ItemStack> edible) {

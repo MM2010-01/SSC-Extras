@@ -25,6 +25,7 @@ public final class GuardianOffering extends BlockEntity {
     private int residentKind;
     private boolean residentWeathered;
     private UUID resident;
+    private sscextras.farm.FarmSite farm;
     private boolean captureFitting;
 
     public GuardianOffering(BlockPos pos, BlockState state) { super(TYPE, pos, state); }
@@ -34,6 +35,10 @@ public final class GuardianOffering extends BlockEntity {
     public void prepareResident(int kind, boolean weathered) {
         if (resident != null || residentKind != 0) return;
         residentKind = kind; residentWeathered = weathered; markDirty();
+    }
+    public void prepareFarmResident(sscextras.farm.FarmSite site) {
+        if (hasResident()) return;
+        farm = site; prepareResident(1, false);
     }
     public void releaseResident(UUID id) {
         if (id.equals(resident)) { resident = null; markDirty(); }
@@ -52,6 +57,7 @@ public final class GuardianOffering extends BlockEntity {
         var body = GuardianCores.SHELL.create(server);
         if (body == null) return null;
         body.villageResident(pos, kind == 2, weathered);
+        if (farm != null) body.farmDuty(farm);
         var position = GuardianPedestal.position(pos);
         body.refreshPositionAndAngles(position.x, position.y, position.z, 0, 0);
         if (!server.isSpaceEmpty(body) || !server.spawnEntity(body)) return null;
@@ -121,6 +127,7 @@ public final class GuardianOffering extends BlockEntity {
         started = nbt.getLong("Started");
         residentKind = nbt.getInt("ResidentKind"); residentWeathered = nbt.getBoolean("ResidentWeathered");
         resident = nbt.containsUuid("Resident") ? nbt.getUuid("Resident") : null;
+        farm = nbt.contains("FarmOrigin") ? new sscextras.farm.FarmSite(BlockPos.fromLong(nbt.getLong("FarmOrigin"))) : null;
     }
     @Override protected void writeNbt(NbtCompound nbt) {
         super.writeNbt(nbt);
@@ -128,6 +135,7 @@ public final class GuardianOffering extends BlockEntity {
         nbt.putLong("Started", started);
         nbt.putInt("ResidentKind", residentKind); nbt.putBoolean("ResidentWeathered", residentWeathered);
         if (resident != null) nbt.putUuid("Resident", resident);
+        if (farm != null) nbt.putLong("FarmOrigin", farm.origin().asLong());
     }
     @Override public NbtCompound toInitialChunkDataNbt() { return createNbt(); }
     @Override public BlockEntityUpdateS2CPacket toUpdatePacket() { return BlockEntityUpdateS2CPacket.create(this); }

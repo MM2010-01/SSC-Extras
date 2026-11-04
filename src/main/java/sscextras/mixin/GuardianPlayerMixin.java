@@ -66,9 +66,15 @@ public abstract class GuardianPlayerMixin {
         var food = item.getFoodComponent();
         state.foodRemainder += food.getHunger() * .5;
         int amount = (int)state.foodRemainder; state.foodRemainder -= amount;
+        // Preserve the Guardian's own half-food carry, including saturation on a zero-hunger bite.
+        float gain = food.getHunger() * food.getSaturationModifier();
         float saturation = hunger.getSaturationLevel();
+        var meal = sscextras.diet.DietMeal.current(hunger);
+        if (meal != null) {
+            var values = meal.adjustValues(amount, gain);
+            amount = meal.nutrition(values.hunger()); gain = (float)values.saturation();
+        }
         hunger.add(amount, 0);
-        hunger.setSaturationLevel(Math.min(hunger.getFoodLevel(), saturation + (float)(food.getHunger() * food.getSaturationModifier()
-                * sscextras.diet.DietConditioning.multiplier(player, stack))));
+        hunger.setSaturationLevel(Math.min(hunger.getFoodLevel(), saturation + gain));
     }
 }

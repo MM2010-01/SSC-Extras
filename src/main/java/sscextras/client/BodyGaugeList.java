@@ -3,6 +3,7 @@ package sscextras.client;
 import java.util.*;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.entity.player.PlayerEntity;
 import sscextras.HudGaugeConfig;
 
 /** Ordered bottom-right stack. Independent hidden rows collapse without stopping their sampling. */
@@ -18,6 +19,15 @@ public final class BodyGaugeList {
         });
     }
     public void reset() { gauges.values().forEach(AbstractGauge::reset); source.reset(); }
+    /** Suppressed HUDs still observe anatomy changes without restarting its inactivity timer. */
+    public void updateHidden(PlayerEntity player, float delta) {
+        var config = HudGaugeConfig.list();
+        if (!config.enabled()) { reset(); return; }
+        for (var gauge : gauges.values()) {
+            if (gauge instanceof BodyMorphGauge && config.rows().contains(gauge.id())) gauge.update(player, delta);
+            else gauge.reset();
+        }
+    }
     public static Layout layout(int width, int height, int rows, HudGaugeConfig.ListOptions config) {
         int stride = AbstractGauge.DOUBLE_HEIGHT + config.spacing();
         int contentHeight = Math.max(1, rows * stride - config.spacing());
@@ -41,7 +51,8 @@ public final class BodyGaugeList {
     }
     public void render(DrawContext context, float delta) {
         var client = MinecraftClient.getInstance(); var config = HudGaugeConfig.list();
-        if (!AbstractGauge.allowed(client) || !config.enabled()) { reset(); return; }
+        if (client.player == null || !config.enabled()) { reset(); return; }
+        if (!AbstractGauge.allowed(client)) { updateHidden(client.player, delta); return; }
         var visible = new ArrayList<AbstractGauge>();
         for (var entry : gauges.entrySet()) if (!config.rows().contains(entry.getKey())) entry.getValue().reset();
         for (String id : config.rows()) {

@@ -5,6 +5,9 @@
   "plugin": "sscextras.compat.SscExtrasMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "DietCraftingResultMixin",
+    "DietEdibleMixin",
+    "DietFoodEffectMixin",
     "DietFoodPowerMixin",
     "MoldedDrakeEffectMixin",
     "MoldedDrakeStatusMixin",
@@ -142,9 +145,13 @@
     "DietPlayerMixin",
     "DietHungerMixin",
     "DietItemMixin",
-    "DietCakeMixin"
+    "DietCakeMixin",
+    "FarmTramplingMixin"
   ],
   "client": [
+    "DietAppleSkinMixin",
+    "DietAppleSkinFabricTooltipMixin",
+    "DietAppleSkinForgeTooltipMixin",
     "PlayerDebugKeyMixin",
     "FormTailDataAccessor",
     "FormTailStateAccessor",

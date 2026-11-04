@@ -33,7 +33,7 @@ public final class HypnoGogglesFeatureRenderer extends FeatureRenderer<AbstractC
             // These stages retain the native player head; clear their saved snout shells.
             extension = switch (stage) { case 0 -> .06f; case 1 -> .13f; case 2 -> .26f; default -> 0; };
         }
-        HypnoGogglesModel.render(matrices, buffers, light, stack.isOf(HypnoGoggles.CURSED), extension);
+        HypnoGogglesModel.render(matrices, buffers, light, stack, extension);
         matrices.pop();
     }
     private static void fit(MatrixStack matrices, org.joml.Vector3f[] skull) {

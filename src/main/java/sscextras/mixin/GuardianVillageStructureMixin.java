@@ -28,7 +28,7 @@ public abstract class GuardianVillageStructureMixin {
             NoiseConfig noise, StructureTemplateManager templates, long seed, ChunkPos chunk, int references,
             HeightLimitView world, Predicate<RegistryEntry<Biome>> allowed, CallbackInfoReturnable<StructureStart> cir) {
         var start = cir.getReturnValue();
-        if (!start.hasChildren() || !registries.get(RegistryKeys.STRUCTURE).getEntry((Structure)(Object)this).isIn(StructureTags.VILLAGE)
+        if ((Object)this instanceof sscextras.farm.DrakeFarmStructure || !start.hasChildren() || !registries.get(RegistryKeys.STRUCTURE).getEntry((Structure)(Object)this).isIn(StructureTags.VILLAGE)
                 || start.getChildren().stream().anyMatch(p -> p instanceof GuardianPedestalPiece)) return;
         var center = start.getChildren().get(0).getBoundingBox().getCenter();
         var pieces = new ArrayList<>(start.getChildren());

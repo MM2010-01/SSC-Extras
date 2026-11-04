@@ -25,12 +25,15 @@ public final class SscExtras implements ModInitializer {
         sscextras.drake.DrakeRitualCommands.register();
         sscextras.guardian.RuneboundGuardian.register();
         sscextras.golem.DrakeGolem.register();
+        sscextras.farm.DrakeFarms.register();
         sscextras.golem.GolemStatues.register();
         sscextras.golem.RuneBatteryItem.register();
         sscextras.player.PlayerAspects.register();
         sscextras.diet.ConditionerItem.register();
+        sscextras.diet.Trashcan.register();
         sscextras.player.PlayerDebug.register();
         sscextras.bodymorph.BodyMorphs.register();
+        sscextras.bodymorph.MorphTraining.register();
         sscextras.trainer.QuadrupedalTrainer.register();
         sscextras.bodymorph.Stretchers.register();
         sscextras.bodymorph.MoldedDrake.register();

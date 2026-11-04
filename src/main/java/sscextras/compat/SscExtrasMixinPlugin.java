@@ -10,6 +10,8 @@ import java.util.Set;
 /** Keep optional API types out of SSC's classes when their backend is absent. */
 public final class SscExtrasMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.startsWith("sscextras.mixin.DietAppleSkin"))
+            return FabricLoader.getInstance().isModLoaded("appleskin");
         return !mixinClassName.equals("sscextras.mixin.TrinketsMissingSlotMixin")
                 || FabricLoader.getInstance().isModLoaded("trinkets");
     }

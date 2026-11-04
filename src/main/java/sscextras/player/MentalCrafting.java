@@ -10,7 +10,8 @@ import net.minecraft.recipe.RecipeType;
 public final class MentalCrafting {
     private MentalCrafting() { }
     public static boolean allowed(PlayerEntity player, Recipe<?> recipe) {
-        return PlayerMind.allow(player, MentalContext.recipe(recipe, player.getWorld().getRegistryManager()));
+        var context = MentalContext.recipe(recipe, player.getWorld().getRegistryManager());
+        return sscextras.diet.ConditionerItem.allowCraft(player, context.stack()) && PlayerMind.allow(player, context);
     }
     /** Classify the completed recipe using the same requirements and the actual consumed inputs. */
     public static double reward(PlayerEntity player, Recipe<?> recipe, java.util.List<ItemStack> inputs, boolean table) {

@@ -63,8 +63,8 @@ public final class DrakePedestal extends Block {
     }
     public static boolean standing(PlayerEntity player) { return player.isOnGround() && beneath(player) != null; }
     /** Validates the whole slab's clearance; never moves a player or changes their power state. */
-    public static Vec3d restPosition(ServerPlayerEntity player, BlockPos corner) {
-        var world = player.getServerWorld();
+    public static Vec3d restPosition(LivingEntity player, BlockPos corner) {
+        var world = player.getWorld();
         if (!intact(world, corner)) return null;
         var state = world.getBlockState(corner); var position = position(corner, state);
         if (player.squaredDistanceTo(position) > 16) return null;

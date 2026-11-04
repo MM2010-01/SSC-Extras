@@ -16,7 +16,7 @@ public final class HypnoGogglesVision {
         var client = MinecraftClient.getInstance();
         return client.player != null && client.player.isAlive() && !client.player.isSpectator()
                 && client.getCameraEntity() == client.player && client.options.getPerspective().isFirstPerson()
-                && !HypnoGoggles.worn(client.player, false).isEmpty();
+                && HypnoGoggles.powered(HypnoGoggles.worn(client.player, false));
     }
     public static void render(DrawContext context, float delta) {
         if (!active()) return;

@@ -53,6 +53,7 @@ public final class DrakeFeralization {
     public static boolean feral(PlayerEntity player) { return permanent(player) || PlayerMind.feral(player); }
     public static boolean temporary(PlayerEntity player) { return player.hasStatusEffect(BeastizationCatalyst.TOTAL_FERALIZED); }
     public static boolean edible(ItemStack stack) { return stack.isFood(); }
+    public static boolean edible(PlayerEntity player, ItemStack stack) { return sscextras.diet.DietConditioning.food(player, stack) != null; }
     public static boolean restricted(PlayerEntity player) { return PlayerMind.feral(player) && !player.isCreative() && !player.isSpectator(); }
     public static boolean wantsHeldFood(PlayerEntity player) { return restricted(player) && player.canConsume(false); }
     public static boolean controlled(PlayerEntity player) { return PlayerControl.active(player); }
@@ -73,7 +74,7 @@ public final class DrakeFeralization {
     public static boolean mindRestricted(PlayerEntity player) { return restricted(player) && (PlayerMind.enabled(player) || recovery(player) < 3); }
     public static boolean canUse(PlayerEntity player, ItemStack stack) {
         return !controlled(player) && PlayerMind.allow(player, MentalContext.item(MentalContext.Action.USE, stack))
-                && (!itemsRestricted(player) || stack.isEmpty() || edible(stack) || MentalRequirements.morphscaleArmor(stack)
+                && (!itemsRestricted(player) || stack.isEmpty() || edible(player, stack) || MentalRequirements.morphscaleArmor(stack)
                     || stack.getItem() instanceof sscextras.golem.RuneBatteryItem battery && battery.canConsume(player)
                     || !PlayerMind.enabled(player) && recovery(player) >= 1 && stack.getItem() instanceof net.minecraft.item.BlockItem);
     }
@@ -176,7 +177,7 @@ public final class DrakeFeralization {
             return button == 40 || button >= 0 && button <= 8;
         }
         return action == SlotActionType.PICKUP || action == SlotActionType.THROW
-                || action == SlotActionType.QUICK_MOVE && (edible(stack) || MentalRequirements.morphscaleArmor(stack)
+                || action == SlotActionType.QUICK_MOVE && (edible(player, stack) || MentalRequirements.morphscaleArmor(stack)
                     || !PlayerMind.enabled(player) && recovery(player) >= 1 && stack.getItem() instanceof net.minecraft.item.BlockItem);
     }
 
@@ -184,7 +185,7 @@ public final class DrakeFeralization {
         if ((!blocksRestricted(player) && !DrakeShoes.restricted(player)) || controlled(player)
                 || DrakeSoulbinding.restrained(player) || !DrakeShoes.canUse(player, hand)) return ActionResult.PASS;
         var stack = player.getStackInHand(hand);
-        if (!edible(stack) || !canUse(player, stack)) return ActionResult.PASS;
+        if (!edible(player, stack) || !canUse(player, stack)) return ActionResult.PASS;
         var result = stack.use(player.getWorld(), player, hand).getResult();
         // Fabric sends the block-use packet only for SUCCESS on the client.
         return result.isAccepted() ? ActionResult.success(player.getWorld().isClient) : result;

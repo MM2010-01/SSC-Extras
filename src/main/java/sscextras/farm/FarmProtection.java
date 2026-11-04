@@ -1,0 +1,50 @@
+package sscextras.farm;
+
+import java.util.Comparator;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
+import sscextras.CreatureInstinct;
+import sscextras.bodymorph.MoldedDrake;
+import sscextras.drake.EarthenDrake;
+import sscextras.guardian.GuardianShellEntity;
+
+/** Farm offence attribution and capture admission. Native Guardian goals own the response. */
+public final class FarmProtection {
+    private FarmProtection() { }
+    public static boolean captureEligible(ServerPlayerEntity player) {
+        if (!player.isAlive() || player.isCreative() || player.isSpectator()) return false;
+        if (EarthenDrake.stage(player) >= 0 || MoldedDrake.active(player)) return true;
+        var progression = CreatureInstinct.progressionForm(player);
+        if (progression != null && progression.getFormGroup() == EarthenDrake.GROUP) return true;
+        var transition = sscextras.player.SscTransforms.data(player).transformEndForm;
+        if (transition != null && transition.getFormGroup() == EarthenDrake.GROUP) return true;
+        return CreatureInstinct.originalBody(FormUtils.getPlayerForm(player))
+                && !EffectManager.hasTransformativeEffect(player)
+                && CreatureInstinct.canGain(player, EarthenDrake.CURSE);
+    }
+    public static void offence(ServerWorld world, Entity offender, BlockPos crime) {
+        if (!(offender instanceof LivingEntity living) || !living.isAlive()
+                || living instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return;
+        var guardians = world.getEntitiesByClass(GuardianShellEntity.class, new Box(crime).expand(256),
+                g -> g.isAlive() && g.farm() != null && g.farm().contains(crime)
+                        && !g.isTeammate(living));
+        // One defender owns each response; shared event assignments prevent duplicate grabs.
+        if (guardians.stream().anyMatch(g -> g.respondingTo(living))) return;
+        guardians.stream().filter(GuardianShellEntity::canRespond)
+                .min(Comparator.comparingDouble(g -> g.squaredDistanceTo(living)))
+                .ifPresent(g -> g.alarm(living));
+    }
+    public static void delivered(GuardianShellEntity guard, ServerPlayerEntity player) {
+        if (!(guard.getWorld() instanceof ServerWorld world) || guard.farm() == null) return;
+        for (var other : world.getEntitiesByClass(GuardianShellEntity.class, guard.farm().area().expand(32),
+                g -> guard.farm().equals(g.farm()))) other.clearOffender(player.getUuid());
+    }
+}

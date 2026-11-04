@@ -18,6 +18,7 @@ public final class FormLifecycle {
 
     public static void register() {
         SSCEvent.FORM_CHANGE_START.register((player, oldForm, newForm) -> {
+            sscextras.diet.NativeDiet.beginChange(player, oldForm, newForm);
             // SSC has already stored newForm here. Always use the event's oldForm for change detection.
             DrakeSoulbinding.formChanged(player, oldForm, newForm);
             if (!FormUtils.isFormEqual(oldForm, newForm)
@@ -32,6 +33,8 @@ public final class FormLifecycle {
             // Same-form reloads still reinstall native powers, so repeat the idempotent physical refresh.
             if (((DrakeFeralization.State)player).sscExtras$feral()) player.calculateDimensions();
             if (player.getWorld().isClient) return;
+            sscextras.diet.NativeDiet.endChange(player, oldForm, newForm);
+            sscextras.diet.ConditionerItem.refreshAccess(player);
             StoneBodies.refresh(player);
             if (newForm.getFormGroup() == EarthenDrake.GROUP)
                 PowerHolderComponent.getPowers(player, DrakeBodyPower.class).forEach(DrakeBodyPower::refreshSize);

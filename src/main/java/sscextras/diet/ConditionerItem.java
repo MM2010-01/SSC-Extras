@@ -12,9 +12,12 @@ import net.minecraft.text.Text;
 import net.minecraft.util.*;
 import net.minecraft.world.World;
 import sscextras.player.PlayerConsumption;
+import sscextras.player.SscForms;
+import sscextras.SscExtrasGameRules;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
-/** Native stew consumption and bowl return; conditioning commits only after a complete eating action. */
-public final class ConditionerItem extends StewItem {
+/** Native food consumption with a stack-safe bowl return; commits only after a complete eating action. */
+public final class ConditionerItem extends Item {
     public static final ConditionerItem HERBIVORE = new ConditionerItem(DietConditioning.Target.HERBIVORE);
     public static final ConditionerItem OMNIVORE = new ConditionerItem(DietConditioning.Target.OMNIVORE);
     public static final ConditionerItem CARNIVORE = new ConditionerItem(DietConditioning.Target.CARNIVORE);
@@ -22,10 +25,32 @@ public final class ConditionerItem extends StewItem {
     public static final List<ConditionerItem> ALL = List.of(HERBIVORE, OMNIVORE, CARNIVORE, SCAVENGER);
     private final DietConditioning.Target target;
     private ConditionerItem(DietConditioning.Target target) {
-        super(new Settings().maxCount(1).food(new FoodComponent.Builder().hunger(0).saturationModifier(0).alwaysEdible().build()));
+        super(new Settings().maxCount(16).food(new FoodComponent.Builder().hunger(0).saturationModifier(0).alwaysEdible().build()));
         this.target = target;
     }
     public DietConditioning.Target target() { return target; }
+    public static boolean craftingRestricted(PlayerEntity player) {
+        return SscExtrasGameRules.onlyUncursedCraftConditioner(player) && SscForms.stage(FormUtils.getPlayerForm(player)) >= 0;
+    }
+    public static boolean allowCraft(PlayerEntity player, ItemStack output) {
+        return !(output.getItem() instanceof ConditionerItem) || !craftingRestricted(player)
+                || DietConditioning.reject(player, "uncursed_craft");
+    }
+    public static boolean canUse(PlayerEntity actor) {
+        return !SscExtrasGameRules.onlyUncursedUseConditioner(actor) || SscForms.stage(FormUtils.getPlayerForm(actor)) < 0;
+    }
+    private static boolean allowUse(PlayerEntity actor) {
+        return canUse(actor) || DietConditioning.reject(actor, "uncursed_use");
+    }
+    /** Native form/rule changes refresh both crafting grids and cancel newly forbidden self-use. */
+    public static void refreshAccess(PlayerEntity player) {
+        if (player.getWorld().isClient) return;
+        if (player.getActiveItem().getItem() instanceof ConditionerItem && !canUse(player)) player.clearActiveItem();
+        player.playerScreenHandler.onContentChanged(player.getInventory());
+        if (player.currentScreenHandler instanceof net.minecraft.screen.CraftingScreenHandler)
+            player.currentScreenHandler.onContentChanged(player.getInventory());
+        player.currentScreenHandler.sendContentUpdates();
+    }
     public static void register() {
         for (var item : ALL) {
             Registry.register(Registries.ITEM, DietConditioning.id(item.target.name().toLowerCase(java.util.Locale.ROOT) + "_conditioner"), item);
@@ -35,17 +60,21 @@ public final class ConditionerItem extends StewItem {
     }
     @Override public TypedActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
         var stack = player.getStackInHand(hand);
-        return DietConditioning.allow(player, stack) ? super.use(world, player, hand) : TypedActionResult.fail(stack);
+        return allowUse(player) && DietConditioning.allow(player, stack) ? super.use(world, player, hand) : TypedActionResult.fail(stack);
     }
     @Override public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
         if (!(user instanceof PlayerEntity player) || !player.isAlive() || player.isSpectator()
                 || !player.isUsingItem() || player.getActiveItem() != stack || player.getStackInHand(player.getActiveHand()) != stack
-                || !DietConditioning.allow(player, stack)) return stack;
+                || !allowUse(player) || !DietConditioning.allow(player, stack)) return stack;
         if (player instanceof ServerPlayerEntity server && !DietConditioning.condition(server, target)) return stack;
-        return super.finishUsing(stack, world, user);
+        var result = super.finishUsing(stack, world, user);
+        if (player.isCreative()) return result;
+        if (result.isEmpty()) return Items.BOWL.getDefaultStack();
+        if (!world.isClient) player.getInventory().offerOrDrop(Items.BOWL.getDefaultStack());
+        return result;
     }
     public boolean applyTo(ServerPlayerEntity actor, ServerPlayerEntity recipient, Hand hand) {
-        if (!actor.isSneaking() || !PlayerConsumption.valid(actor, recipient, hand, this)) return false;
+        if (!actor.isSneaking() || !PlayerConsumption.valid(actor, recipient, hand, this) || !allowUse(actor)) return false;
         var held = actor.getStackInHand(hand);
         if (!DietConditioning.allow(recipient, held) || !DietConditioning.condition(recipient, target)) return false;
         PlayerConsumption.eaten(actor, recipient, held);
@@ -56,7 +85,6 @@ public final class ConditionerItem extends StewItem {
     }
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("tooltip.ssc-extras.diet." + target.name().toLowerCase(java.util.Locale.ROOT)).formatted(Formatting.GRAY));
-        lines.add(Text.translatable("tooltip.ssc-extras.diet.efficiency").formatted(Formatting.DARK_PURPLE));
         lines.add(Text.translatable("tooltip.ssc-extras.diet.other").formatted(Formatting.GRAY));
     }
 }

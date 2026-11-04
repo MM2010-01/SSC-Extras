@@ -1,1 +1,7 @@
-{"replace":false,"values":["ssc-extras:guardian_shell"]}
+{
+  "replace": false,
+  "values": [
+    "ssc-extras:guardian_shell",
+    "ssc-extras:drake_worker"
+  ]
+}

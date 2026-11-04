@@ -35,6 +35,7 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
             user.setCurrentHand(hand);
             return TypedActionResult.consume(user.getStackInHand(hand));
         }
+        if (!canExchangeColor(user, user.getStackInHand(hand))) return TypedActionResult.fail(user.getStackInHand(hand));
         if (world.isClient) return TypedActionResult.success(user.getStackInHand(hand));
         return user instanceof ServerPlayerEntity player && applyTo(player, player, hand)
                 ? TypedActionResult.consume(user.getStackInHand(hand)) : TypedActionResult.fail(user.getStackInHand(hand));
@@ -49,17 +50,25 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
         }
         return stack;
     }
+    /** Read-only dye admission on both sides; natural full anatomy cannot use an undyed item. */
+    private boolean canExchangeColor(PlayerEntity player, ItemStack stack) {
+        var present = sites(player);
+        return !present.isEmpty() && (hasColor(stack)
+                || present.stream().anyMatch(site -> BodyMorphState.get(player).appearance(site).dye() != null));
+    }
     public final boolean applyTo(ServerPlayerEntity actor, ServerPlayerEntity target, Hand hand) {
         var held = actor.getStackInHand(hand);
         if (!PlayerConsumption.valid(actor, target, hand, this)) return false;
         var state = BodyMorphState.get(target);
-        int growthStage = growthEffect().consumptionStage(target);
-        boolean dyed = hasColor(held), grown = growthEffect().consume(target);
+        // Choose the operation from the body before use; completed anatomy only exchanges color.
+        boolean dyed = hasColor(held), grown = growthEffect().canGrow(target);
+        int growthStage = grown ? growthEffect().consumptionStage(target) : -1;
         if (grown) {
+            if (!growthEffect().consume(target)) return false;
             afterGrowth(target);
             // A first bean on partially molded pads may start only the buff, even above 75%.
             growthStage = growthEffect().canGrow(target) ? Math.min(2, growthStage) : 3;
-        }
+        } else if (!canExchangeColor(target, held)) return false;
         var sites = sites(target);
         if (sites.isEmpty()) return false;
         var output = held.copyWithCount(1);

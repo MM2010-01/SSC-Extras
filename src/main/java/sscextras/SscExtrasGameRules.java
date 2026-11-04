@@ -13,6 +13,14 @@ import net.minecraft.util.Identifier;
 import net.minecraft.world.GameRules;
 
 public final class SscExtrasGameRules {
+    public static final Identifier CONDITIONER_RULES_SYNC = new Identifier("ssc-extras", "conditioner_rules");
+    private static boolean clientOnlyUncursedCraftConditioner = true, clientOnlyUncursedUseConditioner;
+    public static final GameRules.Key<GameRules.BooleanRule> ONLY_UNCURSED_CRAFT_CONDITIONER = GameRuleRegistry.register(
+            "OnlyUncursedCanCraftDietConditioner", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(true,
+                    (server, rule) -> refreshConditionerRules(server)));
+    public static final GameRules.Key<GameRules.BooleanRule> ONLY_UNCURSED_USE_CONDITIONER = GameRuleRegistry.register(
+            "OnlyUncursedCanUseDietConditioner", GameRules.Category.PLAYER, GameRuleFactory.createBooleanRule(false,
+                    (server, rule) -> refreshConditionerRules(server)));
     public static final Identifier TRANSFORMATION_BLACKOUT_SYNC = new Identifier("ssc-extras", "transformation_blackout");
     public static final Identifier PERMANENT_PROGRESSION_SYNC = new Identifier("ssc-extras", "permanent_progression");
     public static final Identifier INT_SYSTEM_SYNC = new Identifier("ssc-extras", "int_system");
@@ -64,7 +72,28 @@ public final class SscExtrasGameRules {
             syncPermanentProgression(handler.player, rules.getBoolean(UNLOCKED_PERMANENT_FORM_PROGRESSION_FOR_OTHER_FORMS));
             syncIntSystem(handler.player, rules.getBoolean(ENABLE_INT_SYSTEM));
             syncGrowthWhitelists(handler.player);
+            syncConditionerRules(handler.player);
         });
+    }
+
+    public static boolean onlyUncursedCraftConditioner(PlayerEntity player) {
+        return player.getWorld().isClient ? clientOnlyUncursedCraftConditioner : player.getWorld().getGameRules().getBoolean(ONLY_UNCURSED_CRAFT_CONDITIONER);
+    }
+    public static boolean onlyUncursedUseConditioner(PlayerEntity player) {
+        return player.getWorld().isClient ? clientOnlyUncursedUseConditioner : player.getWorld().getGameRules().getBoolean(ONLY_UNCURSED_USE_CONDITIONER);
+    }
+    public static void setClientConditionerRules(boolean craft, boolean use) {
+        clientOnlyUncursedCraftConditioner = craft; clientOnlyUncursedUseConditioner = use;
+    }
+    private static void syncConditionerRules(ServerPlayerEntity player) {
+        var packet = PacketByteBufs.create();
+        packet.writeBoolean(onlyUncursedCraftConditioner(player)); packet.writeBoolean(onlyUncursedUseConditioner(player));
+        ServerPlayNetworking.send(player, CONDITIONER_RULES_SYNC, packet);
+    }
+    private static void refreshConditionerRules(net.minecraft.server.MinecraftServer server) {
+        for (var player : server.getPlayerManager().getPlayerList()) {
+            syncConditionerRules(player); sscextras.diet.ConditionerItem.refreshAccess(player);
+        }
     }
 
     public static boolean intSystemEnabled(PlayerEntity player) {

@@ -24,8 +24,10 @@ public final class GuardianVillageMobs {
     private GuardianVillageMobs() { }
     public static void register() {
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, entity) -> {
-            if (player instanceof ServerPlayerEntity server && housing(server.getServerWorld(), pos, state))
-                witnessed(server, Vec3d.ofCenter(pos));
+            if (player instanceof ServerPlayerEntity server) {
+                sscextras.farm.FarmProtection.offence(server.getServerWorld(), server, pos);
+                if (housing(server.getServerWorld(), pos, state)) witnessed(server, Vec3d.ofCenter(pos));
+            }
         });
         ServerPlayNetworking.registerGlobalReceiver(STRUGGLE, (server, player, handler, buffer, sender) -> server.execute(() -> {
             var event = DrakeOutpostOwnership.get(server).assignments().owner(player.getUuid());
@@ -37,13 +39,15 @@ public final class GuardianVillageMobs {
         });
     }
     public static void harmed(VillagerEntity villager, Entity attacker) {
+        if (villager.getWorld() instanceof ServerWorld world)
+            sscextras.farm.FarmProtection.offence(world, attacker, villager.getBlockPos());
         if (attacker instanceof ServerPlayerEntity player) witnessed(player, villager.getPos());
     }
     public static void witnessed(ServerPlayerEntity player, Vec3d crime) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return;
         var world = player.getServerWorld();
         for (var guardian : world.getEntitiesByClass(GuardianShellEntity.class, new Box(BlockPos.ofFloored(crime)).expand(8),
-                g -> g.resident() && g.isAlive() && g.squaredDistanceTo(crime) <= 64
+                g -> g.resident() && g.farm() == null && g.isAlive() && g.squaredDistanceTo(crime) <= 64
                         && Vec3d.ofCenter(g.home()).squaredDistanceTo(crime) <= 128 * 128)) guardian.alarm(player);
     }
     /** Only a successfully broken housing block, never crops, paths, leaves or ordinary terrain. */

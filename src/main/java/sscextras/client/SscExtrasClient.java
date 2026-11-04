@@ -44,7 +44,8 @@ public final class SscExtrasClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(bodyGauges::render);
         net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(intelligenceBar::render);
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null || client.options.hudHidden) { intelligenceBar.reset(); bodyGauges.reset(); }
+            if (client.player == null) { intelligenceBar.reset(); bodyGauges.reset(); }
+            else if (client.options.hudHidden) { intelligenceBar.reset(); bodyGauges.updateHidden(client.player, 0); }
         });
         PetrificationClient.register();
         net.minecraft.client.item.ModelPredicateProviderRegistry.register(sscextras.statue.StatueCrates.ITEM,
@@ -70,12 +71,18 @@ public final class SscExtrasClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 SscExtrasGameRules.setClientGrowthWhitelists(java.util.Set.of(), java.util.Set.of()));
         GuardianClient.register();
+        ClientPlayNetworking.registerGlobalReceiver(SscExtrasGameRules.CONDITIONER_RULES_SYNC, (client, handler, buf, sender) -> {
+            boolean craft = buf.readBoolean(), use = buf.readBoolean();
+            client.execute(() -> SscExtrasGameRules.setClientConditionerRules(craft, use));
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> SscExtrasGameRules.setClientConditionerRules(true, false));
         GolemStatueControls.register();
         for (int stage = 0; stage < 4; stage++) {
             int index = stage;
             FormPlayerModels.register(sscextras.guardian.RuneboundGuardian.FORMS[stage].getFormID(), () -> new GuardianPlayerModel(index));
         }
         FormPlayerModels.register(sscextras.golem.DrakeGolem.FORM.getFormID(), DrakeGolemPlayerModel::new);
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.farm.DrakeFarms.WORKER, DrakeWorkerRenderer::new);
         DrakeEquipmentClient.register();
         DrakeCameraControl.register();
         FeralPerception.register();
@@ -88,9 +95,17 @@ public final class SscExtrasClient implements ClientModInitializer {
         net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils.register_MAS(
                 sscextras.drake.EarthenDrake.id("earthen_drake"), EarthenDrakeAnimation::new);
         HandledScreens.register(FeralEffigy.SCREEN, EffigyScreen::new);
+        HandledScreens.register(sscextras.diet.Trashcan.SCREEN, TrashcanScreen::new);
         HandledScreens.register(sscextras.drake.MountMerchants.SCREEN, MountMerchantScreen::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.drake.MountMerchants.MERCHANT, MountMerchantRenderer::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.drake.MountMerchants.BUYER, net.minecraft.client.render.entity.PillagerEntityRenderer::new);
+        ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
+            if (stack.getItem() instanceof net.minecraft.item.PotionItem
+                    && net.minecraft.potion.PotionUtil.getPotionEffects(stack).stream()
+                    .anyMatch(effect -> effect.getEffectType() == sscextras.bodymorph.MorphTraining.MORPHABLE))
+                lines.add(net.minecraft.text.Text.translatable("tooltip.ssc-extras.morph_flexibility")
+                        .formatted(net.minecraft.util.Formatting.DARK_PURPLE));
+        });
         ItemTooltipCallback.EVENT.register((stack, context, lines) -> {
             if (!(stack.getItem() instanceof CollarItem)) return;
             var player = MinecraftClient.getInstance().player;

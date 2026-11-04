@@ -82,7 +82,13 @@ public abstract class AbstractGauge {
     protected abstract Sample sample(PlayerEntity player);
     /** Override to supply an integration's own immutable colors and feedback policy. */
     protected HudGaugeConfig.Options settings() { return HudGaugeConfig.gauge(id); }
+    /** Called after sampling and before delta tracking for state-dependent semantic labels/colors. */
+    protected void prepareFeedback(GaugeFeedback feedback, HudGaugeConfig.Options options) { }
     protected boolean autoHide() { return options.autoHide(); }
+    /** Keep the initial sample silent when auto-hide is enabled. */
+    protected boolean changesOnly() { return false; }
+    /** Idle clock in milliseconds; consumers may use elapsed time independently of player ticks. */
+    protected long activityTime(PlayerEntity player) { return player.age * 50L; }
     /** Optional fixed positions/selector for an ordered continuum; no gameplay state belongs here. */
     protected void drawBarMarkers(DrawContext context, int x, int y, int width, double fraction) { }
     /** Normalized start of the filled interval: 0 for ordinary gauges, .5 for a centered continuum. */
@@ -98,7 +104,7 @@ public abstract class AbstractGauge {
                 && client.interactionManager.hasStatusBars()
                 && !FormUtils.getPlayerForm(client.player).equals(RegPlayerForms.ORIGINAL_BEFORE_ENABLE);
     }
-    /** Call even while idle-hidden. A disabled or externally hidden gauge establishes a new baseline. */
+    /** Call even while idle-hidden. A disabled or unsupported gauge establishes a new baseline. */
     public final boolean update(PlayerEntity player, float delta) {
         var nextOptions = settings();
         if (feedback == null || !sameFeedback(options, nextOptions)) {
@@ -110,8 +116,9 @@ public abstract class AbstractGauge {
         if (!options.enabled()) { reset(); return false; }
         sample = sample(player);
         if (sample == null) { reset(); return false; }
-        feedback.update(player, sample.rawUnits(), sample.unitsPerPoint(), delta);
-        return feedback.visible(autoHide(), sample.context(), sample.display());
+        prepareFeedback(feedback, options);
+        feedback.update(player, sample.rawUnits(), sample.unitsPerPoint(), delta, activityTime(player));
+        return feedback.visible(autoHide(), sample.context(), sample.display(), changesOnly());
     }
     private static boolean sameFeedback(HudGaugeConfig.Options first, HudGaugeConfig.Options second) {
         return first.gainText().equals(second.gainText()) && first.lossText().equals(second.lossText())

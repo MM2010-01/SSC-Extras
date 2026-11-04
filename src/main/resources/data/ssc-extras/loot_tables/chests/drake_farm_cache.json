@@ -1,0 +1,48 @@
+{
+  "type": "minecraft:chest",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ssc-extras:cleansing_key"
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "ssc-extras:large_rune_battery",
+          "functions": [
+            {
+              "function": "minecraft:set_count",
+              "count": {
+                "type": "minecraft:uniform",
+                "min": 2,
+                "max": 3
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "minecraft:written_book",
+          "functions": [
+            {
+              "function": "minecraft:set_nbt",
+              "tag": "{title: \"Scrawled Note\", author: 'Rowan, \"Voluntary\" Drake Trainee', generation: 0, resolved: 0b, display: {Name: '{\"translate\": \"item.ssc-extras.drake_farm_note\", \"fallback\": \"Scrawled Note\", \"italic\": false}'}, pages: ['{\"translate\": \"book.ssc-extras.drake_farm_note.page1\", \"fallback\": \"I\\'ve prepared this escape stash but my time is running out...\\\\n\\\\nI must ... SERVE ... no I mean RETURNING TO DUTY\"}']}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
