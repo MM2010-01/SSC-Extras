@@ -37,6 +37,7 @@ public final class GuardianCores {
     public static final net.minecraft.util.Identifier GIVE_UP = RuneboundGuardian.id("guardian_give_up");
     public static final Item INACTIVE_CORE = new Item(new Item.Settings().maxCount(16));
     public static final GolemCoreItem CORE = new GolemCoreItem();
+    public static final GolemChiselItem CHISEL = new GolemChiselItem();
     public static final EntityType<GuardianShellEntity> SHELL = FabricEntityTypeBuilder.create(SpawnGroup.MISC, GuardianShellEntity::new)
             .dimensions(EntityDimensions.fixed(1.1f, 2.7f)).trackRangeBlocks(96).trackedUpdateRate(2).build();
     public static final EntityType<GuardianAnchorEntity> ANCHOR = FabricEntityTypeBuilder.create(SpawnGroup.MISC, GuardianAnchorEntity::new)
@@ -52,6 +53,8 @@ public final class GuardianCores {
                 server.execute(() -> GuardianRecovery.giveUp(player)));
         Registry.register(Registries.ITEM, RuneboundGuardian.id("inactive_golem_core"), INACTIVE_CORE);
         Registry.register(Registries.ITEM, RuneboundGuardian.id("golem_core"), CORE);
+        Registry.register(Registries.ITEM, RuneboundGuardian.id("golem_chisel"), CHISEL);
+        net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> entries.add(CHISEL));
         Registry.register(Registries.ENTITY_TYPE, RuneboundGuardian.id("guardian_shell"), SHELL);
         Registry.register(Registries.ENTITY_TYPE, RuneboundGuardian.id("guardian_anchor"), ANCHOR);
         FabricDefaultAttributeRegistry.register(SHELL, GuardianShellEntity.attributes());
@@ -66,6 +69,7 @@ public final class GuardianCores {
             breakBody(player); return false;
         });
         UseEntityCallback.EVENT.register((actor, world, hand, target, hit) -> {
+            if (actor.getStackInHand(hand).isOf(CHISEL)) return CHISEL.use(actor, target, hand);
             if (!(target instanceof ServerPlayerEntity guardian) || !AbstractGolemForm.hasCore(guardian)
                     || !(actor instanceof ServerPlayerEntity) || actor.isSpectator() || hand != Hand.MAIN_HAND) return ActionResult.PASS;
             var held = actor.getStackInHand(hand);
@@ -215,6 +219,17 @@ public final class GuardianCores {
         follow(player, record);
         var claim = RuneboundGuardian.stage(player) >= 0 ? GuardianVillages.claim(player) : null;
         if (claim == null || claim.ritualTicks == 0) GuardianRecovery.tick(player, claim);
+    }
+
+    /** Release an installed soul core intact, including from an unpowered/statue body. */
+    public static boolean extract(ServerPlayerEntity player) {
+        var state = RuneboundGuardian.state(player);
+        var record = record(player);
+        if (!player.isAlive() || player.isSpectator() || !AbstractGolemForm.hasCore(player)
+                || state.detached || state.ritualTicks > 0 || sscextras.drake.DrakeSoulbinding.ritualActive(player)
+                || sscextras.statue.StatueCrates.packed(player) || record == null || record.destroyed
+                || !record.id.equals(id(equipped(player)))) return false;
+        return detach(player, false) != null;
     }
 
     public static GuardianShellEntity detach(ServerPlayerEntity player, boolean broken) {

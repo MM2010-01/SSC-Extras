@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "ssc-extras:block/packaged_drake_training_set" },
+    "facing=east": { "model": "ssc-extras:block/packaged_drake_training_set", "y": 90 },
+    "facing=south": { "model": "ssc-extras:block/packaged_drake_training_set", "y": 180 },
+    "facing=west": { "model": "ssc-extras:block/packaged_drake_training_set", "y": 270 }
+  }
+}

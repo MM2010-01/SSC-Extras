@@ -12,7 +12,7 @@ import net.minecraft.item.SpawnEggItem;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 
-/** Deliberately egg/summon-only until a natural spawning habitat is defined. */
+/** Explicitly created training mobs; no natural spawning habitat is registered. */
 public final class EnchantedTrainingSet {
     public static final EntityType<EnchantedTrainingSetEntity> TYPE = Registry.register(Registries.ENTITY_TYPE,
             QuadrupedalTrainer.id("enchanted_quad_training_set"),
@@ -32,6 +32,7 @@ public final class EnchantedTrainingSet {
     public static void register() {
         FabricDefaultAttributeRegistry.register(TYPE, EnchantedTrainingSetEntity.attributes());
         FabricDefaultAttributeRegistry.register(DRAKE_TYPE, EnchantedTrainingSetEntity.attributes());
+        PackagedDrakeTrainingSet.register();
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.SPAWN_EGGS).register(entries -> {
             entries.add(SPAWN_EGG); entries.add(DRAKE_SPAWN_EGG);
         });

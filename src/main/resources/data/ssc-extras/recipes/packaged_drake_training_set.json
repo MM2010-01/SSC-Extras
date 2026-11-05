@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    { "item": "ssc-extras:digitigrade_mold" },
+    { "item": "ssc-extras:digitigrade_mold" },
+    { "item": "ssc-extras:draconic_neck_stretcher" },
+    { "item": "ssc-extras:snout_stretcher" },
+    { "item": "ssc-extras:spine_stretcher" }
+  ],
+  "result": { "item": "ssc-extras:packaged_drake_training_set" }
+}

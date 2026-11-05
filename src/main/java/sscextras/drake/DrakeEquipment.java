@@ -61,6 +61,8 @@ public final class DrakeEquipment {
             }
             if (!(entity instanceof PlayerEntity drake) || !(DrakeRiding.mountForm(drake) || DrakeRiding.quadruped(drake))) return ActionResult.PASS;
             ItemStack held = player.getStackInHand(hand);
+            // Core removal takes precedence over mounting or opening the body's cargo.
+            if (held.isOf(sscextras.guardian.GuardianCores.CHISEL)) return ActionResult.PASS;
             if (isReins(held) || isSaddle(held) || held.isOf(RIDERS_CHEST)) {
                 return tryEquip(drake, held, !player.isCreative()) ? ActionResult.SUCCESS : ActionResult.FAIL;
             }
