@@ -54,11 +54,12 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         if (!guardian.isAlive() || guardian.isRemoved() || !player.isAlive() || player.isCreative() || player.isSpectator()
                 || player.isDisconnected() || guardian.getWorld() != world || player.getWorld() != world || ++ticks > (farmDelivery ? 3600 : 1200)
                 || !owns(player.getUuid()) || !owns(guardian.getUuid()) || !destinationAvailable()
-                || farmDelivery && !sscextras.farm.FarmProtection.captureEligible(player)) {
+                || farmDelivery && (!sscextras.farm.FarmProtection.captureEligible(player)
+                    || !guardian.farm().pursuitRange(player.getPos()))) {
             finish(); return;
         }
         if (control == null) {
-            if (ticks % 10 == 1) guardian.routes.moveTo(player.getPos(), 1.15, false);
+            if (ticks % 10 == 1) guardian.routes.pursue(player);
             guardian.getLookControl().lookAt(player, 30, 30);
             if (guardian.squaredDistanceTo(player) > 4 || !guardian.canSee(player)) return;
             control = PlayerControl.tryStart(player, GuardianVillageMobs.STRUGGLE, () -> new Hold(), 0);

@@ -124,8 +124,8 @@ public final class GuardianClient {
         if (owner != player) { restore(client); owner = player; }
         if (player == null) return;
         var state = RuneboundGuardian.state(player);
-        boolean nextDetached = state.detached && state.ritualTicks <= 1 || sscextras.statue.StatueCrates.packed(player);
-        boolean nextFreeLook = state.ritualTicks <= 1 && (nextDetached || state.deactivated || sscextras.statue.StatueBodies.locked(player));
+        boolean nextDetached = state.detached && state.ritualTicks <= 1 && !DrakeCameraControl.externalRitual() || sscextras.statue.StatueCrates.packed(player);
+        boolean nextFreeLook = !DrakeCameraControl.externalRitual() && state.ritualTicks <= 1 && (nextDetached || state.deactivated || sscextras.statue.StatueBodies.locked(player));
         if (nextFreeLook && !freeLook) { yaw = player.getYaw(); pitch = player.getPitch(); }
         if (nextDetached && !detached) previous = client.options.getPerspective();
         if (!nextDetached && detached) {

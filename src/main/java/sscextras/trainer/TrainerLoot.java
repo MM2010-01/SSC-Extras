@@ -187,10 +187,13 @@ public final class TrainerLoot {
     }
 
     public static boolean equipFromMob(ServerPlayerEntity player, TrainingSetKind kind, List<ItemStack> pieces) {
+        return equipFromMob(player, kind, pieces, stack -> player.dropItem(stack, true, false));
+    }
+    public static boolean equipFromMob(ServerPlayerEntity player, TrainingSetKind kind, List<ItemStack> pieces,
+            java.util.function.Consumer<ItemStack> drop) {
         if (!canEquipFromMob(player, kind, pieces)) return false;
         boolean changed = false;
         var io = AccessoryEquipment.slots();
-        java.util.function.Consumer<ItemStack> drop = stack -> player.dropItem(stack, true, false);
         for (int i = 0; i < pieces.size(); i++) {
             var source = pieces.get(i);
             if (source.isEmpty()) continue;

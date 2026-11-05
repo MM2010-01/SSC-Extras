@@ -25,6 +25,13 @@ final class GuardianMobNavigation {
         path = body.energy > 0 ? air.findPathTo(airTarget(target), 1) : null;
         return path != null && path.reachesTarget();
     }
+    /** Farm alarms use the same controllers, with a rapid air interception or ground charge. */
+    boolean pursue(net.minecraft.entity.LivingEntity target) {
+        double distance = body.squaredDistanceTo(target);
+        if (body.farm() == null || distance < 9) return moveTo(target.getPos(), 1.15, false);
+        if (distance > 12 * 12 && moveTo(target.getPos().add(0, 1, 0), 2.8, true)) return true;
+        return moveTo(target.getPos(), 3.2, false);
+    }
     /** Flight is a fallback; requireFlight is only for physically blocked carry clearance. */
     boolean moveTo(Vec3d target, double speed, boolean requireFlight) {
         if (!body.powered() || body.core.isEmpty()) return false;

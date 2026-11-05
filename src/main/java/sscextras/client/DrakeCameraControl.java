@@ -14,7 +14,8 @@ import sscextras.drake.*;
 public final class DrakeCameraControl {
     private static ClientPlayerEntity owner;
     private static Perspective previousPerspective;
-    private static boolean ritual, ridden;
+    private static boolean ritual, ridden, externalRitual;
+    public static boolean externalRitual() { return externalRitual; }
     private static Vec3d position = Vec3d.ZERO, previousPosition = Vec3d.ZERO;
     private static float yaw, pitch, previousYaw, savedYaw, savedPitch;
     private static int mouseGrace;
@@ -22,8 +23,12 @@ public final class DrakeCameraControl {
     private DrakeCameraControl() { }
 
     public static void register() {
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(sscextras.rituals.RitualView.CHANNEL,
+                (client, handler, buffer, sender) -> {
+                    boolean active = buffer.readBoolean(); client.execute(() -> externalRitual = active);
+                });
         ClientTickEvents.START_CLIENT_TICK.register(DrakeCameraControl::tick);
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> restore(client));
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { externalRitual = false; restore(client); });
     }
 
     private static void restore(MinecraftClient client) {
@@ -40,7 +45,7 @@ public final class DrakeCameraControl {
         var player = client.player;
         if (owner != player || player == null || !player.isAlive()) restore(client);
         if (player == null || !player.isAlive()) return;
-        boolean held = DrakeSoulbinding.restrained(player) || sscextras.guardian.RuneboundGuardian.state(player).ritualTicks > 1;
+        boolean held = externalRitual || DrakeSoulbinding.restrained(player) || sscextras.guardian.RuneboundGuardian.state(player).ritualTicks > 1;
         boolean mounted = !held && client.options.getPerspective().isFirstPerson()
                 && player.getFirstPassenger() instanceof PillagerEntity rider && DrakeRiding.canControl(player, rider);
         if (ritual == held && ridden == mounted) return;

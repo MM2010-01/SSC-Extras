@@ -394,6 +394,9 @@ public final class DrakeOutpostOwnership extends PersistentState {
         });
     }
 
+    /** Defer chunk-load callbacks to the existing sign flush, avoiding a reentrant chunk lookup. */
+    public void queueSign(GlobalPos pos, String name) { pendingSigns.put(pos, name); markDirty(); }
+
     private void updateSign(MinecraftServer server, GlobalPos pos, String name, boolean create) {
         var world = server.getWorld(pos.getDimension());
         if (world != null && world.isChunkLoaded(pos.getPos())) {

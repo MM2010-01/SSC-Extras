@@ -24,5 +24,8 @@ public final class DrakeFarms {
             FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, DrakeWorkerEntity::new)
                     .dimensions(EntityDimensions.fixed(1.14f, 1.97f)).trackRangeBlocks(96).build());
     private DrakeFarms() { }
-    public static void register() { FabricDefaultAttributeRegistry.register(WORKER, DrakeWorkerEntity.attributes()); }
+    public static void register() {
+        FabricDefaultAttributeRegistry.register(WORKER, DrakeWorkerEntity.attributes());
+        FarmConversions.register(); FarmStalls.register(); FarmMaintenance.register();
+    }
 }

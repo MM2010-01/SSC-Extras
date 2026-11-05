@@ -168,14 +168,14 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
         return true;
     }
     private boolean sealSoul() {
-        var record = GuardianCores.create(player);
-        var body = GuardianCores.detach(player, false);
+        var bearer = villagers.get(0);
+        var body = GuardianCores.sealForRitual(player, core -> {
+            clearProp(bearer); bearer.equipStack(EquipmentSlot.MAINHAND, core);
+            bearer.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
+            GuardianCores.observe(core, bearer, "entity");
+        });
         if (body == null) { failed = true; return false; }
         body.work(1); village.body = body.getUuid();
-        var bearer = villagers.get(0);
-        clearProp(bearer); bearer.equipStack(EquipmentSlot.MAINHAND, GuardianCores.stack(record));
-        bearer.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
-        GuardianCores.observe(bearer.getMainHandStack(), bearer, "entity");
         sound(world, center, SoundEvents.BLOCK_BEACON_ACTIVATE, 1);
         player.sendMessage(Text.translatable("message.ssc-extras.guardian.ritual_stone"), false);
         return true;

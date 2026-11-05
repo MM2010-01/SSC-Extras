@@ -210,7 +210,7 @@ public final class GuardianCores {
             update(record, player.getServerWorld(), "body", player.getBlockPos(), player.getUuid());
         }
         if (!state.detached) return;
-        if (state.ritualTicks > 1) {
+        if (state.ritualTicks > 1 || sscextras.rituals.RitualView.active(player)) {
             if (player.getCameraEntity() != player) player.setCameraEntity(player);
             removeAnchor(player);
             player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
@@ -226,13 +226,21 @@ public final class GuardianCores {
         var state = RuneboundGuardian.state(player);
         var record = record(player);
         if (!player.isAlive() || player.isSpectator() || !AbstractGolemForm.hasCore(player)
-                || state.detached || state.ritualTicks > 0 || sscextras.drake.DrakeSoulbinding.ritualActive(player)
+                || state.detached || state.ritualTicks > 0 || sscextras.rituals.RitualView.active(player) || sscextras.drake.DrakeSoulbinding.ritualActive(player)
                 || sscextras.statue.StatueCrates.packed(player) || record == null || record.destroyed
                 || !record.id.equals(id(equipped(player)))) return false;
         return detach(player, false) != null;
     }
 
     public static GuardianShellEntity detach(ServerPlayerEntity player, boolean broken) {
+        return detach(player, broken, null);
+    }
+    /** Acquisition rituals place the one physical soul directly into a reserved bearer. */
+    public static GuardianShellEntity sealForRitual(ServerPlayerEntity player, Consumer<ItemStack> bearer) {
+        java.util.Objects.requireNonNull(bearer);
+        return detach(player, false, bearer);
+    }
+    private static GuardianShellEntity detach(ServerPlayerEntity player, boolean broken, Consumer<ItemStack> bearer) {
         var state = RuneboundGuardian.state(player);
         if (state.detached || !TRANSFERRING.add(player.getUuid())) return null;
         try {
@@ -241,6 +249,8 @@ public final class GuardianCores {
             GuardianVillages.stopRepair(player);
             if (player.isSleeping()) player.wakeUp();
             ItemStack physical = takeCore(player, record.id);
+            // A ritual may seal a newly created soul; an existing cube elsewhere must be recovered, never copied.
+            if (bearer != null && physical.isEmpty() && !record.location.equals("body")) return null;
             player.closeHandledScreen();
             if (physical.isEmpty() && record.location.equals("body"))
                 update(record, player.getServerWorld(), "item", player.getBlockPos(), null);
@@ -269,7 +279,9 @@ public final class GuardianCores {
             record.previousMode = player.interactionManager.getGameMode().getName();
             player.setHealth(Math.max(1, player.getMaxHealth())); player.clearStatusEffects(); player.extinguish();
             player.changeGameMode(GameMode.SPECTATOR); player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
-            if (!physical.isEmpty()) {
+            if (bearer != null) {
+                bearer.accept(physical.isEmpty() ? stack(record) : physical);
+            } else if (!physical.isEmpty()) {
                 var item = new ItemEntity(player.getWorld(), player.getX(), player.getY() + .5, player.getZ(), physical);
                 item.setVelocity(Vec3d.ZERO); item.setNeverDespawn(); player.getWorld().spawnEntity(item); observe(physical, item, "item");
             }

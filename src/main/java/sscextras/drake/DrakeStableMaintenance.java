@@ -100,7 +100,7 @@ public final class DrakeStableMaintenance {
         return true;
     }
 
-    static boolean repair(ServerWorld world, BlockPos pos, BlockState expected, PillagerEntity guard) {
+    public static boolean repair(ServerWorld world, BlockPos pos, BlockState expected, net.minecraft.entity.Entity guard) {
         if (!world.isChunkLoaded(pos)) return false;
         if (expected == null || matches(world.getBlockState(pos), expected)) return false;
         if (!expected.isAir() && !world.canPlace(expected, pos, ShapeContext.absent())) return false;
@@ -108,6 +108,25 @@ public final class DrakeStableMaintenance {
         if (!expected.isAir()) {
             world.setBlockState(pos, Block.postProcessState(expected, world, pos), Block.NOTIFY_ALL);
         }
+        return true;
+    }
+
+    /** Install a dependent footprint together, then notify neighbors. Never copies block-entity NBT. */
+    public static boolean repair(ServerWorld world, java.util.Map<BlockPos, BlockState> footprint, net.minecraft.entity.Entity worker) {
+        var changes = new java.util.LinkedHashMap<BlockPos, BlockState>();
+        for (var entry : footprint.entrySet()) {
+            var pos = entry.getKey(); var expected = entry.getValue();
+            if (!world.isChunkLoaded(pos) || expected == null || expected.isAir()) return false;
+            if (matches(world.getBlockState(pos), expected)) continue;
+            if (!world.canPlace(expected, pos, ShapeContext.absent())) return false;
+            changes.put(pos, expected);
+        }
+        if (changes.isEmpty()) return false;
+        for (var pos : changes.keySet())
+            if (!world.getBlockState(pos).isAir() && !world.breakBlock(pos, true, worker)) return false;
+        changes.forEach((pos, expected) -> world.setBlockState(pos, expected, Block.NOTIFY_LISTENERS | Block.FORCE_STATE));
+        changes.forEach((pos, expected) -> world.setBlockState(pos, Block.postProcessState(expected, world, pos), Block.NOTIFY_ALL));
+        changes.forEach((pos, expected) -> world.updateNeighbors(pos, expected.getBlock()));
         return true;
     }
 }

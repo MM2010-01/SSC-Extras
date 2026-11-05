@@ -169,16 +169,7 @@ public final class DrakeFeedGoal extends Goal {
 
     @Override public boolean shouldRunEveryTick() { return catalyst || clawthorn; }
 
-    static void chew(PlayerEntity player, ItemStack food, int ticks) {
-        if (ticks < 8 || ticks % 4 != 0) return;
-        var mouth = DrakeView.atHead(player, 1, player.getEyePos());
-        ((ServerWorld)player.getWorld()).spawnParticles(new ItemStackParticleEffect(ParticleTypes.ITEM, food),
-                mouth.x, mouth.y - .15, mouth.z, 5, .12, .08, .12, .01);
-        var random = player.getRandom();
-        player.getWorld().playSound(null, player.getBlockPos(), net.minecraft.sound.SoundEvents.ENTITY_GENERIC_EAT,
-                net.minecraft.sound.SoundCategory.PLAYERS, .5f + .5f * random.nextInt(2),
-                1 + (random.nextFloat() - random.nextFloat()) * .2f);
-    }
+    static void chew(PlayerEntity player, ItemStack food, int ticks) { sscextras.player.PlayerConsumption.chew(player, food, ticks); }
 
     private void pauseFeeding() {
         nextBite = pillager.age + 40;

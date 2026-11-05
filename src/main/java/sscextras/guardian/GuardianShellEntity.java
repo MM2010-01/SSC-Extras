@@ -18,6 +18,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
 import java.util.UUID;
 
 /** An empty vessel has no player consciousness and keeps the body's inventory until occupied again. */
@@ -149,10 +150,21 @@ public final class GuardianShellEntity extends PathAwareEntity {
     public boolean sentry() { return sentry; }
     public boolean resident() { return home != null; }
     public sscextras.farm.FarmSite farm() { return farm; }
+    public final sscextras.farm.FarmMaintenance.Work farmMaintenance = new sscextras.farm.FarmMaintenance.Work();
+    public static final double FARM_SIGHT_RANGE = 320;
+    /** Called only by the reserved farm repair event, through the village goal's navigation owner. */
+    public boolean repairApproach(Vec3d target) {
+        awake(true);
+        if (squaredDistanceTo(target) < 1.44) { routes.stop(false); return true; }
+        if (age % 10 == 0 || getNavigation().isIdle()) routes.moveTo(target, .9, false);
+        return false;
+    }
+    public void stopRepair() { routes.stop(false); }
+    public boolean canReachRepair(Vec3d target) { return squaredDistanceTo(target) < 1.44 || routes.reachable(target); }
     public double energyCapacity() { return farm == null ? GuardianEnergy.PERMANENT_CAPACITY : 1000; }
     public void farmDuty(sscextras.farm.FarmSite site) {
         farm = site; energy = energyCapacity();
-        getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(256);
+        getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(FARM_SIGHT_RANGE);
         setCustomName(net.minecraft.text.Text.translatable("entity.ssc-extras.farm_guardian",
                 sscextras.golem.GolemDesignations.suffix(getRandom())));
         syncAppearance();
@@ -331,7 +343,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
         weatherTicks = nbt.getInt("Weather"); energy = nbt.getDouble("Energy");
         home = nbt.contains("VillageHome") ? BlockPos.fromLong(nbt.getLong("VillageHome")) : null;
         farm = nbt.contains("FarmOrigin") && resident() ? new sscextras.farm.FarmSite(BlockPos.fromLong(nbt.getLong("FarmOrigin"))) : null;
-        if (farm != null) getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(256);
+        if (farm != null) getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(FARM_SIGHT_RANGE);
         if (resident()) energy = GuardianEnergy.clamp(energy, energyCapacity());
         depleted = nbt.getBoolean("VillageDepleted") || resident() && energy <= 0;
         recharging = nbt.getBoolean("VillageRecharging") || resident() && energy < 20;

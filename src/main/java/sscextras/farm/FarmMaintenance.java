@@ -1,0 +1,204 @@
+package sscextras.farm;
+
+import java.util.*;
+import net.fabricmc.fabric.api.event.lifecycle.v1.*;
+import net.minecraft.block.*;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.nbt.*;
+import net.minecraft.registry.Registries;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.structure.StructureTemplate;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.*;
+import sscextras.drake.DrakeOutpostOwnership;
+import sscextras.drake.DrakeStableMaintenance;
+import sscextras.events.*;
+import sscextras.golem.DrakeGolem;
+import sscextras.guardian.GuardianPedestal;
+import sscextras.guardian.GuardianShellEntity;
+
+/** Authored-block policy and bounded scans; native actor ticks own work and shared reservations. */
+public final class FarmMaintenance {
+    private record Tile(List<BlockPos> positions, Map<BlockPos, BlockState> blocks) { }
+    private static final Map<StructureTemplate, Tile> TEMPLATES = new WeakHashMap<>();
+    private static final int COLUMNS = (DrakeFarmLayout.WIDTH + 15) / 16;
+    private static final int ROWS = (DrakeFarmLayout.DEPTH + 15) / 16;
+    private FarmMaintenance() { }
+    private static Tile tile(ServerWorld world, int x, int z) {
+        var template = world.getStructureTemplateManager().getTemplate(DrakeGolem.id("drake_farm/" + x + "_" + z)).orElse(null);
+        if (template == null) return new Tile(List.of(), Map.of());
+        return TEMPLATES.computeIfAbsent(template, source -> {
+            var nbt = source.writeNbt(new NbtCompound()); var palette = new ArrayList<BlockState>();
+            for (var value : nbt.getList("palette", NbtElement.COMPOUND_TYPE))
+                palette.add(NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), (NbtCompound)value));
+            var blocks = new LinkedHashMap<BlockPos, BlockState>();
+            for (var value : nbt.getList("blocks", NbtElement.COMPOUND_TYPE)) {
+                var entry = (NbtCompound)value; var p = entry.getList("pos", NbtElement.INT_TYPE);
+                var state = palette.get(entry.getInt("state")); var pos = new BlockPos(p.getInt(0), p.getInt(1), p.getInt(2));
+                // Natural soil, growing crops and liquids are not construction work. Keep authored floors and furnishings.
+                if (pos.getY() < 2 || state.isAir() || state.getBlock() instanceof PlantBlock || state.getBlock() instanceof FluidBlock
+                        || state.isOf(Blocks.GRASS_BLOCK) || state.isOf(Blocks.DIRT) || state.isOf(Blocks.FARMLAND)) continue;
+                blocks.put(pos, state);
+            }
+            return new Tile(List.copyOf(blocks.keySet()), blocks);
+        });
+    }
+    public static BlockState expected(ServerWorld world, FarmSite farm, BlockPos pos) {
+        if (!farm.contains(pos)) return null;
+        var local = pos.subtract(farm.origin());
+        return tile(world, local.getX() / 16, local.getZ() / 16).blocks.get(new BlockPos(local.getX() % 16, local.getY(), local.getZ() % 16));
+    }
+    public static boolean damaged(ServerWorld world, FarmSite farm, BlockPos pos) {
+        if (!world.isChunkLoaded(pos)) return false;
+        var expected = expected(world, farm, pos); var actual = world.getBlockState(pos);
+        // Leave deliberate replacements, living crops and container contents with their actual owners.
+        return expected != null && !DrakeStableMaintenance.matches(actual, expected) && (actual.isAir() || actual.isReplaceable());
+    }
+    public static boolean repair(ServerWorld world, FarmSite farm, BlockPos pos, MobEntity worker) {
+        if (!damaged(world, farm, pos)) return false;
+        var expected = expected(world, farm, pos); var footprint = new LinkedHashMap<BlockPos, BlockState>();
+        footprint.put(pos, expected);
+        // Doors and beds require their other half before native neighbor validation can succeed.
+        if (expected.getBlock() instanceof DoorBlock) {
+            var other = expected.get(DoorBlock.HALF) == net.minecraft.block.enums.DoubleBlockHalf.LOWER ? pos.up() : pos.down();
+            footprint.put(other, expected(world, farm, other));
+        } else if (expected.getBlock() instanceof BedBlock) {
+            var direction = expected.get(BedBlock.FACING);
+            var other = pos.offset(expected.get(BedBlock.PART) == net.minecraft.block.enums.BedPart.FOOT ? direction : direction.getOpposite());
+            footprint.put(other, expected(world, farm, other));
+        }
+        for (var entry : footprint.entrySet()) {
+            if (entry.getValue() == null || !world.isChunkLoaded(entry.getKey())) return false;
+            var actual = world.getBlockState(entry.getKey());
+            if (!DrakeStableMaintenance.matches(actual, entry.getValue()) && !actual.isAir() && !actual.isReplaceable()) return false;
+        }
+        if (!DrakeStableMaintenance.repair(world, footprint, worker)) return false;
+        FarmStalls.restoreSign(world, pos); return true;
+    }
+    private static boolean available(MobEntity actor) {
+        if (!actor.isAlive() || actor.isRemoved() || actor.isAiDisabled() || actor.hasVehicle() || actor.getTarget() != null) return false;
+        if (actor instanceof GuardianShellEntity guardian) return guardian.canRespond() && !guardian.placedStatue();
+        return actor instanceof VillagerEntity villager && !villager.isBaby() && !villager.isSleeping()
+                && villager.getCustomer() == null && villager.getWorld().isDay()
+                && (villager.getMainHandStack().isEmpty() || villager.getMainHandStack().hasNbt()
+                    && villager.getMainHandStack().getNbt().getBoolean("GuardianProp"));
+    }
+    public static final class Work {
+        private int tileIndex = -1, cursor;
+        private long nextScan;
+        private Repair event;
+        public void stop() { if (event != null) event.finish(); event = null; }
+        /** Schedule a known damaged block using the same admission as the background scan. */
+        public boolean request(MobEntity actor, FarmSite farm, BlockPos pos) {
+            if (event != null || !available(actor) || !(actor.getWorld() instanceof ServerWorld world)
+                    || !damaged(world, farm, pos)) return false;
+            var candidate = new Repair(actor, farm, pos);
+            if (!candidate.start()) return false;
+            event = candidate; return true;
+        }
+        public boolean tick(MobEntity actor, FarmSite farm) {
+            if (!(actor.getWorld() instanceof ServerWorld world)) { stop(); return false; }
+            if (farm == null) {
+                stop();
+                if (actor instanceof VillagerEntity villager && villager.getCommandTags().contains("ssc_extras_farm_farmer")
+                        && world.getTime() >= nextScan) {
+                    nextScan = world.getTime() + 200;
+                    var start = world.getStructureAccessor().getStructureContaining(actor.getBlockPos(), net.minecraft.registry.tag.StructureTags.VILLAGE);
+                    for (var piece : start.getChildren()) if (piece instanceof DrakeFarmPiece farmPiece) {
+                        FarmStorage.identify(villager, farmPiece.farm()); return false;
+                    }
+                    world.getEntitiesByClass(GuardianShellEntity.class, actor.getBoundingBox().expand(GuardianShellEntity.FARM_SIGHT_RANGE),
+                            g -> g.farm() != null && g.farm().contains(actor.getBlockPos()))
+                            .stream().findFirst().ifPresent(g -> FarmStorage.identify(villager, g.farm()));
+                }
+                return false;
+            }
+            if (event != null) {
+                event.tick();
+                if (event.status() != NpcEvent.Status.FINISHED) return true;
+                event = null; nextScan = world.getTime() + 40;
+            }
+            if (!available(actor) || world.getTime() < nextScan
+                    || DrakeOutpostOwnership.get(world.getServer()).assignments().owner(actor.getUuid()) != null) return false;
+            nextScan = world.getTime() + 20;
+            if (tileIndex < 0) tileIndex = actor.getRandom().nextInt(COLUMNS * ROWS);
+            int x = tileIndex % COLUMNS, z = tileIndex / COLUMNS;
+            var origin = farm.at(new BlockPos(x * 16, 0, z * 16));
+            if (!world.isChunkLoaded(origin)) { advance(); return false; }
+            var tile = tile(world, x, z);
+            for (int budget = 0; budget < 256 && cursor < tile.positions.size(); budget++) {
+                var pos = origin.add(tile.positions.get(cursor++));
+                if (!damaged(world, farm, pos)) continue;
+                if (request(actor, farm, pos)) return true;
+            }
+            if (cursor >= tile.positions.size()) advance();
+            return false;
+        }
+        private void advance() { tileIndex = (tileIndex + 1) % (COLUMNS * ROWS); cursor = 0; }
+    }
+    private static final class Repair extends AssignedNpcEvent {
+        private final MobEntity actor;
+        private final FarmSite farm;
+        private final BlockPos target;
+        private Vec3d stand;
+        private int ticks, progress;
+        Repair(MobEntity actor, FarmSite farm, BlockPos target) { this.actor = actor; this.farm = farm; this.target = target; }
+        private boolean inReach(Vec3d feet) {
+            return feet.add(0, Math.min(1.5, actor.getHeight() * .7), 0).squaredDistanceTo(Vec3d.ofCenter(target)) <= 16;
+        }
+        boolean start() {
+            var candidates = new ArrayList<Vec3d>();
+            if (inReach(actor.getPos()) && actor.getWorld().isSpaceEmpty(actor, actor.getBoundingBox())) candidates.add(actor.getPos());
+            for (var direction : Direction.Type.HORIZONTAL) {
+                var candidate = VillagerWork.safeStation(actor, Vec3d.ofBottomCenter(target.offset(direction, 2)),
+                        box -> box.intersects(farm.area()) && !box.intersects(new Box(target)));
+                if (candidate != null && inReach(candidate)) candidates.add(candidate);
+            }
+            if (actor instanceof GuardianShellEntity) {
+                var air = Vec3d.ofCenter(target).add(0, 1.5, 0);
+                if (inReach(air) && actor.getWorld().isSpaceEmpty(actor, actor.getDimensions(actor.getPose()).getBoxAt(air))) candidates.add(air);
+            }
+            candidates.sort(Comparator.comparingDouble(actor::squaredDistanceTo));
+            for (var candidate : candidates) {
+                if (actor instanceof GuardianShellEntity guardian && !guardian.canReachRepair(candidate)) continue;
+                var eye = candidate.add(0, actor.getStandingEyeHeight(), 0);
+                var hit = actor.getWorld().raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(target),
+                        net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, actor));
+                if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS && !hit.getBlockPos().equals(target)) continue;
+                stand = candidate; break;
+            }
+            if (stand == null) return false;
+            var world = (ServerWorld)actor.getWorld();
+            if (!reserve(DrakeOutpostOwnership.get(world.getServer()).assignments(),
+                    List.of(actor.getUuid(), GuardianPedestal.reservation(world, target)))) return false;
+            if (actor instanceof VillagerEntity villager) {
+                villager.addCommandTag("ssc_extras_guardian_worker");
+                VillagerWork.prop(villager, expected(world, farm, target).getBlock().asItem());
+            }
+            resume(); return true;
+        }
+        void tick() {
+            var world = (ServerWorld)actor.getWorld();
+            if (!available(actor) || !owns(actor.getUuid()) || ++ticks > 1200 || !damaged(world, farm, target)) { finish(); return; }
+            actor.getLookControl().lookAt(Vec3d.ofCenter(target));
+            boolean there = actor instanceof VillagerEntity villager ? VillagerWork.walk(villager, stand, .8, true)
+                    : ((GuardianShellEntity)actor).repairApproach(stand);
+            if (!there) { progress = 0; return; }
+            if (++progress % 10 == 0) actor.swingHand(Hand.MAIN_HAND);
+            if (progress >= 30 && repair(world, farm, target, actor)) finish();
+        }
+        @Override protected void releaseParticipants() {
+            if (!owns(actor.getUuid())) return;
+            if (actor instanceof VillagerEntity villager) VillagerWork.releaseWorker(villager);
+            else if (actor instanceof GuardianShellEntity guardian) guardian.stopRepair();
+        }
+    }
+    public static void register() {
+        ServerEntityEvents.ENTITY_UNLOAD.register((actor, world) -> {
+            var event = DrakeOutpostOwnership.get(world.getServer()).assignments().owner(actor.getUuid());
+            if (event instanceof Repair repair) repair.finish();
+        });
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> TEMPLATES.clear());
+    }
+}

@@ -134,11 +134,14 @@ public abstract class AbstractMoldItem extends AccessoryItem {
         return false;
     }
     public final boolean release(ServerPlayerEntity player, Worn worn) {
+        return release(player, worn, player.getInventory()::offerOrDrop);
+    }
+    public final boolean release(ServerPlayerEntity player, Worn worn, java.util.function.Consumer<ItemStack> destination) {
         var current = stacks(player, worn.location);
         if (worn.index >= current.size() || !current.get(worn.index).isOf(this)) return false;
         return AccessoryEquipment.clear(player, AccessoryEquipment.slots(), worn.location.activeGroup(),
                 worn.location.activeSlot(), worn.index, stack -> {
-                    binding(stack, false); player.getInventory().offerOrDrop(stack);
+                    binding(stack, false); destination.accept(stack);
                 });
     }
     public static void binding(ItemStack stack, boolean bound) {

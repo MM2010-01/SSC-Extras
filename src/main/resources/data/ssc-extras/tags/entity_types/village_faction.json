@@ -6,6 +6,7 @@
     "minecraft:iron_golem",
     "minecraft:snow_golem",
     "ssc-extras:guardian_shell",
+    "ssc-extras:drake_worker",
     { "id": "guardvillagers:guard", "required": false }
   ]
 }

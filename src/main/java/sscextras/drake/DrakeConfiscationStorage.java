@@ -141,31 +141,9 @@ final class DrakeConfiscationStorage {
         return true;
     }
 
-    private static Inventory inventory(ServerWorld world, BlockPos pos) {
-        var state = world.getBlockState(pos);
-        if (!(world.getBlockEntity(pos) instanceof ChestBlockEntity) || !(state.getBlock() instanceof ChestBlock chest)) return null;
-        return ChestBlock.getInventory(chest, state, world, pos, false);
-    }
-
-    private static boolean space(Inventory inventory, ItemStack stack) {
-        for (int i = 0; i < inventory.size(); i++) {
-            var existing = inventory.getStack(i);
-            if (existing.isEmpty() || ItemStack.canCombine(existing, stack)
-                    && existing.getCount() < Math.min(inventory.getMaxCountPerStack(), existing.getMaxCount())) return true;
-        }
-        return false;
-    }
-
-    private static void insert(Inventory inventory, ItemStack stack) {
-        for (int pass = 0; pass < 2; pass++) for (int i = 0; i < inventory.size() && !stack.isEmpty(); i++) {
-            var existing = inventory.getStack(i);
-            int maximum = Math.min(inventory.getMaxCountPerStack(), stack.getMaxCount());
-            if (pass == 0 && !existing.isEmpty() && ItemStack.canCombine(existing, stack)) {
-                int moved = Math.min(stack.getCount(), Math.max(0, maximum - existing.getCount()));
-                existing.increment(moved); stack.decrement(moved);
-            } else if (pass == 1 && existing.isEmpty()) inventory.setStack(i, stack.split(Math.min(stack.getCount(), maximum)));
-        }
-    }
+    private static Inventory inventory(ServerWorld world, BlockPos pos) { return sscextras.events.InventoryStorage.chest(world, pos); }
+    private static boolean space(Inventory inventory, ItemStack stack) { return sscextras.events.InventoryStorage.space(inventory, stack); }
+    private static void insert(Inventory inventory, ItemStack stack) { sscextras.events.InventoryStorage.insert(inventory, stack); }
 
     NbtCompound write() {
         var tag = new NbtCompound();

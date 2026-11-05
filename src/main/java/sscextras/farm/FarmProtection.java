@@ -33,7 +33,7 @@ public final class FarmProtection {
     public static void offence(ServerWorld world, Entity offender, BlockPos crime) {
         if (!(offender instanceof LivingEntity living) || !living.isAlive()
                 || living instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return;
-        var guardians = world.getEntitiesByClass(GuardianShellEntity.class, new Box(crime).expand(256),
+        var guardians = world.getEntitiesByClass(GuardianShellEntity.class, new Box(crime).expand(GuardianShellEntity.FARM_SIGHT_RANGE),
                 g -> g.isAlive() && g.farm() != null && g.farm().contains(crime)
                         && !g.isTeammate(living));
         // One defender owns each response; shared event assignments prevent duplicate grabs.
@@ -44,6 +44,7 @@ public final class FarmProtection {
     }
     public static void delivered(GuardianShellEntity guard, ServerPlayerEntity player) {
         if (!(guard.getWorld() instanceof ServerWorld world) || guard.farm() == null) return;
+        FarmConversions.delivered(player, guard.farm());
         for (var other : world.getEntitiesByClass(GuardianShellEntity.class, guard.farm().area().expand(32),
                 g -> guard.farm().equals(g.farm()))) other.clearOffender(player.getUuid());
     }

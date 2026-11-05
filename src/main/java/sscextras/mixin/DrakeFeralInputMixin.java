@@ -22,7 +22,8 @@ public abstract class DrakeFeralInputMixin {
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(sscextras.guardian.GuardianVillageMobs.STRUGGLE,
                     net.fabricmc.fabric.api.networking.v1.PacketByteBufs.create());
         sscExtras$previousCaptureKeys = pressed;
-        if (!DrakeFeralization.controlled(player) && !sscextras.drake.DrakeSoulbinding.restrained(player)) return;
+        if (!DrakeFeralization.controlled(player) && !sscextras.drake.DrakeSoulbinding.restrained(player)
+                && !sscextras.client.DrakeCameraControl.externalRitual()) return;
         var input = player.input;
         input.movementForward = input.movementSideways = 0;
         input.jumping = input.sneaking = input.pressingForward = input.pressingBack = input.pressingLeft = input.pressingRight = false;

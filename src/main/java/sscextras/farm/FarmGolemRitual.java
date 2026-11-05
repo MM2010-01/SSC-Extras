@@ -1,0 +1,264 @@
+package sscextras.farm;
+
+import java.util.*;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.item.*;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.math.*;
+import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
+import sscextras.drake.DrakeOutpostOwnership;
+import sscextras.events.*;
+import sscextras.golem.*;
+import sscextras.guardian.*;
+import sscextras.petrification.Petrification;
+import sscextras.player.*;
+import sscextras.rituals.*;
+
+/** The Farm's three-villager ritual, driven by actual chamber, body and core state. */
+public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
+    private static final Identifier ESCORT = DrakeGolem.id("farm_escort");
+    private static final List<RitualStage<FarmGolemRitual>> STAGES = List.of(
+            RitualStage.afterAndWhen("escort", 1, r -> r.atChamber(), r -> r.arrive()),
+            RitualStage.afterAndWhen("petrify", 40, r -> Petrification.stone(r.player), r -> true),
+            RitualStage.afterAndWhen("drain", 20, r -> FarmChamber.clear(r.world, r.data.farm), r -> true),
+            RitualStage.afterAndWhen("extract", 100, r -> Petrification.stone(r.player)
+                    && FarmChamber.clear(r.world, r.data.farm), FarmGolemRitual::extract),
+            RitualStage.afterAndWhen("carve", 240, r -> r.body() != null, r -> { r.body().work(0); return true; }),
+            RitualStage.afterAndWhen("activate", 60, r -> r.data.activated || r.coreReady(), FarmGolemRitual::activate),
+            RitualStage.afterAndWhen("release", 40, r -> true, r -> {
+                if (!FarmStalls.assign(r.player, r.data.farm)) FarmConversions.hint(r.player, "awaiting_stall");
+                FarmConversions.hint(r.player, "activated"); return true;
+            }));
+    private final ServerPlayerEntity player;
+    private final ServerWorld world;
+    private final FarmConversionState.Admission data;
+    private final List<VillagerEntity> workers = new ArrayList<>();
+    private PlayerControl.Handle control;
+    private GuardianEscort escort;
+    private final LeashRecovery recovery = new LeashRecovery();
+    private String announced = "";
+    private boolean failed;
+
+    public FarmGolemRitual(ServerPlayerEntity player, FarmConversionState.Admission data) {
+        super(STAGES, data.ritual); this.player = player; this.data = data; world = player.getServerWorld();
+    }
+    public void tick() {
+        if (status() == Status.FINISHED) return;
+        String phase = stages.current().id();
+        boolean assigned = assignWorkers();
+        boolean ready = assigned && FarmChamber.intact(world, data.farm);
+        if (ready) {
+            resume();
+            if (!phase.equals(announced)) { announced = phase; FarmConversions.hint(player, phase); }
+            if (phase.equals("escort")) ready = guide();
+            else {
+                RitualView.begin(player, this);
+                holdBody();
+                if ((phase.equals("drain") || phase.equals("extract")) && !Petrification.stone(player)) {
+                    data.ritual = new RitualProgress(); FarmConversionState.get(player.getServer()).markDirty();
+                    finish(); return;
+                }
+                if ((phase.equals("carve") || phase.equals("activate") && !data.activated) && body() == null) ready = false;
+                if (ready) ready = present(phase);
+            }
+        }
+        if (!ready) pause();
+        var result = stages.tick(this, 1, ready);
+        FarmConversionState.get(player.getServer()).markDirty();
+        if (failed || result == RitualStageRunner.Result.CANCELLED) {
+            FarmConversions.hint(player, "interrupted"); finish();
+        } else if (result == RitualStageRunner.Result.COMPLETE) finish();
+    }
+    private boolean assignWorkers() {
+        var table = DrakeOutpostOwnership.get(player.getServer()).assignments();
+        if (!reserve(table, List.of(player.getUuid(), GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER))))) return false;
+        var candidates = FarmConversions.residents(world, data.farm);
+        candidates.sort(Comparator.comparingDouble(v -> v.squaredDistanceTo(player)));
+        while (data.attendants.size() < 3) data.attendants.add(null);
+        workers.clear();
+        for (int i = 0; i < 3; i++) {
+            var previous = data.attendants.get(i);
+            var actor = previous != null && world.getEntity(previous) instanceof VillagerEntity villager
+                    && villager.isAlive() && villager.getCustomer() == null ? villager : null;
+            if (actor != null && !reserve(table, List.of(actor.getUuid()))) actor = null;
+            if (actor == null) {
+                if (previous != null && owns(previous) && world.getEntity(previous) instanceof VillagerEntity old) {
+                    VillagerWork.releaseWorker(old); releaseParticipant(previous);
+                }
+                for (var candidate : candidates) {
+                    if (data.attendants.contains(candidate.getUuid()) || !handAvailable(candidate)) continue;
+                    if (previous == null ? reserve(table, List.of(candidate.getUuid())) : replaceParticipant(previous, candidate.getUuid())) {
+                        actor = candidate; data.attendants.set(i, actor.getUuid()); break;
+                    }
+                }
+            }
+            if (actor == null) return false;
+            actor.addCommandTag("ssc_extras_guardian_worker"); actor.wakeUp(); workers.add(actor);
+        }
+        return true;
+    }
+    private boolean handAvailable(VillagerEntity villager) {
+        var stack = villager.getMainHandStack();
+        return stack.isEmpty() || stack.hasNbt() && stack.getNbt().getBoolean("GuardianProp")
+                || Objects.equals(GuardianCores.id(stack), RuneboundGuardian.state(player).coreId) && GuardianCores.id(stack) != null;
+    }
+    private boolean atChamber() { return player.squaredDistanceTo(FarmChamber.center(data.farm)) < .36; }
+    private boolean guide() {
+        FarmChamber.reset(world, data.farm); FarmChamber.gates(world, data.farm, true);
+        if (!FarmChamber.clear(world, data.farm)) return false;
+        var guide = workers.get(0); VillagerWork.prop(guide, Items.LEAD);
+        if (atChamber()) return true;
+        if (control == null || !control.active()) {
+            if (guide.squaredDistanceTo(player) > 4 || !guide.canSee(player)) { VillagerWork.walk(guide, player.getPos(), .85, true); return false; }
+            escort = new GuardianEscort(player, FarmChamber.center(data.farm));
+            control = PlayerControl.tryStart(player, ESCORT, () -> new PlayerBrain() {
+                public net.minecraft.world.World world() { return world; }
+                public Vec3d movement() { return escort == null ? Vec3d.ZERO : escort.input(); }
+                public boolean freeLook() { return true; }
+                public void think() { if (escort != null) escort.guide(); }
+                public void stop() { if (escort != null) { escort.stop(); escort = null; } }
+            }, 0);
+            if (control == null) { escort.stop(); escort = null; return false; }
+        }
+        var phase = recovery.sample(world.getTime(), player.getPos(), guide.getPos(), guide.squaredDistanceTo(player) > 9,
+                player.horizontalCollision || !player.isOnGround(), player.isOnGround());
+        if (phase == LeashRecovery.Phase.FAILED) { failed = true; return false; }
+        var target = phase == LeashRecovery.Phase.REGROUPING ? player.getPos()
+                : Vec3d.ofBottomCenter(data.farm.at(new BlockPos(127,4,29)));
+        VillagerWork.walk(guide, target, .85, true); guide.getLookControl().lookAt(player);
+        return false;
+    }
+    private boolean arrive() {
+        stopEscort(); FarmChamber.gates(world, data.farm, false);
+        player.setVelocity(Vec3d.ZERO); player.setSprinting(false);
+        RitualView.begin(player, this);
+        return true;
+    }
+    private boolean station(VillagerEntity villager, BlockPos local) {
+        var safe = VillagerWork.safeStation(villager, Vec3d.ofBottomCenter(data.farm.at(local)));
+        if (safe == null) return false;
+        boolean ready = VillagerWork.walk(villager, safe, .8, true);
+        villager.getLookControl().lookAt(FarmChamber.center(data.farm).x, FarmChamber.center(data.farm).y + 1,
+                FarmChamber.center(data.farm).z);
+        return ready;
+    }
+    private boolean present(String phase) {
+        boolean ready = true;
+        if (phase.equals("petrify") || phase.equals("drain")) {
+            for (int i = 0; i < 2; i++) {
+                var worker = workers.get(i + 1); boolean there = station(worker, FarmChamber.STATIONS[i]); ready &= there;
+                if (there) ready &= FarmChamber.lever(world, data.farm, i, phase.equals("petrify"), worker);
+            }
+            ready &= station(workers.get(0), new BlockPos(127,4,29));
+            return ready;
+        }
+        FarmChamber.gates(world, data.farm, true);
+        // Recovery owns the guide's route until the physical cube has been retrieved.
+        if ((phase.equals("carve") || phase.equals("activate") && !data.activated) && !recoverCore()) return false;
+        ready &= station(workers.get(0), new BlockPos(127,4,29));
+        for (int i = 0; i < 2; i++) ready &= station(workers.get(i + 1), FarmChamber.CARVERS[i]);
+        if (!ready) return false;
+        var center = FarmChamber.center(data.farm);
+        if (phase.equals("extract")) {
+            VillagerWork.prop(workers.get(0), GuardianCores.INACTIVE_CORE);
+            var soul = center.add(0,1,0).lerp(workers.get(0).getPos().add(0,1.2,0), data.ritual.elapsed() / 100.0);
+            world.spawnParticles(ParticleTypes.SOUL, soul.x, soul.y, soul.z, 3, .1,.2,.1,.01);
+        } else if (phase.equals("carve")) {
+            for (int i = 1; i < 3; i++) {
+                var carver = workers.get(i); VillagerWork.prop(carver, GuardianRitual.CHISEL);
+                if (data.ritual.elapsed() % 12 == 0) carver.swingHand(Hand.MAIN_HAND);
+            }
+            if (data.ritual.elapsed() % 12 == 0) {
+                world.playSound(null, body().getBlockPos(), net.minecraft.sound.SoundEvents.ENTITY_VILLAGER_WORK_MASON,
+                        net.minecraft.sound.SoundCategory.NEUTRAL, .7f, .85f);
+                world.spawnParticles(ParticleTypes.ENCHANT, center.x, center.y + 1, center.z, 8, .7,.6,.7,.1);
+            }
+        }
+        return true;
+    }
+    private boolean extract() {
+        if (data.body != null) return body() != null;
+        // Carving begins with the approved stone rig. The real player form changes before its vessel is captured.
+        TransformManager.immediatelyTransform(player, DrakeGolem.FORM);
+        DrakeGolemBody.get(player).appearance(false, false, false);
+        var bearer = workers.get(0);
+        var vessel = GuardianCores.sealForRitual(player, core -> {
+            VillagerWork.clearProp(bearer); bearer.equipStack(EquipmentSlot.MAINHAND, core);
+            bearer.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2); GuardianCores.observe(core, bearer, "entity");
+        });
+        if (vessel == null) { failed = true; return false; }
+        data.body = vessel.getUuid(); vessel.work(100); vessel.energy = DrakeGolemBody.ENERGY_CAPACITY;
+        vessel.setHealth(vessel.getMaxHealth()); return true;
+    }
+    private GuardianShellEntity body() {
+        return data.body != null && world.getEntity(data.body) instanceof GuardianShellEntity shell && shell.isAlive() ? shell : null;
+    }
+    private boolean coreReady() {
+        var id = RuneboundGuardian.state(player).coreId;
+        return id != null && Objects.equals(id, GuardianCores.id(workers.get(0).getMainHandStack()));
+    }
+    private boolean recoverCore() {
+        if (coreReady()) return true;
+        var record = GuardianCores.record(player); if (record == null || record.destroyed || record.holder == null) return false;
+        var holder = world.getEntity(record.holder);
+        if (holder instanceof VillagerEntity bearer && bearer.isAlive()
+                && data.farm.equals(FarmStorage.data(bearer).farm)
+                && (owns(bearer.getUuid()) || DrakeOutpostOwnership.get(player.getServer()).assignments().owner(bearer.getUuid()) == null)
+                && Objects.equals(record.id, GuardianCores.id(bearer.getMainHandStack()))) {
+            var guide = workers.get(0);
+            if (guide.squaredDistanceTo(bearer) > 4) { VillagerWork.walk(guide, bearer.getPos(), .8, true); return false; }
+            VillagerWork.clearProp(guide);
+            if (!guide.getMainHandStack().isEmpty()) return false;
+            var core = bearer.getMainHandStack(); bearer.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+            guide.equipStack(EquipmentSlot.MAINHAND, core); guide.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
+            GuardianCores.observe(core, guide, "entity"); return true;
+        }
+        if (!(holder instanceof ItemEntity item) || !Objects.equals(record.id, GuardianCores.id(item.getStack()))) return false;
+        var guide = workers.get(0);
+        if (guide.squaredDistanceTo(item) > 4) { VillagerWork.walk(guide, item.getPos(), .8, true); return false; }
+        VillagerWork.clearProp(guide); if (!guide.getMainHandStack().isEmpty()) return false;
+        var core = item.getStack(); item.setStack(ItemStack.EMPTY); item.discard();
+        guide.equipStack(EquipmentSlot.MAINHAND, core); guide.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
+        GuardianCores.observe(core, guide, "entity"); return true;
+    }
+    private boolean activate() {
+        if (!data.activated) {
+            var body = body(); if (body == null || !coreReady()) return false;
+            body.work(0);
+            var bearer = workers.get(0); var core = bearer.getMainHandStack();
+            if (!GuardianCores.occupy(player, body, core)) { failed = true; return false; }
+            bearer.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY); data.activated = true;
+        }
+        if (!FarmEquipment.fit(player, data.farm, FarmStorage.data(workers.get(0))::take)) return false;
+        DrakeGolemBody.get(player).appearance(false, true, true);
+        world.playSound(null, player.getBlockPos(), net.minecraft.sound.SoundEvents.BLOCK_BEACON_ACTIVATE,
+                net.minecraft.sound.SoundCategory.NEUTRAL, 1, .8f);
+        return true;
+    }
+    private void holdBody() {
+        if (player.isSpectator() || Petrification.frozen(player) || control != null && control.active()) return;
+        control = PlayerControl.tryStart(player, ESCORT, () -> new PlayerBrain() {
+            public net.minecraft.world.World world() { return world; }
+            public Vec3d movement() { return Vec3d.ZERO; }
+            public boolean freeLook() { return true; }
+            public void think() { player.setVelocity(Vec3d.ZERO); }
+            public void stop() { }
+        }, 0);
+    }
+    private void stopEscort() {
+        if (control != null && control.active()) control.close(); control = null;
+        if (escort != null) { escort.stop(); escort = null; }
+    }
+    @Override protected void releaseParticipants() {
+        stopEscort(); RitualView.end(player, this);
+        if (owns(GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER)))) FarmChamber.reset(world, data.farm);
+        for (var id : data.attendants) if (id != null && owns(id) && world.getEntity(id) instanceof VillagerEntity villager)
+            VillagerWork.releaseWorker(villager);
+    }
+}

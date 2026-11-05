@@ -25,6 +25,7 @@ import sscextras.guardian.GuardianOffering;
 public final class DrakeFarmPiece extends SimpleStructurePiece {
     private final FarmSite farm;
     private int spawned;
+    public FarmSite farm() { return farm; }
     public DrakeFarmPiece(StructureTemplateManager templates, BlockPos origin, int x, int z) {
         super(DrakeFarms.PIECE, 0, templates, DrakeGolem.id("drake_farm/" + x + "_" + z),
                 DrakeGolem.id("drake_farm/" + x + "_" + z).toString(), new StructurePlacementData().setIgnoreEntities(true), origin.add(x * 16, 0, z * 16));
@@ -63,6 +64,7 @@ public final class DrakeFarmPiece extends SimpleStructurePiece {
             villager.initialize(world, world.getLocalDifficulty(at), SpawnReason.STRUCTURE, null, null);
             villager.setVillagerData(villager.getVillagerData().withType(VillagerType.PLAINS).withProfession(VillagerProfession.FARMER));
             villager.setExperience(1); villager.setPersistent(); villager.addCommandTag("ssc_extras_farm_farmer");
+            FarmStorage.identify(villager, farm, index);
             // Native brains claim the authored beds and composters after their chunks are available.
             if (world.spawnEntity(villager)) spawned |= 1 << index;
         }

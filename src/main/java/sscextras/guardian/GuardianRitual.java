@@ -19,14 +19,6 @@ public final class GuardianRitual {
     public static final Item CHISEL = new Item(new Item.Settings().maxCount(1));
     public static final Item LIQUID_STONE = new Item(new Item.Settings().maxCount(1));
     public static final int SOUL_START = 120, SOUL_SEALED = 200, ENCASED = 360, SCULPTED = 560, COMPLETE = 660;
-    private static final int STUCK_TICKS = 5 * 20;
-    private static final Map<VillagerEntity, Route> ROUTES = new WeakHashMap<>();
-    private static final class Route {
-        final Vec3d target;
-        double remaining;
-        int stuck;
-        Route(Vec3d target, double remaining) { this.target = target; this.remaining = remaining; }
-    }
     private GuardianRitual() { }
     private static Vec3d station(Vec3d center,int index) {
         return GuardianAwakening.COMPOSITION.position(center, 1, index);
@@ -131,67 +123,18 @@ public final class GuardianRitual {
         GuardianWorldState.get(player.getServer()).markDirty();
     }
     static boolean walk(VillagerEntity villager, Vec3d target, double speed) {
-        return walk(villager, target, speed, false);
+        return sscextras.events.VillagerWork.walk(villager, target, speed);
     }
     static boolean walk(VillagerEntity villager, Vec3d target, double speed, boolean recoverDistant) {
-        villager.addCommandTag("ssc_extras_guardian_worker");
-        villager.setAiDisabled(false);
-        if (villager.isSleeping()) villager.wakeUp();
-        if (villager.squaredDistanceTo(target) < 1.44) {
-            villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager); return true;
-        }
-        double remaining = villager.getPos().distanceTo(target);
-        var route = ROUTES.get(villager);
-        if (route == null || route.target.squaredDistanceTo(target) > 1) {
-            route = new Route(target, remaining); ROUTES.put(villager, route);
-        }
-        if (remaining < route.remaining - .5) { route.remaining = remaining; route.stuck = 0; }
-        else route.stuck++;
-        if (villager.age % 10 == 0 || villager.getNavigation().isIdle()) villager.getNavigation().startMovingTo(target.x, target.y, target.z, speed);
-        openRouteDoors(villager);
-        if (villager.horizontalCollision && villager.isOnGround() && target.y > villager.getY() + .3)
-            villager.setVelocity(villager.getVelocity().add(0, .42, 0));
-        if (route.stuck >= STUCK_TICKS && (recoverDistant || remaining < 4)) {
-            var safe = safeStation(villager, target);
-            if (safe != null && safe.squaredDistanceTo(target) < 1.44) {
-                villager.refreshPositionAndAngles(safe.x, safe.y, safe.z, villager.getYaw(), 0);
-                villager.setVelocity(Vec3d.ZERO); villager.fallDistance = 0;
-                villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager); return true;
-            }
-        }
-        return false;
+        return sscextras.events.VillagerWork.walk(villager, target, speed, recoverDistant);
     }
-    private static void openRouteDoors(VillagerEntity villager) {
-        var path = villager.getNavigation().getCurrentPath();
-        if (path == null || path.isFinished()) return;
-        var world = villager.getWorld();
-        for (int i = Math.max(0, path.getCurrentNodeIndex() - 1); i <= Math.min(path.getLength() - 1, path.getCurrentNodeIndex() + 1); i++) {
-            var pos = path.getNodePos(i);
-            if (villager.squaredDistanceTo(Vec3d.ofBottomCenter(pos)) > 4) continue;
-            var block = world.getBlockState(pos);
-            if (block.getBlock() instanceof DoorBlock door && DoorBlock.canOpenByHand(block) && !block.get(DoorBlock.OPEN))
-                door.setOpen(villager, world, block, pos, true);
-        }
-    }
-    static void prop(VillagerEntity villager, Item item) {
-        if (villager.getMainHandStack().isOf(item)) return;
-        if (!villager.getMainHandStack().isEmpty() && !villager.getMainHandStack().getOrCreateNbt().getBoolean("GuardianProp")) return;
-        var stack = new ItemStack(item); stack.getOrCreateNbt().putBoolean("GuardianProp", true);
-        villager.equipStack(EquipmentSlot.MAINHAND, stack); villager.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
-    }
-    static void clearProp(VillagerEntity villager) {
-        var held = villager.getMainHandStack();
-        if (held.hasNbt() && held.getNbt().getBoolean("GuardianProp")) villager.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-    }
+    static void prop(VillagerEntity villager, Item item) { sscextras.events.VillagerWork.prop(villager, item); }
+    static void clearProp(VillagerEntity villager) { sscextras.events.VillagerWork.clearProp(villager); }
     private static void release(ServerWorld world, GuardianWorldState.Village village) {
         releaseRun(world, village);
         village.attendants.clear();
     }
-    public static void releaseWorker(VillagerEntity villager) {
-        clearProp(villager);villager.setAiDisabled(false);villager.getNavigation().stop();villager.setMovementSpeed(0);
-        villager.removeScoreboardTag("ssc_extras_guardian_worker");
-        villager.removeScoreboardTag("ssc_extras_guardian_repair"); ROUTES.remove(villager);
-    }
+    public static void releaseWorker(VillagerEntity villager) { sscextras.events.VillagerWork.releaseWorker(villager); }
     public static void suspend(ServerPlayerEntity player, GuardianWorldState.Village village) {
         var world=player.getServer().getWorld(village.world);
         releaseRun(world, village);
@@ -233,27 +176,9 @@ public final class GuardianRitual {
         return safeStation(villager, station(center, index));
     }
     static Vec3d safeStation(LivingEntity entity, Vec3d desired) {
-        return safeStation(entity, desired, box -> true);
+        return sscextras.events.VillagerWork.safeStation(entity, desired);
     }
     static Vec3d safeStation(LivingEntity entity, Vec3d desired, java.util.function.Predicate<net.minecraft.util.math.Box> allowed) {
-        var world = entity.getWorld();
-        // Keep supported fractional surfaces, including the pedestal's .75-height top.
-        var desiredBox = entity.getDimensions(entity.getPose()).getBoxAt(desired);
-        var desiredFeet = BlockPos.ofFloored(desired);
-        if (world.isChunkLoaded(desiredFeet) && world.isInBuildLimit(desiredFeet) && world.getWorldBorder().contains(desiredBox)
-                && allowed.test(desiredBox) && world.getFluidState(desiredFeet).isEmpty() && world.isSpaceEmpty(entity, desiredBox)
-                && world.getBlockCollisions(entity, desiredBox.offset(0, -.05, 0)).iterator().hasNext()) return desired;
-        for (int radius = 0; radius <= 2; radius++) for (int x = -radius; x <= radius; x++) for (int z = -radius; z <= radius; z++) {
-            if (Math.max(Math.abs(x), Math.abs(z)) != radius) continue;
-            for (int dy : new int[]{0, 1, -1, 2, -2}) {
-                var feet = BlockPos.ofFloored(desired).add(x, dy, z); var floor = feet.down();
-                var at = new Vec3d(feet.getX() + .5, feet.getY(), feet.getZ() + .5);
-                var box = entity.getDimensions(entity.getPose()).getBoxAt(at);
-                if (world.isChunkLoaded(feet) && world.isInBuildLimit(feet) && world.getWorldBorder().contains(box) && allowed.test(box)
-                        && world.getBlockState(floor).isSideSolidFullSquare(world, floor, net.minecraft.util.math.Direction.UP)
-                        && world.getFluidState(feet).isEmpty() && world.isSpaceEmpty(entity, box)) return at;
-            }
-        }
-        return null;
+        return sscextras.events.VillagerWork.safeStation(entity, desired, allowed);
     }
 }

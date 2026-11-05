@@ -180,11 +180,15 @@ public final class GuardianEquipment {
     }
     public static boolean outside(ServerPlayerEntity player, net.minecraft.registry.RegistryKey<World> world, Vec3d pos) {
         if (!confined(player)) return false;
+        var farm = sscextras.farm.FarmEquipment.cuffs(player);
+        if (farm != null) return sscextras.farm.FarmEquipment.outside(player, farm, world, pos);
         var village = GuardianVillages.claim(player);
         return village != null && (!village.world.equals(world) || pos.squaredDistanceTo(GuardianPedestal.position(village.pedestal)) > RANGE * RANGE);
     }
     public static void tick(ServerPlayerEntity player) {
         if (!confined(player)) { RuneboundGuardian.state(player).cuffPosition = null; return; }
+        var farm = sscextras.farm.FarmEquipment.cuffs(player);
+        if (farm != null) { sscextras.farm.FarmEquipment.confine(player, farm); return; }
         var village = GuardianVillages.claim(player);
         if (village == null) return;
         var state = RuneboundGuardian.state(player);
@@ -202,8 +206,8 @@ public final class GuardianEquipment {
     public static void rememberDeath(PlayerEntity player) {
         if (player instanceof ServerPlayerEntity server) GuardianVillages.stopRepair(server);
         var state = RuneboundGuardian.state(player);
-        state.soulboundStage = complete(player) || RuneboundGuardian.stage(player) >= 0 ? -1 : -2;
-        if (complete(player)) enchantSet(player);
+        state.soulboundStage = complete(player) && sscextras.farm.FarmEquipment.collar(player) == null || RuneboundGuardian.stage(player) >= 0 ? -1 : -2;
+        if (complete(player) && sscextras.farm.FarmEquipment.collar(player) == null) enchantSet(player);
     }
     public static void respawn(ServerPlayerEntity oldPlayer, ServerPlayerEntity player, boolean alive) {
         var oldState = RuneboundGuardian.state(oldPlayer);
@@ -220,7 +224,7 @@ public final class GuardianEquipment {
         FormUtils.updateFormHistory(player, RegPlayerForms.ORIGINAL_SHIFTER);
         RuneboundGuardian.state(player).coreDeath = false;
         RuneboundGuardian.state(player).soulboundStage = -2;
-        if (RuneboundGuardian.stage(oldPlayer) >= 0 || oldState.soulboundStage >= -1 || complete(player)) applyCurse(player);
+        if (RuneboundGuardian.stage(oldPlayer) >= 0 || oldState.soulboundStage >= -1 || complete(player) && sscextras.farm.FarmEquipment.collar(player) == null) applyCurse(player);
         // Core death is shared; Guardian curse/service policy remains specific to that form/equipment.
         RuneboundGuardian.state(player).sync();
     }
@@ -265,12 +269,16 @@ public final class GuardianEquipment {
         @Override public void accessoryTick(ItemStack stack, LivingEntity entity, SlotData slot) {
             if (entity.getWorld().isClient || !(entity instanceof PlayerEntity player) || !CollarSlots.isActive(slot)) return;
             CleansedEquipment.binding(stack, true);
+            if (sscextras.farm.FarmEquipment.binding(stack) != null) return;
             stack.getOrCreateNbt().putString(Collars.INFUSION, Registries.STATUS_EFFECT.getId(RuneboundGuardian.CURSE).toString());
             if (FormUtils.getPlayerForm(player) == RegPlayerForms.ORIGINAL_SHIFTER) applyCurse(player);
             else Collars.applyCurse(player, stack);
-            if (complete(player)) enchantSet(player);
+            if (complete(player) && sscextras.farm.FarmEquipment.collar(player) == null) enchantSet(player);
         }
         @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
+            if (sscextras.farm.FarmEquipment.binding(stack) != null) {
+                lines.add(Text.translatable("tooltip.ssc-extras.farm_" + (collar ? "collar" : "cuffs"))); return;
+            }
             lines.add(Text.translatable("tooltip.ssc-extras.guardian_equipment"));
             if (CleansedEquipment.isCleansed(stack))
                 lines.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(net.minecraft.util.Formatting.AQUA));
