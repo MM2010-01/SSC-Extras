@@ -12,7 +12,11 @@ public final class DrakeDialogue {
         if (!(mount instanceof PlayerEntity player) || player.getWorld().isClient) return;
         var claim = DrakeOutpostOwnership.claim(player);
         String name = claim == null ? MountMerchantForms.name(player) : claim.name;
-        String key = "message.ssc-extras.drake.pillager." + line;
+        String variant = sscextras.bodymorph.MoldedDrake.active(player) ? switch (line) {
+            case "stable_rules", "mount_guard", "mount_roam", "mount_battle", "mount_recall", "stable_arrived" -> "morph_" + line;
+            default -> line;
+        } : line;
+        String key = "message.ssc-extras.drake.pillager." + variant;
         var text = line.equals("stable_rules") ? Text.translatable(key, name,
                 claim == null ? DrakeRoaming.RANGE : DrakeStableLayout.roamRange(claim.stable)) : Text.translatable(key, name);
         player.sendMessage(text.formatted(Formatting.GRAY), false);

@@ -4,7 +4,6 @@
     {
       "id": "#curios:back",
       "required": false
-    },
-    "ssc-extras:spine_stretcher"
+    }
   ]
 }

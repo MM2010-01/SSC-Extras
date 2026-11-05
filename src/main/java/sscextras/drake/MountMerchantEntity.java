@@ -152,7 +152,7 @@ public final class MountMerchantEntity extends PillagerEntity {
         var world = (ServerWorld)getWorld();
         var bounds = site == null ? null : pen();
         return ids.stream().map(world::getEntity).filter(entity -> entity instanceof ServerPlayerEntity)
-                .map(entity -> (ServerPlayerEntity)entity).filter(player -> player.isAlive() && EarthenDrake.stage(player) >= 2
+                .map(entity -> (ServerPlayerEntity)entity).filter(player -> player.isAlive() && DrakeMounts.ready(player)
                         && !BondOfTheBeastCompat.hasOwner(player) && bounds.contains(player.getPos())).toList();
     }
     private void beginOffer(ServerPlayerEntity player, boolean pretend) {
@@ -203,12 +203,13 @@ public final class MountMerchantEntity extends PillagerEntity {
                 && equipmentAvailable(player, DrakeEquipment.REINS) && equipmentAvailable(player, DrakeEquipment.SADDLE);
     }
     private static boolean equipmentAvailable(PlayerEntity player, DrakeAccessoryItem item) {
-        return !DrakeEquipment.equipped(player, item).isEmpty() || DrakeEquipment.stacks(player, item).stream().anyMatch(ItemStack::isEmpty);
+        return (item == DrakeEquipment.REINS ? DrakeEquipment.hasReins(player) : !DrakeEquipment.saddle(player).isEmpty())
+                || DrakeEquipment.stacks(player, item).stream().anyMatch(ItemStack::isEmpty);
     }
     public boolean offer(ServerPlayerEntity player, boolean pretend) {
         if (!canAccept(player) || squaredDistanceTo(player) > 64 || !getVisibilityCache().canSee(player)) return false;
         if (!hasDemand(player)) { say(player, "offer.no_demand"); return false; }
-        if (EarthenDrake.stage(player) < 0 && !hasStock()) { say(player, "offer.no_stock"); return false; }
+        if (!DrakeMounts.drake(player) && !hasStock()) { say(player, "offer.no_stock"); return false; }
         beginOffer(player, pretend);
         MountMarket.get(getServer()).offer(player, getUuid(), site, false);
         say(player, pretend ? "pretend" : "accepted");
@@ -264,11 +265,11 @@ public final class MountMerchantEntity extends PillagerEntity {
         for (var player : ((ServerWorld)getWorld()).getPlayers(player -> squaredDistanceTo(player) <= 256
                 && !player.isCreative() && canAccept(player) && getVisibilityCache().canSee(player))) {
             var line = MountMerchantForms.recruit(player);
-            if (line == null || !hasDemand(player) || EarthenDrake.stage(player) < 0 && !hasStock()) continue;
+            if (line == null || !hasDemand(player) || !DrakeMounts.drake(player) && !hasStock()) continue;
             beginOffer(player, false);
             captured = true;
             MountMarket.get(getServer()).offer(player, getUuid(), site, false);
-            player.sendMessage(Text.translatable("message.ssc-extras.merchant." + line, MountMerchantForms.name(player)), false); break;
+            say(player, line); break;
         }
     }
     void shopBlockBroken(ServerPlayerEntity player) {
@@ -289,7 +290,7 @@ public final class MountMerchantEntity extends PillagerEntity {
         }
         if (!MountMerchantForms.villageFaction(player) && count == 1) { say(player, "damage.warning"); return; }
         if (isMerchandise(player)) return;
-        if (canAccept(player) && hasDemand(player) && (EarthenDrake.stage(player) >= 0 || hasStock())) {
+        if (canAccept(player) && hasDemand(player) && (DrakeMounts.drake(player) || hasStock())) {
             if (getTarget() == player) setTarget(null);
             beginOffer(player, false);
             captured = true;
@@ -320,6 +321,12 @@ public final class MountMerchantEntity extends PillagerEntity {
     public static int emeralds(PlayerEntity player) { return player.getInventory().count(Items.EMERALD); }
     public static void say(PlayerEntity player, String message) {
         String name = MountMerchantForms.name(player);
+        if (sscextras.bodymorph.MoldedDrake.active(player)) message = switch (message) {
+            case "accepted", "pretend" -> "morph_accepted";
+            case "ready", "captured_ready" -> "morph_ready";
+            case "enter", "captured_enter" -> "morph_enter";
+            default -> message;
+        };
         player.sendMessage(Text.translatable("message.ssc-extras.merchant." + message, name, name), false);
     }
     public void sold(MountBuyerEntity buyer) {
@@ -352,7 +359,7 @@ public final class MountMerchantEntity extends PillagerEntity {
     }
     public void buyerFinished(UUID id) { if (id.equals(buyer)) { buyer = null; nextBuyer = BUYER_INTERVAL; buyerWait = 0; } }
     public void recoverSeller(ServerPlayerEntity player) {
-        if (!player.isAlive() || EarthenDrake.stage(player) < 2 || !pen().contains(player.getPos()) || MountMarket.playerOwned(player)) return;
+        if (!player.isAlive() || !DrakeMounts.ready(player) || !pen().contains(player.getPos()) || MountMarket.playerOwned(player)) return;
         if (!player.getUuid().equals(seller) && !waiting.contains(player.getUuid())) waiting.add(player.getUuid());
         MountMarket.get(getServer()).offer(player, getUuid(), site, false);
         DrakeLeashing.attachPillager(player, LeashKnotEntity.getOrCreate(getWorld(), tie())); updateSigns();

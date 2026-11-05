@@ -103,7 +103,7 @@ public final class StableDrakeEntity extends PathAwareEntity implements GeoEntit
         if (tie != null) setPositionTarget(tie, 5); else if (homeStable == null) clearPositionTarget();
     }
     private boolean mayCurse(PlayerEntity player) {
-        if (player.getUuid().equals(customer)) return false;
+        if (player.getUuid().equals(customer) || sscextras.bodymorph.MoldedDrake.active(player)) return false;
         if (merchant == null) return true;
         return getWorld() instanceof net.minecraft.server.world.ServerWorld world
                 && world.getEntity(merchant) instanceof MountMerchantEntity keeper && keeper.isAlive()

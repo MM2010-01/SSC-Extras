@@ -119,6 +119,8 @@ public abstract class AbstractMoldItem extends AccessoryItem {
             // Manual and automatic fitting take only an empty slot; worn gear stays intact.
             if (stacks.isEmpty() || stacks.stream().noneMatch(ItemStack::isEmpty)
                     || stacks.stream().anyMatch(stack -> stack.isOf(this))) continue;
+            if (!canEquip(source, player, location.data(java.util.stream.IntStream.range(0, stacks.size())
+                    .filter(index -> stacks.get(index).isEmpty()).findFirst().orElseThrow()))) continue;
             var fitted = AccessoryEquipment.forceEquip(player, location.activeGroup(), location.activeSlot(), source);
             if (fitted == null || !fitted.changed()) return false;
             source.decrement(1); onEquip(fitted.stack(), player, location.data(fitted.index()));

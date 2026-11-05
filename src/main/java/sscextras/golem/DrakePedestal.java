@@ -101,6 +101,5 @@ public final class DrakePedestal extends Block {
     }
     @Override public void appendTooltip(ItemStack stack, BlockView world, List<Text> tooltip, TooltipContext context) {
         tooltip.add(Text.translatable("tooltip.ssc-extras.drake_pedestal").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.ssc-extras.drake_pedestal.rest").formatted(Formatting.GRAY));
     }
 }

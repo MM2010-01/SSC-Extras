@@ -9,7 +9,7 @@ import sscextras.collar.Collars;
 import sscextras.collar.TamingCollar;
 
 public final class MountMerchantForms {
-    public static final int VILLAGE_DIALOGUE = 6;
+    public static final int VILLAGE_DIALOGUE = 6, MORPH_DIALOGUE = 7, MATURE_MORPH_DIALOGUE = 8;
     private MountMerchantForms() { }
     public static boolean villageFaction(PlayerEntity player) {
         return FormUtils.getPlayerForm(player).getFormGroup() == RegPlayerForms.ALLAY_FORM
@@ -23,10 +23,12 @@ public final class MountMerchantForms {
     }
     public static boolean convertible(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
-        return EarthenDrake.stage(player) >= 0 || form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE;
+        return DrakeMounts.drake(player) || form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE;
     }
     public static int dialogue(PlayerEntity player) {
         if (villageFaction(player)) return VILLAGE_DIALOGUE;
+        if (sscextras.bodymorph.MoldedDrake.active(player))
+            return sscextras.bodymorph.MoldedDrake.complete(player) ? MATURE_MORPH_DIALOGUE : MORPH_DIALOGUE;
         int stage = EarthenDrake.stage(player);
         if (stage >= 0) return stage >= 2 ? 3 : 2;
         if (convertible(player)) return 0;
@@ -34,6 +36,7 @@ public final class MountMerchantForms {
     }
     public static String recruit(PlayerEntity player) {
         if (!convertible(player)) return null;
+        if (sscextras.bodymorph.MoldedDrake.active(player)) return "morph_recruit";
         if (TamingCollar.worn(player) || CollarSlots.get(player).stream().anyMatch(slot -> slot.stack().isOf(Collars.CURSED)
                 && Collars.infusion(slot.stack()) == EarthenDrake.CURSE)) return "lost";
         if (EarthenDrake.stage(player) == 3 || EarthenDrake.stage(player) >= 0 && DrakeFeralization.feral(player)) return "return";

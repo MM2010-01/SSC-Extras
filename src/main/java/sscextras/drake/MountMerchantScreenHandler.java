@@ -46,10 +46,13 @@ public final class MountMerchantScreenHandler extends ScreenHandler {
     public boolean confirming() { return phase() == 2; }
     public int dialogue() { return state.get(3); }
     public boolean merchandise() { return dialogue() == MERCHANDISE_DIALOGUE; }
+    public boolean morph() { return dialogue() == MountMerchantForms.MORPH_DIALOGUE || dialogue() == MountMerchantForms.MATURE_MORPH_DIALOGUE; }
     public boolean villageFaction() { return dialogue() == MountMerchantForms.VILLAGE_DIALOGUE; }
     public Text greeting() {
         return merchandise() ? Text.translatable("message.ssc-extras.merchant.greeting.waiting", MountMerchantForms.name(customer))
                 : villageFaction() ? Text.translatable("message.ssc-extras.merchant.greeting.village")
+                : morph() ? Text.translatable("message.ssc-extras.merchant.greeting."
+                        + (dialogue() == MountMerchantForms.MORPH_DIALOGUE ? "morph" : "morph_permanent"))
                 : Text.translatable("message.ssc-extras.merchant.greeting." + new String[]{"human", "other", "drake", "drake", "feral"}[dialogue()]);
     }
     public boolean present(int row) { return state.get(4 + row) != 0; }

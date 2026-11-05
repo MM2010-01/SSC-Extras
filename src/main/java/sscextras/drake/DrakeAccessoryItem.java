@@ -49,7 +49,7 @@ public class DrakeAccessoryItem extends AccessoryItem {
                 && (data.slot().getPath().equals(sscextras.collar.AccessoryEquipment.isFlatSlot(data) ? curiosSlot() : group + "/" + slot)
                     || this == DrakeEquipment.CLAW_TIPS && data.slot().getPath().equals(
                             sscextras.collar.AccessoryEquipment.isFlatSlot(data) ? "feet" : "feet/shoes"))
-                && (!stack.isOf(Items.SADDLE) || EarthenDrake.stage(player) >= 0 || DrakeRiding.quadruped(player))
+                && (!stack.isOf(Items.SADDLE) || DrakeMounts.drake(player) || DrakeRiding.quadruped(player))
                 && (!permanentOnly || EarthenDrake.traitStage(player) == 3);
     }
 
@@ -83,6 +83,8 @@ public class DrakeAccessoryItem extends AccessoryItem {
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> tooltip, TooltipContext context) {
         tooltip.add(Text.translatable("tooltip.ssc-extras." + description).formatted(Formatting.GRAY));
+        if (this == DrakeEquipment.RIDERS_CHEST)
+            tooltip.add(Text.translatable("tooltip.ssc-extras.riders_chest.controls").formatted(Formatting.GRAY));
         if (CleansedEquipment.isCleansed(stack))
             tooltip.add(Text.translatable("tooltip.ssc-extras.cleansed").formatted(Formatting.AQUA));
         if (this == DrakeEquipment.CLAW_TIPS)

@@ -29,6 +29,7 @@ public final class DrakeRiding {
     }
 
     public interface State {
+        void sscExtras$refreshMountStance();
         Input sscExtras$getRiderInput();
         void sscExtras$setRiderInput(Input input);
         RiderChestInventory sscExtras$getChest();
@@ -46,7 +47,7 @@ public final class DrakeRiding {
 
     public static boolean mountForm(PlayerEntity player) {
         int stage = EarthenDrake.stage(player);
-        return stage >= 2 || stage >= 0 && DrakeSoulbinding.drakeSoul(player);
+        return sscextras.bodymorph.MoldedDrake.active(player) || stage >= 2 || stage >= 0 && DrakeSoulbinding.drakeSoul(player);
     }
     /** Shared posture admission for saddles; faction and stable ownership remain separate. */
     public static boolean quadruped(PlayerEntity player) {
@@ -64,7 +65,10 @@ public final class DrakeRiding {
             // The seated player's pelvis is .4 blocks above its vehicle offset.
             return Math.max(.05,virtuoel.pehkui.util.ScaleUtils.getModelHeightScale(player)-.4);
         // Vanilla adds the passenger's own height offset; this is the saddle seat above the current body's back.
-        return Math.max(.2,player.getHeight()*.75);
+        // Neck growth raises the head/bounds, not the torso carrying the saddle.
+        double neckLift = sscextras.bodymorph.NeckMorph.eyeLift(player, player.getPose())
+                * virtuoel.pehkui.util.ScaleUtils.getBoundingBoxHeightScale(player);
+        return Math.max(.2,(player.getHeight() - neckLift)*.75);
     }
 
     public static boolean canCarryPillager(PlayerEntity player) {

@@ -30,7 +30,7 @@ public final class DrakeHaySleep {
     }
 
     public static boolean isHayBed(LivingEntity entity, BlockPos pos) {
-        return entity instanceof PlayerEntity player && EarthenDrake.stage(player) >= 0 && pos != null
+        return entity instanceof PlayerEntity player && DrakeMounts.drake(player) && pos != null
                 && entity.getWorld().getBlockState(pos).isOf(Blocks.HAY_BLOCK) && patch(entity.getWorld(), pos) != null;
     }
 
@@ -39,7 +39,7 @@ public final class DrakeHaySleep {
     public static boolean sleep(ServerPlayerEntity player, BlockPos clicked) {
         var world = player.getServerWorld();
         var corner = patch(world, clicked);
-        if (EarthenDrake.stage(player) < 0 || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
+        if (!DrakeMounts.drake(player) || !player.isAlive() || player.isSpectator() || player.isSleeping()) return false;
         if (corner == null) { player.sendMessage(Text.translatable("message.ssc-extras.drake.hay_patch"), true); return false; }
         PlayerEntity.SleepFailureReason failure = null;
         if (!world.getDimension().natural()) failure = PlayerEntity.SleepFailureReason.NOT_POSSIBLE_HERE;
@@ -63,7 +63,7 @@ public final class DrakeHaySleep {
 
     public static void register() {
         UseBlockCallback.EVENT.register((player, world, hand, hit) -> {
-            if (hand != Hand.MAIN_HAND || player.isSpectator() || player.isSneaking() || EarthenDrake.stage(player) < 0
+            if (hand != Hand.MAIN_HAND || player.isSpectator() || player.isSneaking() || !DrakeMounts.drake(player)
                     || !world.getBlockState(hit.getBlockPos()).isOf(Blocks.HAY_BLOCK)) return ActionResult.PASS;
             if (!world.isClient) sleep((ServerPlayerEntity)player, hit.getBlockPos());
             return ActionResult.SUCCESS;

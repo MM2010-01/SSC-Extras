@@ -53,7 +53,8 @@ public final class DrakeCaptureGoal extends Goal {
     }
 
     private static boolean cursedHarness(PlayerEntity player) {
-        return !DrakeEquipment.equipped(player, DrakeEquipment.REINS).isEmpty()
+        return sscextras.bodymorph.MoldedDrake.active(player) ? DrakeFaction.harnessed(player)
+                : !DrakeEquipment.equipped(player, DrakeEquipment.REINS).isEmpty()
                 && !DrakeEquipment.equipped(player, DrakeEquipment.SADDLE).isEmpty();
     }
 
@@ -68,7 +69,7 @@ public final class DrakeCaptureGoal extends Goal {
         if (DrakeRoaming.mustReturn(player, claim)) return false;
         if (claim.tryingToEscape) return DrakeLeashing.holder(player) == pillager
                 || hunting(player) || DrakeEscapePursuit.detects(pillager, player);
-        return recallTime(pillager.getWorld()) || EarthenDrake.stage(player) < 2;
+        return recallTime(pillager.getWorld()) || !DrakeMounts.ready(player);
     }
 
     public static boolean near(DrakeStablePiece piece, Vec3d position) {
@@ -229,7 +230,7 @@ public final class DrakeCaptureGoal extends Goal {
         var claim = DrakeOutpostOwnership.claim(player);
         if (claim != null && claim.matches(player.getWorld(), stable) && !claim.soulbound
                 && !claim.stall().contains(player.getPos()) && DrakeEscapePursuit.detects(pillager, player)
-                && (claim.tryingToEscape || EarthenDrake.stage(player) < 2)) {
+                && (claim.tryingToEscape || !DrakeMounts.ready(player))) {
             if (!claim.tryingToEscape) {
                 claim.tryingToEscape = true;
                 DrakeOutpostOwnership.get(player.getServer()).markDirty();
@@ -325,14 +326,14 @@ public final class DrakeCaptureGoal extends Goal {
                 boolean dismounted = player.hasVehicle();
                 if (dismounted) player.stopRiding();
                 if (player.hasVehicle()) return;
-                if (!hunting && !dismounted && !pillager.hasVehicle() && EarthenDrake.stage(player) >= 2
+                if (!hunting && !dismounted && !pillager.hasVehicle() && DrakeMounts.ready(player)
                         && DrakeRiding.canCarryPillager(player) && pillager.getRandom().nextBoolean() && DrakeBattleGoal.of(pillager).recall(player, stable)) {
                     complete = true; return;
                 }
                 if (!DrakeLeashing.attachPillager(player, pillager)) return;
                 if (pursuit != null) pursuit.finish();
                 var claim = DrakeOutpostOwnership.claim(player);
-                if (claim != null && claim.matches(player.getWorld(), stable) && EarthenDrake.stage(player) < 2
+                if (claim != null && claim.matches(player.getWorld(), stable) && !DrakeMounts.ready(player)
                         && !claim.stall().contains(player.getPos()) && !claim.tryingToEscape) {
                     claim.tryingToEscape = true;
                     DrakeOutpostOwnership.get(player.getServer()).markDirty();

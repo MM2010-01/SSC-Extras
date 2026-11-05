@@ -44,13 +44,12 @@ public final class DrakeFaction {
     }
 
     public static boolean harnessed(PlayerEntity player) {
-        return !DrakeEquipment.equipped(player, DrakeEquipment.REINS).isEmpty()
-                && !DrakeEquipment.saddle(player).isEmpty();
+        return DrakeEquipment.hasReins(player) && !DrakeEquipment.saddle(player).isEmpty();
     }
 
     public static boolean friendly(PlayerEntity player) {
         if (harnessed(player)) return true;
-        return EarthenDrake.stage(player) == 3 && player.getWorld().getTime()
+        return (EarthenDrake.stage(player) == 3 || sscextras.bodymorph.MoldedDrake.active(player)) && player.getWorld().getTime()
                 - AttackEntityDataTracker.lastAttackPillagerTimeMap.getOrDefault(player.getUuid(), -1200L) >= 1200;
     }
 
@@ -81,7 +80,7 @@ public final class DrakeFaction {
     public static void damaged(Entity target, DamageSource source) {
         if (target.getWorld().isClient) return;
         if (source.getAttacker() instanceof PlayerEntity player
-                && EarthenDrake.stage(player) == 3 && member(target))
+                && (EarthenDrake.stage(player) == 3 || sscextras.bodymorph.MoldedDrake.active(player)) && member(target))
             AttackEntityDataTracker.onPlayerAttack(player, target, player.getWorld());
         if (source.getAttacker() instanceof PlayerEntity player && target instanceof LivingEntity enemy)
             defend(player, enemy);
@@ -168,18 +167,18 @@ public final class DrakeFaction {
 
     public static DrakeAccessoryItem missingPiece(PlayerEntity player) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return null;
-        boolean reins = !DrakeEquipment.equipped(player, DrakeEquipment.REINS).isEmpty();
+        boolean reins = DrakeEquipment.hasReins(player);
         boolean saddle = !DrakeEquipment.saddle(player).isEmpty();
         boolean upgrade = BlindingRein.needsUpgrade(player);
         if (reins && saddle && !upgrade) return null;
-        boolean cursedPiece = reins || !DrakeEquipment.equipped(player, DrakeEquipment.SADDLE).isEmpty();
+        boolean cursedPiece = !DrakeEquipment.equipped(player, DrakeEquipment.REINS).isEmpty() || !DrakeEquipment.equipped(player, DrakeEquipment.SADDLE).isEmpty();
         var pending = sscextras.CreatureInstinct.getTarget(player);
         boolean pendingDrake = sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) < 0
                 && (pending != null && pending.getFormGroup() == EarthenDrake.GROUP
                 || player.hasStatusEffect(EarthenDrake.CURSE) || player.hasStatusEffect(EarthenDrake.POTION_EFFECT));
         var rules = player.getWorld().getGameRules();
         boolean drakeRecruiting = rules.getBoolean(SscExtrasGameRules.PILLAGER_RECRUIT_DRAKE)
-                && (EarthenDrake.stage(player) >= 0 || cursedPiece || pendingDrake);
+                && (DrakeMounts.drake(player) || cursedPiece || pendingDrake);
         boolean uncursedRecruiting = rules.getBoolean(SscExtrasGameRules.PILLAGER_RECRUIT_UNCURSED)
                 && sscextras.player.SscForms.stage(FormUtils.getPlayerForm(player)) < 0
                 && (!EffectManager.hasTransformativeEffect(player) || cursedPiece || pendingDrake);
@@ -247,6 +246,7 @@ public final class DrakeFaction {
 
         @Override public void start() {
             equipping = true;
+            if (sscextras.bodymorph.MoldedDrake.active(wearer)) DrakeDialogue.say(wearer, "morph_recruit");
             nextEquip = pillager.age;
             pillager.clearActiveItem();
             pillager.setCharging(false);

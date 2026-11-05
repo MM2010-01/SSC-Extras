@@ -60,8 +60,5 @@ public final class MetalCuffsItem extends AccessoryItem {
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("tooltip.ssc-extras.metal_cuffs.suppress").formatted(Formatting.GRAY));
-        lines.add(Text.translatable("tooltip.ssc-extras.metal_cuffs.first").formatted(Formatting.GRAY));
-        lines.add(Text.translatable("tooltip.ssc-extras.metal_cuffs.pair").formatted(Formatting.GRAY));
-        lines.add(Text.translatable("tooltip.ssc-extras.metal_cuffs.durability").formatted(Formatting.GRAY));
     }
 }

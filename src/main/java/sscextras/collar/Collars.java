@@ -143,6 +143,8 @@ public final class Collars {
         if (TamingCollar.worn(player)) return true;
         var slots = CollarSlots.get(player);
         if (slots.isEmpty()) return false;
+        if (sscextras.bodymorph.MoldedDrake.active(player)
+                && slots.stream().anyMatch(slot -> slot.stack().getItem() instanceof sscextras.bodymorph.AbstractMoldItem)) return false;
         if (slots.stream().noneMatch(slot -> slot.get(player).isOf(CURSED))) {
             for (var slot : CollarSlots.includingLegacy(player)) {
                 if (!slot.clear(player, player.getInventory()::offerOrDrop)) return false;

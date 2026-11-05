@@ -29,7 +29,7 @@ public final class PlayerConsumption {
         return actor.getStackInHand(hand).isOf(item) && !actor.isSpectator() && !target.isSpectator()
                 && actor.isAlive() && target.isAlive() && actor.getWorld() == target.getWorld() && actor.squaredDistanceTo(target) <= 36;
     }
-    public static void eaten(ServerPlayerEntity actor, ServerPlayerEntity target, ItemStack held) {
+    public static void eaten(net.minecraft.entity.LivingEntity actor, ServerPlayerEntity target, ItemStack held) {
         Criteria.CONSUME_ITEM.trigger(target, held);
         target.incrementStat(Stats.USED.getOrCreateStat(held.getItem()));
         target.emitGameEvent(GameEvent.EAT);

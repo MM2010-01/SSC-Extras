@@ -1,0 +1,8 @@
+{
+  "amount": 1,
+  "order": 110,
+  "icon": "ssc-extras:item/spine_stretcher",
+  "validator_predicates": [
+    "trinkets:tag"
+  ]
+}

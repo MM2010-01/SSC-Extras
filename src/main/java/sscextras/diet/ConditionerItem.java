@@ -49,7 +49,8 @@ public final class ConditionerItem extends Item {
         player.playerScreenHandler.onContentChanged(player.getInventory());
         if (player.currentScreenHandler instanceof net.minecraft.screen.CraftingScreenHandler)
             player.currentScreenHandler.onContentChanged(player.getInventory());
-        player.currentScreenHandler.sendContentUpdates();
+        // Native crafting callbacks send their result slots. During respawn, accessory
+        // slots can still refer to inventories being copied; do not traverse them here.
     }
     public static void register() {
         for (var item : ALL) {

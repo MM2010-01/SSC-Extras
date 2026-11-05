@@ -16,7 +16,7 @@ public final class DrakeRoaming {
     static boolean mustReturn(PlayerEntity player, DrakeOutpostOwnership.Claim claim) {
         return claim.soulbound && player.isAlive() && !player.isCreative() && !player.isSpectator()
                 && !player.isSleeping() && !player.hasVehicle() && !player.hasPassengers()
-                && !claim.awaitingRespawn && EarthenDrake.stage(player) >= 0
+                && !claim.awaitingRespawn && DrakeMounts.drake(player)
                 && claim.world.equals(player.getWorld().getRegistryKey()) && !DrakeSoulbinding.ritualActive(player)
                 && !DrakeCaptureGoal.near(claim.stable, player.getPos(),
                         DrakeStableLayout.roamRange(claim.stable) - (claim.returning ? 2 : 0));
@@ -33,7 +33,7 @@ public final class DrakeRoaming {
         if (MountMarket.get(player.getServer()).busy(player)) return;
         if (claim.pursuit != null) claim.pursuit.active();
         if (escapeHint(player, claim)) return;
-        if (!player.isAlive() || player.isCreative() || player.isSpectator() || EarthenDrake.stage(player) < 0
+        if (!player.isAlive() || player.isCreative() || player.isSpectator() || !DrakeMounts.drake(player)
                 || !claim.world.equals(player.getWorld().getRegistryKey()) || player.hasPassengers()) {
             claim.seenSince = -1; claim.witness = claim.escort = 0;
             claim.outside = claim.spotted = claim.warnedEdge = false;
@@ -142,7 +142,7 @@ public final class DrakeRoaming {
 
     private static boolean roaming(PlayerEntity player, DrakeOutpostOwnership.Claim claim) {
         return player.isAlive() && !player.isCreative() && !player.isSpectator() && !player.isSleeping()
-                && EarthenDrake.stage(player) >= 2 && claim.world.equals(player.getWorld().getRegistryKey())
+                && DrakeMounts.ready(player) && claim.world.equals(player.getWorld().getRegistryKey())
                 && !DrakeCaptureGoal.recallTime(player.getWorld()) && !player.hasVehicle() && !player.hasPassengers()
                 && !mustReturn(player, claim) && !claim.returning && !DrakeBattleGoal.assigned(player) && !DrakeSoulbinding.ritualActive(player)
                 && !BondOfTheBeastCompat.hasOwner(player)

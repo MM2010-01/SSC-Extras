@@ -29,6 +29,7 @@ public abstract class DrakeRidingEntityMixin implements DrakeRiding.State {
     @Unique private net.minecraft.entity.mob.PillagerEntity sscExtras$battleRider;
     @Unique private long sscExtras$nextPatrol;
     @Unique private MountRideSession sscExtras$rideSession;
+    @Unique private sscextras.player.PlayerStance.Request sscExtras$morphSeat;
     public MountRideSession sscExtras$rideSession() { return sscExtras$rideSession; }
     public void sscExtras$rideSession(MountRideSession session) { sscExtras$rideSession = session; }
     public long sscExtras$nextPatrol() { return sscExtras$nextPatrol; }
@@ -41,8 +42,21 @@ public abstract class DrakeRidingEntityMixin implements DrakeRiding.State {
     public net.minecraft.entity.mob.PillagerEntity sscExtras$battleRider() { return sscExtras$battleRider; }
     public void sscExtras$battleRider(net.minecraft.entity.mob.PillagerEntity id) { sscExtras$battleRider = id; }
 
+    public void sscExtras$refreshMountStance() {
+        if ((Object)this instanceof ServerPlayerEntity player) {
+            if (sscextras.bodymorph.MoldedDrake.active(player) && player.hasPassengers()) {
+                if (sscExtras$morphSeat == null || !sscExtras$morphSeat.active())
+                    sscExtras$morphSeat = sscextras.player.PlayerStance.request(player, EarthenDrake.id("morph_mount"),
+                            sscextras.player.PlayerStance.Stance.QUADRUPEDAL);
+            } else if (sscExtras$morphSeat != null) {
+                sscExtras$morphSeat.close(); sscExtras$morphSeat = null;
+            }
+        }
+    }
+
     @Inject(method = {"addPassenger", "removePassenger"}, at = @At("TAIL"))
     private void sscExtras$syncOwnerPassenger(Entity passenger, CallbackInfo ci) {
+        sscExtras$refreshMountStance();
         if ((Object)this instanceof ServerPlayerEntity player) MountRideSession.sample(player);
         if (passenger instanceof net.minecraft.entity.mob.PillagerEntity && (Object)this instanceof net.minecraft.entity.LivingEntity living
                 && !living.hasPassenger(passenger)) living.setSprinting(false);

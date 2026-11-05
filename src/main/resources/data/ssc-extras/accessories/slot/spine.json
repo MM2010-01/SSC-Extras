@@ -1,0 +1,9 @@
+{
+  "amount": 1,
+  "operation": "set",
+  "order": 110,
+  "icon": "ssc-extras:item/spine_stretcher",
+  "validators": [
+    "accessories:tag"
+  ]
+}

@@ -39,6 +39,7 @@ public final class FormLifecycle {
             if (newForm.getFormGroup() == EarthenDrake.GROUP)
                 PowerHolderComponent.getPowers(player, DrakeBodyPower.class).forEach(DrakeBodyPower::refreshSize);
             DrakeFeralization.formChanged(player);
+            ((sscextras.drake.DrakeRiding.State)player).sscExtras$refreshMountStance();
             if (newForm.getFormGroup() == RuneboundGuardian.GROUP)
                 PowerHolderComponent.getPowers(player, GuardianBodyPower.class).forEach(GuardianBodyPower::resize);
         });

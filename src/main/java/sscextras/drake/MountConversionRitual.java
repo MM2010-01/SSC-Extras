@@ -34,7 +34,8 @@ public final class MountConversionRitual extends NpcEvent {
                 RitualStage.afterAndWhen("answer", pretend ? 60 : 0, ritual -> ritual.merchant.squaredDistanceTo(ritual.player) <= 4, MountConversionRitual::harness),
                 RitualStage.afterAndWhen("pen", 0, ritual -> ritual.merchant.pen().contains(ritual.player.getPos())
                         && ritual.player.getBoundingBox().minZ >= ritual.merchant.gate().getZ() + 1, MountConversionRitual::tie),
-                new RitualStage<>("convert", 0, ritual -> EarthenDrake.stage(ritual.player) >= 2 && !ritual.transforming(),
+                new RitualStage<>("convert", 0, ritual -> DrakeMounts.ready(ritual.player)
+                        && !DrakeMounts.needsClawthorn(ritual.player) && !ritual.transforming(),
                         RitualStage.Completion.WHEN, 72000, RitualStage.Fallback.pause(), RitualStage.Fallback.cancel(), ritual -> {
                             MountMerchantEntity.say(ritual.player, ritual.merchant.capturedSeller() ? "captured_ready" : "ready");
                             MountMerchantEntity.say(ritual.player, "return_to_counter"); return true;
@@ -44,7 +45,9 @@ public final class MountConversionRitual extends NpcEvent {
     private boolean harness() {
         for (var item : List.of(DrakeEquipment.REINS, DrakeEquipment.SADDLE))
             if (!DrakeEquipment.equipHarnessPiece(player, item)) return false;
-        if (sscextras.collar.CollarSlots.includingLegacy(player).stream().noneMatch(slot -> slot.stack().getItem() instanceof sscextras.collar.CollarItem)) {
+        if (sscextras.collar.CollarSlots.includingLegacy(player).stream().noneMatch(slot -> slot.stack().getItem() instanceof sscextras.collar.CollarItem)
+                && !(sscextras.bodymorph.MoldedDrake.active(player) && sscextras.collar.CollarSlots.get(player).stream()
+                    .anyMatch(slot -> slot.stack().getItem() instanceof sscextras.bodymorph.AbstractMoldItem))) {
             if (!sscextras.collar.Collars.equipNamedDrake(player, DrakeMountNames.choose(player.getRandom()))) return false;
             MountMerchantEntity.say(player, "collar");
         }
@@ -89,7 +92,7 @@ public final class MountConversionRitual extends NpcEvent {
                 clearFeeding(); merchant.getNavigation().stop(); return true;
             }
             ((DrakeStableNavigation)merchant.getNavigation()).close(merchant.gate());
-            if (EarthenDrake.stage(player) < 2 && !transforming()) convert();
+            if ((!DrakeMounts.ready(player) || DrakeMounts.needsClawthorn(player)) && !transforming()) convert();
             else clearFeeding();
         }
         var result = stages.tick(this, 1, true);
@@ -97,7 +100,8 @@ public final class MountConversionRitual extends NpcEvent {
         return result != RitualStageRunner.Result.CANCELLED;
     }
     private void convert() {
-        for (var drake : merchant.stock()) {
+        boolean morph = sscextras.bodymorph.MoldedDrake.active(player);
+        for (var drake : morph ? List.<StableDrakeEntity>of() : merchant.stock()) {
             drake.getLookControl().lookAt(player, 30, 30);
             if (drake.squaredDistanceTo(player) > 6.25) {
                 if (merchant.age % 20 == 0) drake.getNavigation().startMovingTo(player, .6);
@@ -118,12 +122,15 @@ public final class MountConversionRitual extends NpcEvent {
         }
         merchant.getNavigation().stop();
         if (player.isUsingItem()) { clearFeeding(); return; }
-        var catalyst = new ItemStack(RegCustomItem.CATALYST);
+        var catalyst = morph ? sscextras.bodymorph.Clawthorn.ITEM.getDefaultStack() : new ItemStack(RegCustomItem.CATALYST);
+        if (morph && feeding == 0) MountMerchantEntity.say(player, "morph_clawthorn");
         ((DrakeFaction.EquipmentDisplay)(Object)merchant).sscExtras$showEquipment(catalyst);
         DrakeSoulbinding.role(merchant, DrakeSoulbinding.FEEDING);
         DrakeFeedGoal.chew(player, catalyst, ++feeding);
         if (feeding >= DrakeSoulbinding.FEED_TICKS) {
-            catalyst.finishUsing(player.getWorld(), player); merchant.swingHand(Hand.MAIN_HAND);
+            if (morph) sscextras.bodymorph.Clawthorn.ITEM.feedGrowth(merchant, player, catalyst);
+            else catalyst.finishUsing(player.getWorld(), player);
+            merchant.swingHand(Hand.MAIN_HAND);
             clearFeeding();
         }
     }

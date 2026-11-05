@@ -187,7 +187,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
                 claim.confiscation.adjust(5);
                 claim.confiscation.misbehaved = true;
                 claim.tryingToEscape = false;
-                if (EarthenDrake.stage(player) < 2) {
+                if (!DrakeMounts.ready(player)) {
                     claim.escapeCatalystDue = true;
                     claim.nextMeal = 0;
                 }
@@ -222,7 +222,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
         if (!(player.getWorld() instanceof ServerWorld world) || claim(player) != null || player.isCreative()
                 || MountMarket.playerOwned(player) || MountMarket.get(player.getServer()).busy(player)
                 || !DrakeLeashing.eligible(player) || !DrakeLeashing.attached(player)
-                || DrakeEquipment.equipped(player, DrakeEquipment.REINS).isEmpty()) return;
+                || !DrakeEquipment.hasReins(player)) return;
         var holder = DrakeLeashing.holder(player);
         var stable = holder instanceof PillagerEntity keeper ? ((DrakeStableNavigation)keeper.getNavigation()).stable()
                 : DrakeCaptureGoal.findStable(world, player.getBlockPos());
@@ -288,7 +288,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
         if (claim == null) { registerLeashed(player); claim = claim(player); }
         if (claim == null) { registerCollared(player); claim = claim(player); }
         if (claim == null) { display(player, ""); DrakeFeralization.sync(player, null); return; }
-        if (claim.escapeCatalystDue && EarthenDrake.stage(player) >= 2) {
+        if (claim.escapeCatalystDue && DrakeMounts.ready(player)) {
             claim.escapeCatalystDue = false;
             get(player.getServer()).markDirty();
         }
@@ -338,7 +338,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
     }
 
     private static void introduce(PlayerEntity player, Claim claim) {
-        if (EarthenDrake.stage(player) < 0 || player.isSleeping() || !player.isAlive() || player.isSpectator()
+        if (!DrakeMounts.drake(player) || player.isSleeping() || !player.isAlive() || player.isSpectator()
                 || !claim.world.equals(player.getWorld().getRegistryKey())
                 || !DrakeCaptureGoal.near(claim.stable, player.getPos(), 16)
                 || sscextras.player.SscTransforms.transforming(player)) return;
@@ -359,8 +359,10 @@ public final class DrakeOutpostOwnership extends PersistentState {
 
     public static void register() {
         DrakeSoulbinding.register();
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) ->
-                DrakeConfiscationGoal.unloaded(entity));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            DrakeConfiscationGoal.unloaded(entity);
+            DrakeFeedGoal.unloaded(entity);
+        });
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
             if (!(entity instanceof PlayerEntity player)) return;
             var claim = claim(player);

@@ -97,6 +97,8 @@ public final class DrakeConfiscation {
                                     boolean keepCatalysts) {
         var found = EnumSet.noneOf(Contraband.class);
         Predicate<ItemStack> take = stack -> !stack.isEmpty() && (initial ? !allowed(stack)
+                && !(sscextras.bodymorph.MoldedDrake.active(player) && (stack.getItem() instanceof sscextras.bodymorph.AbstractMoldItem
+                    || stack.isOf(sscextras.bodymorph.Clawthorn.ITEM) || stack.isOf(Items.SADDLE)))
                 && !(keepCatalysts && stack.isOf(RegCustomItem.CATALYST)) : contraband(stack) != null);
         // Let an open modded bag commit its menu edits before searching its backing item.
         if (player.currentScreenHandler != player.playerScreenHandler) {

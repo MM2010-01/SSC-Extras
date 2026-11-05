@@ -101,7 +101,7 @@ public final class MountMerchantScreen extends HandledScreen<MountMerchantScreen
             context.drawTextWrapped(textRenderer, text("consequence"), 18, 66, backgroundWidth - 36, 0xFF423522);
         } else if (handler.phase() != 0) {
             String line = handler.phase() == 4 ? "no_demand" : handler.phase() == 3 ? "other"
-                    : new String[]{"human", "other", "drake", "ready", "other"}[handler.dialogue()];
+                    : handler.morph() ? "morph" : new String[]{"human", "other", "drake", "ready", "other"}[handler.dialogue()];
             var dialogue = Text.translatable("message.ssc-extras.merchant.offer." + line);
             context.drawTextWrapped(textRenderer, dialogue, 18, 46, backgroundWidth - 36, 0xFF423522);
         } else {

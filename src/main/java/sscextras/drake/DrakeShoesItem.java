@@ -40,9 +40,9 @@ public final class DrakeShoesItem extends DrakeAccessoryItem {
     }
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> tooltip, TooltipContext context) {
+        tooltip.add(Text.translatable("tooltip.ssc-extras.iron_drake_shoes_durability").formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.ssc-extras.iron_drake_shoes_hands").formatted(Formatting.GRAY));
         tooltip.add(Text.translatable("tooltip.ssc-extras.iron_drake_shoes_feet").formatted(Formatting.GRAY));
-        tooltip.add(Text.translatable("tooltip.ssc-extras.iron_drake_shoes_durability").formatted(Formatting.GRAY));
         tooltip.add(Text.translatable(CleansedEquipment.isCleansed(stack)
                 ? "tooltip.ssc-extras.iron_drake_shoes_curse_cleansed" : "tooltip.ssc-extras.iron_drake_shoes_curse")
                 .formatted(Formatting.DARK_PURPLE));

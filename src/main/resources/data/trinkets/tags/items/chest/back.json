@@ -2,7 +2,6 @@
   "replace": false,
   "values": [
     "ssc-extras:cursed_saddle",
-    "minecraft:saddle",
-    "ssc-extras:spine_stretcher"
+    "minecraft:saddle"
   ]
 }

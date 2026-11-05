@@ -143,7 +143,7 @@ public final class DrakeConfiscationGoal extends Goal {
         }
         if (!state.initialDone) {
             if (!state.initialTaken) {
-                state.feedingCatalysts = EarthenDrake.stage(player) != 3;
+                state.feedingCatalysts = EarthenDrake.stage(player) != 3 && !sscextras.bodymorph.MoldedDrake.active(player);
                 DrakeDialogue.say(player, "confiscation");
                 DrakeConfiscation.take(player, storage, true, state.feedingCatalysts);
                 state.initialTaken = true;

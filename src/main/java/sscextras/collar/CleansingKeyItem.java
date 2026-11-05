@@ -132,8 +132,6 @@ public final class CleansingKeyItem extends Item {
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("tooltip.ssc-extras.cleansing_key.release").formatted(Formatting.GRAY));
-        lines.add(Text.translatable("tooltip.ssc-extras.cleansing_key.cleansed").formatted(Formatting.GRAY));
-        lines.add(Text.translatable("tooltip.ssc-extras.cleansing_key.smithing").formatted(Formatting.AQUA));
         lines.add(Text.translatable("tooltip.ssc-extras.cleansing_key.uses", stack.getMaxDamage() - stack.getDamage())
                 .formatted(Formatting.GRAY));
     }

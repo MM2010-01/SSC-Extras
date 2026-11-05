@@ -35,6 +35,5 @@ public final class GolemChiselItem extends Item {
 
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("tooltip.ssc-extras.golem_chisel"));
-        lines.add(Text.translatable("tooltip.ssc-extras.golem_chisel.transfer"));
     }
 }

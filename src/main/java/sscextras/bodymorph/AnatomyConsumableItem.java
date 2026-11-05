@@ -62,13 +62,8 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
         var state = BodyMorphState.get(target);
         // Choose the operation from the body before use; completed anatomy only exchanges color.
         boolean dyed = hasColor(held), grown = growthEffect().canGrow(target);
-        int growthStage = grown ? growthEffect().consumptionStage(target) : -1;
-        if (grown) {
-            if (!growthEffect().consume(target)) return false;
-            afterGrowth(target);
-            // A first bean on partially molded pads may start only the buff, even above 75%.
-            growthStage = growthEffect().canGrow(target) ? Math.min(2, growthStage) : 3;
-        } else if (!canExchangeColor(target, held)) return false;
+        int growthStage = grown ? consumeGrowth(target) : -1;
+        if (grown ? growthStage < 0 : !canExchangeColor(target, held)) return false;
         var sites = sites(target);
         if (sites.isEmpty()) return false;
         var output = held.copyWithCount(1);
@@ -96,8 +91,31 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
         target.sendMessage(Text.translatable("message.ssc-extras." + name + "." + hint), true);
         return true;
     }
+    private int consumeGrowth(ServerPlayerEntity target) {
+        int stage = growthEffect().consumptionStage(target);
+        if (!growthEffect().consume(target)) return -1;
+        afterGrowth(target);
+        // A first serving on partly molded anatomy can start only the timed course.
+        return growthEffect().canGrow(target) ? Math.min(2, stage) : 3;
+    }
+    /** NPC serving after its visible bite. Growth only; never extracts or changes existing dye. */
+    public final boolean feedGrowth(LivingEntity feeder, ServerPlayerEntity target, ItemStack serving) {
+        if (!feeder.isAlive() || feeder.isSpectator() || !target.isAlive() || target.isSpectator()
+                || feeder.getWorld() != target.getWorld() || feeder.squaredDistanceTo(target) > 4
+                || !serving.isOf(this) || hasColor(serving) || !growthEffect().canGrow(target)) return false;
+        int stage = consumeGrowth(target);
+        if (stage < 0) return false;
+        PlayerConsumption.eaten(feeder, target, serving);
+        serving.decrement(1);
+        BodyMorphState.get(target).sync(target);
+        target.getWorld().playSound(null, target.getBlockPos(), SoundEvents.ENTITY_GENERIC_EAT,
+                target.getSoundCategory(), .7f, 1);
+        target.sendMessage(Text.translatable("message.ssc-extras." + name + ".grown" + (stage > 0 ? "." + stage : "")), true);
+        return true;
+    }
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
         lines.add(Text.translatable("tooltip.ssc-extras." + name).formatted(Formatting.GRAY));
+        lines.add(Text.translatable("tooltip.ssc-extras." + name + ".dye").formatted(Formatting.GRAY));
         lines.add(Text.translatable("tooltip.ssc-extras.magic_beans.other").formatted(Formatting.DARK_PURPLE));
     }
 }

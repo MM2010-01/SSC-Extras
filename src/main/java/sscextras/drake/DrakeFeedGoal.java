@@ -24,7 +24,22 @@ public final class DrakeFeedGoal extends Goal {
     private DrakeOutpostOwnership.Claim feedingClaim;
     private ItemStack meal = ItemStack.EMPTY;
     private int nextSearch, started, nextBite, feedingTicks;
-    private boolean thrown, handFeeding, announced, catalyst;
+    private boolean thrown, handFeeding, announced, catalyst, clawthorn;
+    private FeedingRun feedingRun;
+
+    private final class FeedingRun extends sscextras.events.AssignedNpcEvent {
+        boolean begin(PillagerEntity actor, PlayerEntity target) {
+            return reserve(DrakeOutpostOwnership.get(actor.getServer()).assignments(),
+                    java.util.List.of(actor.getUuid(), target.getUuid()));
+        }
+        @Override protected void releaseParticipants() { clearPresentation(); }
+    }
+
+    static void unloaded(net.minecraft.entity.Entity entity) {
+        if (entity.getServer() == null) return;
+        var owner = DrakeOutpostOwnership.get(entity.getServer()).assignments().owner(entity.getUuid());
+        if (owner instanceof FeedingRun run) run.finish();
+    }
 
     public DrakeFeedGoal(PillagerEntity pillager) {
         this.pillager = pillager;
@@ -75,6 +90,11 @@ public final class DrakeFeedGoal extends Goal {
                 && !DrakeSoulbinding.ritualActive(player);
     }
 
+    private static boolean canFeedClawthorn(PlayerEntity player) {
+        return DrakeMounts.needsClawthorn(player) && !player.isCreative() && !player.isSleeping()
+                && !player.hasVehicle() && !player.hasPassengers() && !DrakeSoulbinding.ritualActive(player);
+    }
+
     static int catalystDelay(PlayerEntity player) { return 1200 + player.getRandom().nextInt(2401); }
     private static boolean acceptsMeat(PlayerEntity player) {
         return sscextras.diet.DietConditioning.multiplier(player, sscextras.diet.DietConditioning.Food.MEAT) > 0;
@@ -88,7 +108,7 @@ public final class DrakeFeedGoal extends Goal {
         player = pillager.getWorld().getEntitiesByClass(PlayerEntity.class, pillager.getBoundingBox().expand(12), candidate ->
                 inStall(candidate) && !candidate.isUsingItem() && !DrakeSoulbinding.ritualActive(candidate)
                 && DrakeOutpostOwnership.get(candidate.getServer()).assignments().owner(candidate.getUuid()) == null
-                && (candidate.getHungerManager().getFoodLevel() < 10 && acceptsMeat(candidate) || canFeedCatalyst(candidate)
+                && (canFeedClawthorn(candidate) || candidate.getHungerManager().getFoodLevel() < 10 && acceptsMeat(candidate) || canFeedCatalyst(candidate)
                     && (DrakeOutpostOwnership.claim(candidate).escapeCatalystDue
                         || DrakeOutpostOwnership.claim(candidate).nextCatalyst <= pillager.getWorld().getTime()))
                 && DrakeOutpostOwnership.claim(candidate).nextMeal <= pillager.getWorld().getTime()).stream()
@@ -101,6 +121,11 @@ public final class DrakeFeedGoal extends Goal {
         feedingTicks = 0;
         var claim = DrakeOutpostOwnership.claim(player);
         feedingClaim = claim;
+        clawthorn = canFeedClawthorn(player);
+        if (clawthorn) {
+            feedingRun = new FeedingRun();
+            if (!feedingRun.begin(pillager, player)) { thrown = true; return; }
+        }
         catalyst = canFeedCatalyst(player) && (claim.escapeCatalystDue
                 || (!acceptsMeat(player) || player.getHungerManager().getFoodLevel() >= 10)
                     && claim.nextCatalyst <= pillager.getWorld().getTime());
@@ -108,9 +133,10 @@ public final class DrakeFeedGoal extends Goal {
         claim.nextMeal = pillager.getWorld().getTime() + 200;
         DrakeOutpostOwnership.get(player.getServer()).markDirty();
         int slot = rawMeatSlot(player);
-        handFeeding = catalyst || earlyStage(player) && player.getHungerManager().getFoodLevel() <= 6 && slot >= 0
+        handFeeding = clawthorn || catalyst || earlyStage(player) && player.getHungerManager().getFoodLevel() <= 6 && slot >= 0
                 && !player.isCreative() && !player.isSleeping() && !player.hasVehicle() && !player.hasPassengers();
-        meal = catalyst ? new ItemStack(RegCustomItem.CATALYST) : handFeeding ? player.getInventory().getStack(slot).copyWithCount(1)
+        meal = clawthorn ? sscextras.bodymorph.Clawthorn.ITEM.getDefaultStack()
+                : catalyst ? new ItemStack(RegCustomItem.CATALYST) : handFeeding ? player.getInventory().getStack(slot).copyWithCount(1)
                 : new ItemStack(MEAT[pillager.getRandom().nextInt(MEAT.length)], 1 + pillager.getRandom().nextInt(2));
         pillager.clearActiveItem(); pillager.setCharging(false); pillager.setTarget(null);
         ((DrakeFaction.EquipmentDisplay)pillager).sscExtras$showEquipment(meal);
@@ -119,8 +145,9 @@ public final class DrakeFeedGoal extends Goal {
     @Override public boolean shouldContinue() {
         if (thrown || player == null || !inStall(player) || DrakeOutpostOwnership.claim(player) != feedingClaim
                 || pillager.hasVehicle() || DrakeFaction.fighting(pillager)
-                || DrakeOutpostOwnership.get(player.getServer()).assignments().owner(player.getUuid()) != null
+                || DrakeOutpostOwnership.get(player.getServer()).assignments().owner(player.getUuid()) != feedingRun
                 || DrakeSoulbinding.attendee(pillager) != null || DrakeSoulbinding.ritualActive(player)) return false;
+        if (clawthorn) return canFeedClawthorn(player) && pillager.age - started < 600;
         if (catalyst) return canFeedCatalyst(player) && pillager.age - started < 600;
         if (sscextras.diet.DietConditioning.blocks(player, meal)) return false;
         return handFeeding ? earlyStage(player) && player.canConsume(false) && !player.isCreative() && !player.isSleeping()
@@ -140,7 +167,7 @@ public final class DrakeFeedGoal extends Goal {
         thrown = true;
     }
 
-    @Override public boolean shouldRunEveryTick() { return catalyst; }
+    @Override public boolean shouldRunEveryTick() { return catalyst || clawthorn; }
 
     static void chew(PlayerEntity player, ItemStack food, int ticks) {
         if (ticks < 8 || ticks % 4 != 0) return;
@@ -156,7 +183,7 @@ public final class DrakeFeedGoal extends Goal {
     private void pauseFeeding() {
         nextBite = pillager.age + 40;
         feedingTicks = 0;
-        if (catalyst) DrakeSoulbinding.role(pillager, 0);
+        if (catalyst || clawthorn) DrakeSoulbinding.role(pillager, 0);
     }
 
     private void feedByHand() {
@@ -166,12 +193,18 @@ public final class DrakeFeedGoal extends Goal {
             return;
         }
         if (player.isUsingItem()) { pauseFeeding(); return; }
-        if (!announced) { DrakeDialogue.say(player, catalyst ? "catalyst_feed" : "hand_feed"); announced = true; }
-        if (catalyst) {
+        if (!announced) { DrakeDialogue.say(player, clawthorn ? "morph_clawthorn" : catalyst ? "catalyst_feed" : "hand_feed"); announced = true; }
+        if (catalyst || clawthorn) {
             DrakeSoulbinding.role(pillager, DrakeSoulbinding.FEEDING);
             chew(player, meal, ++feedingTicks);
             if (feedingTicks < DrakeSoulbinding.FEED_TICKS) return;
         } else if (pillager.age < nextBite) return;
+        if (clawthorn) {
+            thrown = sscextras.bodymorph.Clawthorn.ITEM.feedGrowth(pillager,
+                    (net.minecraft.server.network.ServerPlayerEntity)player, meal);
+            if (thrown) pillager.swingHand(Hand.MAIN_HAND);
+            return;
+        }
         nextBite = pillager.age + 40;
         int slot = catalyst ? -1 : rawMeatSlot(player);
         var food = slot < 0 ? meal.copyWithCount(1) : player.getInventory().getStack(slot);
@@ -215,8 +248,12 @@ public final class DrakeFeedGoal extends Goal {
 
     @Override public void stop() {
         if (handFeeding && player != null) DrakeOutpostOwnership.get(player.getServer()).markDirty();
-        if (catalyst && DrakeSoulbinding.role(pillager) == DrakeSoulbinding.FEEDING) DrakeSoulbinding.role(pillager, 0);
-        player = null; feedingClaim = null; meal = ItemStack.EMPTY; handFeeding = catalyst = false;
+        clearPresentation();
+        if (feedingRun != null) { feedingRun.finish(); feedingRun = null; }
+        player = null; feedingClaim = null; meal = ItemStack.EMPTY; handFeeding = catalyst = clawthorn = false;
+    }
+    private void clearPresentation() {
+        if ((catalyst || clawthorn) && DrakeSoulbinding.role(pillager) == DrakeSoulbinding.FEEDING) DrakeSoulbinding.role(pillager, 0);
         ((DrakeFaction.EquipmentDisplay)pillager).sscExtras$showEquipment(ItemStack.EMPTY);
         pillager.getNavigation().stop();
     }

@@ -94,6 +94,7 @@ public final class DrakeEquipment {
     /** NPC fitting preserves a matching harness and returns any displaced accessory intact. */
     public static boolean equipHarnessPiece(PlayerEntity player, DrakeAccessoryItem item) {
         if (player.getWorld().isClient || !player.isAlive() || player.isSpectator() || item != REINS && item != SADDLE) return false;
+        if (item == REINS && hasReins(player)) return true;
         String group = AccessoryEquipment.backend() == null ? item.group : "";
         String name = AccessoryEquipment.backend() == null ? item.slot : item.curiosSlot();
         var fit = AccessoryEquipment.forceEquip(player, group, name, item.getDefaultStack(),
@@ -216,7 +217,7 @@ public final class DrakeEquipment {
     }
 
     public static boolean canRide(Entity entity) {
-        return entity instanceof PlayerEntity player && player.isAlive() && !player.isSpectator() && (DrakeRiding.quadruped(player) || EarthenDrake.stage(player) == 3
+        return entity instanceof PlayerEntity player && player.isAlive() && !player.isSpectator() && (DrakeRiding.quadruped(player) || sscextras.bodymorph.MoldedDrake.active(player) || EarthenDrake.stage(player) == 3
                 || EarthenDrake.stage(player) >= 0 && DrakeSoulbinding.drakeSoul(player))
                 && !saddle(player).isEmpty() || entity instanceof StableDrakeEntity drake && drake.isSaddled();
     }
@@ -235,7 +236,8 @@ public final class DrakeEquipment {
     }
 
     public static boolean hasReins(Entity entity) {
-        return entity instanceof PlayerEntity player && !equipped(player, REINS).isEmpty()
+        return entity instanceof PlayerEntity player && (!equipped(player, REINS).isEmpty()
+                || !sscextras.bodymorph.Stretchers.SNOUT.equipped(player).isEmpty())
                 || entity instanceof StableDrakeEntity drake && drake.hasReins();
     }
 

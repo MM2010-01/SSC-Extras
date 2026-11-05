@@ -31,7 +31,7 @@ public final class DrakeLeashing {
     private DrakeLeashing() { }
     public static boolean eligible(PlayerEntity player) {
         return player.isAlive() && !player.isSpectator()
-                && (EarthenDrake.stage(player) >= 0 || originalWithReins(player));
+                && (DrakeMounts.drake(player) || originalWithReins(player));
     }
     public static boolean originalWithReins(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
