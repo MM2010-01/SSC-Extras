@@ -18,6 +18,7 @@
     "MoldedDrakeStatusMixin",
     "MoldedDrakeActivationMixin",
     "MoldedDrakeProgressionMixin",
+    "MoldedDrakeSelectionMixin",
     "CleansingSmithingMixin",
     "CursedLootRulesMixin",
     "GuardianVillagerTradeMixin",
@@ -158,6 +159,7 @@
     "FarmPlayerMixin"
   ],
   "client": [
+    "CartSlotPositionAccessor",
     "ControlledMovementClientMixin",
     "ControlledMovementNetworkMixin",
     "CartVillagerPoseMixin",

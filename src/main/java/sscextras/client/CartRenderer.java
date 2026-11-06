@@ -7,12 +7,13 @@ import net.minecraft.client.render.entity.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.*;
+import org.joml.Vector3f;
 import sscextras.cart.*;
 
 /** The saved cart meshes are loaded once; movement and opening rotate their authored joints. */
 public final class CartRenderer extends EntityRenderer<CartEntity> {
     private static final EnumMap<CartKind,Model> MODELS=new EnumMap<>(CartKind.class);
-    private record Model(RiggedMesh mesh,Map<String,List<RiggedMesh.Bone>> children) { }
+    private record Model(RiggedMesh mesh,Map<String,List<RiggedMesh.Bone>> children,Vector3f center,float itemScale) { }
     public CartRenderer(EntityRendererFactory.Context context) { super(context);shadowRadius=1.2f; }
     public static void reload() { MODELS.clear(); }
     private static Model model(CartKind kind) {
@@ -21,9 +22,21 @@ public final class CartRenderer extends EntityRenderer<CartEntity> {
                 var mesh=RiggedMesh.load(Carts.id("models/carts/"+key.model+".json"),Carts.id("textures/carts/"));
                 Map<String,List<RiggedMesh.Bone>> children=new HashMap<>();
                 for(var bone:mesh.bones.values())children.computeIfAbsent(bone.parent(),ignored->new ArrayList<>()).add(bone);
-                return new Model(mesh,children);
+                var bounds=RiggedMesh.bounds(mesh.bones.values().stream().flatMap(bone->bone.parts().stream()).toList());
+                var size=new Vector3f(bounds[1]).sub(bounds[0]);
+                return new Model(mesh,children,new Vector3f(bounds[0]).add(bounds[1]).mul(.5f),
+                        .9f/Math.max(size.x,Math.max(size.y,size.z)));
             } catch(IOException e) { throw new IllegalStateException("Cannot load saved cart model "+key.id,e); }
         });
+    }
+    /** Native item rendering of the same retained geometry, in its authored rest pose. */
+    public static void renderItem(CartKind kind,MatrixStack matrices,VertexConsumerProvider buffers,int light,int overlay) {
+        var model=model(kind);
+        matrices.push();matrices.translate(.5,.5,.5);
+        matrices.scale(model.itemScale,-model.itemScale,-model.itemScale);
+        matrices.translate(-model.center.x,-model.center.y,-model.center.z);
+        for(var bone:model.mesh.bones.values())renderParts(model,bone,matrices,buffers,light,overlay);
+        matrices.pop();
     }
     @Override public Identifier getTexture(CartEntity cart) { return Carts.id("textures/carts/cart_materials.png"); }
     @Override public boolean shouldRender(CartEntity entity,net.minecraft.client.render.Frustum frustum,double x,double y,double z) {
@@ -64,7 +77,6 @@ public final class CartRenderer extends EntityRenderer<CartEntity> {
         else if(name.equals("cargo_lid"))pitch=(float)Math.toRadians(-100*open);
         else if(name.endsWith("hopper_lid"))pitch=(float)Math.toRadians(-105*open);
         else if(name.equals("service_cover"))pitch=(float)Math.toRadians(-90*open);
-        else if(name.equals("tailgate"))pitch=(float)Math.toRadians(-95*open);
         else if(name.equals("park_leg"))pitch=(float)Math.toRadians(-90*(1-parked));
         else if(name.endsWith("row_lift"))pitch=(float)Math.toRadians(40*parked);
         else if(name.equals("rear_gate"))yaw=(float)Math.toRadians(90*MathHelper.lerp(delta,cart.previousGate,cart.gate));
@@ -73,8 +85,11 @@ public final class CartRenderer extends EntityRenderer<CartEntity> {
         if(yaw!=0)matrices.multiply(RotationAxis.POSITIVE_Y.rotation(yaw));
         if(pitch!=0)matrices.multiply(RotationAxis.POSITIVE_X.rotation(pitch));
         matrices.translate(-p.x,-p.y,-p.z);
-        for(var part:bone.parts())RiggedMesh.emit(part,matrices,null,buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(model.mesh.textures[part.texture()])),light,1,1,1,1,OverlayTexture.DEFAULT_UV);
+        renderParts(model,bone,matrices,buffers,light,OverlayTexture.DEFAULT_UV);
         for(var child:model.children.getOrDefault(name,List.of()))renderBone(model,child,cart,delta,matrices,buffers,light);
         matrices.pop();
+    }
+    private static void renderParts(Model model,RiggedMesh.Bone bone,MatrixStack matrices,VertexConsumerProvider buffers,int light,int overlay) {
+        for(var part:bone.parts())RiggedMesh.emit(part,matrices,null,buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(model.mesh.textures[part.texture()])),light,1,1,1,1,overlay);
     }
 }

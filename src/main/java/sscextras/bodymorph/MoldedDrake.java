@@ -10,8 +10,9 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
 import sscextras.player.SscTransforms;
 import sscextras.trainer.TrainerMorphs;
+import sscextras.trainer.QuadrupedalTrainer;
 
-/** Anatomy selects the native SSC stage; the form never writes growth back into the body. */
+/** Anatomy selects the stage; explicit native transformations can also select its anatomy. */
 public final class MoldedDrake {
     public static final IForm MORPH = RegPlayerForms.registerPlayerForm(new MoldedDrakeForm(false));
     public static final IForm FORM = RegPlayerForms.registerPlayerForm(new MoldedDrakeForm(true));
@@ -51,6 +52,22 @@ public final class MoldedDrake {
         BodyMorphs.onChange(MoldedDrake::finish);
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> finish(handler.player));
         ServerPlayerEvents.AFTER_RESPAWN.register((old, player, alive) -> finish(player));
+    }
+
+    /** Native transformation completion only, never a power reload or anatomy-driven stage change. */
+    public static void applySelection(PlayerEntity player, IForm form) {
+        if (!(player instanceof ServerPlayerEntity serverPlayer)) return;
+        if (form == FORM) {
+            BodyMorphs.set(player, java.util.Map.of(BodyParts.FACE, Stretchers.SNOUT_SHAPE,
+                    BodyParts.NECK, Stretchers.NECK_SHAPE, BodyParts.TAIL, Stretchers.TAIL_SHAPE),
+                    BodyMorphState.MAX_PROGRESS);
+            QuadrupedalTrainer.setProgress(serverPlayer, QuadrupedalTrainer.HANDS | QuadrupedalTrainer.FEET,
+                    BodyMorphState.MAX_PROGRESS, true);
+        } else if (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE) {
+            // Clear anatomy first so gait synchronization cannot restore the completed stage.
+            BodyMorphs.cure(serverPlayer);
+            QuadrupedalTrainer.cure(serverPlayer);
+        }
     }
 
     public static void finish(PlayerEntity player) {

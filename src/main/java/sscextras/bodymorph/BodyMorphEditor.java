@@ -39,8 +39,7 @@ public final class BodyMorphEditor {
             var shape = BodyMorphs.shape(binding.shape());
             var targets = BodyMorphs.targets(owners(id), binding.shape());
             String reason = !shape.supported().test(player) ? "unsupported"
-                    : !BodyMorphs.canFit(player, targets) ? "conflict"
-                    : !shape.prerequisite().test(player) ? "prerequisite" : "";
+                    : !BodyMorphs.canFit(player, targets) ? "conflict" : "";
             if (reason.isEmpty() && binding.growth() && binding.sites().stream().map(anatomy::get).anyMatch(view ->
                     view.present() && view.inherited() && !binding.shape().equals(view.shape())
                     && !(id.equals("pads") && TrainerMorphs.SHAPE.equals(view.shape())))) reason = "native";

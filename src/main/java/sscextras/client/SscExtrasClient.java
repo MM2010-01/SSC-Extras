@@ -101,6 +101,9 @@ public final class SscExtrasClient implements ClientModInitializer {
         HandledScreens.register(FeralEffigy.SCREEN, EffigyScreen::new);
         HandledScreens.register(sscextras.cart.Carts.SCREEN, CartScreen::new);
         sscextras.cart.Carts.TYPES.values().forEach(type->net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(type,CartRenderer::new));
+        sscextras.cart.Carts.ITEMS.forEach((kind,item)->
+                net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry.INSTANCE.register(item,
+                        (stack,mode,matrices,buffers,light,overlay)->CartRenderer.renderItem(kind,matrices,buffers,light,overlay)));
         HandledScreens.register(sscextras.diet.Trashcan.SCREEN, TrashcanScreen::new);
         HandledScreens.register(sscextras.drake.MountMerchants.SCREEN, MountMerchantScreen::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.drake.MountMerchants.MERCHANT, MountMerchantRenderer::new);
