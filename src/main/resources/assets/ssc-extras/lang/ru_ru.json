@@ -853,9 +853,9 @@
   "item.ssc-extras.harvester_seeder_cart": "Повозка-жатка-сеялка",
   "entity.ssc-extras.harvester_seeder_cart": "Повозка-жатка-сеялка",
   "tooltip.ssc-extras.cart.harvester_seeder_cart": "Собирает урожай и оставляет семя для повторного посева.",
-  "tooltip.ssc-extras.cart.hitch": "Используйте поводок, чтобы запрячь себя, верхового или ведомого зверя. С поводком присядьте и используйте повозку, чтобы отцепить её.",
+  "tooltip.ssc-extras.cart.hitch": "Нажмите поводком на повозку, затем на верховое существо. У оглобель существо может присесть, чтобы прицепить или отцепить повозку.",
   "tooltip.ssc-extras.cart.passengers": "Используйте, чтобы сесть. Используйте присев, чтобы посадить ближайшего гуманоида; если рядом никого нет — высадить пассажиров.",
-  "message.ssc-extras.cart.no_hauler": "Приведите подходящего зверя, сядьте на него или примите ездовой облик. Каждый тягловый зверь может тянуть одну повозку.",
+  "message.ssc-extras.cart.no_hauler": "Это существо не может взять повозку. Одно существо может тянуть только одну повозку.",
   "screen.ssc-extras.cart.page": "Страница %s / %s",
   "message.ssc-extras.farm.discipline_warning": "Оставайся на ферме и не трогай её имущество.",
   "message.ssc-extras.farm.blinding_warning": "Попадёшься ещё раз — и мы запечатаем твои беспокойные глаза.",
@@ -863,5 +863,7 @@
   "message.ssc-extras.farm.prepare_eyes": "Фермер придерживает твою тяжёлую каменную голову.",
   "message.ssc-extras.farm.seal_eyes": "Прохладная жидкость заполняет твои глазницы и начинает твердеть.",
   "message.ssc-extras.farm.smooth_eyes": "Зубило сглаживает свежий камень, закрывая последнюю полоску света.",
-  "message.ssc-extras.farm.eyes_sealed": "Твои глаза скрыты под гладким камнем. Ты больше ничего не видишь."
+  "message.ssc-extras.farm.eyes_sealed": "Твои глаза скрыты под гладким камнем. Ты больше ничего не видишь.",
+  "message.ssc-extras.cart.hitched": "Повозка прицеплена.",
+  "message.ssc-extras.cart.unhitched": "Повозка отцеплена."
 }

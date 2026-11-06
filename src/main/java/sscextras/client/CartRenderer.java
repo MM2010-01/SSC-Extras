@@ -42,12 +42,12 @@ public final class CartRenderer extends EntityRenderer<CartEntity> {
             var sideways=new Vec3d(forward.z,0,-forward.x);
             float mountYaw=MathHelper.lerpAngleDegrees(delta,mount.prevBodyYaw,mount.bodyYaw);
             var mountSide=new Vec3d(Math.cos(Math.toRadians(mountYaw)),0,Math.sin(Math.toRadians(mountYaw)));
-            for(int sign:new int[]{-1,1}) {
+            for(int sign:cart.handLed()?new int[]{1}:new int[]{-1,1}) {
                 double lx=sign*.71875*Math.cos(steer)-2.875*Math.sin(steer);
                 double lz=1.125+sign*.71875*Math.sin(steer)+2.875*Math.cos(steer);
                 var relative=sideways.multiply(lx).add(forward.multiply(lz)).add(0,1,0);
                 var start=cart.getLerpedPos(delta).add(relative);
-                var end=mount.getLerpedPos(delta).add(mountSide.multiply(sign*mount.getWidth()*.42)).add(0,mount.getHeight()*.55,0);
+                var end=cart.handLed()?mount.getLeashPos(delta):mount.getLerpedPos(delta).add(mountSide.multiply(sign*mount.getWidth()*.42)).add(0,mount.getHeight()*.55,0);
                 matrices.push();matrices.translate(relative.x,relative.y,relative.z);
                 DrakeLeashRenderer.line(cart.getWorld(),matrices,buffers,start,end);matrices.pop();
             }

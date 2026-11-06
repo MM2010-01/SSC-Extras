@@ -853,9 +853,9 @@
   "item.ssc-extras.harvester_seeder_cart": "收割播种车",
   "entity.ssc-extras.harvester_seeder_cart": "收割播种车",
   "tooltip.ssc-extras.cart.harvester_seeder_cart": "收获成熟作物，并留下一粒种子重新播种。",
-  "tooltip.ssc-extras.cart.hitch": "使用拴绳连接自己、骑乘的坐骑或牵引的坐骑。潜行使用拴绳可解除连接。",
+  "tooltip.ssc-extras.cart.hitch": "用拴绳点击车，再点击坐骑即可连接。坐骑可在车辕前按潜行键挂车或卸车。",
   "tooltip.ssc-extras.cart.passengers": "使用可乘坐。潜行使用可让附近的人形生物上车；附近无人时让乘客下车。",
-  "message.ssc-extras.cart.no_hauler": "请牵来或骑乘合适的坐骑，或使用可被骑乘的形态。每个牵引者只能拉一辆车。",
+  "message.ssc-extras.cart.no_hauler": "这只坐骑无法连接此车。每只坐骑只能拉一辆车。",
   "screen.ssc-extras.cart.page": "第 %s / %s 页",
   "message.ssc-extras.farm.discipline_warning": "待在农场里，别再破坏这里的东西。",
   "message.ssc-extras.farm.blinding_warning": "再被抓回来一次，我们就把你那双惹事的眼睛封起来。",
@@ -863,5 +863,7 @@
   "message.ssc-extras.farm.prepare_eyes": "农夫扶稳了你沉重的石头脑袋。",
   "message.ssc-extras.farm.seal_eyes": "冰凉的液体填入你的眼窝，开始凝固。",
   "message.ssc-extras.farm.smooth_eyes": "凿子将新凝成的石头刮平，最后一丝光也消失了。",
-  "message.ssc-extras.farm.eyes_sealed": "你的眼睛被封在光滑的石层下。你再也看不见了。"
+  "message.ssc-extras.farm.eyes_sealed": "你的眼睛被封在光滑的石层下。你再也看不见了。",
+  "message.ssc-extras.cart.hitched": "已挂上车。",
+  "message.ssc-extras.cart.unhitched": "已卸下车。"
 }

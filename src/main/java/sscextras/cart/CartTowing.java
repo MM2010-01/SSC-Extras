@@ -8,6 +8,8 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.ActionResult;
+import net.minecraft.text.Text;
 import sscextras.drake.DrakeRiding;
 import sscextras.golem.AbstractGolemForm;
 import sscextras.guardian.*;
@@ -20,6 +22,40 @@ public final class CartTowing {
         void sscExtras$towedCart(CartEntity cart);
     }
     private CartTowing() { }
+    public static boolean canLead(LivingEntity entity) {
+        return entity instanceof PlayerEntity player && player.isAlive() && !player.isSpectator()
+                && !player.hasVehicle() && !RuneboundGuardian.state(player).detached;
+    }
+    /** Called on the native sneak rising edge; holding sneak never repeats the action. */
+    public static void sneak(ServerPlayerEntity player) {
+        if(!canLead(player))return;
+        var current=((State)player).sscExtras$towedCart();
+        if(current!=null && !current.isRemoved()) {
+            current.unhitch(true);player.sendMessage(Text.translatable("message.ssc-extras.cart.unhitched"),true);return;
+        }
+        if(!eligible(player))return;
+        double reach=towLength(player);
+        var carts=player.getWorld().getEntitiesByClass(CartEntity.class,player.getBoundingBox().expand(reach+1.5,1.5,reach+1.5),
+                cart->!cart.hitched() && Math.abs(cart.getY()-player.getY())<1.25
+                        && cart.local(0,0,reach).subtract(player.getPos()).horizontalLengthSquared()<1.5*1.5);
+        carts.stream().min(Comparator.comparingDouble(cart->cart.local(0,0,reach).squaredDistanceTo(player.getPos())))
+                .filter(cart->cart.hitch(player,player,false))
+                .ifPresent(cart->player.sendMessage(Text.translatable("message.ssc-extras.cart.hitched"),true));
+    }
+    /** Native use-entity callback, before a mount's own riding/leashing interaction. */
+    public static ActionResult useMount(PlayerEntity player,Entity target) {
+        if(player.isSpectator() || !(target instanceof LivingEntity mount) || !eligible(mount))return ActionResult.PASS;
+        CartEntity cart;
+        if(player.getWorld().isClient)cart=player.getWorld().getEntitiesByClass(CartEntity.class,player.getBoundingBox().expand(12),
+                c->c.handLed() && c.hauler()==player).stream().findFirst().orElse(null);
+        else cart=((State)player).sscExtras$towedCart();
+        if(cart==null || !cart.handLed() || cart.isRemoved())return ActionResult.PASS;
+        if(player.getWorld().isClient)return ActionResult.SUCCESS;
+        if(cart.transfer(player,mount)) {
+            player.sendMessage(Text.translatable("message.ssc-extras.cart.hitched"),true);return ActionResult.SUCCESS;
+        }
+        player.sendMessage(Text.translatable("message.ssc-extras.cart.no_hauler"),true);return ActionResult.FAIL;
+    }
     public static boolean eligible(LivingEntity entity) {
         if (!entity.isAlive() || entity.hasVehicle() || entity.isBaby()) return false;
         if (entity instanceof PlayerEntity player)

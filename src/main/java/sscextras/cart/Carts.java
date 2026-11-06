@@ -27,6 +27,7 @@ public final class Carts {
             ITEMS.put(kind,Registry.register(Registries.ITEM,id(kind.id),new CartItem(kind)));
         }
         Registry.register(Registries.SCREEN_HANDLER,id("cart"),SCREEN);
+        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player,world,hand,target,hit)->CartTowing.useMount(player,target));
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries->ITEMS.values().forEach(entries::add));
         ServerEntityEvents.ENTITY_UNLOAD.register((entity,world)->{
             if (entity instanceof LivingEntity living && ((CartTowing.State)living).sscExtras$towedCart()!=null)

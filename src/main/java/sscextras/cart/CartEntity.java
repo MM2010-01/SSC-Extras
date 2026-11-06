@@ -27,6 +27,7 @@ import sscextras.drake.DrakeRiding;
 /** Native entity, passengers, inventory and tracking. The cart alone owns its hitch and contents. */
 public final class CartEntity extends Entity implements Inventory,ExtendedScreenHandlerFactory {
     private static final TrackedData<Integer> HAULER=DataTracker.registerData(CartEntity.class,TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Boolean> HAND_LED=DataTracker.registerData(CartEntity.class,TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> OPEN=DataTracker.registerData(CartEntity.class,TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> WORKING=DataTracker.registerData(CartEntity.class,TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> BOARDING=DataTracker.registerData(CartEntity.class,TrackedDataHandlerRegistry.BOOLEAN);
@@ -51,12 +52,14 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
     public CartKind kind() { return kind; }
     @Override protected void initDataTracker() {
         dataTracker.startTracking(HAULER,0);dataTracker.startTracking(OPEN,false);
+        dataTracker.startTracking(HAND_LED,false);
         dataTracker.startTracking(WORKING,false);dataTracker.startTracking(BOARDING,false);dataTracker.startTracking(STEERING,0f);
     }
     public LivingEntity hauler() {
         return getWorld().isClient ? getWorld().getEntityById(dataTracker.get(HAULER)) instanceof LivingEntity living?living:null : linked;
     }
     public boolean hitched() { return getWorld().isClient?dataTracker.get(HAULER)!=0:haulerUuid!=null; }
+    public boolean handLed() { return dataTracker.get(HAND_LED); }
     public boolean working() { return dataTracker.get(WORKING); }
     public float steering() { return dataTracker.get(STEERING); }
     public Vec3d forward() { return new Vec3d(-Math.sin(Math.toRadians(getYaw())),0,Math.cos(Math.toRadians(getYaw()))); }
@@ -64,18 +67,35 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
         var f=forward();return getPos().add(f.z*x+f.x*z,y,-f.x*x+f.z*z);
     }
     public boolean hitch(LivingEntity mount,PlayerEntity owner,boolean hasLead) {
-        if(getWorld().isClient || hitched() || !CartTowing.eligible(mount) || mount.getWorld()!=getWorld()
+        return attach(mount,owner,hasLead,false);
+    }
+    public boolean leadBy(PlayerEntity player,boolean hasLead) { return attach(player,player,hasLead,true); }
+    private boolean available(LivingEntity mount,boolean byHand) {
+        if(getWorld().isClient || !(byHand?CartTowing.canLead(mount):CartTowing.eligible(mount)) || mount.getWorld()!=getWorld()
                 || squaredDistanceTo(mount)>100 || hasPassengerDeep(mount))return false;
         var existing=((CartTowing.State)mount).sscExtras$towedCart();
-        if(existing!=null && existing!=this && !existing.isRemoved())return false;
+        return existing==null || existing==this || existing.isRemoved();
+    }
+    private boolean attach(LivingEntity mount,PlayerEntity owner,boolean hasLead,boolean byHand) {
+        if(hitched() || !available(mount,byHand))return false;
+        connect(mount,owner,hasLead,byHand);return true;
+    }
+    /** Transfer the existing lead only after validating the destination; failure keeps the hand lead. */
+    public boolean transfer(PlayerEntity handler,LivingEntity mount) {
+        if(!handLed() || linked!=handler || handler.squaredDistanceTo(mount)>36 || !available(mount,false))return false;
+        CartTowing.release(this,linked);connect(mount,handler,towLead,false);return true;
+    }
+    private void connect(LivingEntity mount,PlayerEntity owner,boolean hasLead,boolean byHand) {
         linked=mount;haulerUuid=mount.getUuid();ownerUuid=owner==null?null:owner.getUuid();towLead=hasLead;
-        previousHauler=mount.getPos();dataTracker.set(HAULER,mount.getId());CartTowing.apply(this,mount);return true;
+        dataTracker.set(HAND_LED,byHand);
+        previousHauler=mount.getPos();dataTracker.set(HAULER,mount.getId());CartTowing.apply(this,mount);
     }
     public void unhitch(boolean refund) {
         if(linked!=null)CartTowing.release(this,linked);
         linked=null;haulerUuid=null;previousHauler=null;dataTracker.set(HAULER,0);dataTracker.set(STEERING,0f);
         if(refund && towLead && !getWorld().isClient && getWorld().getGameRules().getBoolean(GameRules.DO_ENTITY_DROPS))dropItem(Items.LEAD);
         towLead=false;
+        dataTracker.set(HAND_LED,false);
     }
     public void haulerUnloaded(LivingEntity entity) {
         if(linked!=entity)return;
@@ -87,7 +107,7 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
         if(linked!=null || haulerUuid==null || age%20!=0 || !(getWorld() instanceof ServerWorld world))return;
         if(world.getEntity(haulerUuid) instanceof LivingEntity found) {
             var existing=((CartTowing.State)found).sscExtras$towedCart();
-            if(!CartTowing.eligible(found) || CartTowing.overstretched(this,found) || existing!=null && existing!=this) {unhitch(true);return;}
+            if(!(handLed()?CartTowing.canLead(found):CartTowing.eligible(found)) || CartTowing.overstretched(this,found) || existing!=null && existing!=this) {unhitch(true);return;}
             linked=found;previousHauler=found.getPos();dataTracker.set(HAULER,found.getId());CartTowing.apply(this,found);
         }
     }
@@ -104,7 +124,7 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
             resolveHauler();
             if(linked!=null && (linked.isRemoved() || linked.getWorld()!=getWorld()))haulerUnloaded(linked);
             // A posture/form change is not an unload; release its hitch immediately.
-            if(linked!=null && !CartTowing.eligible(linked))unhitch(true);
+            if(linked!=null && !(handLed()?CartTowing.canLead(linked):CartTowing.eligible(linked)))unhitch(true);
             Vec3d horizontal=Vec3d.ZERO;
             if(linked!=null) {
                 var difference=linked.getPos().subtract(getPos());double span=difference.horizontalLength();
@@ -180,15 +200,15 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
     @Override public ActionResult interact(PlayerEntity player,Hand hand) {
         if(player.isSpectator())return ActionResult.PASS;
         var held=player.getStackInHand(hand);
-        if(held.isOf(Items.LEAD)) {
+        if(held.isOf(Items.LEAD) || player.isSneaking() && hauler()==player) {
             if(!getWorld().isClient) {
                 if(player.isSneaking())unhitch(true);
                 else {
-                    var mount=CartTowing.candidate(player,this);
-                    boolean existingLead=mount instanceof MobEntity mob && mob.getHoldingEntity()==player;
-                    if(mount!=null && hitch(mount,player,existingLead || !player.isCreative())) {
-                        if(existingLead)((MobEntity)mount).detachLeash(true,false);
-                        else if(!player.isCreative())held.decrement(1);
+                    var ridden=player.getRootVehicle();
+                    boolean attached=ridden instanceof LivingEntity mount && mount!=player && CartTowing.eligible(mount)
+                            ? hitch(mount,player,!player.isCreative()):leadBy(player,!player.isCreative());
+                    if(attached) {
+                        if(!player.isCreative())held.decrement(1);
                     } else player.sendMessage(Text.translatable("message.ssc-extras.cart.no_hauler"),true);
                 }
             }
@@ -246,13 +266,13 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
         return ownerUuid==null?null:getWorld().getPlayerByUuid(ownerUuid);
     }
     @Override protected void writeCustomDataToNbt(NbtCompound tag) {
-        Inventories.writeNbt(tag,contents);tag.putFloat("CartHealth",health);tag.putBoolean("TowLead",towLead);
+        Inventories.writeNbt(tag,contents);tag.putFloat("CartHealth",health);tag.putBoolean("TowLead",towLead);tag.putBoolean("HandLed",handLed());
         if(haulerUuid!=null)tag.putUuid("Hauler",haulerUuid);if(ownerUuid!=null)tag.putUuid("CartOwner",ownerUuid);
     }
     @Override protected void readCustomDataFromNbt(NbtCompound tag) {
         contents.clear();Inventories.readNbt(tag,contents);health=tag.contains("CartHealth")?MathHelper.clamp(tag.getFloat("CartHealth"),1,20):20;
         haulerUuid=tag.containsUuid("Hauler")?tag.getUuid("Hauler"):null;ownerUuid=tag.containsUuid("CartOwner")?tag.getUuid("CartOwner"):null;
-        towLead=tag.getBoolean("TowLead");linked=null;previousHauler=null;
+        towLead=tag.getBoolean("TowLead");dataTracker.set(HAND_LED,tag.getBoolean("HandLed"));linked=null;previousHauler=null;
     }
     @Override public Packet<ClientPlayPacketListener> createSpawnPacket() { return new EntitySpawnS2CPacket(this); }
     @Override public int size() { return contents.size(); }

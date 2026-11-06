@@ -853,9 +853,9 @@
   "item.ssc-extras.harvester_seeder_cart": "Harvester–Seeder Cart",
   "entity.ssc-extras.harvester_seeder_cart": "Harvester–Seeder Cart",
   "tooltip.ssc-extras.cart.harvester_seeder_cart": "Harvests ripe crops and keeps a seed to replant them.",
-  "tooltip.ssc-extras.cart.hitch": "Use a lead to hitch yourself or a mount you ride or lead. Sneak-use a lead to unhitch.",
+  "tooltip.ssc-extras.cart.hitch": "Use a lead on the cart, then use the mount to connect them. Mounts can sneak at the shafts to hitch or unhitch.",
   "tooltip.ssc-extras.cart.passengers": "Use to board. Sneak-use to seat a nearby humanoid; with none nearby, unload passengers.",
-  "message.ssc-extras.cart.no_hauler": "Lead a suitable mount here, ride one, or use a mountable form. Each hauler can pull one cart.",
+  "message.ssc-extras.cart.no_hauler": "That mount cannot take this cart. Each hauler can pull one cart.",
   "screen.ssc-extras.cart.page": "Page %s / %s",
   "message.ssc-extras.farm.discipline_warning": "Stay inside the farm and leave its property alone.",
   "message.ssc-extras.farm.blinding_warning": "One more trip back here, and we'll seal those troublesome eyes.",
@@ -863,5 +863,7 @@
   "message.ssc-extras.farm.prepare_eyes": "The farmer steadies your heavy stone head.",
   "message.ssc-extras.farm.seal_eyes": "Cool liquid settles into your eye sockets and begins to harden.",
   "message.ssc-extras.farm.smooth_eyes": "The chisel scrapes the fresh stone smooth, closing the last sliver of light.",
-  "message.ssc-extras.farm.eyes_sealed": "Your eyes are sealed beneath smooth stone. You can no longer see."
+  "message.ssc-extras.farm.eyes_sealed": "Your eyes are sealed beneath smooth stone. You can no longer see.",
+  "message.ssc-extras.cart.hitched": "Cart hitched.",
+  "message.ssc-extras.cart.unhitched": "Cart unhitched."
 }

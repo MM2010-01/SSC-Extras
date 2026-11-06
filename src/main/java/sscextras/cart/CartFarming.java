@@ -22,7 +22,7 @@ public final class CartFarming {
         return !stack.isEmpty() && stack.getItem() instanceof BlockItem item && item.getBlock() instanceof CropBlock;
     }
     public static boolean work(CartEntity cart,Vec3d from,Vec3d to) {
-        if (!(cart.getWorld() instanceof ServerWorld world) || cart.hauler()==null) return false;
+        if (!(cart.getWorld() instanceof ServerWorld world) || cart.hauler()==null || cart.handLed()) return false;
         var kind=cart.kind();if(!kind.harvests() && !kind.plants())return false;
         double distance=to.subtract(from).horizontalLength();
         if(distance<.001 || distance>4) return false;
