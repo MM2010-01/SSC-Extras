@@ -42,7 +42,7 @@ public final class GuardianOffering extends BlockEntity {
     }
     public void prepareFarmResident(sscextras.farm.FarmSite site, int layoutVersion) {
         if (hasResident()) return;
-        farmLayoutVersion = layoutVersion >= 2 ? 2 : 1;
+        farmLayoutVersion = net.minecraft.util.math.MathHelper.clamp(layoutVersion, 1, sscextras.farm.DrakeFarmLayout.VERSION);
         farm = site; prepareResident(1, false);
     }
     public void releaseResident(UUID id) {
@@ -63,7 +63,7 @@ public final class GuardianOffering extends BlockEntity {
         if (body == null) return null;
         body.villageResident(pos, kind == 2, weathered);
         if (farm != null) body.farmDuty(farm);
-        if (farm != null && farmLayoutVersion >= 2) body.addCommandTag(sscextras.farm.FarmPlots.LAYOUT_TAG);
+        if (farm != null) sscextras.farm.FarmPlots.tagResident(body, farmLayoutVersion);
         var position = GuardianPedestal.position(pos);
         body.refreshPositionAndAngles(position.x, position.y, position.z, 0, 0);
         if (!server.isSpaceEmpty(body) || !server.spawnEntity(body)) return null;
@@ -134,7 +134,7 @@ public final class GuardianOffering extends BlockEntity {
         residentKind = nbt.getInt("ResidentKind"); residentWeathered = nbt.getBoolean("ResidentWeathered");
         resident = nbt.containsUuid("Resident") ? nbt.getUuid("Resident") : null;
         farm = nbt.contains("FarmOrigin") ? new sscextras.farm.FarmSite(BlockPos.fromLong(nbt.getLong("FarmOrigin"))) : null;
-        farmLayoutVersion = nbt.getInt("FarmLayoutVersion") >= 2 ? 2 : 1;
+        farmLayoutVersion = net.minecraft.util.math.MathHelper.clamp(nbt.getInt("FarmLayoutVersion"), 1, sscextras.farm.DrakeFarmLayout.VERSION);
     }
     @Override protected void writeNbt(NbtCompound nbt) {
         super.writeNbt(nbt);

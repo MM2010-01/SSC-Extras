@@ -25,9 +25,8 @@ public final class FarmMaintenance {
     private static final int COLUMNS = (DrakeFarmLayout.WIDTH + 15) / 16;
     private static final int ROWS = (DrakeFarmLayout.DEPTH + 15) / 16;
     private FarmMaintenance() { }
-    private static Tile tile(ServerWorld world, FarmSite farm, int x, int z) {
-        var directory = FarmPlots.modern(world, farm) ? "drake_farm/" : "drake_farm_legacy/";
-        var template = world.getStructureTemplateManager().getTemplate(DrakeGolem.id(directory + x + "_" + z)).orElse(null);
+    private static Tile tile(ServerWorld world, int x, int z) {
+        var template = world.getStructureTemplateManager().getTemplate(DrakeGolem.id("drake_farm/" + x + "_" + z)).orElse(null);
         if (template == null) return new Tile(List.of(), Map.of());
         return TEMPLATES.computeIfAbsent(template, source -> {
             var nbt = source.writeNbt(new NbtCompound()); var palette = new ArrayList<BlockState>();
@@ -48,7 +47,7 @@ public final class FarmMaintenance {
     public static BlockState expected(ServerWorld world, FarmSite farm, BlockPos pos) {
         if (!farm.contains(pos)) return null;
         var local = pos.subtract(farm.origin());
-        return tile(world, farm, local.getX() / 16, local.getZ() / 16).blocks.get(new BlockPos(local.getX() % 16, local.getY(), local.getZ() % 16));
+        return tile(world, local.getX() / 16, local.getZ() / 16).blocks.get(new BlockPos(local.getX() % 16, local.getY(), local.getZ() % 16));
     }
     public static boolean damaged(ServerWorld world, FarmSite farm, BlockPos pos) {
         if (!world.isChunkLoaded(pos)) return false;
@@ -127,7 +126,7 @@ public final class FarmMaintenance {
             int x = tileIndex % COLUMNS, z = tileIndex / COLUMNS;
             var origin = farm.at(new BlockPos(x * 16, 0, z * 16));
             if (!world.isChunkLoaded(origin)) { advance(); return false; }
-            var tile = tile(world, farm, x, z);
+            var tile = tile(world, x, z);
             for (int budget = 0; budget < 256 && cursor < tile.positions.size(); budget++) {
                 var pos = origin.add(tile.positions.get(cursor++));
                 if (!damaged(world, farm, pos)) continue;

@@ -103,7 +103,9 @@ public final class FarmStores {
         if (farmer.squaredDistanceTo(stop.stand) > 4) return;
         var inventory = InventoryStorage.container((ServerWorld)farmer.getWorld(), stop.container); if (inventory == null) return;
         var cargo = FarmStorage.data(farmer).seeds;
-        int needed = Math.max(0, Math.min(340, target)) - cart.count(seed) - cargo.stream().filter(stack -> stack.isOf(seed)).mapToInt(ItemStack::getCount).sum();
+        var farm = FarmStorage.data(farmer).farm;
+        int capacity = farm == null ? SEED_RESERVE : FarmFields.plots((ServerWorld)farmer.getWorld(), farm).get(0).plantingSpaces();
+        int needed = Math.max(0, Math.min(capacity, target)) - cart.count(seed) - cargo.stream().filter(stack -> stack.isOf(seed)).mapToInt(ItemStack::getCount).sum();
         for (int slot = 0; slot < inventory.size() && needed > 0; slot++) if (inventory.getStack(slot).isOf(seed)) {
             var stack = inventory.removeStack(slot, needed); needed -= stack.getCount(); if (!stack.isEmpty()) cargo.add(stack);
         }

@@ -106,18 +106,20 @@ public final class FarmMarket {
         if (!controlled(worker) || farmer.squaredDistanceTo(cart) > 36 || !FarmPlots.modern((ServerWorld)worker.getWorld(), work.binding.farm())) return;
         int reserve = FarmWorkConfig.electricity();
         var world = (ServerWorld)worker.getWorld(); var progress = FarmPlots.progress(world, work.binding.farm());
+        var field = FarmFields.field(world, work.binding.farm(), work.field);
+        int capacity = field.plantingSpaces();
         // One automatic expansion per farm day, with cash for electricity and one field's seed stock retained.
-        int seedBudget = (int)Math.min(Integer.MAX_VALUE, 11L * FarmPlotConfig.seeds());
+        int seedBudget = (int)Math.min(Integer.MAX_VALUE, ((capacity + BUNDLE - 1L) / BUNDLE) * FarmPlotConfig.seeds());
         if (progress.autoPurchaseDay < FarmLabor.day(world) && progress.unlocked < FarmPlots.TOTAL
                 && (long)FarmLabor.balance(worker, work) >= (long)FarmPlots.price(progress) + reserve + seedBudget
                 && FarmPlots.buy(worker, work.binding.farm(), progress.unlocked, (int)Math.min(Integer.MAX_VALUE, (long)reserve + seedBudget)) == FarmPlots.Purchase.BOUGHT) {
             progress.autoPurchaseDay = FarmLabor.day(world); FarmLabor.dirty(worker);
             FarmLabor.hint(worker, "market_auto_plot", progress.unlocked); sound(farmer);
         }
-        var seed = FarmFields.field(world, work.binding.farm(), work.field).seed();
+        var seed = field.seed();
         int carried = cart.count(seed) + FarmStorage.data(farmer).seeds.stream().filter(s -> s.isOf(seed)).mapToInt(ItemStack::getCount).sum();
         // Mature crops replant from their own output. Buy only the missing initial stock.
-        int bundles = Math.max(0, (Math.min(340, target) - carried + BUNDLE - 1) / BUNDLE);
+        int bundles = Math.max(0, (Math.min(capacity, target) - carried + BUNDLE - 1) / BUNDLE);
         int affordable = FarmPlotConfig.seeds() == 0 ? bundles : Math.max(0, (FarmLabor.balance(worker, work) - reserve) / FarmPlotConfig.seeds());
         bundles = Math.min(bundles, affordable);
         if (bundles <= 0 || !FarmLabor.pay(worker, work, bundles * FarmPlotConfig.seeds())) return;

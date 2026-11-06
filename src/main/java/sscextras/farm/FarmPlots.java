@@ -16,15 +16,19 @@ import sscextras.golem.DrakeWorkerEntity;
 /** Shared land belongs to a farm, not one player. Existing farms retain their six planted fields. */
 public final class FarmPlots {
     public static final String LAYOUT_TAG = "ssc_extras_farm_incremental";
+    public static final String LARGE_PLOTS_TAG = "ssc_extras_farm_large_plots";
     public static final int INITIAL = 3, TOTAL = 24;
     public static final class Progress {
+        public int layoutVersion = DrakeFarmLayout.VERSION;
         public int unlocked = INITIAL;
         public long autoPurchaseDay = Long.MIN_VALUE;
         public NbtCompound write() {
-            var tag = new NbtCompound(); tag.putInt("Unlocked", unlocked); tag.putLong("AutoPurchaseDay", autoPurchaseDay); return tag;
+            var tag = new NbtCompound(); tag.putInt("LayoutVersion", layoutVersion);
+            tag.putInt("Unlocked", unlocked); tag.putLong("AutoPurchaseDay", autoPurchaseDay); return tag;
         }
         public static Progress read(NbtCompound tag) {
             var result = new Progress(); result.unlocked = MathHelper.clamp(tag.getInt("Unlocked"), INITIAL, TOTAL);
+            result.layoutVersion = tag.contains("LayoutVersion") ? MathHelper.clamp(tag.getInt("LayoutVersion"), 2, DrakeFarmLayout.VERSION) : 2;
             result.autoPurchaseDay = tag.contains("AutoPurchaseDay") ? tag.getLong("AutoPurchaseDay") : Long.MIN_VALUE;
             return result;
         }
@@ -35,10 +39,23 @@ public final class FarmPlots {
         return FarmConversionState.get(world.getServer()).plots.get(GlobalPos.create(world.getRegistryKey(), farm.origin()));
     }
     public static boolean modern(ServerWorld world, FarmSite farm) { return progress(world, farm) != null; }
+    public static int layoutVersion(ServerWorld world, FarmSite farm) {
+        var progress = progress(world, farm); return progress == null ? 1 : progress.layoutVersion;
+    }
+    /** Native entity tags preserve the piece's layout until ENTITY_LOAD registers its site. */
+    public static void tagResident(net.minecraft.entity.Entity entity, int version) {
+        if (version >= 2) entity.addCommandTag(LAYOUT_TAG);
+        if (version >= 3) entity.addCommandTag(LARGE_PLOTS_TAG);
+    }
     /** Explicit new-layout registration only; loading an old site never clears or converts its land. */
     public static void initialize(ServerWorld world, FarmSite farm) {
+        initialize(world, farm, DrakeFarmLayout.VERSION);
+    }
+    public static void initialize(ServerWorld world, FarmSite farm, int version) {
+        if (version < 2) return;
         var state = FarmConversionState.get(world.getServer());
-        if (state.plots.putIfAbsent(GlobalPos.create(world.getRegistryKey(), farm.origin()), new Progress()) == null) state.markDirty();
+        var progress = new Progress(); progress.layoutVersion = Math.min(version, DrakeFarmLayout.VERSION);
+        if (state.plots.putIfAbsent(GlobalPos.create(world.getRegistryKey(), farm.origin()), progress) == null) state.markDirty();
     }
     public static int unlocked(ServerWorld world, FarmSite farm) {
         var progress = progress(world, farm); return progress == null ? FarmFields.FIELDS.size() : progress.unlocked;
@@ -50,7 +67,7 @@ public final class FarmPlots {
             var local = pos.subtract(entry.getKey().getPos());
             if (local.getY() == 2) local = local.up();
             for (int index = entry.getValue().unlocked; index < TOTAL; index++)
-                if (FarmFields.EXPANSION.get(index).contains(local)) return true;
+                if (FarmFields.plots(entry.getValue().layoutVersion).get(index).contains(local)) return true;
         }
         return false;
     }
@@ -62,7 +79,7 @@ public final class FarmPlots {
         if (progress == null) return Purchase.LEGACY;
         if (expected != progress.unlocked) return Purchase.STALE;
         if (progress.unlocked >= TOTAL) return Purchase.COMPLETE;
-        var field = FarmFields.EXPANSION.get(progress.unlocked);
+        var field = FarmFields.plots(progress.layoutVersion).get(progress.unlocked);
         var account = FarmLabor.account(payer);
         if (!(payer instanceof ServerPlayerEntity) && account == null) return Purchase.CANNOT_AFFORD;
         int cost = price(progress);
@@ -79,7 +96,7 @@ public final class FarmPlots {
             old.put(p.toImmutable(), world.getBlockState(p));
         }
         for (var p : old.keySet()) {
-            var state = (p.getX() - min.getX()) % 8 == 3 ? Blocks.WATER.getDefaultState()
+            var state = field.irrigation(p.getX() - farm.origin().getX()) ? Blocks.WATER.getDefaultState()
                     : Blocks.FARMLAND.getDefaultState().with(FarmlandBlock.MOISTURE, 7);
             if (!world.setBlockState(p, state, Block.NOTIFY_ALL)) {
                 old.forEach((pos, before) -> world.setBlockState(pos, before, Block.NOTIFY_ALL)); return Purchase.BLOCKED;
@@ -106,7 +123,7 @@ public final class FarmPlots {
             FarmSite farm = entity instanceof VillagerEntity villager ? FarmStorage.data(villager).farm
                     : entity instanceof DrakeWorkerEntity worker ? worker.farm()
                     : entity instanceof sscextras.guardian.GuardianShellEntity guardian ? guardian.farm() : null;
-            if (farm != null) initialize(world, farm);
+            if (farm != null) initialize(world, farm, entity.getCommandTags().contains(LARGE_PLOTS_TAG) ? 3 : 2);
         });
     }
 }

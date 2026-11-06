@@ -14,9 +14,16 @@ public final class FarmFields {
         public boolean contains(BlockPos local) {
             return local.getY() == 3 && local.getX() >= x0 && local.getX() <= x1 && local.getZ() >= z0 && local.getZ() <= z1;
         }
-        public double accessLane() { return x0 == 18 ? 11.5 : x0 - 4.5; }
-        public double northHeadland() { return z0 - 4.5; }
-        public double southHeadland() { return z1 + (x1 - x0 == 19 ? 4.5 : 6.5); }
+        private boolean enlarged() { return x1 - x0 == 23; }
+        public double accessLane() { return enlarged() ? x0 - 3 : x0 == 18 ? 11.5 : x0 - 4.5; }
+        public double northHeadland() { return z0 - (enlarged() ? 3 : 4.5); }
+        public double southHeadland() { return z1 + (enlarged() ? 4 : x1 - x0 == 19 ? 4.5 : 6.5); }
+        public boolean irrigation(int x) { return (x - x0) % 8 == 3; }
+        public int plantingSpaces() {
+            int columns = 0;
+            for (int x = x0; x <= x1; x++) if (!irrigation(x)) columns++;
+            return columns * (z1 - z0 + 1);
+        }
         /** Three-wide passes stay between the authored irrigation channels; turns use the headlands. */
         public List<Vec3d> route(FarmSite farm) {
             var columns = new ArrayList<Integer>();
@@ -31,7 +38,7 @@ public final class FarmFields {
             var result = new ArrayList<Vec3d>();
             double lane = accessLane();
             result.add(point(farm, lane, 47.5));
-            result.add(point(farm, lane, z0 - 4.5));
+            result.add(point(farm, lane, northHeadland()));
             boolean south = true;
             for (int x : columns) {
                 double from = south ? northHeadland() : southHeadland(), to = south ? southHeadland() : northHeadland();
@@ -48,13 +55,14 @@ public final class FarmFields {
             new Field(18,56,65,103,Items.WHEAT_SEEDS,Items.WHEAT), new Field(18,114,65,161,Items.WHEAT_SEEDS,Items.WHEAT),
             new Field(76,56,123,103,Items.CARROT,Items.CARROT), new Field(76,114,123,161,Items.CARROT,Items.CARROT),
             new Field(134,56,181,103,Items.POTATO,Items.POTATO), new Field(134,114,181,161,Items.POTATO,Items.POTATO));
-    public static final List<Field> EXPANSION = expansion();
-    private static List<Field> expansion() {
+    public static final List<Field> EXPANSION_V2 = expansion(new int[]{18, 46, 76, 104, 134, 162}, new int[]{56, 84, 114, 142}, 20);
+    public static final List<Field> EXPANSION = expansion(DrakeFarmLayout.PLOT_X, DrakeFarmLayout.PLOT_Z, DrakeFarmLayout.PLOT_SIZE);
+    private static List<Field> expansion(int[] startsX, int[] startsZ, int size) {
         var fields = new ArrayList<Field>();
-        for (int z : DrakeFarmLayout.PLOT_Z) for (int column = 0; column < DrakeFarmLayout.PLOT_X.length; column++) {
-            int x = DrakeFarmLayout.PLOT_X[column];
+        for (int z : startsZ) for (int column = 0; column < startsX.length; column++) {
+            int x = startsX[column];
             var seed = column % 3 == 0 ? Items.WHEAT_SEEDS : column % 3 == 1 ? Items.CARROT : Items.POTATO;
-            fields.add(new Field(x, z, x + 19, z + 19, seed, column % 3 == 0 ? Items.WHEAT : seed));
+            fields.add(new Field(x, z, x + size - 1, z + size - 1, seed, column % 3 == 0 ? Items.WHEAT : seed));
         }
         return List.copyOf(fields);
     }
@@ -64,7 +72,8 @@ public final class FarmFields {
         var local = crop.subtract(farm.origin());
         return FIELDS.stream().filter(field -> field.contains(local)).findFirst().orElse(null);
     }
-    public static List<Field> plots(ServerWorld world, FarmSite farm) { return FarmPlots.modern(world, farm) ? EXPANSION : FIELDS; }
+    public static List<Field> plots(int version) { return version >= 3 ? EXPANSION : version == 2 ? EXPANSION_V2 : FIELDS; }
+    public static List<Field> plots(ServerWorld world, FarmSite farm) { return plots(FarmPlots.layoutVersion(world, farm)); }
     public static Field field(ServerWorld world, FarmSite farm, int index) {
         var fields = plots(world, farm); return fields.get(Math.floorMod(index, fields.size()));
     }
