@@ -15,7 +15,9 @@ public abstract class GuardianNetworkMixin {
     @Inject(method = "onPlayerMove", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void sscExtras$cuffsBoundary(net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket packet, CallbackInfo ci) {
         var next = new net.minecraft.util.math.Vec3d(packet.getX(player.getX()), packet.getY(player.getY()), packet.getZ(player.getZ()));
-        if (GuardianEquipment.outside(player, player.getWorld().getRegistryKey(), next)) {
+        boolean outside = GuardianEquipment.outside(player, player.getWorld().getRegistryKey(), next);
+        if (packet.changesPosition()) sscextras.farm.FarmDiscipline.movement(player, next, outside);
+        if (outside) {
             player.networkHandler.requestTeleport(player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch());
             ci.cancel();
         }

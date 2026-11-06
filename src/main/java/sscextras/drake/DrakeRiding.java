@@ -95,7 +95,12 @@ public final class DrakeRiding {
         if (DrakeSoulbinding.role(mount) != 0) return false;
         if (passenger instanceof PlayerEntity) return DrakeEquipment.canRide(mount);
         if (passenger instanceof PillagerEntity) return canCarryPillager(mount);
-        return passenger instanceof MobEntity && canCarryMob(mount)
+        return passenger instanceof MobEntity && canCarryMob(mount) && humanoidPassenger(passenger);
+    }
+
+    /** Shared passenger shape/category filter; the vehicle still owns capacity and admission. */
+    public static boolean humanoidPassenger(Entity passenger) {
+        return passenger instanceof PlayerEntity || passenger instanceof MobEntity
                 && (passenger instanceof Merchant || passenger.getType().isIn(HUMANOID_PASSENGERS));
     }
 

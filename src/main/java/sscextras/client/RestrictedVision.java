@@ -15,17 +15,26 @@ public final class RestrictedVision {
     }
 
     public static boolean blind(Camera camera) {
-        return camera.isThirdPerson() && crated() || BlindingReinVision.blind(camera);
+        return eyeless() || camera.isThirdPerson() && crated() || BlindingReinVision.blind(camera);
+    }
+
+    public static boolean eyeless() {
+        var player = MinecraftClient.getInstance().player;
+        if (player == null || !player.isAlive() || player.isSpectator()) return false;
+        var body = sscextras.golem.DrakeGolemBody.get(player);
+        return body != null && body.eyeless();
     }
 
     public static boolean firstPerson() {
         return MinecraftClient.getInstance().options.getPerspective().isFirstPerson()
-                && (crated() || BlindingReinVision.active());
+                && (eyeless() || crated() || BlindingReinVision.active());
     }
 
+    public static boolean overlayRequired() { return eyeless() || firstPerson(); }
+
     public static void renderOverlay(DrawContext context) {
-        if (!firstPerson()) return;
-        if (crated()) context.fill(0, 0, context.getScaledWindowWidth(), context.getScaledWindowHeight(), 0xff000000);
+        if (!overlayRequired()) return;
+        if (eyeless() || crated()) context.fill(0, 0, context.getScaledWindowWidth(), context.getScaledWindowHeight(), 0xff000000);
         else BlindingReinVision.renderBlinkers(context);
     }
 }

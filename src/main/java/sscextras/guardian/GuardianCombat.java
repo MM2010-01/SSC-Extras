@@ -220,7 +220,10 @@ public final class GuardianCombat {
                 server.execute(() -> {
                     if (overdriveClaws(player)) clawSwipe(player);
                 }));
-        AttackEntityCallback.EVENT.register((player, world, hand, target, hit) -> canAttack(player, target) ? ActionResult.PASS : ActionResult.FAIL);
+        AttackEntityCallback.EVENT.register((player, world, hand, target, hit) -> {
+            if (canAttack(player, target)) return ActionResult.PASS;
+            sscextras.farm.FarmDiscipline.protectedAttack(player, target); return ActionResult.FAIL;
+        });
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> locked(player) || blockedTool(player, player.getStackInHand(hand)) ? ActionResult.FAIL : ActionResult.PASS);
         UseItemCallback.EVENT.register((player, world, hand) -> canUse(player, player.getStackInHand(hand))
                 ? TypedActionResult.pass(player.getStackInHand(hand)) : TypedActionResult.fail(player.getStackInHand(hand)));

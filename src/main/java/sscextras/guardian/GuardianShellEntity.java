@@ -88,6 +88,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
     /** The shared vessel retains the body's species; inserting a core does not turn a Drake into a Guardian. */
     public boolean drake() { return drakeBody; }
     public boolean drakeResting() { return dataTracker.get(DRAKE_BODY).getBoolean("PedestalRest"); }
+    public boolean drakeEyeless() { return drake() && dataTracker.get(DRAKE_BODY).getBoolean("Eyeless"); }
     public sscextras.drake.DrakeGearVisuals drakeGear() { return drakeGear; }
     public ItemStack drakeArmor(net.minecraft.entity.EquipmentSlot slot) { return drakeArmor.getOrDefault(slot, ItemStack.EMPTY); }
     public net.onixary.shapeShifterCurseFabric.player_form.IForm bodyForm() {

@@ -18,7 +18,7 @@ public final class FarmConversionState extends PersistentState {
         public RegistryKey<World> world = World.OVERWORLD;
         public FarmSite farm;
         public UUID caretaker, body;
-        public boolean confiscated, activated;
+        public boolean confiscated, activated, blinding;
         public long nextCatalyst;
         public RitualProgress ritual;
         public final List<UUID> attendants = new ArrayList<>();
@@ -39,6 +39,7 @@ public final class FarmConversionState extends PersistentState {
             if (entry.containsUuid("Caretaker")) data.caretaker = entry.getUuid("Caretaker");
             if (entry.containsUuid("Body")) data.body = entry.getUuid("Body");
             data.confiscated = entry.getBoolean("Confiscated"); data.activated = entry.getBoolean("Activated");
+            data.blinding = entry.getBoolean("Blinding");
             data.nextCatalyst = entry.getLong("NextCatalyst");
             if (entry.contains("Ritual")) data.ritual = RitualProgress.read(entry.getCompound("Ritual"));
             for (var id : entry.getList("Attendants", NbtElement.INT_ARRAY_TYPE))
@@ -59,6 +60,7 @@ public final class FarmConversionState extends PersistentState {
             if (data.caretaker != null) entry.putUuid("Caretaker", data.caretaker);
             if (data.body != null) entry.putUuid("Body", data.body);
             entry.putBoolean("Confiscated", data.confiscated); entry.putBoolean("Activated", data.activated);
+            entry.putBoolean("Blinding", data.blinding);
             entry.putLong("NextCatalyst", data.nextCatalyst);
             if (data.ritual != null) entry.put("Ritual", data.ritual.write());
             var actors = new NbtList(); data.attendants.stream().filter(java.util.Objects::nonNull).forEach(actor -> actors.add(NbtHelper.fromUuid(actor)));

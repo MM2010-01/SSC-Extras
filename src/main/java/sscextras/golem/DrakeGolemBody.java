@@ -18,12 +18,17 @@ public final class DrakeGolemBody extends Power {
     public static final double ENERGY_CAPACITY = 100;
     public static final float WIDTH = 1.14f, HEIGHT = 1.97f, EYE_HEIGHT = 1.67f;
     private Double legacyEnergy;
-    private boolean weathered, runesOff, coreAbsent, manualStatue, pedestalRest;
+    private boolean weathered, runesOff, coreAbsent, manualStatue, pedestalRest, eyeless;
     public DrakeGolemBody(PowerType<?> type, LivingEntity entity) { super(type, entity); }
     public static DrakeGolemBody get(PlayerEntity player) {
         return PowerHolderComponent.getPowers(player, DrakeGolemBody.class).stream().findFirst().orElse(null);
     }
     public boolean weathered() { return weathered; }
+    public boolean eyeless() { return eyeless; }
+    public void eyeless(boolean value) {
+        if (entity.getWorld().isClient || eyeless == value) return;
+        eyeless = value; sync();
+    }
     public double energy() { return entity instanceof PlayerEntity player ? RuneboundGuardian.state(player).energy : 0; }
     public boolean charge(double amount) {
         return entity instanceof net.minecraft.server.network.ServerPlayerEntity player
@@ -100,6 +105,7 @@ public final class DrakeGolemBody extends Power {
         tag.putDouble("RuneEnergy", legacyEnergy == null ? energy() : legacyEnergy);
         tag.putBoolean("SharedEnergy", legacyEnergy == null);
         tag.putBoolean("PedestalRest", resting());
+        tag.putBoolean("Eyeless", eyeless);
         tag.putBoolean("RunesOff", runesOff); tag.putBoolean("CoreAbsent", coreAbsent); tag.putBoolean("StatueMode", manualStatue); return tag;
     }
     @Override public void fromTag(NbtElement value) {
@@ -108,6 +114,7 @@ public final class DrakeGolemBody extends Power {
             legacyEnergy = !tag.getBoolean("SharedEnergy")
                     ? Double.isFinite(saved) ? net.minecraft.util.math.MathHelper.clamp(saved, 0, ENERGY_CAPACITY) : ENERGY_CAPACITY : null;
             weathered = tag.getBoolean("Weathered"); runesOff = tag.getBoolean("RunesOff"); coreAbsent = tag.getBoolean("CoreAbsent");
+            eyeless = tag.getBoolean("Eyeless");
             manualStatue = tag.getBoolean("StatueMode");
             pedestalRest = manualStatue && tag.getBoolean("PedestalRest");
         }

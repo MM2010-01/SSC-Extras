@@ -21,6 +21,7 @@ public final class FarmProtection {
     private FarmProtection() { }
     public static boolean captureEligible(ServerPlayerEntity player) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return false;
+        if (sscextras.golem.DrakeGolem.is(player)) return FarmEquipment.collar(player) != null;
         if (EarthenDrake.stage(player) >= 0 || MoldedDrake.active(player)) return true;
         var progression = CreatureInstinct.progressionForm(player);
         if (progression != null && progression.getFormGroup() == EarthenDrake.GROUP) return true;
@@ -35,7 +36,8 @@ public final class FarmProtection {
                 || living instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return;
         var guardians = world.getEntitiesByClass(GuardianShellEntity.class, new Box(crime).expand(GuardianShellEntity.FARM_SIGHT_RANGE),
                 g -> g.isAlive() && g.farm() != null && g.farm().contains(crime)
-                        && !g.isTeammate(living));
+                        && !g.isTeammate(living) && (!(living instanceof ServerPlayerEntity player)
+                            || FarmEquipment.collar(player) == null || g.farm().equals(FarmEquipment.collar(player).farm())));
         // One defender owns each response; shared event assignments prevent duplicate grabs.
         if (guardians.stream().anyMatch(g -> g.respondingTo(living))) return;
         guardians.stream().filter(GuardianShellEntity::canRespond)

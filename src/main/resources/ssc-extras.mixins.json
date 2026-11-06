@@ -5,6 +5,7 @@
   "plugin": "sscextras.compat.SscExtrasMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "CartHaulerMixin",
     "DietCraftingResultMixin",
     "DietEdibleMixin",
     "DietFoodEffectMixin",
@@ -150,6 +151,7 @@
     "FarmTramplingMixin"
   ],
   "client": [
+    "CartVillagerPoseMixin",
     "DietAppleSkinMixin",
     "DietAppleSkinFabricTooltipMixin",
     "DietAppleSkinForgeTooltipMixin",

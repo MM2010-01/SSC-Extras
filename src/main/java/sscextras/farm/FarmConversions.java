@@ -22,6 +22,10 @@ public final class FarmConversions {
         var existing = state.admissions.get(player.getUuid());
         if (existing != null) return;
         var data = new FarmConversionState.Admission(); data.farm = farm; data.world = player.getWorld().getRegistryKey();
+        if (sscextras.golem.DrakeGolem.is(player)) {
+            if (!FarmDiscipline.recaptured(player, farm)) return;
+            data.blinding = true; data.ritual = new sscextras.rituals.RitualProgress();
+        }
         state.admissions.put(player.getUuid(), data); state.markDirty();
     }
     public static void hint(ServerPlayerEntity player, String line) { player.sendMessage(Text.translatable("message.ssc-extras.farm." + line), false); }
@@ -71,8 +75,12 @@ public final class FarmConversions {
                 if (data.run != null) { data.run.finish(); data.run = null; }
                 continue;
             }
+            var farmCollar = data.blinding ? FarmEquipment.collar(player) : null;
             boolean invalid = !player.isAlive() || player.isCreative() || !player.getWorld().getRegistryKey().equals(data.world)
-                    || data.ritual == null && (player.isSpectator() || !detained(player, data.farm));
+                    || data.ritual == null && (player.isSpectator() || !detained(player, data.farm))
+                    || data.blinding && (player.isSpectator() || !sscextras.golem.DrakeGolem.is(player)
+                        || !detained(player, data.farm) || farmCollar == null
+                        || !data.world.equals(farmCollar.world()) || !data.farm.equals(farmCollar.farm()));
             if (invalid) {
                 if (data.run != null) data.run.finish();
                 iterator.remove(); state.markDirty(); continue;
@@ -84,7 +92,8 @@ public final class FarmConversions {
                 iterator.remove(); state.markDirty(); continue;
             }
             if (data.run == null) {
-                try { data.run = data.ritual == null ? new FarmTrainingEvent(player, data) : new FarmGolemRitual(player, data); }
+                try { data.run = data.blinding ? new FarmBlindingRitual(player, data)
+                        : data.ritual == null ? new FarmTrainingEvent(player, data) : new FarmGolemRitual(player, data); }
                 catch (IllegalArgumentException invalidCheckpoint) {
                     // Unknown saved stage IDs must not replay an already physical soul transfer.
                     iterator.remove(); state.markDirty(); hint(player, "interrupted"); continue;
@@ -92,6 +101,7 @@ public final class FarmConversions {
             }
             if (data.run instanceof FarmTrainingEvent training) training.tick();
             else if (data.run instanceof FarmGolemRitual ritual) ritual.tick();
+            else if (data.run instanceof FarmBlindingRitual blinding) blinding.tick();
         }
     }
 }

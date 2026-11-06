@@ -30,6 +30,7 @@ public final class SscExtrasClient implements ClientModInitializer {
                         sscextras.client.bodymorph.StretcherMeshes.clear();
                         sscextras.client.bodymorph.ClawDeformation.clear();
                         HypnoGogglesModel.clear();
+                        CartRenderer.reload();
                     }
                 });
         if (sscextras.collar.AccessoryEquipment.usesAccessories()) AccessoriesClientIntegration.register();
@@ -97,6 +98,8 @@ public final class SscExtrasClient implements ClientModInitializer {
         net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils.register_MAS(
                 sscextras.drake.EarthenDrake.id("earthen_drake"), EarthenDrakeAnimation::new);
         HandledScreens.register(FeralEffigy.SCREEN, EffigyScreen::new);
+        HandledScreens.register(sscextras.cart.Carts.SCREEN, CartScreen::new);
+        sscextras.cart.Carts.TYPES.values().forEach(type->net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(type,CartRenderer::new));
         HandledScreens.register(sscextras.diet.Trashcan.SCREEN, TrashcanScreen::new);
         HandledScreens.register(sscextras.drake.MountMerchants.SCREEN, MountMerchantScreen::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.drake.MountMerchants.MERCHANT, MountMerchantRenderer::new);

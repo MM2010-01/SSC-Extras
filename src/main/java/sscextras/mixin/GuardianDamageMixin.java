@@ -21,6 +21,7 @@ public abstract class GuardianDamageMixin {
     private void sscExtras$guardianImmunity(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         Object self = this;
         if (source.getAttacker() instanceof PlayerEntity attacker && GuardianEquipment.protects(attacker, (Entity)self)) {
+            sscextras.farm.FarmDiscipline.protectedAttack(attacker, (Entity)self);
             cir.setReturnValue(false); return;
         }
         if (self instanceof VillagerEntity && source.getAttacker() instanceof PlayerEntity attacker

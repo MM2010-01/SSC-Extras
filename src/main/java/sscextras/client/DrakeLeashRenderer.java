@@ -25,27 +25,27 @@ public final class DrakeLeashRenderer {
                 if (holder == null) continue;
                 float tick = context.tickDelta();
                 var start = player.getLerpedPos(tick).add(0, player.getHeight() * .75, 0);
-                var delta = holder.getLeashPos(tick).subtract(start);
                 var matrices = context.matrixStack();
                 matrices.push();
                 var relative = start.subtract(context.camera().getPos());
                 matrices.translate(relative.x, relative.y, relative.z);
-                var buffer = context.consumers().getBuffer(RenderLayer.getLeash());
-                float x = (float)delta.x, y = (float)delta.y, z = (float)delta.z;
-                float width = .0125f / Math.max(.001f, MathHelper.sqrt(x * x + z * z));
-                var from = BlockPos.ofFloored(start);
-                var to = BlockPos.ofFloored(holder.getLeashPos(tick));
-                int blockFrom = context.world().getLightLevel(LightType.BLOCK, from);
-                int blockTo = context.world().getLightLevel(LightType.BLOCK, to);
-                int skyFrom = context.world().getLightLevel(LightType.SKY, from);
-                int skyTo = context.world().getLightLevel(LightType.SKY, to);
-                for (int i = 0; i <= 24; i++) segment(buffer, matrices.peek().getPositionMatrix(), x, y, z, z * width, x * width,
-                        i, false, blockFrom, blockTo, skyFrom, skyTo);
-                for (int i = 24; i >= 0; i--) segment(buffer, matrices.peek().getPositionMatrix(), x, y, z, z * width, x * width,
-                        i, true, blockFrom, blockTo, skyFrom, skyTo);
+                line(context.world(),matrices,context.consumers(),start,holder.getLeashPos(tick));
                 matrices.pop();
             }
         });
+    }
+
+    /** World positions supply lighting; the caller's matrix origin must already be at start. */
+    public static void line(net.minecraft.world.World world,net.minecraft.client.util.math.MatrixStack matrices,
+            net.minecraft.client.render.VertexConsumerProvider buffers,net.minecraft.util.math.Vec3d start,net.minecraft.util.math.Vec3d end) {
+        var buffer=buffers.getBuffer(RenderLayer.getLeash());var delta=end.subtract(start);
+        float x=(float)delta.x,y=(float)delta.y,z=(float)delta.z;
+        float width=.0125f/Math.max(.001f,MathHelper.sqrt(x*x+z*z));
+        var from=BlockPos.ofFloored(start);var to=BlockPos.ofFloored(end);
+        int blockFrom=world.getLightLevel(LightType.BLOCK,from),blockTo=world.getLightLevel(LightType.BLOCK,to);
+        int skyFrom=world.getLightLevel(LightType.SKY,from),skyTo=world.getLightLevel(LightType.SKY,to);
+        for(int i=0;i<=24;i++)segment(buffer,matrices.peek().getPositionMatrix(),x,y,z,z*width,x*width,i,false,blockFrom,blockTo,skyFrom,skyTo);
+        for(int i=24;i>=0;i--)segment(buffer,matrices.peek().getPositionMatrix(),x,y,z,z*width,x*width,i,true,blockFrom,blockTo,skyFrom,skyTo);
     }
 
     private static void segment(VertexConsumer buffer, Matrix4f matrix, float x, float y, float z, float sideX, float sideZ,
