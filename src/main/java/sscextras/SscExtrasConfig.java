@@ -34,6 +34,7 @@ public final class SscExtrasConfig {
     private static Set<String> clawGrowthWhitelist = Set.of(), pawpadGrowthWhitelist = Set.of();
     private static RitualService soulbindingService = new RitualService(RitualService.DEFAULT_TICKS);
     private static RitualService guardianAwakeningService = new RitualService(RitualService.DEFAULT_TICKS);
+    private static boolean guardianNightlyRaids = true;
 
     static {
         LOOT_DEFAULTS.put("cursedCollarLootChance", 1.0f / 15.0f);
@@ -82,11 +83,13 @@ public final class SscExtrasConfig {
         config.define("permanentFormIntIntervalSeconds", "10", "Seconds between permanent form INT losses (0.05 to 86400; default 10).");
         config.define("soulbindingServiceDays", "10", "Minecraft days required for Soulbinding ritual (0.01 to " + RitualService.MAX_DAYS + "; default 10).");
         config.define("guardianAwakeningServiceDays", "10", "Minecraft days required for Guardian's Awakening ritual (0.01 to " + RitualService.MAX_DAYS + "; default 10).");
+        config.define("guardianNightlyRaids", "true", "Start nightly village raids while a bound stage 2 or permanent Guardian is nearby (default true). Existing raids finish normally when disabled.");
         config.define("intHudAutoHide", "true", "Hide the client INT gauge after 60 seconds without changes (default true).");
         config.define("quadHudAutoHide", "true", "Hide the client QUAD gauge after 60 seconds without changes (default true).");
         config.define("hypnoGogglesOverlayOpacity", "0.2", "First-person hypno goggles swirl opacity on this client (0 to 1; 0 disables the overlay; default 0.2).");
         soulbindingService = readService(config, "soulbindingServiceDays");
         guardianAwakeningService = readService(config, "guardianAwakeningServiceDays");
+        guardianNightlyRaids = readBoolean(config, "guardianNightlyRaids", true);
         intHudAutoHide = readBoolean(config, "intHudAutoHide", true);
         quadHudAutoHide = readBoolean(config, "quadHudAutoHide", true);
         hypnoGogglesOverlayOpacity = (float)readRange(config, "hypnoGogglesOverlayOpacity", .2, 0, 1);
@@ -195,6 +198,7 @@ public final class SscExtrasConfig {
     public static float instinctPerHit() { return instinctPerHit; }
     public static RitualService soulbindingService() { return soulbindingService; }
     public static RitualService guardianAwakeningService() { return guardianAwakeningService; }
+    public static boolean guardianNightlyRaids() { return guardianNightlyRaids; }
     public static float instinctPerPotion() { return instinctPerPotion; }
     public static float petrificationIIIMovementBreakChance() { return petrificationIIIMovementBreakChance; }
     public static double instinctPerIntLoss() { return instinctPerIntLoss; }

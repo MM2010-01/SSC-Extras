@@ -865,5 +865,12 @@
   "message.ssc-extras.farm.smooth_eyes": "凿子将新凝成的石头刮平，最后一丝光也消失了。",
   "message.ssc-extras.farm.eyes_sealed": "你的眼睛被封在光滑的石层下。你再也看不见了。",
   "message.ssc-extras.cart.hitched": "已挂上车。",
-  "message.ssc-extras.cart.unhitched": "已卸下车。"
+  "message.ssc-extras.cart.unhitched": "已卸下车。",
+  "event.ssc-extras.guardian_raid.easy": "简单",
+  "event.ssc-extras.guardian_raid.medium": "中等",
+  "event.ssc-extras.guardian_raid.hard": "困难",
+  "event.ssc-extras.guardian_raid.very_hard": "极难",
+  "event.ssc-extras.guardian_raid.preparing": "村庄保卫战：%s — 第 %s/%s 波准备中",
+  "event.ssc-extras.guardian_raid.wave": "村庄保卫战：%s — 第 %s/%s 波 · 剩余 %s 名敌人",
+  "message.ssc-extras.guardian.raid_warning": "第 %2$s 个袭击之夜：%1$s难度的敌人将在30秒后抵达村庄。"
 }

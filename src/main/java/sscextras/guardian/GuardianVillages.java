@@ -230,6 +230,7 @@ public final class GuardianVillages {
         });
         ServerTickEvents.START_WORLD_TICK.register(world -> {
             if (world.getTime() % 20 != 0 || world.getPlayers().stream().noneMatch(p -> RuneboundGuardian.stage(p) >= 2)) return;
+            GuardianRaids.tick(world);
             threats(world).removeIf(threat -> threat.expires < world.getTime());
             Set<UUID> seen = new HashSet<>();
             for (var player : world.getPlayers()) if (RuneboundGuardian.stage(player) >= 2)

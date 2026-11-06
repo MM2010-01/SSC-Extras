@@ -865,5 +865,12 @@
   "message.ssc-extras.farm.smooth_eyes": "Зубило сглаживает свежий камень, закрывая последнюю полоску света.",
   "message.ssc-extras.farm.eyes_sealed": "Твои глаза скрыты под гладким камнем. Ты больше ничего не видишь.",
   "message.ssc-extras.cart.hitched": "Повозка прицеплена.",
-  "message.ssc-extras.cart.unhitched": "Повозка отцеплена."
+  "message.ssc-extras.cart.unhitched": "Повозка отцеплена.",
+  "event.ssc-extras.guardian_raid.easy": "Легко",
+  "event.ssc-extras.guardian_raid.medium": "Средне",
+  "event.ssc-extras.guardian_raid.hard": "Сложно",
+  "event.ssc-extras.guardian_raid.very_hard": "Очень сложно",
+  "event.ssc-extras.guardian_raid.preparing": "Защита деревни: %s — подготовка волны %s/%s",
+  "event.ssc-extras.guardian_raid.wave": "Защита деревни: %s — волна %s/%s · осталось: %s",
+  "message.ssc-extras.guardian.raid_warning": "Ночь набега №%2$s: сложность «%1$s». Враги прибудут в деревню через 30 секунд."
 }

@@ -18,6 +18,7 @@ import java.util.*;
 public final class GuardianWorldState extends PersistentState {
     public final Map<UUID, Village> villages = new HashMap<>();
     public final Map<UUID, Core> cores = new HashMap<>();
+    public final List<GuardianRaids.Village> raidVillages = new ArrayList<>();
     public static final class Village {
         public RegistryKey<World> world = World.OVERWORLD;
         public BlockPos pedestal = BlockPos.ORIGIN;
@@ -64,6 +65,11 @@ public final class GuardianWorldState extends PersistentState {
     }
     private static GuardianWorldState read(NbtCompound tag) {
         var state = new GuardianWorldState();
+        var raids = tag.getList("RaidVillages", NbtElement.COMPOUND_TYPE);
+        for (int i = 0; i < raids.size(); i++) {
+            var village = GuardianRaids.Village.read(raids.getCompound(i));
+            if (village != null) state.raidVillages.add(village);
+        }
         var villages = tag.getList("Villages", NbtElement.COMPOUND_TYPE);
         for (int i = 0; i < villages.size(); i++) {
             var nbt = villages.getCompound(i); if (!nbt.containsUuid("Owner")) continue;
@@ -110,6 +116,9 @@ public final class GuardianWorldState extends PersistentState {
         return state;
     }
     @Override public NbtCompound writeNbt(NbtCompound tag) {
+        var raids = new NbtList();
+        raidVillages.forEach(village -> raids.add(village.write()));
+        tag.put("RaidVillages", raids);
         var villages = new NbtList();
         this.villages.forEach((owner, village) -> {
             var nbt = new NbtCompound(); nbt.putUuid("Owner", owner); nbt.putString("World", village.world.getValue().toString());

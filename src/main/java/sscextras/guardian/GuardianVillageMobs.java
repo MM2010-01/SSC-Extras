@@ -42,6 +42,13 @@ public final class GuardianVillageMobs {
         if (villager.getWorld() instanceof ServerWorld world)
             sscextras.farm.FarmProtection.offence(world, attacker, villager.getBlockPos());
         if (attacker instanceof ServerPlayerEntity player) witnessed(player, villager.getPos());
+        else if (attacker instanceof net.minecraft.entity.raid.RaiderEntity raider && raider.hasActiveRaid()
+                && ((GuardianRaids.Access)raider.getRaid()).guardianDifficulty() != null
+                && villager.getWorld() instanceof ServerWorld world)
+            for (var guardian : world.getEntitiesByClass(GuardianShellEntity.class, villager.getBoundingBox().expand(64),
+                    g -> g.farm() == null && g.canRespond() && g.squaredDistanceTo(villager) <= 64 * 64
+                            && Vec3d.ofCenter(g.home()).squaredDistanceTo(villager.getPos()) <= 128 * 128))
+                guardian.alarm(raider);
     }
     public static void witnessed(ServerPlayerEntity player, Vec3d crime) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return;

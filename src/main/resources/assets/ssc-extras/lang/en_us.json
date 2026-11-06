@@ -865,5 +865,12 @@
   "message.ssc-extras.farm.smooth_eyes": "The chisel scrapes the fresh stone smooth, closing the last sliver of light.",
   "message.ssc-extras.farm.eyes_sealed": "Your eyes are sealed beneath smooth stone. You can no longer see.",
   "message.ssc-extras.cart.hitched": "Cart hitched.",
-  "message.ssc-extras.cart.unhitched": "Cart unhitched."
+  "message.ssc-extras.cart.unhitched": "Cart unhitched.",
+  "event.ssc-extras.guardian_raid.easy": "Easy",
+  "event.ssc-extras.guardian_raid.medium": "Medium",
+  "event.ssc-extras.guardian_raid.hard": "Hard",
+  "event.ssc-extras.guardian_raid.very_hard": "Very Hard",
+  "event.ssc-extras.guardian_raid.preparing": "Village defense: %s — preparing wave %s/%s",
+  "event.ssc-extras.guardian_raid.wave": "Village defense: %s — wave %s/%s · %s remaining",
+  "message.ssc-extras.guardian.raid_warning": "Raid night %2$s: %1$s attackers will reach the village in 30 seconds."
 }

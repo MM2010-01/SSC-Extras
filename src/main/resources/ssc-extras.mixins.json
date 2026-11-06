@@ -5,6 +5,9 @@
   "plugin": "sscextras.compat.SscExtrasMixinPlugin",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "GuardianRaidMixin",
+    "GuardianRaidManagerMixin",
+    "GuardianRaidMemberAccessor",
     "CartHaulerMixin",
     "CartSneakMixin",
     "DietCraftingResultMixin",
