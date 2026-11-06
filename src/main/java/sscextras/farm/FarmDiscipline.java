@@ -11,7 +11,7 @@ import sscextras.player.PlayerControl;
 
 /** Count completed recaptures, not attack packets or every tick against the boundary. */
 public final class FarmDiscipline {
-    public static final int BLINDING_OFFENCES = 4, ESCAPE_SIGHT_TICKS = 100;
+    public static final int ESCAPE_SIGHT_TICKS = 100;
     private static final Map<ServerPlayerEntity, Escape> ESCAPES = new WeakHashMap<>();
     private record Escape(UUID witness, long since, long last) { }
     private FarmDiscipline() { }
@@ -25,22 +25,28 @@ public final class FarmDiscipline {
     public static boolean eligible(ServerPlayerEntity player) {
         var body = DrakeGolemBody.get(player);
         return player.isAlive() && !player.isCreative() && !player.isSpectator()
-                && DrakeGolem.is(player) && body != null && !body.eyeless()
+                && DrakeGolem.is(player) && body != null
                 && FarmEquipment.collar(player) != null;
     }
     /** The physical farm collar carries its own disciplinary history across body transfers. */
-    public static boolean recaptured(ServerPlayerEntity player, FarmSite farm) {
+    public static void recaptured(ServerPlayerEntity player, FarmSite farm) {
         ESCAPES.remove(player);
+        offence(player, farm);
+    }
+    /** Shared strike transaction for one completed recapture or one unpaid daily bill. Never seals eyes. */
+    public static int offence(ServerPlayerEntity player, FarmSite farm) {
         var binding = FarmEquipment.collar(player);
         if (!eligible(player) || binding == null || !binding.farm().equals(farm)
-                || !binding.world().equals(player.getWorld().getRegistryKey())) return false;
+                || !binding.world().equals(player.getWorld().getRegistryKey())) return 0;
         var collar = GuardianEquipment.equipped(player, "necklace");
-        int count = Math.min(BLINDING_OFFENCES, Math.max(0, collar.getOrCreateNbt().getInt("FarmOffences")) + 1);
+        int limit = sscextras.FarmWorkConfig.offences();
+        int count = Math.min(limit, Math.max(0, collar.getOrCreateNbt().getInt("FarmOffences")) + 1);
         collar.getOrCreateNbt().putInt("FarmOffences", count);
         player.currentScreenHandler.sendContentUpdates();
-        FarmConversions.hint(player, count >= BLINDING_OFFENCES ? "blinding_due"
-                : count == BLINDING_OFFENCES - 1 ? "blinding_warning" : "discipline_warning");
-        return count >= BLINDING_OFFENCES;
+        FarmConversions.hint(player, count >= limit ? "command_due"
+                : count == limit - 1 ? "command_warning" : "discipline_warning");
+        if (count >= limit) FarmCommands.request(player);
+        return count;
     }
     /** Called only for real movement packets. Five seconds of witnessed outward attempts mark one incident. */
     public static void movement(ServerPlayerEntity player, Vec3d next, boolean blocked) {

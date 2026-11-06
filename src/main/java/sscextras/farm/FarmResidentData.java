@@ -12,6 +12,7 @@ public final class FarmResidentData {
     public FarmSite farm;
     public int room = -1;
     public final List<ItemStack> cargo = new ArrayList<>();
+    public final List<ItemStack> harvest = new ArrayList<>(), seeds = new ArrayList<>();
     public final FarmMaintenance.Work maintenance = new FarmMaintenance.Work();
     public void take(ItemStack stack) { if (!stack.isEmpty()) cargo.add(stack); }
     public void read(NbtCompound tag) {
@@ -19,6 +20,7 @@ public final class FarmResidentData {
         room = tag.contains("Room") ? tag.getInt("Room") : -1;
         cargo.clear();
         for (var entry : tag.getList("Cargo", NbtElement.COMPOUND_TYPE)) take(ItemStack.fromNbt((NbtCompound)entry));
+        readItems(tag, "Harvest", harvest); readItems(tag, "Seeds", seeds);
     }
     public NbtCompound write() {
         var tag = new NbtCompound();
@@ -26,6 +28,16 @@ public final class FarmResidentData {
         tag.putInt("Room", room);
         var items = new NbtList();
         for (var stack : cargo) if (!stack.isEmpty()) items.add(stack.writeNbt(new NbtCompound()));
-        tag.put("Cargo", items); return tag;
+        tag.put("Cargo", items); writeItems(tag, "Harvest", harvest); writeItems(tag, "Seeds", seeds); return tag;
+    }
+    private static void readItems(NbtCompound tag, String key, List<ItemStack> target) {
+        target.clear();
+        for (var value : tag.getList(key, NbtElement.COMPOUND_TYPE)) {
+            var stack = ItemStack.fromNbt((NbtCompound)value); if (!stack.isEmpty()) target.add(stack);
+        }
+    }
+    private static void writeItems(NbtCompound tag, String key, List<ItemStack> stacks) {
+        var items = new NbtList(); for (var stack : stacks) if (!stack.isEmpty()) items.add(stack.writeNbt(new NbtCompound()));
+        tag.put(key, items);
     }
 }

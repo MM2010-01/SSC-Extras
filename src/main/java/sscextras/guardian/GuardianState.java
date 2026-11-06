@@ -174,7 +174,7 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
                 double cost = GuardianEnergy.activity(stage, distance, player.isSprinting(), player.getAbilities().flying);
                 if (protecting && player.isSprinting()) cost *= 1.2;
                 boolean pedestal = form.onPedestal(player);
-                boolean sunlit = GuardianBodyPower.sunlit(player);
+                boolean sunlit = form.sunlightDrainsEnergy() && GuardianBodyPower.sunlit(player);
                 sunlightTicks = sunlit && !pedestal ? Math.min(sunlightTicks + 1, SUNLIGHT_ESCALATION_TICKS + 1) : 0;
                 if (!pedestal && !deactivated && !form.statue(player)) spend(cost);
                 if (sunlightTicks > 0) charge(-GuardianEnergy.sunlight(capacity(), sunlightTicks));

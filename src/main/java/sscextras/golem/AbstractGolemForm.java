@@ -14,6 +14,7 @@ public abstract class AbstractGolemForm extends NormalForm {
     public double reserveCapacity() { return 0; }
     public boolean onPedestal(PlayerEntity player) { return false; }
     public boolean resting(PlayerEntity player) { return statue(player); }
+    public boolean sunlightDrainsEnergy() { return true; }
     public boolean canPowerOn(PlayerEntity player) { return true; }
     public boolean supportsStatueControl() { return false; }
     public boolean statue(PlayerEntity player) { return false; }

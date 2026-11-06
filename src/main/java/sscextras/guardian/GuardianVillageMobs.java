@@ -32,6 +32,7 @@ public final class GuardianVillageMobs {
         ServerPlayNetworking.registerGlobalReceiver(STRUGGLE, (server, player, handler, buffer, sender) -> server.execute(() -> {
             var event = DrakeOutpostOwnership.get(server).assignments().owner(player.getUuid());
             if (event instanceof GuardianCaptureEvent capture) capture.struggle();
+            else sscextras.farm.FarmCommands.struggle(player);
         }));
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             var event = DrakeOutpostOwnership.get(world.getServer()).assignments().owner(entity.getUuid());

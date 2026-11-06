@@ -67,9 +67,28 @@ public final class VillagerWork {
             var block = world.getBlockState(pos);
             if (block.getBlock() instanceof DoorBlock door && DoorBlock.canOpenByHand(block) && !block.get(DoorBlock.OPEN))
                 door.setOpen(villager, world, block, pos, true);
-            if (block.getBlock() instanceof net.minecraft.block.FenceGateBlock && !block.get(net.minecraft.block.FenceGateBlock.OPEN))
-                world.setBlockState(pos, block.with(net.minecraft.block.FenceGateBlock.OPEN, true), 3);
+            openGateBlock(villager, pos);
         }
+    }
+    private static boolean openGateBlock(VillagerEntity villager, BlockPos pos) {
+        var state = villager.getWorld().getBlockState(pos);
+        if (!(state.getBlock() instanceof net.minecraft.block.FenceGateBlock)) return false;
+        if (!state.get(net.minecraft.block.FenceGateBlock.OPEN))
+            villager.getWorld().setBlockState(pos, state.with(net.minecraft.block.FenceGateBlock.OPEN, true), 3);
+        return true;
+    }
+    /** An assigned handler opens a specific nearby stall gate before a wide body starts navigating. */
+    public static boolean openGate(VillagerEntity villager, BlockPos gate) {
+        if (!(villager.getWorld() instanceof ServerWorld world) || !world.isChunkLoaded(gate)
+                || villager.squaredDistanceTo(Vec3d.ofCenter(gate)) > 9) return false;
+        var state = world.getBlockState(gate);
+        if (!(state.getBlock() instanceof net.minecraft.block.FenceGateBlock)) return false;
+        if (!state.get(net.minecraft.block.FenceGateBlock.OPEN)) {
+            villager.getLookControl().lookAt(Vec3d.ofCenter(gate)); villager.swingHand(Hand.MAIN_HAND);
+            if (!openGateBlock(villager, gate)) return false;
+            world.playSound(null, gate, SoundEvents.BLOCK_FENCE_GATE_OPEN, SoundCategory.BLOCKS, .7f, 1);
+        }
+        return true;
     }
     public static void prop(VillagerEntity villager, Item item) {
         if (villager.getMainHandStack().isOf(item)) return;

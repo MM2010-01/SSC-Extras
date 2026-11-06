@@ -1,9 +1,12 @@
 package sscextras.cart;
 
 import java.util.HashSet;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.EventFactory;
 import net.minecraft.block.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.SimpleInventory;
@@ -17,7 +20,21 @@ import sscextras.events.InventoryStorage;
 
 /** Server-only crop transactions. InventoryStorage owns stack merging and overflow. */
 public final class CartFarming {
+    @FunctionalInterface
+    public interface HarvestListener {
+        void harvested(CartEntity cart, BlockPos crop, List<ItemStack> gained);
+    }
+    /** Only committed crop output, net of the seed used for replanting. List/stacks are read-only to listeners. */
+    public static final Event<HarvestListener> HARVEST = EventFactory.createArrayBacked(HarvestListener.class,
+            listeners -> (cart, pos, gained) -> { for (var listener : listeners) listener.harvested(cart, pos, gained); });
+    private record Operation(CartEntity cart, BlockPos crop) { }
+    private static final ThreadLocal<Operation> OPERATION = new ThreadLocal<>();
     private CartFarming() { }
+    /** Identifies the mechanical action inside native crop callbacks; this does not bypass any permissions. */
+    public static CartEntity activeCart(PlayerEntity actor, BlockPos crop) {
+        var operation = OPERATION.get();
+        return operation != null && operation.crop.equals(crop) && operation.cart.farmingPlayer() == actor ? operation.cart : null;
+    }
     public static boolean seed(ItemStack stack) {
         return !stack.isEmpty() && stack.getItem() instanceof BlockItem item && item.getBlock() instanceof CropBlock;
     }
@@ -40,6 +57,11 @@ public final class CartFarming {
         return changed;
     }
     public static boolean cell(CartEntity cart,ServerWorld world,BlockPos soil) {
+        var previous = OPERATION.get(); OPERATION.set(new Operation(cart, soil.up()));
+        try { return workCell(cart, world, soil); }
+        finally { if (previous == null) OPERATION.remove(); else OPERATION.set(previous); }
+    }
+    private static boolean workCell(CartEntity cart,ServerWorld world,BlockPos soil) {
         if (!world.isChunkLoaded(soil) || !(world.getBlockState(soil).getBlock() instanceof FarmlandBlock)) return false;
         var pos=soil.up();var state=world.getBlockState(pos);var actor=cart.farmingPlayer();
         if(actor!=null ? !actor.canModifyBlocks() || !world.canPlayerModifyAt(actor,pos)
@@ -48,12 +70,18 @@ public final class CartFarming {
             if(actor!=null && !PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(world,actor,pos,state,world.getBlockEntity(pos))) return false;
             var drops=Block.getDroppedStacks(state,world,pos,world.getBlockEntity(pos),cart.hauler(),ItemStack.EMPTY);
             var next=copy(cart);BlockState replacement=Blocks.AIR.getDefaultState();
+            boolean cargoSeed = false;
             if(cart.kind().plants()) {
                 // Reserve from cargo or this crop's own drops before testing output space.
-                if(!takeSeed(next,crop) && !takeSeed(drops,crop))return false;
+                cargoSeed = takeSeed(next,crop);
+                if(!cargoSeed && !takeSeed(drops,crop))return false;
                 replacement=crop.getDefaultState();
                 if(!replacement.canPlaceAt(world,pos))return false;
             }
+            var gained = new ArrayList<ItemStack>();
+            for(var drop:drops) if(!drop.isEmpty()) gained.add(drop.copy());
+            if(cargoSeed) takeSeed(gained,crop);
+            gained.removeIf(ItemStack::isEmpty);
             for(var drop:drops) { InventoryStorage.insert(next,drop);if(!drop.isEmpty())return false; }
             if(!world.setBlockState(pos,replacement,Block.NOTIFY_ALL))return false;
             commit(cart,next);
@@ -61,6 +89,7 @@ public final class CartFarming {
             world.emitGameEvent(cart.hauler(),GameEvent.BLOCK_DESTROY,pos);
             state.onStacksDropped(world,pos,ItemStack.EMPTY,true);
             if(actor!=null)PlayerBlockBreakEvents.AFTER.invoker().afterBlockBreak(world,actor,pos,state,null);
+            HARVEST.invoker().harvested(cart,pos,List.copyOf(gained));
             return true;
         }
         if(!cart.kind().plants() || !state.isAir())return false;

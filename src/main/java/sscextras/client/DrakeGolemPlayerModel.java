@@ -202,7 +202,8 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
             VertexConsumerProvider buffers, int light) {
         setVisible(true); tailDrag=FormTailPhysics.Drag.NONE;
         DrakeGolemAnimation.resident(this,entity,delta);
-        renderGeometry(matrices,buffers,light,OverlayTexture.DEFAULT_UV,1,1,1,1,null,false,!entity.resting(),true,false,null,false);
+        renderGeometry(matrices,buffers,light,OverlayTexture.DEFAULT_UV,1,1,1,1,null,false,!entity.resting() && entity.powered(),true,false,null,entity.eyeless());
+        restraints.render(this, entity.commandCollar() ? 4 : 0, matrices, buffers, light);
     }
     public void renderShell(sscextras.guardian.GuardianShellEntity entity, float delta, MatrixStack matrices,
             VertexConsumerProvider buffers, int light) {

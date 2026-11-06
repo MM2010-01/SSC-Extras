@@ -23,6 +23,8 @@ public final class CartTowing {
     }
     private CartTowing() { }
     public static boolean canLead(LivingEntity entity) {
+        if (entity instanceof net.minecraft.entity.passive.VillagerEntity villager)
+            return villager.isAlive() && !villager.isBaby() && !villager.hasVehicle();
         return entity instanceof PlayerEntity player && player.isAlive() && !player.isSpectator()
                 && !player.hasVehicle() && !RuneboundGuardian.state(player).detached;
     }
@@ -36,8 +38,7 @@ public final class CartTowing {
         if(!eligible(player))return;
         double reach=towLength(player);
         var carts=player.getWorld().getEntitiesByClass(CartEntity.class,player.getBoundingBox().expand(reach+1.5,1.5,reach+1.5),
-                cart->!cart.hitched() && Math.abs(cart.getY()-player.getY())<1.25
-                        && cart.local(0,0,reach).subtract(player.getPos()).horizontalLengthSquared()<1.5*1.5);
+                cart->!cart.hitched() && atHitch(cart,player));
         carts.stream().min(Comparator.comparingDouble(cart->cart.local(0,0,reach).squaredDistanceTo(player.getPos())))
                 .filter(cart->cart.hitch(player,player,false))
                 .ifPresent(cart->player.sendMessage(Text.translatable("message.ssc-extras.cart.hitched"),true));
@@ -70,6 +71,11 @@ public final class CartTowing {
                 mob->mob.getHoldingEntity()==player && eligible(mob));
         var mount=led.stream().min(Comparator.comparingDouble(cart::squaredDistanceTo));
         return mount.isPresent()?mount.get():eligible(player)?player:null;
+    }
+    /** Shared shaft reach for manual players and supervised workers; attach still checks eligibility. */
+    public static boolean atHitch(CartEntity cart,LivingEntity entity) {
+        return Math.abs(cart.getY()-entity.getY())<1.25
+                && cart.local(0,0,towLength(entity)).subtract(entity.getPos()).horizontalLengthSquared()<1.5*1.5;
     }
     /** Live physical bounds include native form and Pehkui size changes. */
     public static double size(LivingEntity entity) {
@@ -108,6 +114,8 @@ public final class CartTowing {
             else player.addExhaustion((float)(distance*.1));
         } else if (entity instanceof GuardianShellEntity shell && shell.drake()) {
             shell.energy=Math.max(0,shell.energy-distance*.008);
+        } else if (entity instanceof sscextras.golem.DrakeWorkerEntity worker) {
+            worker.spendEnergy(distance*.008);
         }
     }
 }

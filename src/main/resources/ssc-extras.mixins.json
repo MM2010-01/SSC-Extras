@@ -102,6 +102,8 @@
     "GuardianBedMixin",
     "GuardianWorkerMixin",
     "FarmResidentMixin",
+    "FarmCropTaskMixin",
+    "FarmBoneMealTaskMixin",
     "GuardianSleepWorldMixin",
     "GuardianPedestalSleepMixin",
     "GuardianCoreItemMixin",
@@ -152,9 +154,12 @@
     "DietHungerMixin",
     "DietItemMixin",
     "DietCakeMixin",
-    "FarmTramplingMixin"
+    "FarmTramplingMixin",
+    "FarmPlayerMixin"
   ],
   "client": [
+    "ControlledMovementClientMixin",
+    "ControlledMovementNetworkMixin",
     "CartVillagerPoseMixin",
     "DietAppleSkinMixin",
     "DietAppleSkinFabricTooltipMixin",

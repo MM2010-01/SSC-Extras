@@ -30,6 +30,29 @@ public final class FarmEquipment {
         return null;
     }
     public static Binding collar(PlayerEntity player) { return binding(GuardianEquipment.equipped(player, "necklace")); }
+    public static boolean command(PlayerEntity player) {
+        var stack = GuardianEquipment.equipped(player, "necklace");
+        return binding(stack) != null && stack.getNbt().getBoolean("FarmCommand");
+    }
+    /** Upgrade the same physical collar, retaining its binding, offence history and enchantments. */
+    public static boolean fitCommand(ServerPlayerEntity player, Binding farm) {
+        var stack = GuardianEquipment.equipped(player, "necklace");
+        if (!farm.equals(binding(stack))) return false;
+        stack.getOrCreateNbt().putBoolean("FarmCommand", true);
+        stack.setCustomName(Text.translatable("item.ssc-extras.farm_command_collar"));
+        player.currentScreenHandler.sendContentUpdates(); return true;
+    }
+    /** Remove only this farm's physical pieces through the active accessory backend. Partial failures can retry. */
+    public static boolean release(ServerPlayerEntity player, Binding farm, Consumer<ItemStack> destination) {
+        var io = AccessoryEquipment.slots(); if (io == null) return false;
+        for (var location : GuardianEquipment.LOCATIONS) {
+            var group = GuardianEquipment.group(location); var slot = GuardianEquipment.slot(location);
+            var stacks = io.getEntitySlot(player, group, slot); if (stacks == null) continue;
+            for (int i = 0; i < stacks.size(); i++) if (farm.equals(binding(stacks.get(i)))
+                    && !AccessoryEquipment.clear(player, io, group, slot, i, destination)) return false;
+        }
+        return true;
+    }
     public static ItemStack stack(boolean collar, Binding binding) {
         var stack = (collar ? GuardianEquipment.COLLAR : GuardianEquipment.CUFFS).getDefaultStack();
         var tag = new NbtCompound(); tag.putString("World", binding.world.getValue().toString());

@@ -278,7 +278,8 @@ public final class GuardianVillages {
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (var player : server.getPlayerManager().getPlayerList()) if (RuneboundGuardian.state(player).protecting || RuneboundGuardian.state(player).deactivated || RuneboundGuardian.state(player).escort != null)
-                player.networkHandler.requestTeleport(player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch());
+                sscextras.player.PlayerControl.syncMovement(player, RuneboundGuardian.state(player).ritualTicks == 1
+                        && RuneboundGuardian.state(player).escort != null);
         });
     }
 }

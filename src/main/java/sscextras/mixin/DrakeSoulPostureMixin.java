@@ -14,6 +14,7 @@ public abstract class DrakeSoulPostureMixin {
     @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
     private void sscExtras$resetMorphOffsets(LivingEntity entity, float limbAngle, float limbDistance, float age,
             float headYaw, float headPitch, CallbackInfo ci) {
+        sscextras.client.FarmFittingPose.reset((PlayerEntityModel<?>)(Object)this);
         sscextras.client.bodymorph.BodyMorphModels.reset((PlayerEntityModel<?>)(Object)this);
     }
     @Inject(method = "setAngles(Lnet/minecraft/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
@@ -21,8 +22,10 @@ public abstract class DrakeSoulPostureMixin {
             float headYaw, float headPitch, CallbackInfo ci) {
         if (entity instanceof PlayerEntity player) {
             EarthenDrakeAnimation.poseSoulBody((PlayerEntityModel<?>)(Object)this, player, limbAngle, limbDistance, age, headYaw, headPitch);
+            sscextras.client.FarmFittingPose.apply((PlayerEntityModel<?>)(Object)this,player);
             if (!((Object)this instanceof sscextras.client.AuthoredPlayerModel))
                 sscextras.client.bodymorph.BodyMorphModels.apply((PlayerEntityModel<?>)(Object)this, player);
+            sscextras.client.FarmFittingPose.align((PlayerEntityModel<?>)(Object)this,player);
         }
     }
 }

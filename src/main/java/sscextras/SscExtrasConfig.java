@@ -116,6 +116,8 @@ public final class SscExtrasConfig {
             lootChances.put(entry.getKey(), readValue(config, entry.getKey(), entry.getValue(), true));
         }
         HudGaugeConfig.load(config);
+        FarmWorkConfig.load(config);
+        FarmPlotConfig.load(config);
         instinctPerHit = readValue(config, "instinctPerHit", 10.0f, false);
         instinctPerPotion = readValue(config, "instinctPerPotion", 200.0f / 3.0f, false);
         var exceptions = new HashSet<Identifier>();

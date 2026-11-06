@@ -10,6 +10,12 @@ import net.minecraft.util.math.BlockPos;
 /** Native chests own deposited stacks. Callers own destinations, cargo and permissions. */
 public final class InventoryStorage {
     private InventoryStorage() { }
+    /** Native chest obstruction/double-chest rules, or the actual inventory of another loaded container. */
+    public static Inventory container(ServerWorld world, BlockPos pos) {
+        if (!world.isChunkLoaded(pos)) return null;
+        if (world.getBlockState(pos).getBlock() instanceof ChestBlock) return chest(world, pos);
+        return world.getBlockEntity(pos) instanceof Inventory inventory ? inventory : null;
+    }
     public static Inventory chest(ServerWorld world, BlockPos pos) {
         if (!world.isChunkLoaded(pos)) return null;
         var state = world.getBlockState(pos);

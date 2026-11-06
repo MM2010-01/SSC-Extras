@@ -37,7 +37,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
                 || !PlayerControl.available(player) || PlayerControl.active(player)
                 || (guardian.farm() == null ? !GuardianEquipment.hasSlots(player) : !sscextras.farm.FarmProtection.captureEligible(player))) return null;
         var world = player.getServerWorld();
-        var candidates = guardian.farm() == null ? GuardianPedestal.nearby(world, guardian.home(), 128) : guardian.farm().waitingPlaces();
+        var candidates = guardian.farm() == null ? GuardianPedestal.nearby(world, guardian.home(), 128) : sscextras.golem.DrakeGolem.is(player)?guardian.farm().waitingPlaces():sscextras.farm.FarmStalls.available(player,guardian.farm());
         candidates.sort(Comparator.comparingDouble(pos -> player.squaredDistanceTo(Vec3d.ofCenter(pos))));
         var assignments = DrakeOutpostOwnership.get(world.getServer()).assignments();
         for (var pos : candidates) {
@@ -75,6 +75,8 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         }
         if (farmDelivery) {
             player.setPosition(center); PlayerControl.syncPosition(player);
+            if(world.getBlockState(pedestal).isOf(sscextras.golem.DrakePedestal.BLOCK)
+                    &&!sscextras.farm.FarmConversions.deliveredToPedestal(player,guardian.farm(),pedestal)){finish();return;}
             sscextras.farm.FarmProtection.delivered(guardian, player);
             player.sendMessage(Text.translatable("message.ssc-extras.farm.delivered"), false);
             finish(); return;
@@ -112,10 +114,12 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         return true;
     }
     private Vec3d destination() {
-        return farmDelivery ? sscextras.farm.FarmSite.waitingPosition(world, pedestal) : GuardianPedestal.position(pedestal);
+        return farmDelivery ? world.getBlockState(pedestal).isOf(sscextras.golem.DrakePedestal.BLOCK)
+                ? sscextras.golem.DrakePedestal.position(pedestal,world.getBlockState(pedestal)) : sscextras.farm.FarmSite.waitingPosition(world, pedestal) : GuardianPedestal.position(pedestal);
     }
     private boolean destinationAvailable() {
-        return farmDelivery ? guardian.farm() != null && guardian.farm().waitingClear(world, pedestal, player, this)
+        return farmDelivery ? guardian.farm() != null && (world.getBlockState(pedestal).isOf(sscextras.golem.DrakePedestal.BLOCK)
+                ?sscextras.farm.FarmStalls.vacant(player,guardian.farm(),pedestal,this):guardian.farm().waitingClear(world, pedestal, player, this))
                 : GuardianPedestal.vacant(world, pedestal, player, this);
     }
     private boolean attendantReady() {

@@ -320,7 +320,7 @@ public final class DrakeFeralization {
         ServerTickEvents.START_SERVER_TICK.register(server -> server.getPlayerManager().getPlayerList().forEach(DrakeFeralization::tick));
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             for (var player : server.getPlayerManager().getPlayerList()) if (controlled(player)) {
-                PlayerControl.syncPosition(player);
+                PlayerControl.syncMovement(player);
                 player.getServerWorld().getChunkManager().updatePosition(player);
             }
         });

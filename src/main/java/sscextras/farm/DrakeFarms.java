@@ -26,6 +26,8 @@ public final class DrakeFarms {
     private DrakeFarms() { }
     public static void register() {
         FabricDefaultAttributeRegistry.register(WORKER, DrakeWorkerEntity.attributes());
-        FarmConversions.register(); FarmStalls.register(); FarmMaintenance.register();
+        sscextras.player.PlayerNames.register(DrakeGolem.id("farm"),250,p->{var name=((FarmPresentation)p).sscExtras$farmName();return name.isBlank()?null:net.minecraft.text.Text.literal(name);});
+        FarmPlots.register(); FarmMarket.register();
+        FarmCommands.register(); FarmLabor.register(); FarmConversions.register(); FarmStalls.register(); FarmMaintenance.register();
     }
 }

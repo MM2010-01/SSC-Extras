@@ -18,6 +18,7 @@ public final class SscExtrasClient implements ClientModInitializer {
     private static boolean removeBlackoutDuringTransformation = true;
 
     @Override public void onInitializeClient() {
+        ControlledMovement.register();
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
                 (stack,tint)->sscextras.bodymorph.MagicBeans.ITEM.getColor(stack),sscextras.bodymorph.MagicBeans.ITEM);
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
@@ -137,6 +138,7 @@ public final class SscExtrasClient implements ClientModInitializer {
                 helper.register(new HypnoGogglesFeatureRenderer(playerRenderer));
                 helper.register(new CuffsFeatureRenderer(playerRenderer));
                 helper.register(new TrainerFeatureRenderer(playerRenderer));
+                helper.register(new FarmFittingRenderer(playerRenderer));
                 helper.register(new sscextras.client.bodymorph.BodyMorphFeatureRenderer(playerRenderer));
                 helper.register(new DrakeGearFeatureRenderer(playerRenderer));
                 helper.register(new DrakeShoesFeatureRenderer(playerRenderer));

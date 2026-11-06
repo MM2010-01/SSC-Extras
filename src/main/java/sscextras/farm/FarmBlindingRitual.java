@@ -42,7 +42,8 @@ public final class FarmBlindingRitual extends AbstractRitual<FarmBlindingRitual>
     public void tick() {
         if (status() == Status.FINISHED) return;
         if (!player.isAlive() || player.isCreative() || player.isSpectator() || player.isDisconnected()
-                || player.getWorld() != world || !DrakeGolem.is(player) || !FarmConversions.detained(player, data.farm)) {
+                || player.getWorld() != world || !DrakeGolem.is(player)
+                || !(data.service ? data.farm.contains(player.getBlockPos()) : FarmConversions.detained(player, data.farm))) {
             finish(); return;
         }
         boolean ready = worker();
@@ -69,23 +70,26 @@ public final class FarmBlindingRitual extends AbstractRitual<FarmBlindingRitual>
             resume(); RitualView.begin(player, this);
             String phase = stages.current().id();
             if (!phase.equals(announced)) { announced = phase; if (!phase.equals("release_eyes")) FarmConversions.hint(player, phase); }
-            VillagerWork.prop(farmer, phase.equals("seal_eyes") ? GuardianRitual.LIQUID_STONE : GuardianRitual.CHISEL);
-            if (data.ritual.elapsed() % 16 == 0) {
-                farmer.swingHand(Hand.MAIN_HAND);
-                boolean smoothing = phase.equals("smooth_eyes");
-                world.playSound(null, player.getBlockPos(), smoothing ? SoundEvents.ENTITY_VILLAGER_WORK_MASON : SoundEvents.ITEM_BOTTLE_EMPTY,
-                        SoundCategory.NEUTRAL, .6f, .85f);
-                if (smoothing) {
-                    var face = player.getEyePos();
-                    world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, net.minecraft.block.Blocks.STONE.getDefaultState()),
-                            face.x, face.y, face.z, 5, .2, .1, .2, .02);
-                }
-            }
+            perform(farmer, player, phase, data.ritual.elapsed());
         } else {
             pause(); releaseControl();
         }
         var result = stages.tick(this, 1, ready); FarmConversionState.get(player.getServer()).markDirty();
         if (result == RitualStageRunner.Result.COMPLETE || result == RitualStageRunner.Result.CANCELLED) finish();
+    }
+    /** Shared physical action for player rituals and the farm's native worker; callers own stage commits. */
+    public static void perform(VillagerEntity farmer, net.minecraft.entity.LivingEntity body, String phase, int elapsed) {
+        VillagerWork.prop(farmer, phase.equals("seal_eyes") ? GuardianRitual.LIQUID_STONE : GuardianRitual.CHISEL);
+        if (elapsed % 16 != 0 || !(body.getWorld() instanceof ServerWorld world)) return;
+        farmer.swingHand(Hand.MAIN_HAND);
+        boolean smoothing = phase.equals("smooth_eyes");
+        world.playSound(null, body.getBlockPos(), smoothing ? SoundEvents.ENTITY_VILLAGER_WORK_MASON : SoundEvents.ITEM_BOTTLE_EMPTY,
+                SoundCategory.NEUTRAL, .6f, .85f);
+        if (smoothing) {
+            var face = body.getEyePos();
+            world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, net.minecraft.block.Blocks.STONE.getDefaultState()),
+                    face.x, face.y, face.z, 5, .2, .1, .2, .02);
+        }
     }
     private boolean worker() {
         if (farmer != null && (!farmer.isAlive() || farmer.isRemoved() || farmer.getWorld() != world)) {

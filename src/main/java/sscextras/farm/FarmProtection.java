@@ -34,6 +34,10 @@ public final class FarmProtection {
     public static void offence(ServerWorld world, Entity offender, BlockPos crime) {
         if (!(offender instanceof LivingEntity living) || !living.isAlive()
                 || living instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return;
+        if (living instanceof ServerPlayerEntity player) {
+            if (FarmLabor.authorizedHarvest(player, crime)) return;
+            FarmLabor.interrupt(player); FarmCommands.offence(player, crime);
+        }
         var guardians = world.getEntitiesByClass(GuardianShellEntity.class, new Box(crime).expand(GuardianShellEntity.FARM_SIGHT_RANGE),
                 g -> g.isAlive() && g.farm() != null && g.farm().contains(crime)
                         && !g.isTeammate(living) && (!(living instanceof ServerPlayerEntity player)

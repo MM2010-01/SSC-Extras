@@ -21,15 +21,23 @@ public final class FarmStorage {
     public record Destination(BlockPos chest, Vec3d stand, boolean create) { }
     private FarmStorage() { }
     public static FarmResidentData data(VillagerEntity villager) { return ((FarmResidentData.Owner)villager).sscExtras$farmResident(); }
+    private static boolean modern(VillagerEntity villager) {
+        var farm = data(villager).farm;
+        return villager.getCommandTags().contains(FarmPlots.LAYOUT_TAG)
+                || farm != null && villager.getWorld() instanceof ServerWorld world && FarmPlots.modern(world, farm);
+    }
+    public static BlockPos[] chests(VillagerEntity villager) { return modern(villager) ? DrakeFarmLayout.CHESTS : CHESTS; }
     public static void identify(VillagerEntity villager, FarmSite farm, int room) {
         var data = data(villager); data.farm = farm; data.room = room;
     }
     /** Upgrade older tagged farmers through a loaded farm witness; the nearest authored room is the fallback. */
     public static void identify(VillagerEntity villager, FarmSite farm) {
+        data(villager).farm = farm;
+        var spawns = modern(villager) ? DrakeFarmLayout.FARMERS : DrakeFarmLayout.LEGACY_FARMERS;
         int closest = 0;
-        for (int i = 1; i < DrakeFarmLayout.FARMERS.length; i++)
-            if (villager.squaredDistanceTo(Vec3d.ofBottomCenter(farm.at(DrakeFarmLayout.FARMERS[i])))
-                    < villager.squaredDistanceTo(Vec3d.ofBottomCenter(farm.at(DrakeFarmLayout.FARMERS[closest])))) closest = i;
+        for (int i = 1; i < spawns.length; i++)
+            if (villager.squaredDistanceTo(Vec3d.ofBottomCenter(farm.at(spawns[i])))
+                    < villager.squaredDistanceTo(Vec3d.ofBottomCenter(farm.at(spawns[closest])))) closest = i;
         identify(villager, farm, closest);
     }
     public static int room(VillagerEntity villager) {
@@ -37,17 +45,18 @@ public final class FarmStorage {
         if (data.farm == null) return -1;
         var home = villager.getBrain().getOptionalMemory(MemoryModuleType.HOME).orElse(null);
         if (home != null && home.getDimension().equals(villager.getWorld().getRegistryKey()) && data.farm.contains(home.getPos())) {
+            var beds = modern(villager) ? DrakeFarmLayout.BEDS : DrakeFarmLayout.LEGACY_BEDS;
             int best = 0;
-            for (int i = 1; i < DrakeFarmLayout.BEDS.length; i++)
-                if (data.farm.at(DrakeFarmLayout.BEDS[i]).getSquaredDistance(home.getPos())
-                        < data.farm.at(DrakeFarmLayout.BEDS[best]).getSquaredDistance(home.getPos())) best = i;
+            for (int i = 1; i < beds.length; i++)
+                if (data.farm.at(beds[i]).getSquaredDistance(home.getPos())
+                        < data.farm.at(beds[best]).getSquaredDistance(home.getPos())) best = i;
             data.room = best;
         }
         return data.room >= 0 && data.room < CHESTS.length ? data.room : 0;
     }
     public static void confiscate(ServerPlayerEntity player, VillagerEntity farmer) {
-        player.closeHandledScreen();
         var data = data(farmer);
+        sscextras.drake.DrakeConfiscation.takeInitial(player,data::take);
         for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.ARMOR) {
             var stack = player.getEquippedStack(slot);
             if (stack.isEmpty()) continue;
@@ -88,7 +97,8 @@ public final class FarmStorage {
     public static Destination destination(VillagerEntity farmer) {
         var data = data(farmer); int room = room(farmer);
         if (data.farm == null || data.cargo.isEmpty()) return null;
-        var center = data.farm.at(CHESTS[room]);
+        var chests = chests(farmer);
+        var center = data.farm.at(chests[room]);
         var found = existing(farmer, center);
         if (found != null) return found;
         // Keep expansion beside the room's authored chest, on its own floor and away from doorways.
@@ -98,8 +108,8 @@ public final class FarmStorage {
             var stand = approach(farmer, pos);
             if (stand != null) return new Destination(pos, stand, true);
         }
-        for (int i = 0; i < CHESTS.length; i++) if (i != room) {
-            found = existing(farmer, data.farm.at(CHESTS[i]));
+        for (int i = 0; i < chests.length; i++) if (i != room) {
+            found = existing(farmer, data.farm.at(chests[i]));
             if (found != null) return found;
         }
         return null;

@@ -33,11 +33,13 @@ public abstract class DrakeFeralStateMixin implements DrakeFeralization.State, s
     public DrakeFeralization.Control sscExtras$feralRuntime() { return sscExtras$feralRuntime; }
     @Unique private static final TrackedData<Boolean> SSC_EXTRAS_FERAL = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     @Unique private static final TrackedData<Boolean> SSC_EXTRAS_FERAL_CONTROL = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    @Unique private static final TrackedData<Boolean> SSC_EXTRAS_CONTROL_FREE_LOOK = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     @Unique private static final TrackedData<Integer> SSC_EXTRAS_SENTIENCE = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.INTEGER);
     @Inject(method = "initDataTracker", at = @At("TAIL"))
     private void sscExtras$feralData(CallbackInfo ci) {
         var tracker = ((PlayerEntity)(Object)this).getDataTracker();
         tracker.startTracking(SSC_EXTRAS_FERAL, false); tracker.startTracking(SSC_EXTRAS_FERAL_CONTROL, false);
+        tracker.startTracking(SSC_EXTRAS_CONTROL_FREE_LOOK, false);
         tracker.startTracking(SSC_EXTRAS_SENTIENCE, 0);
         tracker.startTracking(SSC_EXTRAS_INT_POINTS, sscextras.player.PlayerMind.MAX_POINTS * 100); tracker.startTracking(SSC_EXTRAS_EFFECTIVE_INT, sscextras.player.IntLevel.REGULAR.ordinal());
         tracker.startTracking(SSC_EXTRAS_QUADRUPED_REQUEST, false);
@@ -52,6 +54,8 @@ public abstract class DrakeFeralStateMixin implements DrakeFeralization.State, s
     public void sscExtras$sentience(int value) { ((PlayerEntity)(Object)this).getDataTracker().set(SSC_EXTRAS_SENTIENCE, net.minecraft.util.math.MathHelper.clamp(value, 0, 3)); }
     public boolean sscExtras$feralControl() { return ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_FERAL_CONTROL); }
     public void sscExtras$feralControl(boolean value) { ((PlayerEntity)(Object)this).getDataTracker().set(SSC_EXTRAS_FERAL_CONTROL, value); }
+    public boolean sscExtras$controlFreeLook() { return sscExtras$feralDataReady && ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_CONTROL_FREE_LOOK); }
+    public void sscExtras$controlFreeLook(boolean value) { ((PlayerEntity)(Object)this).getDataTracker().set(SSC_EXTRAS_CONTROL_FREE_LOOK, value); }
 
     @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
     private void sscExtras$saveMind(net.minecraft.nbt.NbtCompound nbt, CallbackInfo ci) {

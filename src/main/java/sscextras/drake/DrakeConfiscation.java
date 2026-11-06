@@ -95,6 +95,15 @@ public final class DrakeConfiscation {
     /** A single inspection traverses physical inventory, active accessories and supported nested storage. */
     static EnumSet<Contraband> take(ServerPlayerEntity player, DrakeConfiscationStorage storage, boolean initial,
                                     boolean keepCatalysts) {
+        var found=take(player,storage.cargo::add,initial,keepCatalysts);dirty(player);return found;
+    }
+
+    /** Initial capture policy shared by pillagers and farm villagers; the caller owns custody and persistence. */
+    public static void takeInitial(ServerPlayerEntity player, java.util.function.Consumer<ItemStack> destination) {
+        take(player,destination,true,false);
+    }
+    private static EnumSet<Contraband> take(ServerPlayerEntity player, java.util.function.Consumer<ItemStack> destination,
+                                          boolean initial, boolean keepCatalysts) {
         var found = EnumSet.noneOf(Contraband.class);
         Predicate<ItemStack> take = stack -> !stack.isEmpty() && (initial ? !allowed(stack)
                 && !(sscextras.bodymorph.MoldedDrake.active(player) && (stack.getItem() instanceof sscextras.bodymorph.AbstractMoldItem
@@ -109,7 +118,7 @@ public final class DrakeConfiscation {
         }
         java.util.function.Consumer<ItemStack> collect = stack -> {
             var kind = contraband(stack); if (kind != null) found.add(kind);
-            storage.cargo.add(stack);
+            destination.accept(stack);
         };
         var search = new CarriedItemSearch(player, take, collect, stack ->
                 !stack.isOf(DrakeEquipment.RIDERS_CHEST) ? null : stack == RiderChestInventory.equipped(player)
@@ -131,7 +140,7 @@ public final class DrakeConfiscation {
             }
         }
         search.playerStorage();
-        inventory.markDirty(); player.currentScreenHandler.sendContentUpdates(); dirty(player);
+        inventory.markDirty(); player.currentScreenHandler.sendContentUpdates();
         return found;
     }
 

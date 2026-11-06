@@ -26,6 +26,7 @@ public final class GuardianOffering extends BlockEntity {
     private boolean residentWeathered;
     private UUID resident;
     private sscextras.farm.FarmSite farm;
+    private int farmLayoutVersion = 1;
     private boolean captureFitting;
 
     public GuardianOffering(BlockPos pos, BlockState state) { super(TYPE, pos, state); }
@@ -37,7 +38,11 @@ public final class GuardianOffering extends BlockEntity {
         residentKind = kind; residentWeathered = weathered; markDirty();
     }
     public void prepareFarmResident(sscextras.farm.FarmSite site) {
+        prepareFarmResident(site, 1);
+    }
+    public void prepareFarmResident(sscextras.farm.FarmSite site, int layoutVersion) {
         if (hasResident()) return;
+        farmLayoutVersion = layoutVersion >= 2 ? 2 : 1;
         farm = site; prepareResident(1, false);
     }
     public void releaseResident(UUID id) {
@@ -58,6 +63,7 @@ public final class GuardianOffering extends BlockEntity {
         if (body == null) return null;
         body.villageResident(pos, kind == 2, weathered);
         if (farm != null) body.farmDuty(farm);
+        if (farm != null && farmLayoutVersion >= 2) body.addCommandTag(sscextras.farm.FarmPlots.LAYOUT_TAG);
         var position = GuardianPedestal.position(pos);
         body.refreshPositionAndAngles(position.x, position.y, position.z, 0, 0);
         if (!server.isSpaceEmpty(body) || !server.spawnEntity(body)) return null;
@@ -128,6 +134,7 @@ public final class GuardianOffering extends BlockEntity {
         residentKind = nbt.getInt("ResidentKind"); residentWeathered = nbt.getBoolean("ResidentWeathered");
         resident = nbt.containsUuid("Resident") ? nbt.getUuid("Resident") : null;
         farm = nbt.contains("FarmOrigin") ? new sscextras.farm.FarmSite(BlockPos.fromLong(nbt.getLong("FarmOrigin"))) : null;
+        farmLayoutVersion = nbt.getInt("FarmLayoutVersion") >= 2 ? 2 : 1;
     }
     @Override protected void writeNbt(NbtCompound nbt) {
         super.writeNbt(nbt);
@@ -136,6 +143,7 @@ public final class GuardianOffering extends BlockEntity {
         nbt.putInt("ResidentKind", residentKind); nbt.putBoolean("ResidentWeathered", residentWeathered);
         if (resident != null) nbt.putUuid("Resident", resident);
         if (farm != null) nbt.putLong("FarmOrigin", farm.origin().asLong());
+        if (farm != null) nbt.putInt("FarmLayoutVersion", farmLayoutVersion);
     }
     @Override public NbtCompound toInitialChunkDataNbt() { return createNbt(); }
     @Override public BlockEntityUpdateS2CPacket toUpdatePacket() { return BlockEntityUpdateS2CPacket.create(this); }

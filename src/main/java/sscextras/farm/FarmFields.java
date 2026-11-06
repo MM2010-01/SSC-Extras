@@ -1,0 +1,81 @@
+package sscextras.farm;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.item.Item;
+import net.minecraft.item.Items;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+
+/** Authored crop routes. Old farms keep six fields; new farms unlock a six-column grid. */
+public final class FarmFields {
+    public record Field(int x0, int z0, int x1, int z1, Item seed, Item produce) {
+        public boolean contains(BlockPos local) {
+            return local.getY() == 3 && local.getX() >= x0 && local.getX() <= x1 && local.getZ() >= z0 && local.getZ() <= z1;
+        }
+        public double accessLane() { return x0 == 18 ? 11.5 : x0 - 4.5; }
+        public double northHeadland() { return z0 - 4.5; }
+        public double southHeadland() { return z1 + (x1 - x0 == 19 ? 4.5 : 6.5); }
+        /** Three-wide passes stay between the authored irrigation channels; turns use the headlands. */
+        public List<Vec3d> route(FarmSite farm) {
+            var columns = new ArrayList<Integer>();
+            int start = x0;
+            for (int water = x0 + 3; water <= x1 + 8; water += 8) {
+                int end = Math.min(x1, water - 1);
+                for (int center = start + 1; center <= end - 1; center += 3) columns.add(center);
+                if (end - start >= 2 && (columns.isEmpty() || columns.get(columns.size() - 1) < end - 1)) columns.add(end - 1);
+                start = water + 1;
+                if (start > x1) break;
+            }
+            var result = new ArrayList<Vec3d>();
+            double lane = accessLane();
+            result.add(point(farm, lane, 47.5));
+            result.add(point(farm, lane, z0 - 4.5));
+            boolean south = true;
+            for (int x : columns) {
+                double from = south ? northHeadland() : southHeadland(), to = south ? southHeadland() : northHeadland();
+                result.add(point(farm, x + .5, from));
+                for (double z = from + (south ? 8 : -8); south ? z < to : z > to; z += south ? 8 : -8)
+                    result.add(point(farm, x + .5, z));
+                result.add(point(farm, x + .5, to));
+                south = !south;
+            }
+            return List.copyOf(result);
+        }
+    }
+    public static final List<Field> FIELDS = List.of(
+            new Field(18,56,65,103,Items.WHEAT_SEEDS,Items.WHEAT), new Field(18,114,65,161,Items.WHEAT_SEEDS,Items.WHEAT),
+            new Field(76,56,123,103,Items.CARROT,Items.CARROT), new Field(76,114,123,161,Items.CARROT,Items.CARROT),
+            new Field(134,56,181,103,Items.POTATO,Items.POTATO), new Field(134,114,181,161,Items.POTATO,Items.POTATO));
+    public static final List<Field> EXPANSION = expansion();
+    private static List<Field> expansion() {
+        var fields = new ArrayList<Field>();
+        for (int z : DrakeFarmLayout.PLOT_Z) for (int column = 0; column < DrakeFarmLayout.PLOT_X.length; column++) {
+            int x = DrakeFarmLayout.PLOT_X[column];
+            var seed = column % 3 == 0 ? Items.WHEAT_SEEDS : column % 3 == 1 ? Items.CARROT : Items.POTATO;
+            fields.add(new Field(x, z, x + 19, z + 19, seed, column % 3 == 0 ? Items.WHEAT : seed));
+        }
+        return List.copyOf(fields);
+    }
+    private FarmFields() { }
+    public static Vec3d point(FarmSite farm, double x, double z) { return Vec3d.of(farm.origin()).add(x, 3, z); }
+    public static Field at(FarmSite farm, BlockPos crop) {
+        var local = crop.subtract(farm.origin());
+        return FIELDS.stream().filter(field -> field.contains(local)).findFirst().orElse(null);
+    }
+    public static List<Field> plots(ServerWorld world, FarmSite farm) { return FarmPlots.modern(world, farm) ? EXPANSION : FIELDS; }
+    public static Field field(ServerWorld world, FarmSite farm, int index) {
+        var fields = plots(world, farm); return fields.get(Math.floorMod(index, fields.size()));
+    }
+    public static Field at(ServerWorld world, FarmSite farm, BlockPos crop) {
+        var local = crop.subtract(farm.origin());
+        return plots(world, farm).subList(0, FarmPlots.unlocked(world, farm)).stream().filter(field -> field.contains(local)).findFirst().orElse(null);
+    }
+    public static BlockPos cartPark(FarmSite farm, int slot) { return farm.at(new BlockPos(44 + 6 * slot, 3, 42)); }
+    public static Vec3d hitchPoint(FarmSite farm, int slot) { return Vec3d.ofBottomCenter(cartPark(farm, slot)).add(0, 0, 4.15); }
+    public static boolean stable(FarmSite farm, Vec3d position) {
+        var at = position.subtract(Vec3d.of(farm.origin()));
+        return at.x >= 38 && at.x <= 92 && at.z >= 18 && at.z <= 50 && Math.abs(at.y - 3) < 4;
+    }
+}

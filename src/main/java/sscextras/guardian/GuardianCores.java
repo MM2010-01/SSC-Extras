@@ -172,7 +172,8 @@ public final class GuardianCores {
         var data = GuardianWorldState.get(player.getServer()); var record = new GuardianWorldState.Core();
         record.id = UUID.randomUUID(); record.owner = player.getUuid(); record.holder = player.getUuid();
         record.world = player.getWorld().getRegistryKey(); record.pos = player.getBlockPos(); record.previousMode = player.interactionManager.getGameMode().getName();
-        record.name = (sscextras.golem.DrakeGolem.is(player) ? "Drake #" : "Guardian #") + sscextras.golem.GolemDesignations.suffix(player.getRandom());
+        var farmClaim=sscextras.farm.FarmStalls.claim(player);
+        record.name = farmClaim!=null?farmClaim.designation():(sscextras.golem.DrakeGolem.is(player) ? "Drake #" : "Guardian #") + sscextras.golem.GolemDesignations.suffix(player.getRandom());
         data.cores.put(record.id, record); data.markDirty(); RuneboundGuardian.state(player).coreId = record.id; return record;
     }
     public static void initialize(ServerPlayerEntity player) {

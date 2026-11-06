@@ -16,7 +16,8 @@ import sscextras.drake.*;
 public abstract class DrakeRidingEntityMixin implements DrakeRiding.State {
     @Inject(method = "changeLookDirection", at = @At("HEAD"), cancellable = true)
     private void sscExtras$feralLook(double x, double y, CallbackInfo ci) {
-        if ((Object)this instanceof PlayerEntity player && DrakeFeralization.controlled(player)) ci.cancel();
+        if ((Object)this instanceof PlayerEntity player && DrakeFeralization.controlled(player)
+                && !sscextras.player.PlayerControl.freeLook(player)) ci.cancel();
     }
     @Inject(method = "isLogicalSideForUpdatingMovement", at = @At("HEAD"), cancellable = true)
     private void sscExtras$feralMovementOwner(CallbackInfoReturnable<Boolean> cir) {

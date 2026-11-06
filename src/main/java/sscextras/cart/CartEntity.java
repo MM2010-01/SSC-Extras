@@ -39,6 +39,7 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
     private LivingEntity linked;
     private Vec3d previousHauler;
     private boolean towLead;
+    private boolean workOpen;
     private float health=20;
     private int workTicks,boardingTicks,lerpSteps;
     private double targetX,targetY,targetZ;
@@ -61,6 +62,10 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
     public boolean hitched() { return getWorld().isClient?dataTracker.get(HAULER)!=0:haulerUuid!=null; }
     public boolean handLed() { return dataTracker.get(HAND_LED); }
     public boolean working() { return dataTracker.get(WORKING); }
+    /** Transient lid ownership for an assigned nearby handler; the event must close it on interruption. */
+    public void workOpen(boolean value) {
+        if (!getWorld().isClient) { workOpen = value; dataTracker.set(OPEN, workOpen || !viewers.isEmpty()); }
+    }
     public float steering() { return dataTracker.get(STEERING); }
     public Vec3d forward() { return new Vec3d(-Math.sin(Math.toRadians(getYaw())),0,Math.cos(Math.toRadians(getYaw()))); }
     public Vec3d local(double x,double y,double z) {
@@ -69,7 +74,9 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
     public boolean hitch(LivingEntity mount,PlayerEntity owner,boolean hasLead) {
         return attach(mount,owner,hasLead,false);
     }
-    public boolean leadBy(PlayerEntity player,boolean hasLead) { return attach(player,player,hasLead,true); }
+    public boolean leadBy(LivingEntity handler,boolean hasLead) {
+        return attach(handler,handler instanceof PlayerEntity player?player:null,hasLead,true);
+    }
     private boolean available(LivingEntity mount,boolean byHand) {
         if(getWorld().isClient || !(byHand?CartTowing.canLead(mount):CartTowing.eligible(mount)) || mount.getWorld()!=getWorld()
                 || squaredDistanceTo(mount)>100 || hasPassengerDeep(mount))return false;
@@ -81,9 +88,9 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
         connect(mount,owner,hasLead,byHand);return true;
     }
     /** Transfer the existing lead only after validating the destination; failure keeps the hand lead. */
-    public boolean transfer(PlayerEntity handler,LivingEntity mount) {
+    public boolean transfer(LivingEntity handler,LivingEntity mount) {
         if(!handLed() || linked!=handler || handler.squaredDistanceTo(mount)>36 || !available(mount,false))return false;
-        CartTowing.release(this,linked);connect(mount,handler,towLead,false);return true;
+        CartTowing.release(this,linked);connect(mount,handler instanceof PlayerEntity player?player:null,towLead,false);return true;
     }
     private void connect(LivingEntity mount,PlayerEntity owner,boolean hasLead,boolean byHand) {
         linked=mount;haulerUuid=mount.getUuid();ownerUuid=owner==null?null:owner.getUuid();towLead=hasLead;
@@ -151,7 +158,7 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
             boardingTicks=Math.max(0,boardingTicks-1);dataTracker.set(BOARDING,boardingTicks>0);
             if(age%20==0) {
                 viewers.removeIf(id->{var p=getWorld().getPlayerByUuid(id);return p==null || !(p.currentScreenHandler instanceof CartScreenHandler) || !canPlayerUse(p);});
-                dataTracker.set(OPEN,!viewers.isEmpty());
+                dataTracker.set(OPEN,workOpen || !viewers.isEmpty());
             }
         }
         var movement=getPos().subtract(before);double rolling=movement.horizontalLength();
@@ -286,7 +293,7 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
     @Override public boolean isValid(int slot,ItemStack stack) { return kind!=CartKind.SEEDER || CartFarming.seed(stack); }
     @Override public boolean canPlayerUse(PlayerEntity player) { return isAlive() && player.isAlive() && player.getWorld()==getWorld() && player.squaredDistanceTo(this)<=64; }
     @Override public void onOpen(PlayerEntity player) { if(!getWorld().isClient){viewers.add(player.getUuid());dataTracker.set(OPEN,true);} }
-    @Override public void onClose(PlayerEntity player) { if(!getWorld().isClient){viewers.remove(player.getUuid());dataTracker.set(OPEN,!viewers.isEmpty());} }
+    @Override public void onClose(PlayerEntity player) { if(!getWorld().isClient){viewers.remove(player.getUuid());dataTracker.set(OPEN,workOpen || !viewers.isEmpty());} }
     @Override public ScreenHandler createMenu(int syncId,PlayerInventory inventory,PlayerEntity player) { return new CartScreenHandler(syncId,inventory,this); }
     @Override public void writeScreenOpeningData(ServerPlayerEntity player,PacketByteBuf buf) { buf.writeVarInt(size()); }
 }
