@@ -30,7 +30,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
     public void tick(){
         var claim=FarmStalls.claim(player);var world=player.getServerWorld();
         if(claim==null||!claim.farm().equals(data.farm)||!claim.world().equals(world.getRegistryKey())){finish();return;}
-        var home=data.farm.at(DrakeFarmLayout.WORKER_HOMES[claim.stall()]);
+        var home=FarmStalls.home(world,data.farm,claim.stall());
         if(!world.isChunkLoaded(home)||!DrakePedestal.intact(world,home)){finish();return;}
         var table=DrakeOutpostOwnership.get(player.getServer()).assignments();
         if(!reserve(table,List.of(player.getUuid(),GuardianPedestal.reservation(world,home))))return;

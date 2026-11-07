@@ -81,8 +81,18 @@ public final class FarmFields {
         var local = crop.subtract(farm.origin());
         return plots(world, farm).subList(0, FarmPlots.unlocked(world, farm)).stream().filter(field -> field.contains(local)).findFirst().orElse(null);
     }
-    public static BlockPos cartPark(FarmSite farm, int slot) { return farm.at(new BlockPos(44 + 6 * slot, 3, 42)); }
-    public static Vec3d hitchPoint(FarmSite farm, int slot) { return Vec3d.ofBottomCenter(cartPark(farm, slot)).add(0, 0, 4.15); }
+    public static BlockPos cartPark(ServerWorld world, FarmSite farm, int slot) {
+        return FarmPlots.layoutVersion(world, farm) >= 4 ? FarmStalls.home(world, farm, slot).add(0, 0, 8)
+                : farm.at(new BlockPos(44 + 6 * slot, 3, 42));
+    }
+    public static Vec3d cartPosition(ServerWorld world, FarmSite farm, int slot) {
+        var park = cartPark(world, farm, slot);
+        // Even-width pedestal/bay centers lie on the block edge, unlike the legacy outdoor parking cells.
+        return Vec3d.ofBottomCenter(park).add(FarmPlots.layoutVersion(world, farm) >= 4 ? -.5 : 0, 0, 0);
+    }
+    public static Vec3d hitchPoint(ServerWorld world, FarmSite farm, int slot) {
+        return cartPosition(world, farm, slot).add(0, 0, FarmPlots.layoutVersion(world, farm) >= 4 ? -4.15 : 4.15);
+    }
     public static boolean stable(FarmSite farm, Vec3d position) {
         var at = position.subtract(Vec3d.of(farm.origin()));
         return at.x >= 38 && at.x <= 92 && at.z >= 18 && at.z <= 50 && Math.abs(at.y - 3) < 4;

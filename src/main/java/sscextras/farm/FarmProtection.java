@@ -10,6 +10,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
 import sscextras.CreatureInstinct;
 import sscextras.bodymorph.MoldedDrake;
@@ -27,9 +28,11 @@ public final class FarmProtection {
         if (progression != null && progression.getFormGroup() == EarthenDrake.GROUP) return true;
         var transition = sscextras.player.SscTransforms.data(player).transformEndForm;
         if (transition != null && transition.getFormGroup() == EarthenDrake.GROUP) return true;
-        return CreatureInstinct.originalBody(FormUtils.getPlayerForm(player))
-                && !EffectManager.hasTransformativeEffect(player)
-                && CreatureInstinct.canGain(player, EarthenDrake.CURSE);
+        var form = FormUtils.getPlayerForm(player);
+        // The farm physically molds an unenabled original body; it need not gain creature instinct first.
+        return !EffectManager.hasTransformativeEffect(player)
+                && (form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE && !sscextras.player.SscTransforms.transforming(player)
+                    || CreatureInstinct.originalBody(form) && CreatureInstinct.canGain(player, EarthenDrake.CURSE));
     }
     public static void offence(ServerWorld world, Entity offender, BlockPos crime) {
         if (!(offender instanceof LivingEntity living) || !living.isAlive()

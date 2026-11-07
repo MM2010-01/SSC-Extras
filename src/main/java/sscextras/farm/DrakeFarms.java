@@ -25,6 +25,10 @@ public final class DrakeFarms {
                     .dimensions(EntityDimensions.fixed(1.14f, 1.97f)).trackRangeBlocks(96).build());
     private DrakeFarms() { }
     public static void register() {
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
+            for (var structure : server.getRegistryManager().get(net.minecraft.registry.RegistryKeys.STRUCTURE))
+                if (structure instanceof DrakeFarmStructure farm) farm.clearPlacementCaches();
+        });
         FabricDefaultAttributeRegistry.register(WORKER, DrakeWorkerEntity.attributes());
         sscextras.player.PlayerNames.register(DrakeGolem.id("farm"),250,p->{var name=((FarmPresentation)p).sscExtras$farmName();return name.isBlank()?null:net.minecraft.text.Text.literal(name);});
         FarmPlots.register(); FarmMarket.register();

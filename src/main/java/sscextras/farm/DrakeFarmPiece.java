@@ -15,6 +15,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.random.Random;
 import net.minecraft.world.ServerWorldAccess;
+import net.minecraft.world.Heightmap;
 import net.minecraft.world.StructureWorldAccess;
 import net.minecraft.world.gen.StructureAccessor;
 import net.minecraft.world.gen.chunk.ChunkGenerator;
@@ -24,31 +25,53 @@ import sscextras.guardian.GuardianOffering;
 /** One native template tile per chunk avoids scanning the million-block farm for every chunk. */
 public final class DrakeFarmPiece extends SimpleStructurePiece {
     private final FarmSite farm;
+    private final int layoutVersion;
     private int spawned;
+    private final boolean clearAbove;
     public FarmSite farm() { return farm; }
     public DrakeFarmPiece(StructureTemplateManager templates, BlockPos origin, int x, int z) {
         super(DrakeFarms.PIECE, 0, templates, DrakeGolem.id("drake_farm/" + x + "_" + z),
                 DrakeGolem.id("drake_farm/" + x + "_" + z).toString(), new StructurePlacementData().setIgnoreEntities(true), origin.add(x * 16, 0, z * 16));
         farm = new FarmSite(origin);
+        layoutVersion = DrakeFarmLayout.VERSION;
+        clearAbove = true;
     }
     public DrakeFarmPiece(StructureTemplateManager templates, NbtCompound tag) {
         super(DrakeFarms.PIECE, currentTemplate(tag), templates, id -> new StructurePlacementData().setIgnoreEntities(true));
         farm = new FarmSite(BlockPos.fromLong(tag.getLong("FarmOrigin"))); spawned = tag.getInt("FarmSpawned");
+        layoutVersion = savedVersion(tag);
+        clearAbove = tag.getBoolean("FarmClearAbove");
     }
-    /** Older saved tile names resolve to the one current template set. */
+    private static int savedVersion(NbtCompound tag) { return Math.max(1, tag.getInt("FarmLayoutVersion")); }
+    /** Only the eight changed stable tiles retain their saved geometry for existing farms. */
     private static NbtCompound currentTemplate(NbtCompound tag) {
         var copy = tag.copy();
         var name = tag.getString("Template");
-        copy.putString("Template", "ssc-extras:drake_farm/" + name.substring(name.lastIndexOf('/') + 1));
+        var tile = name.substring(name.lastIndexOf('/') + 1).split("_");
+        copy.putString("Template", "ssc-extras:" + DrakeFarmLayout.template(savedVersion(tag), Integer.parseInt(tile[0]), Integer.parseInt(tile[1])));
         return copy;
     }
     @Override protected void writeNbt(StructureContext context, NbtCompound tag) {
         super.writeNbt(context, tag); tag.putLong("FarmOrigin", farm.origin().asLong()); tag.putInt("FarmSpawned", spawned);
-        tag.putInt("FarmLayoutVersion", DrakeFarmLayout.VERSION);
+        tag.putInt("FarmLayoutVersion", layoutVersion);
+        tag.putBoolean("FarmClearAbove", clearAbove);
     }
     @Override protected void handleMetadata(String metadata, BlockPos pos, ServerWorldAccess world, Random random, BlockBox box) { }
     @Override public void generate(StructureWorldAccess world, StructureAccessor accessor, ChunkGenerator generator,
             Random random, BlockBox chunkBox, ChunkPos chunk, BlockPos pivot) {
+        if (clearAbove) {
+            var size = template.getSize();
+            var cursor = new BlockPos.Mutable();
+            for (int x = 0; x < size.getX(); x++) for (int z = 0; z < size.getZ(); z++) {
+                cursor.set(pos.getX() + x, pos.getY(), pos.getZ() + z);
+                if (!chunkBox.contains(cursor)) continue;
+                int top = world.getTopY(Heightmap.Type.WORLD_SURFACE, cursor.getX(), cursor.getZ());
+                for (int y = pos.getY() + size.getY(); y < top; y++) {
+                    cursor.setY(y);
+                    if (!world.isAir(cursor)) world.setBlockState(cursor, Blocks.AIR.getDefaultState(), 2);
+                }
+            }
+        }
         super.generate(world, accessor, generator, random, chunkBox, chunk, pivot);
         var size = template.getSize();
         for (int x = 0; x < size.getX(); x++) for (int z = 0; z < size.getZ(); z++) {
@@ -61,7 +84,7 @@ public final class DrakeFarmPiece extends SimpleStructurePiece {
         for (var local : DrakeFarmLayout.GUARDIAN_HOMES) {
             var home = farm.at(local);
             if (boundingBox.contains(home) && chunkBox.contains(home) && world.getBlockEntity(home) instanceof GuardianOffering offering)
-                offering.prepareFarmResident(farm, DrakeFarmLayout.VERSION);
+                offering.prepareFarmResident(farm, layoutVersion);
         }
         var farmers = DrakeFarmLayout.FARMERS;
         for (int index = 0; index < farmers.length; index++) {
@@ -73,17 +96,17 @@ public final class DrakeFarmPiece extends SimpleStructurePiece {
             villager.initialize(world, world.getLocalDifficulty(at), SpawnReason.STRUCTURE, null, null);
             villager.setVillagerData(villager.getVillagerData().withType(VillagerType.PLAINS).withProfession(VillagerProfession.FARMER));
             villager.setExperience(1); villager.setPersistent(); villager.addCommandTag("ssc_extras_farm_farmer");
-            FarmPlots.tagResident(villager, DrakeFarmLayout.VERSION);
+            FarmPlots.tagResident(villager, layoutVersion);
             FarmStorage.identify(villager, farm, index);
             // Native brains claim the authored beds after their chunks are available.
             if (world.spawnEntity(villager)) spawned |= 1 << index;
         }
-        var home = farm.at(DrakeFarmLayout.WORKER_HOMES[0]);
+        var home = farm.at(DrakeFarmLayout.workerHome(layoutVersion, 0));
         if ((spawned & 128) == 0 && boundingBox.contains(home) && chunkBox.contains(home)) {
             var worker = DrakeFarms.WORKER.create(world.toServerWorld());
             if (worker != null) {
                 worker.setFarm(farm, home, world.getBlockState(home));
-                FarmPlots.tagResident(worker, DrakeFarmLayout.VERSION);
+                FarmPlots.tagResident(worker, layoutVersion);
                 if (world.spawnEntity(worker)) spawned |= 128;
             }
         }

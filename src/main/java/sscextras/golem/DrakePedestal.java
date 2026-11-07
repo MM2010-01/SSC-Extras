@@ -62,13 +62,17 @@ public final class DrakePedestal extends Block {
         return Math.abs(player.getY() - corner.getY() - HEIGHT) < .05 && intact(player.getWorld(), corner) ? corner : null;
     }
     public static boolean standing(PlayerEntity player) { return player.isOnGround() && beneath(player) != null; }
+    /** Space above the actual slab, independent of the forward-shifted resting origin. */
+    public static Box clearance(BlockPos corner, BlockState state) {
+        return FOOTPRINT.surface(corner, state, 2).contract(.001);
+    }
     /** Validates the whole slab's clearance; never moves a player or changes their power state. */
     public static Vec3d restPosition(LivingEntity player, BlockPos corner) {
         var world = player.getWorld();
         if (!intact(world, corner)) return null;
         var state = world.getBlockState(corner); var position = position(corner, state);
         if (player.squaredDistanceTo(position) > 16) return null;
-        var room = FOOTPRINT.surface(corner, state, 2).contract(.001);
+        var room = clearance(corner, state);
         if (!world.isSpaceEmpty(player, room) || !world.getOtherEntities(player, room,
                 entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator()).isEmpty()) return null;
         return position;

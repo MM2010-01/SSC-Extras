@@ -17,6 +17,8 @@ import sscextras.golem.DrakeWorkerEntity;
 public final class FarmPlots {
     public static final String LAYOUT_TAG = "ssc_extras_farm_incremental";
     public static final String LARGE_PLOTS_TAG = "ssc_extras_farm_large_plots";
+    public static final String CART_STALLS_TAG = "ssc_extras_farm_cart_stalls";
+    public static final String SIX_BLOCK_STALLS_TAG = "ssc_extras_farm_six_block_stalls";
     public static final int INITIAL = 3, TOTAL = 24;
     public static final class Progress {
         public int layoutVersion = DrakeFarmLayout.VERSION;
@@ -46,6 +48,8 @@ public final class FarmPlots {
     public static void tagResident(net.minecraft.entity.Entity entity, int version) {
         if (version >= 2) entity.addCommandTag(LAYOUT_TAG);
         if (version >= 3) entity.addCommandTag(LARGE_PLOTS_TAG);
+        if (version >= 4) entity.addCommandTag(CART_STALLS_TAG);
+        if (version >= 5) entity.addCommandTag(SIX_BLOCK_STALLS_TAG);
     }
     /** Explicit new-layout registration only; loading an old site never clears or converts its land. */
     public static void initialize(ServerWorld world, FarmSite farm) {
@@ -123,7 +127,9 @@ public final class FarmPlots {
             FarmSite farm = entity instanceof VillagerEntity villager ? FarmStorage.data(villager).farm
                     : entity instanceof DrakeWorkerEntity worker ? worker.farm()
                     : entity instanceof sscextras.guardian.GuardianShellEntity guardian ? guardian.farm() : null;
-            if (farm != null) initialize(world, farm, entity.getCommandTags().contains(LARGE_PLOTS_TAG) ? 3 : 2);
+            if (farm != null) initialize(world, farm, entity.getCommandTags().contains(SIX_BLOCK_STALLS_TAG) ? 5
+                    : entity.getCommandTags().contains(CART_STALLS_TAG) ? 4
+                    : entity.getCommandTags().contains(LARGE_PLOTS_TAG) ? 3 : 2);
         });
     }
 }

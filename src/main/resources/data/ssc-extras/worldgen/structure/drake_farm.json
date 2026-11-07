@@ -1,6 +1,6 @@
 {
   "type": "ssc-extras:drake_farm",
-  "biomes": "#minecraft:has_structure/village_plains",
+  "biomes": "#ssc-extras:has_structure/drake_farm",
   "step": "surface_structures",
   "spawn_overrides": {},
   "terrain_adaptation": "beard_thin"

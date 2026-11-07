@@ -52,7 +52,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
             var state = FarmConversionState.get(run.world.getServer());
             run.cart = FarmStores.carts(run.world, data.binding.farm()).stream().filter(candidate -> !candidate.hitched()
                     && state.labor.entrySet().stream().noneMatch(entry -> !entry.getKey().equals(worker.getUuid()) && candidate.getUuid().equals(entry.getValue().cart)))
-                    .min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(Vec3d.ofBottomCenter(FarmFields.cartPark(data.binding.farm(), data.stall)))))
+                    .min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(FarmFields.cartPosition(run.world, data.binding.farm(), data.stall))))
                     .orElse(null);
             if (run.cart == null) return null;
         }
@@ -174,11 +174,21 @@ public final class FarmRoutine extends AssignedNpcEvent {
             var farm = data.binding.farm(); var local = worker.getPos().subtract(Vec3d.of(farm.origin()));
             var field = FarmFields.field(world, data.binding.farm(), data.field);
             double headland = Math.abs(local.z - field.northHeadland()) < Math.abs(local.z - field.southHeadland()) ? field.northHeadland() : field.southHeadland();
-            if (FarmFields.stable(farm, worker.getPos())) returnRoute = List.of(FarmFields.hitchPoint(farm, data.stall));
+            if (FarmPlots.layoutVersion(world, farm) >= 4) {
+                var destination = FarmFields.hitchPoint(world, farm, data.stall);
+                var route = new ArrayList<Vec3d>();
+                if (!FarmFields.stable(farm, worker.getPos())) {
+                    route.add(FarmFields.point(farm, local.x, headland));
+                    route.add(FarmFields.point(farm, field.accessLane(), headland));
+                    route.add(FarmFields.point(farm, field.accessLane(), 47.5));
+                } else route.add(FarmFields.point(farm, local.x, 41.5));
+                route.add(FarmFields.point(farm, destination.x - farm.origin().getX(), 41.5));
+                route.add(destination); returnRoute = List.copyOf(route);
+            } else if (FarmFields.stable(farm, worker.getPos())) returnRoute = List.of(FarmFields.hitchPoint(world, farm, data.stall));
             else returnRoute = List.of(FarmFields.point(farm, local.x, headland), FarmFields.point(farm, field.accessLane(), headland),
-                    FarmFields.point(farm, field.accessLane(), 47.5), FarmFields.hitchPoint(farm, data.stall));
+                    FarmFields.point(farm, field.accessLane(), 47.5), FarmFields.hitchPoint(world, farm, data.stall));
         }
-        var destination = FarmFields.hitchPoint(data.binding.farm(), data.stall);
+        var destination = FarmFields.hitchPoint(world, data.binding.farm(), data.stall);
         announce("return_with_harvest", (int)destination.x, (int)destination.z);
         if (moveWorker(returnRoute.get(returnIndex), returnIndex == 0) && ++returnIndex >= returnRoute.size()) change(FarmLaborData.Phase.UNLOAD);
         VillagerWork.walk(farmer, destination.add(2.5, 0, 0), .8, true);
@@ -196,9 +206,9 @@ public final class FarmRoutine extends AssignedNpcEvent {
         cart.workOpen(false); sound(SoundEvents.BLOCK_CHEST_CLOSE); change(FarmLaborData.Phase.PARK);
     }
     private void park() {
-        // Set down the implement before approaching the narrow pedestal bays.
+        // Set down the implement before stepping onto the pedestal.
         if (cart != null && cart.hauler() == worker) cart.unhitch(false);
-        var home = data.binding.farm().at(DrakeFarmLayout.WORKER_HOMES[data.stall]);
+        var home = FarmStalls.home(world,data.binding.farm(),data.stall);
         if (!world.isChunkLoaded(home) || !DrakePedestal.intact(world, home)) { finish(); return; }
         var target = DrakePedestal.position(home, world.getBlockState(home));
         announce("return_to_pedestal", data.stall + 1);
@@ -255,7 +265,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
         return VillagerWork.walk(farmer, stop.stand(), .8, true) && FarmStores.deposit(farmer, stop);
     }
     private boolean openStall() {
-        var home = data.binding.farm().at(DrakeFarmLayout.WORKER_HOMES[data.stall]);
+        var home = FarmStalls.home(world,data.binding.farm(),data.stall);
         var state = world.getBlockState(home); if (!state.isOf(DrakePedestal.BLOCK)) return true;
         var front = state.get(DrakePedestal.FACING);
         for (int side = 0; side < 2; side++) {

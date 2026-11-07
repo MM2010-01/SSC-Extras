@@ -29,12 +29,12 @@ public final class FarmStores {
         int flags = state.farmCarts.getOrDefault(key, 0);
         for (int slot = 0; slot < 7; slot++) {
             if ((flags & 1 << slot) != 0) continue;
-            var park = FarmFields.cartPark(farm, slot); if (!world.isChunkLoaded(park)) continue;
+            var park = FarmFields.cartPark(world, farm, slot); if (!world.isChunkLoaded(park)) continue;
             String slotTag = cartTag(farm) + "_" + slot;
             if (!world.getEntitiesByClass(CartEntity.class, new Box(park).expand(8), c -> c.getCommandTags().contains(slotTag)).isEmpty()) {
                 flags |= 1 << slot; continue;
             }
-            var at = Vec3d.ofBottomCenter(park);
+            var at = FarmFields.cartPosition(world, farm, slot);
             var footprint = new Box(at.x - 1.4, at.y, at.z - 2.1, at.x + 1.4, at.y + 2.1, at.z + 4.3);
             if (!world.isSpaceEmpty(footprint) || !world.getOtherEntities(null, footprint, e -> e.isAlive()).isEmpty()
                     || !world.getBlockState(park.down()).isSideSolidFullSquare(world, park.down(), Direction.UP)) continue;

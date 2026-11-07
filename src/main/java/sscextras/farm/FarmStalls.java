@@ -31,20 +31,27 @@ public final class FarmStalls {
         }
     }
     private FarmStalls() { }
-    public static BlockPos sign(FarmSite farm, int stall) { return farm.at(DrakeFarmLayout.WORKER_HOMES[stall].add(0, 2, -3)); }
+    public static BlockPos home(ServerWorld world, FarmSite farm, int stall) {
+        return farm.at(DrakeFarmLayout.workerHome(FarmPlots.layoutVersion(world, farm), stall));
+    }
+    public static BlockPos sign(ServerWorld world, FarmSite farm, int stall) { return home(world, farm, stall).add(0, 2, -3); }
+    private static BlockPos sign(FarmConversionState state, Claim claim) {
+        var layout = state.plots.get(GlobalPos.create(claim.world, claim.farm.origin()));
+        return claim.farm.at(DrakeFarmLayout.workerHome(layout == null ? 1 : layout.layoutVersion, claim.stall)).add(0, 2, -3);
+    }
     public static Claim claim(ServerPlayerEntity player) { return FarmConversionState.get(player.getServer()).stalls.get(player.getUuid()); }
     public static void release(ServerPlayerEntity player, FarmEquipment.Binding binding) {
         var state = FarmConversionState.get(player.getServer()); var old = claim(player);
         if (old == null || !old.world.equals(binding.world()) || !old.farm.equals(binding.farm())) return;
         state.stalls.remove(player.getUuid()); state.markDirty();
-        DrakeOutpostOwnership.get(player.getServer()).queueSign(GlobalPos.create(old.world, sign(old.farm, old.stall)), "");
+        DrakeOutpostOwnership.get(player.getServer()).queueSign(GlobalPos.create(old.world, sign(state, old)), "");
     }
     public static boolean assign(ServerPlayerEntity player, FarmSite farm) { return assign(player,farm,null); }
     public static boolean assign(ServerPlayerEntity player, FarmSite farm, BlockPos required) {
         var state = FarmConversionState.get(player.getServer()); var world = player.getServerWorld();
         var old = claim(player);
         if (old != null && old.world.equals(world.getRegistryKey()) && old.farm.equals(farm)) {
-            restoreSign(world, sign(farm, old.stall)); return true;
+            restoreSign(world, sign(world, farm, old.stall)); return true;
         }
         var core = GuardianCores.record(player);
         if (core != null && core.destroyed) return false;
@@ -53,36 +60,36 @@ public final class FarmStalls {
         for (int stall = 1; stall < DrakeFarmLayout.WORKER_HOMES.length; stall++) {
             final int index = stall;
             if (state.stalls.values().stream().anyMatch(c -> c.world.equals(world.getRegistryKey()) && c.farm.equals(farm) && c.stall == index)) continue;
-            var home = farm.at(DrakeFarmLayout.WORKER_HOMES[stall]);
+            var home = home(world, farm, stall);
             if (required!=null&&!required.equals(home))continue;
             if (!world.isChunkLoaded(home) || !DrakePedestal.intact(world, home)) continue;
-            var center = DrakePedestal.position(home, world.getBlockState(home));
-            var room = new Box(center.add(-1, 0, -1.8), center.add(1, 2, 1.8));
+            var room = DrakePedestal.clearance(home, world.getBlockState(home));
+            if (!world.isSpaceEmpty(player, room)) continue;
             if (!world.getEntitiesByClass(LivingEntity.class, room, e -> e != player && e.isAlive() && !e.isSpectator()
                     && !(DrakeOutpostOwnership.get(player.getServer()).assignments().owner(player.getUuid())!=null
                     && DrakeOutpostOwnership.get(player.getServer()).assignments().owner(e.getUuid())==DrakeOutpostOwnership.get(player.getServer()).assignments().owner(player.getUuid()))).isEmpty()) continue;
             var claim = new Claim(world.getRegistryKey(), farm, stall, designation);
             state.stalls.put(player.getUuid(), claim); state.markDirty();
             if (old != null) {
-                DrakeOutpostOwnership.get(player.getServer()).queueSign(GlobalPos.create(old.world, sign(old.farm, old.stall)), "");
+                DrakeOutpostOwnership.get(player.getServer()).queueSign(GlobalPos.create(old.world, sign(state, old)), "");
             }
-            restoreSign(world, sign(farm, stall));
+            restoreSign(world, sign(world, farm, stall));
             player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.farm.stall", designation, stall + 1), false);
             return true;
         }
         return false;
     }
     public static List<BlockPos> available(ServerPlayerEntity player,FarmSite farm) {
-        var result=new ArrayList<BlockPos>();var existing=claim(player);
+        var result=new ArrayList<BlockPos>();var existing=claim(player);var world=player.getServerWorld();
         for(int i=1;i<DrakeFarmLayout.WORKER_HOMES.length;i++){
             if(existing!=null&&existing.farm.equals(farm)&&existing.world.equals(player.getWorld().getRegistryKey())&&existing.stall!=i)continue;
-            var pos=farm.at(DrakeFarmLayout.WORKER_HOMES[i]);if(vacant(player,farm,pos,null))result.add(pos);
+            var pos=home(player.getServerWorld(), farm, i);if(vacant(player,farm,pos,null))result.add(pos);
         }
         return result;
     }
     public static boolean vacant(ServerPlayerEntity player,FarmSite farm,BlockPos pos,sscextras.events.NpcEvent event) {
         var world=player.getServerWorld();if(!world.isChunkLoaded(pos)||!DrakePedestal.intact(world,pos))return false;
-        int stall=-1;for(int i=1;i<DrakeFarmLayout.WORKER_HOMES.length;i++)if(farm.at(DrakeFarmLayout.WORKER_HOMES[i]).equals(pos))stall=i;
+        int stall=-1;for(int i=1;i<DrakeFarmLayout.WORKER_HOMES.length;i++)if(home(world, farm, i).equals(pos))stall=i;
         if(stall<0)return false;
         var state=FarmConversionState.get(player.getServer());
         for(var entry:state.stalls.entrySet()){
@@ -90,8 +97,7 @@ public final class FarmStalls {
         }
         var assignments=DrakeOutpostOwnership.get(player.getServer()).assignments();
         var owner=assignments.owner(sscextras.guardian.GuardianPedestal.reservation(world,pos));if(owner!=null&&owner!=event)return false;
-        var center=DrakePedestal.position(pos,world.getBlockState(pos));
-        var room=new Box(center.add(-1,0,-1.8),center.add(1,2,1.8));
+        var room=DrakePedestal.clearance(pos,world.getBlockState(pos));
         return world.isSpaceEmpty(player,room)&&world.getEntitiesByClass(LivingEntity.class,room,e->e!=player&&e.isAlive()&&!e.isSpectator()
                 &&!(event!=null&&assignments.owner(e.getUuid())==event)).isEmpty();
     }
@@ -103,14 +109,14 @@ public final class FarmStalls {
     public static void restoreSign(ServerWorld world, BlockPos pos) {
         if (!world.isChunkLoaded(pos) || !(world.getBlockEntity(pos) instanceof SignBlockEntity)) return;
         for (var claim : FarmConversionState.get(world.getServer()).stalls.values())
-            if (claim.world.equals(world.getRegistryKey()) && sign(claim.farm, claim.stall).equals(pos)) {
+            if (claim.world.equals(world.getRegistryKey()) && sign(world, claim.farm, claim.stall).equals(pos)) {
                 DrakeOutpostOwnership.writeSign(world, pos, claim.designation, false); return;
             }
     }
     public static void register() {
         ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> {
             for (var claim : FarmConversionState.get(world.getServer()).stalls.values()) {
-                var pos = sign(claim.farm, claim.stall);
+                var pos = sign(world, claim.farm, claim.stall);
                 if (claim.world.equals(world.getRegistryKey()) && new ChunkPos(pos).equals(chunk.getPos()))
                     DrakeOutpostOwnership.get(world.getServer()).queueSign(GlobalPos.create(claim.world, pos), claim.designation);
             }

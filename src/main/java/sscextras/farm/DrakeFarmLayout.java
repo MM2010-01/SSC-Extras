@@ -2,15 +2,24 @@ package sscextras.farm;
 
 import net.minecraft.util.math.BlockPos;
 
-/** Generated from preserved source blocks by upgrade_community_farm.py. */
+/** Native landmarks shared with the community importer and expand_stalls.py. */
 public final class DrakeFarmLayout {
     private DrakeFarmLayout() { }
     public static final int WIDTH = 194, HEIGHT = 31, DEPTH = 176;
-    public static final int VERSION = 3, PLOT_SIZE = 24;
+    public static final int VERSION = 5, PLOT_SIZE = 24;
     public static final int[] PLOT_X = {10, 40, 70, 100, 130, 160};
     public static final int[] PLOT_Z = {52, 82, 112, 142};
     public static final BlockPos[] GUARDIAN_HOMES = {new BlockPos(18, 3, 39), new BlockPos(29, 3, 39), new BlockPos(121, 3, 37), new BlockPos(132, 3, 37)};
-    public static final BlockPos[] WORKER_HOMES = {new BlockPos(42, 3, 22), new BlockPos(45, 3, 22), new BlockPos(48, 3, 22), new BlockPos(51, 3, 22), new BlockPos(54, 3, 22), new BlockPos(57, 3, 22), new BlockPos(60, 3, 22)};
+    public static final BlockPos[] WORKER_HOMES = {new BlockPos(45, 3, 22), new BlockPos(52, 3, 22), new BlockPos(59, 3, 22), new BlockPos(66, 3, 22), new BlockPos(73, 3, 22), new BlockPos(80, 3, 22), new BlockPos(87, 3, 22)};
+    public static final BlockPos[] V4_WORKER_HOMES = {new BlockPos(44, 3, 22), new BlockPos(51, 3, 22), new BlockPos(59, 3, 22), new BlockPos(67, 3, 22), new BlockPos(75, 3, 22), new BlockPos(83, 3, 22), new BlockPos(91, 3, 22)};
+    public static final BlockPos[] COMPACT_WORKER_HOMES = {new BlockPos(42, 3, 22), new BlockPos(45, 3, 22), new BlockPos(48, 3, 22), new BlockPos(51, 3, 22), new BlockPos(54, 3, 22), new BlockPos(57, 3, 22), new BlockPos(60, 3, 22)};
+    public static BlockPos workerHome(int version, int stall) {
+        return (version >= 5 ? WORKER_HOMES : version == 4 ? V4_WORKER_HOMES : COMPACT_WORKER_HOMES)[stall];
+    }
+    public static String template(int version, int x, int z) {
+        boolean oldStable = version < 5 && x >= 2 && x <= 5 && z >= 1 && z <= 2;
+        return (oldStable ? version < 4 ? "drake_farm_compact/" : "drake_farm_cart_v4/" : "drake_farm/") + x + "_" + z;
+    }
     public static final BlockPos[] BEDS = {new BlockPos(174, 3, 21), new BlockPos(176, 3, 13), new BlockPos(170, 8, 22), new BlockPos(175, 8, 13), new BlockPos(175, 8, 16), new BlockPos(175, 8, 18), new BlockPos(168, 13, 23)};
     public static final BlockPos[] WORKSTATIONS = {};
     public static final BlockPos[] FARMERS = {new BlockPos(189, 3, 10), new BlockPos(189, 3, 14), new BlockPos(189, 3, 18), new BlockPos(189, 3, 22), new BlockPos(189, 3, 26), new BlockPos(189, 3, 30), new BlockPos(189, 3, 34)};

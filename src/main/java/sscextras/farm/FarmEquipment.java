@@ -83,7 +83,7 @@ public final class FarmEquipment {
         var world = player.getServer().getWorld(binding.world); if (world == null) return;
         var destination = state.cuffPosition;
         if (destination == null || outside(player, binding, binding.world, destination))
-            destination = Vec3d.ofBottomCenter(binding.farm.at(DrakeFarmLayout.WORKER_HOMES[0])).add(0,.25,0);
+            destination = Vec3d.ofBottomCenter(FarmStalls.home(world,binding.farm,0)).add(0,.25,0);
         world.getChunk(BlockPos.ofFloored(destination));
         var box = player.getDimensions(player.getPose()).getBoxAt(destination);
         if (!world.isSpaceEmpty(player, box)) {

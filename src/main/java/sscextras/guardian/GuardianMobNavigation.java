@@ -50,7 +50,9 @@ final class GuardianMobNavigation {
             body.flightMode(fly); body.getNavigation().stop();
             body.getMoveControl().moveTo(target.x, target.y, target.z, speed); return true;
         }
-        if (fly) path = air.findPathTo(airTarget(target), 0);
+        // Use the same arrival tolerance as reachable(); narrow stalls may only have a nearby clear air node.
+        // The collision-checked final approach above closes the remaining physical gap.
+        if (fly) path = air.findPathTo(airTarget(target), 1);
         if (path == null || !path.reachesTarget()) return false;
         body.flightMode(fly); body.getNavigation().startMovingAlong(path, speed);
         return true;
