@@ -12,9 +12,11 @@ import sscextras.bodymorph.BodyParts;
 public final class NativeBodySurfaces {
     private static Map<Identifier,Map<String,List<Identifier>>> bindings;
     private static Map<Identifier,List<String>> pawBones;
+    private static final Map<software.bernie.geckolib.cache.object.GeoBone,
+            IdentityHashMap<software.bernie.geckolib.cache.object.GeoCube,Integer>> CUBE_INDICES = new IdentityHashMap<>();
     private static final List<String> DEFAULT_PAWS=List.of("bipedLeftArm","bipedRightArm","bipedLeftLeg","bipedRightLeg");
     private NativeBodySurfaces() { }
-    public static void clear() { bindings=null; pawBones=null; }
+    public static void clear() { bindings=null; pawBones=null; CUBE_INDICES.clear(); }
     private static Map<Identifier,Map<String,List<Identifier>>> bindings() {
         if(bindings!=null)return bindings;
         var result=new LinkedHashMap<Identifier,Map<String,List<Identifier>>>();
@@ -45,7 +47,25 @@ public final class NativeBodySurfaces {
         return form!=null&&form.getOrDefault("$limbs",List.of()).contains(paw);
     }
     public static Identifier part(PlayerEntity player,String bone,int cube) {
-        var form=bindings().get(FormUtils.getPlayerForm(player).getFormID());var parts=form==null?null:form.get(bone);
+        return part(FormUtils.getPlayerForm(player).getFormID(), bone, cube);
+    }
+    public static Identifier part(Identifier formId, software.bernie.geckolib.cache.object.GeoBone bone,
+                                  software.bernie.geckolib.cache.object.GeoCube cube) {
+        var indices = CUBE_INDICES.computeIfAbsent(bone, key -> {
+            var result = new IdentityHashMap<software.bernie.geckolib.cache.object.GeoCube,Integer>();
+            var firstIndices = new HashMap<software.bernie.geckolib.cache.object.GeoCube,Integer>();
+            var cubes = key.getCubes();
+            for (int i = 0; i < cubes.size(); i++) {
+                var cubeAtIndex = cubes.get(i);
+                firstIndices.putIfAbsent(cubeAtIndex, i);
+                result.put(cubeAtIndex, firstIndices.get(cubeAtIndex));
+            }
+            return result;
+        });
+        return part(formId, bone.getName(), indices.getOrDefault(cube, -1));
+    }
+    private static Identifier part(Identifier formId, String bone, int cube) {
+        var form=bindings().get(formId);var parts=form==null?null:form.get(bone);
         return parts==null||cube<0||cube>=parts.size()?null:parts.get(cube);
     }
 }

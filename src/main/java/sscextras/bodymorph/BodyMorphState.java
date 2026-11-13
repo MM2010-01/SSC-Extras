@@ -33,6 +33,7 @@ public final class BodyMorphState {
     public static BodyMorphState get(PlayerEntity player) { return ((Owner)player).sscExtras$bodyMorph(); }
     public Entry entry(Identifier part) { return parts.get(part); }
     public Map<Identifier, Entry> entries() { return Map.copyOf(parts); }
+    Set<Identifier> partIds() { return parts.keySet(); }
     public Appearance appearance(Identifier part) { return appearances.getOrDefault(part, Appearance.NATURAL); }
     public Map<Identifier, Appearance> appearances() { return Map.copyOf(appearances); }
     boolean appearance(Identifier part, Appearance value) {

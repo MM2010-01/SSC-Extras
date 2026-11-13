@@ -11,6 +11,10 @@ public final class DietGauge extends AbstractGauge {
     private static final int PLANT_COLOR = 0x66bd45, MEAT_COLOR = 0xd9463e, ROTTEN_COLOR = 0x7e7939;
     private static final Text PLANT_GAIN = popup("loss"), MEAT_GAIN = popup("gain"), ROTTEN_GAIN = popup("gain_rotten");
     private NativeDiet.View diet;
+    private PlayerEntity sampledPlayer;
+    private int sampledTick;
+    private long sampledRevision;
+    private net.onixary.shapeShifterCurseFabric.player_form.IForm sampledForm;
     private static final Icon PLANT = icon(Items.CARROT), MEAT = icon(Items.BEEF), ROTTEN = icon(Items.ROTTEN_FLESH);
     public DietGauge() {
         super("diet", "hud.ssc-extras.diet.", "ssc-extras:physical_hint", Mode.FILLING, Preset.DOUBLE_ICON_CENTER_TEXT, 100);
@@ -38,7 +42,12 @@ public final class DietGauge extends AbstractGauge {
     }
     @Override protected int centerLabelWidth() { return diet != null && diet.locked() ? 112 : 64; }
     @Override protected Sample sample(PlayerEntity player) {
-        diet = NativeDiet.view(player);
+        var state = DietState.get(player);
+        var form = net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player);
+        if (sampledPlayer != player || sampledTick != player.age || sampledRevision != state.revision() || sampledForm != form) {
+            sampledPlayer = player; sampledTick = player.age; sampledRevision = state.revision(); sampledForm = form;
+            diet = NativeDiet.view(player);
+        }
         if (diet.locked()) return new Sample(50, 0, 3, diet.special(), true, null, null,
                 endpoint(diet.special()), null, null);
         return new Sample((diet.progress() + 100) / 2, diet.progressUnits(), DietState.UNITS_PER_POINT, diet.scavenger(), false,

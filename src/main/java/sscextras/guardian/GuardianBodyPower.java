@@ -20,6 +20,14 @@ public final class GuardianBodyPower extends Power {
     private static final EntityAttribute[] ATTRIBUTES = {EntityAttributes.GENERIC_ARMOR, EntityAttributes.GENERIC_MAX_HEALTH,
             EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, EntityAttributes.GENERIC_MOVEMENT_SPEED,
             EntityAttributes.GENERIC_ATTACK_DAMAGE, EntityAttributes.GENERIC_ATTACK_SPEED};
+    private static final double[] ARMOR = {1, 5, 10, 15}, RESISTANCE = {.1, .35, .6, 1}, DAMAGE = {1, 4, 7, 9},
+            SUN_SPEED = {.85, .75, .65, .5}, SHADE_SPEED = {.95, .9, .85, .85};
+    private static final UUID[][] MODIFIERS = new UUID[ATTRIBUTES.length][2];
+    static {
+        for (int i = 0; i < MODIFIERS.length; i++) for (int j = 0; j < 2; j++)
+            MODIFIERS[i][j] = UUID.nameUUIDFromBytes(("ssc-extras:guardian/" + i + "/" + (j == 0 ? "base" : "boost"))
+                    .getBytes(StandardCharsets.UTF_8));
+    }
 
     public GuardianBodyPower(PowerType<?> type, LivingEntity entity, int stage) {
         super(type, entity); this.stage = stage; setTicking();
@@ -47,23 +55,23 @@ public final class GuardianBodyPower extends Power {
         boolean charged = stage >= 2 && state.fraction() > .8;
         boolean overdrive = stage == 3 && state.overdrive && state.energy > 0;
         boolean protecting = stage == 3 && player.isSprinting() && GuardianVillages.sprintingToHelp(player);
-        double speed = (sunlit(player) ? new double[]{.85, .75, .65, .5} : new double[]{.95, .9, .85, .85})[stage];
+        double speed = (sunlit(player) ? SUN_SPEED : SHADE_SPEED)[stage];
         if (protecting) speed = 1.2;
         if (stage >= 2 && state.energy <= 0) speed = .25;
         if (state.deactivated) speed = 0;
         if (overdrive) speed *= 2;
         set(0, armor(stage), false, "base");
         set(1, stage * 2, false, "base");
-        set(2, new double[]{.1, .35, .6, 1}[stage], false, "base");
+        set(2, RESISTANCE[stage], false, "base");
         set(3, speed - 1, true, "base");
-        set(4, player.getInventory().getMainHandStack().isEmpty() ? new double[]{1, 4, 7, 9}[stage] : 0, false, "base");
+        set(4, player.getInventory().getMainHandStack().isEmpty() ? DAMAGE[stage] : 0, false, "base");
         set(4, (charged ? 1.5 : 1) * (overdrive ? 2 : 1) - 1, true, "boost");
         double efficiency = GuardianCombat.toolEfficiency(player, player.getInventory().getMainHandStack());
         set(5, efficiency * (charged ? 1.3 : 1) * (overdrive ? 2 : 1) - 1, true, "base");
     }
-    public static double armor(int stage) { return new double[]{1, 5, 10, 15}[stage]; }
+    public static double armor(int stage) { return ARMOR[stage]; }
     private static UUID modifier(int index, String name) {
-        return UUID.nameUUIDFromBytes(("ssc-extras:guardian/" + index + "/" + name).getBytes(StandardCharsets.UTF_8));
+        return MODIFIERS[index][name.equals("boost") ? 1 : 0];
     }
     private void set(int index, double amount, boolean multiply, String name) {
         var attribute = entity.getAttributeInstance(ATTRIBUTES[index]);

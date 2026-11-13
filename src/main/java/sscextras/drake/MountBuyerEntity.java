@@ -40,6 +40,8 @@ public final class MountBuyerEntity extends PillagerEntity {
     private boolean travelling;
     private boolean atDestinationGate;
     private int nextThreatSearch;
+    private int nextPathAttempt;
+    private Vec3d lastPathDestination;
     private boolean avoidingThreat;
 
     public MountBuyerEntity(EntityType<? extends PillagerEntity> type, World world) { super(type, world); setPersistent(); }
@@ -341,10 +343,15 @@ public final class MountBuyerEntity extends PillagerEntity {
     private void move(Vec3d destination, boolean direct) {
         travelling = hasVehicle(); directDestination = travelling && direct ? destination : null;
         if (direct) {
+            lastPathDestination = null;
             getNavigation().stop();
             if (!travelling) getMoveControl().moveTo(destination.x, destination.y, destination.z, .9);
-        } else if (getNavigation().isIdle() || age % 10 == 0)
-            getNavigation().startMovingAlong(getNavigation().findPathTo(destination.x, destination.y, destination.z, 0), travelling ? 1.2 : .9);
+        } else if ((age % 10 == 0 || getNavigation().isIdle())
+                && (lastPathDestination == null || lastPathDestination.squaredDistanceTo(destination) > 1 || age >= nextPathAttempt)) {
+            boolean started = getNavigation().startMovingAlong(getNavigation().findPathTo(destination.x, destination.y, destination.z, 0), travelling ? 1.2 : .9);
+            lastPathDestination = started ? null : destination;
+            nextPathAttempt = age + (started ? 0 : 10);
+        }
         if (travelling) DrakeRiding.tickPillager(this);
     }
     private boolean avoidThreats(ServerWorld world, Vec3d home) {
@@ -438,6 +445,7 @@ public final class MountBuyerEntity extends PillagerEntity {
     }
     public void interrupt() {
         avoidingThreat = false; nextThreatSearch = 0;
+        lastPathDestination = null; nextPathAttempt = 0;
         directDestination = null; travelling = false; setSprinting(false); getNavigation().stop();
         if (run != null) { run.finish(); run = null; }
     }
@@ -460,6 +468,7 @@ public final class MountBuyerEntity extends PillagerEntity {
     }
     @Override public void readCustomDataFromNbt(NbtCompound tag) {
         super.readCustomDataFromNbt(tag);
+        lastPathDestination = null; nextPathAttempt = 0;
         merchantId = tag.containsUuid("MarketMerchant") ? tag.getUuid("MarketMerchant") : null;
         marketSite = tag.contains("MarketSite") ? BlockPos.fromLong(tag.getLong("MarketSite")) : null;
         destination = MountMarket.readStable(tag.getCompound("MarketDestination"));

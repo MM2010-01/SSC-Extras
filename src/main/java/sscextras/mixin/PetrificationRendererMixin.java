@@ -100,7 +100,8 @@ public abstract class PetrificationRendererMixin {
             var state = Petrification.state(living); limb = state.limbPos; speed = state.limbSpeed; age = state.animationAge;
             delta = 0; yaw = state.headYaw - state.bodyYaw; pitch = state.pitch;
         }
-        try (var pass = sscextras.client.PetrificationModelPose.pass("feature/" + features.indexOf(feature))) {
+        try (var pass = sscextras.client.PetrificationModelPose.active()
+                ? sscextras.client.PetrificationModelPose.pass("feature/" + features.indexOf(feature)) : null) {
             original.call(feature, matrices, buffers, light, entity, limb, speed, delta, age, yaw, pitch);
         }
     }

@@ -61,9 +61,13 @@ public abstract class AbstractMoldItem extends AccessoryItem {
         return stacks == null ? List.of() : stacks;
     }
     public final List<Worn> equipped(PlayerEntity player) {
+        return equipped(player, null);
+    }
+    /** Reuse slot reads only within one reconciliation; clear after any equipment mutation. */
+    public final List<Worn> equipped(PlayerEntity player, Map<Location, List<ItemStack>> slots) {
         var result = new ArrayList<Worn>();
         for (var location : locations) {
-            var stacks = stacks(player, location);
+            var stacks = slots == null ? stacks(player, location) : slots.computeIfAbsent(location, key -> stacks(player, key));
             for (int i = 0; i < stacks.size(); i++) if (stacks.get(i).isOf(this)) result.add(new Worn(location, i, stacks.get(i)));
         }
         return result;

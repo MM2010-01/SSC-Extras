@@ -23,6 +23,7 @@ public final class VillagerWork {
         final Vec3d target;
         double remaining;
         int stuck;
+        int nextPath;
         Route(Vec3d target, double remaining) { this.target = target; this.remaining = remaining; }
     }
     private VillagerWork() { }
@@ -43,7 +44,10 @@ public final class VillagerWork {
         }
         if (remaining < route.remaining - .5) { route.remaining = remaining; route.stuck = 0; }
         else route.stuck++;
-        if (villager.age % 10 == 0 || villager.getNavigation().isIdle()) villager.getNavigation().startMovingTo(target.x, target.y, target.z, speed);
+        if (villager.age >= route.nextPath && (villager.age % 10 == 0 || villager.getNavigation().isIdle())) {
+            boolean started = villager.getNavigation().startMovingTo(target.x, target.y, target.z, speed);
+            route.nextPath = villager.age + (started ? 0 : 10);
+        }
         openRouteDoors(villager);
         if (villager.horizontalCollision && villager.isOnGround() && target.y > villager.getY() + .3)
             villager.setVelocity(villager.getVelocity().add(0, .42, 0));

@@ -179,13 +179,14 @@ public final class PetrificationState implements AutoSyncedComponent, ServerTick
                 bottledTicks = 0;
             }
         }
-        updateLock();
-        hold();
+        tickPose();
         if (effectDirty) { effectDirty = false; PetrificationComponents.KEY.sync(owner); }
     }
 
     public void updateLock() {
-        boolean next = Petrification.poseLocked(owner);
+        updateLock(Petrification.poseLocked(owner));
+    }
+    private void updateLock(boolean next) {
         if (next == locked) {
             // Upgrade older locked saves without discarding their original animation inputs.
             if (next && poseToken == null && !owner.getWorld().isClient) poseToken = java.util.UUID.randomUUID();
@@ -206,7 +207,16 @@ public final class PetrificationState implements AutoSyncedComponent, ServerTick
 
     public void hold() {
         if (!sscextras.statue.StatueBodies.locked(owner)) return;
-        updateLock();
+        updateLock(true);
+        holdLocked();
+    }
+    /** Both tick phases enforce motion; resolve shared lock predicates once within each phase. */
+    public void tickPose() {
+        boolean physical = sscextras.statue.StatueBodies.locked(owner);
+        updateLock(physical || Petrification.stoneAppearance(owner));
+        if (physical) holdLocked();
+    }
+    private void holdLocked() {
         if (sscextras.statue.StatueBodies.falls(owner)) {
             owner.setVelocity(0, Math.min(0, owner.getVelocity().y), 0);
             if (owner instanceof net.minecraft.entity.player.PlayerEntity player && player.getAbilities().flying) {

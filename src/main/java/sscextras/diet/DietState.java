@@ -20,6 +20,9 @@ public final class DietState implements AutoSyncedComponent {
     public DietState(PlayerEntity owner) { this.owner = owner; }
     public static DietState get(PlayerEntity player) { return DietComponents.KEY.get(player); }
     public int step() { return step; }
+    private long revision;
+    /** Transient view invalidation for presentation, never a saved gameplay value. */
+    public long revision() { return revision; }
     public int progressUnits() { return progressUnits; }
     public double progress() { return progressUnits / (double)UNITS_PER_POINT; }
     public boolean trained() { return trained; }
@@ -53,6 +56,7 @@ public final class DietState implements AutoSyncedComponent {
     private void update(int units, int step, boolean scavenger, boolean history) {
         scavenger &= units != 0;
         if (trained && progressUnits == units && this.step == step && this.scavenger == scavenger && scavengerHistory == history) return;
+        revision++;
         trained = true;
         progressUnits = units; this.step = step; this.scavenger = scavenger; scavengerHistory = history;
         DietComponents.KEY.sync(owner);
@@ -73,6 +77,7 @@ public final class DietState implements AutoSyncedComponent {
         return whole;
     }
     @Override public void readFromNbt(NbtCompound nbt) {
+        revision++;
         step = MathHelper.clamp(nbt.getInt("Step"), -3, 3);
         progressUnits = nbt.contains("ProgressUnits") ? MathHelper.clamp(nbt.getInt("ProgressUnits"), -MAX_UNITS, MAX_UNITS) : step * STEP_UNITS;
         step = tier(step, progressUnits);

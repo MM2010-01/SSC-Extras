@@ -8,7 +8,28 @@ import sscextras.bodymorph.*;
 /** Shared material resolution for native joints, saved meshes and SSC form cubes. No gameplay writes. */
 public final class BodyPartMaterials {
     public static final Identifier PLAIN = BodyParts.id("textures/body_morph/pad.png");
-    public record Context(PlayerEntity player, VertexConsumerProvider buffers, RenderLayer nativeLayer, boolean overlay) { }
+    public static final class Context {
+        private final PlayerEntity player;
+        private final VertexConsumerProvider buffers;
+        private final RenderLayer nativeLayer;
+        private final boolean overlay;
+        private final BodyAnatomy.Scope anatomy;
+        private final java.util.Map<Identifier, BodyMorphState.Appearance> appearances = new java.util.HashMap<>();
+        private final Identifier form;
+        private final boolean frozen;
+        private Context(PlayerEntity player, VertexConsumerProvider buffers, RenderLayer layer, boolean overlay) {
+            this.player = player; this.buffers = buffers; nativeLayer = layer; this.overlay = overlay;
+            form = net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player).getFormID();
+            frozen = sscextras.petrification.Petrification.poseLocked(player);
+            anatomy = BodyAnatomy.begin(player);
+        }
+        public PlayerEntity player() { return player; }
+        public VertexConsumerProvider buffers() { return buffers; }
+        public RenderLayer nativeLayer() { return nativeLayer; }
+        public boolean overlay() { return overlay; }
+        public Identifier form() { return form; }
+        public boolean frozen() { return frozen; }
+    }
     private static Context current;
     private BodyPartMaterials() { }
     public static Context context() { return current; }
@@ -16,14 +37,22 @@ public final class BodyPartMaterials {
         return enter(player,buffers,null);
     }
     public static Context enter(PlayerEntity player, VertexConsumerProvider buffers, RenderLayer layer) {
-        var before=current;current=new Context(player,buffers,layer,false);return before;
+        var before=current;
+        if (before == null || before.player != player || before.buffers != buffers || before.nativeLayer != layer || before.overlay)
+            current=new Context(player,buffers,layer,false);
+        return before;
     }
     /** Native skin overlays must not repaint a surface whose material was already replaced. */
     public static Context enterOverlay(PlayerEntity player, VertexConsumerProvider buffers) {
         var before=current;current=new Context(player,buffers,null,true);return before;
     }
-    public static void restore(Context before) { current = before; }
+    public static void restore(Context before) {
+        if (current != before && current != null) current.anatomy.close();
+        current = before;
+    }
     public static BodyMorphState.Appearance appearance(PlayerEntity player, Identifier site) {
+        if (current != null && current.player == player)
+            return current.appearances.computeIfAbsent(site, key -> appearance(BodyMorphState.get(player), key));
         return appearance(BodyMorphState.get(player),site);
     }
     public static BodyMorphState.Appearance appearance(BodyMorphState state, Identifier site) {

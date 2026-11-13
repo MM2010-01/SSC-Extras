@@ -380,17 +380,15 @@ public final class GuardianCores {
     public static void observe(ItemStack stack, Entity holder, String location) {
         if (!(holder.getWorld() instanceof ServerWorld world)
                 || GuardianWorldState.get(world.getServer()).cores.isEmpty()) return;
-        forEachCore(stack, core -> observeCore(core, holder, location, world), 0);
+        sscextras.inventory.TrackedItemLocations.observe(stack, holder, location, true, false);
     }
     public static void observe(ItemEntity item) {
         if (!(item.getWorld() instanceof ServerWorld world)) return;
-        forEachCore(item.getStack(), core -> {
-            item.setNeverDespawn();
-            observeCore(core, item, "item", world);
-        }, 0);
+        sscextras.inventory.TrackedItemLocations.observe(item.getStack(), item, "item", true, false);
     }
-    private static void observeCore(ItemStack core, Entity holder, String location, ServerWorld world) {
-        var record = GuardianWorldState.get(world.getServer()).cores.get(id(core));
+    public static void observeIdentity(UUID id, Entity holder, String location) {
+        if (!(holder.getWorld() instanceof ServerWorld world)) return;
+        var record = GuardianWorldState.get(world.getServer()).cores.get(id);
         if (record != null && !record.destroyed && !bodyStillHolds(record, world.getServer()))
             update(record, world, location, holder.getBlockPos(), holder.getUuid());
     }

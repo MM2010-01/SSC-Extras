@@ -99,16 +99,17 @@ public final class BodyMorphs {
         state.lastTick = player.age;
         if (!player.isAlive() || player.isSpectator()) { state.retainClocks(Set.of()); return; }
         var active = new LinkedHashMap<Identifier, Source>();
+        var slots = new HashMap<AbstractMoldItem.Location, List<net.minecraft.item.ItemStack>>();
         for (var mold : MOLDS) {
             if (!mold.usesDefaultProgression()) continue;
-            for (var worn : mold.equipped(player)) {
+            for (var worn : mold.equipped(player, slots)) {
                 var targets = mold.targets(worn.location());
                 if (!mold.eligible(player, worn.location()) || !accepts(player, targets)) {
-                    mold.release(player, worn); continue;
+                    mold.release(player, worn); slots.clear(); continue;
                 }
                 if (targets.entrySet().stream().anyMatch(e -> active.containsKey(e.getKey())
                         && !active.get(e.getKey()).shape.equals(e.getValue()))) {
-                    mold.release(player, worn); continue;
+                    mold.release(player, worn); slots.clear(); continue;
                 }
                 AbstractMoldItem.binding(worn.stack(), !mold.complete(player, worn.location()));
                 targets.forEach((part, target) -> {
@@ -118,7 +119,10 @@ public final class BodyMorphs {
                 });
             }
         }
-        var sites = new LinkedHashSet<>(state.entries().keySet()); sites.addAll(active.keySet());
+        if (active.isEmpty() && state.partIds().isEmpty()) {
+            state.retainClocks(Set.of()); state.sync(player); return;
+        }
+        var sites = new LinkedHashSet<>(state.partIds()); sites.addAll(active.keySet());
         var clocks = new HashSet<Identifier>();
         var completed = new LinkedHashSet<Source>();
         for (var part : sites) {

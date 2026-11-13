@@ -16,8 +16,8 @@ public interface BodyPartGeoMixin {
     default void bodySurface(GeoRenderer<?> renderer,MatrixStack matrices,GeoCube cube,VertexConsumer vertices,int light,int overlay,
             float red,float green,float blue,float alpha,Operation<Void> original,@Local(argsOnly=true) GeoBone bone) {
         var context=BodyPartMaterials.context();
-        var site=context==null||light==0x7ffffffe?null:NativeBodySurfaces.part(context.player(),bone.getName(),bone.getCubes().indexOf(cube));
-        var appearance=site==null||sscextras.petrification.Petrification.poseLocked(context.player())
+        var site=context==null||light==0x7ffffffe||context.frozen()?null:NativeBodySurfaces.part(context.form(),bone,cube);
+        var appearance=site==null
                 ?sscextras.bodymorph.BodyMorphState.Appearance.NATURAL:BodyPartMaterials.appearance(context.player(),site);
         if(!BodyPartMaterials.custom(appearance)){original.call(renderer,matrices,cube,vertices,light,overlay,red,green,blue,alpha);return;}
         var texture=BodyPartMaterials.texture(BodyPartMaterials.PLAIN,appearance);

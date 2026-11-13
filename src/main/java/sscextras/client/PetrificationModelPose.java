@@ -22,10 +22,15 @@ public final class PetrificationModelPose {
     public static final class Scope implements AutoCloseable {
         private final Scope previous = current;
         private final LivingEntity entity;
-        private final Map<ModelPart,float[]> originals = new IdentityHashMap<>();
-        private final Map<ModelPart,float[]> playerParts = new IdentityHashMap<>();
+        private final Map<ModelPart,float[]> originals;
+        private final Map<ModelPart,float[]> playerParts;
         private Pass pass;
-        private Scope(LivingEntity entity) { this.entity = entity; current = this; }
+        private Scope(LivingEntity entity) {
+            this.entity = entity;
+            originals = entity == null ? Map.of() : new IdentityHashMap<>();
+            playerParts = entity == null ? Map.of() : new IdentityHashMap<>();
+            current = this;
+        }
         @Override public void close() {
             originals.forEach(PetrificationModelPose::apply);
             current = previous;
@@ -51,9 +56,12 @@ public final class PetrificationModelPose {
         }
         @Override public void close() { if (scope != null) scope.pass = previous; }
     }
-    public static Pass pass(String name) { return new Pass(name); }
+    public static boolean active() { return current != null && current.entity != null; }
+    public static Pass pass(String name) { return active() ? new Pass(name) : null; }
     public static Scope begin(Entity entity) {
-        return new Scope(entity instanceof LivingEntity living && Petrification.poseLocked(living) ? living : null);
+        var locked = entity instanceof LivingEntity living && Petrification.poseLocked(living) ? living : null;
+        // A nested ordinary renderer must mask an outer statue, but the ordinary top-level path needs no scope.
+        return locked == null && current == null ? null : new Scope(locked);
     }
     public static void apply(ModelPart root) {
         if (current == null || current.entity == null || current.pass == null || current.pass.parts.contains(root)) return;

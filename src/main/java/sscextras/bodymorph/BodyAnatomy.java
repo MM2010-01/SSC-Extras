@@ -19,11 +19,28 @@ public final class BodyAnatomy {
         public boolean present() { return shape != null && growth > 0; }
     }
     private static final Map<Identifier, Provider> PROVIDERS = new LinkedHashMap<>();
+    private static final ThreadLocal<Scope> CURRENT = new ThreadLocal<>();
+    /** Read-only render operation. Never hold a scope across gameplay mutations or frames. */
+    public static final class Scope implements AutoCloseable {
+        private final Scope previous = CURRENT.get();
+        private final PlayerEntity player;
+        private Map<Identifier, View> anatomy;
+        private Scope(PlayerEntity player) { this.player = player; CURRENT.set(this); }
+        @Override public void close() { if (previous == null) CURRENT.remove(); else CURRENT.set(previous); }
+    }
+    public static Scope begin(PlayerEntity player) { return new Scope(player); }
     private BodyAnatomy() { }
     public static void register(Identifier id, Provider provider) {
         if (PROVIDERS.putIfAbsent(id, provider) != null) throw new IllegalArgumentException("Duplicate anatomy provider: " + id);
     }
     public static Map<Identifier, View> resolve(PlayerEntity player) {
+        var scope = CURRENT.get();
+        if (scope == null || scope.player != player) return resolveUncached(player);
+        while (scope.previous != null && scope.previous.player == player) scope = scope.previous;
+        if (scope.anatomy == null) scope.anatomy = resolveUncached(player);
+        return scope.anatomy;
+    }
+    private static Map<Identifier, View> resolveUncached(PlayerEntity player) {
         var inherited = new LinkedHashMap<Identifier, NativePart>();
         // Later explicit adapters override the native baseline (e.g. trained limbs).
         for (var provider : PROVIDERS.values()) inherited.putAll(provider.parts(player));

@@ -157,10 +157,12 @@ public final class StatueCrates {
     }
     public static void observe(ItemStack stack, Entity holder) {
         if (!(holder.getWorld() instanceof ServerWorld world) || StatueWorldState.get(world.getServer()).isEmpty()) return;
-        NestedItemStacks.visit(stack, item -> id(item) != null, item -> {
-            var o = StatueWorldState.get(world.getServer()).get(id(item));
-            if (o != null && !o.entity.equals(holder.getUuid())) update(o, world, holder.getPos(), holder.getUuid(), "entity");
-        }, 0);
+        sscextras.inventory.TrackedItemLocations.observe(stack, holder, "entity", false, true);
+    }
+    public static void observeIdentity(UUID id, Entity holder) {
+        if (!(holder.getWorld() instanceof ServerWorld world)) return;
+        var o = StatueWorldState.get(world.getServer()).get(id);
+        if (o != null && !o.entity.equals(holder.getUuid())) update(o, world, holder.getPos(), holder.getUuid(), "entity");
     }
     public static void observe(BlockEntity block) {
         if (!(block.getWorld() instanceof ServerWorld world) || !(block instanceof Inventory inventory) || StatueWorldState.get(world.getServer()).isEmpty()) return;

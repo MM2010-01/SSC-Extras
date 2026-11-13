@@ -54,8 +54,7 @@ public abstract class PetrificationLivingMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void petrificationFacing(CallbackInfo ci) {
         var self = (LivingEntity)(Object)this;
-        Petrification.state(self).updateLock();
-        if (sscextras.statue.StatueBodies.locked(self)) Petrification.state(self).hold();
+        Petrification.state(self).tickPose();
     }
     @Inject(method = "isImmobile", at = @At("HEAD"), cancellable = true)
     private void petrificationNoAi(CallbackInfoReturnable<Boolean> cir) {
