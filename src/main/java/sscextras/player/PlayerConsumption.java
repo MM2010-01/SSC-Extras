@@ -51,11 +51,12 @@ public final class PlayerConsumption {
     }
     public static void chew(PlayerEntity player, ItemStack food, int ticks) {
         if (ticks < 8 || ticks % 4 != 0) return;
+        boolean drinking = food.getUseAction() == UseAction.DRINK;
         var mouth = sscextras.drake.DrakeView.atHead(player, 1, player.getEyePos());
-        ((net.minecraft.server.world.ServerWorld)player.getWorld()).spawnParticles(new ItemStackParticleEffect(ParticleTypes.ITEM, food),
+        if (!drinking) ((net.minecraft.server.world.ServerWorld)player.getWorld()).spawnParticles(new ItemStackParticleEffect(ParticleTypes.ITEM, food),
                 mouth.x, mouth.y - .15, mouth.z, 5, .12, .08, .12, .01);
         var random = player.getRandom();
-        player.getWorld().playSound(null, player.getBlockPos(), net.minecraft.sound.SoundEvents.ENTITY_GENERIC_EAT,
+        player.getWorld().playSound(null, player.getBlockPos(), drinking ? net.minecraft.sound.SoundEvents.ENTITY_GENERIC_DRINK : net.minecraft.sound.SoundEvents.ENTITY_GENERIC_EAT,
                 net.minecraft.sound.SoundCategory.PLAYERS, .5f + .5f * random.nextInt(2),
                 1 + (random.nextFloat() - random.nextFloat()) * .2f);
     }

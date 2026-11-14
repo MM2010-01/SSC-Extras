@@ -21,29 +21,35 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     private final ServerPlayerEntity player;
     private final ServerWorld world;
     private final BlockPos pedestal;
-    private final boolean farmDelivery;
+    private final boolean farmDelivery, penDelivery, chamberDelivery;
     private PlayerControl.Handle control;
     private VillagerEntity worker;
-    private int ticks, fittingTicks, heldTicks;
+    private int ticks, fittingTicks, heldTicks, entranceStep;
     private boolean arrived;
     private long lastStruggle = Long.MIN_VALUE;
 
     private GuardianCaptureEvent(GuardianShellEntity guardian, ServerPlayerEntity player, BlockPos pedestal) {
         this.guardian = guardian; this.player = player; world = player.getServerWorld(); this.pedestal = pedestal;
         farmDelivery = guardian.farm() != null;
+        chamberDelivery = farmDelivery && sscextras.farm.FarmConversions.toChamber(player, guardian.farm());
+        penDelivery = farmDelivery && sscextras.farm.FarmConversions.returnToPen(player, guardian.farm());
     }
     static GuardianCaptureEvent start(GuardianShellEntity guardian, ServerPlayerEntity player) {
         if (!guardian.powered() || guardian.core.isEmpty() || guardian.recharging() || guardian.energy < 20
                 || !PlayerControl.available(player) || PlayerControl.active(player)
                 || (guardian.farm() == null ? !GuardianEquipment.hasSlots(player) : !sscextras.farm.FarmProtection.captureEligible(player))) return null;
         var world = player.getServerWorld();
-        var candidates = guardian.farm() == null ? GuardianPedestal.nearby(world, guardian.home(), 128) : sscextras.golem.DrakeGolem.is(player)?guardian.farm().waitingPlaces():sscextras.farm.FarmStalls.available(player,guardian.farm());
+        var candidates = guardian.farm() == null ? GuardianPedestal.nearby(world, guardian.home(), 128)
+                : sscextras.farm.FarmConversions.toChamber(player, guardian.farm())
+                    ? new java.util.ArrayList<>(List.of(guardian.farm().at(sscextras.farm.FarmChamber.CENTER)))
+                : sscextras.farm.FarmConversions.returnToPen(player, guardian.farm())
+                    ? guardian.farm().waitingPlaces() : sscextras.farm.FarmStalls.available(player,guardian.farm());
         candidates.sort(Comparator.comparingDouble(pos -> player.squaredDistanceTo(Vec3d.ofCenter(pos))));
         var assignments = DrakeOutpostOwnership.get(world.getServer()).assignments();
         for (var pos : candidates) {
             var event = new GuardianCaptureEvent(guardian, player, pos);
             if (!event.destinationAvailable()) continue;
-            if (!guardian.routes.reachable(event.destination().add(0, .5, 0))) continue;
+            if (!guardian.routes.reachable(event.chamberDelivery ? sscextras.farm.FarmChamber.entrance(guardian.farm()) : event.destination().add(0, .5, 0))) continue;
             if (event.reserve(assignments, List.of(guardian.getUuid(), player.getUuid(), GuardianPedestal.reservation(world, pos)))) {
                 event.resume(); return event;
             }
@@ -59,28 +65,34 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             finish(); return;
         }
         if (control == null) {
+            // An interrupted approach must not keep following an unseen player's live position.
+            if (farmDelivery && !GuardianPursuit.detects(guardian, player)) { finish(); return; }
             if (ticks % 10 == 1) guardian.routes.pursue(player);
             guardian.getLookControl().lookAt(player, 30, 30);
             if (guardian.squaredDistanceTo(player) > 4 || !guardian.canSee(player)) return;
             control = PlayerControl.tryStart(player, GuardianVillageMobs.STRUGGLE, () -> new Hold(), 0);
             if (control == null) { finish(); return; }
             guardian.grabbing(true);
-            player.sendMessage(Text.translatable(farmDelivery ? "message.ssc-extras.farm.captured" : "message.ssc-extras.guardian.captured"), false);
+            player.sendMessage(Text.translatable(farmDelivery ? chamberDelivery ? "message.ssc-extras.farm.captured_chamber" : penDelivery ? "message.ssc-extras.farm.captured_pen" : "message.ssc-extras.farm.captured" : "message.ssc-extras.guardian.captured"), false);
         }
         if (!control.active()) { finish(); return; }
         Vec3d center = destination();
         if (!arrived) {
-            if (ticks % 10 == 1 || !guardian.flying()) guardian.routes.moveTo(center.add(0, .5, 0), .8, false);
+            if (farmDelivery || ticks % 10 == 1 || !guardian.flying()) guardian.routes.carryTo(carryDestination());
             if (!placeOnPedestal()) return;
         }
         if (farmDelivery) {
             player.setPosition(center); PlayerControl.syncPosition(player);
-            if(world.getBlockState(pedestal).isOf(sscextras.golem.DrakePedestal.BLOCK)
+            if(sscextras.golem.DrakePedestal.isPedestal(world.getBlockState(pedestal))
                     &&!sscextras.farm.FarmConversions.deliveredToPedestal(player,guardian.farm(),pedestal)){finish();return;}
+            if (penDelivery && !sscextras.farm.FarmConversions.deliveredToPen(player, guardian.farm())) { finish(); return; }
+            if (chamberDelivery && !sscextras.farm.FarmConversions.deliveredToChamber(player, guardian.farm())) { finish(); return; }
+            if (chamberDelivery) sscextras.farm.FarmChamber.gates(world, guardian.farm(), false);
             sscextras.farm.FarmProtection.delivered(guardian, player);
-            player.sendMessage(Text.translatable("message.ssc-extras.farm.delivered"), false);
+            player.sendMessage(Text.translatable(chamberDelivery ? "message.ssc-extras.farm.delivered_chamber" : penDelivery ? "message.ssc-extras.farm.delivered_pen" : "message.ssc-extras.farm.delivered"), false);
             finish(); return;
         }
+        sscextras.rituals.RitualView.begin(player, this);
         heldTicks++;
         var offering = (GuardianOffering)world.getBlockEntity(pedestal);
         if (offering.available()) {
@@ -105,8 +117,16 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     private boolean placeOnPedestal() {
         if (arrived) return true;
         var center = destination();
-        if (guardian.squaredDistanceTo(center) > 2.25
+        // At the chamber the carrier stops outside its low lintel. Bound the handoff
+        // by the carried body's actual reach; the carrier's feet remain farther away.
+        if ((chamberDelivery ? player.squaredDistanceTo(center) > 9 : guardian.squaredDistanceTo(center) > 2.25)
                 || !world.isSpaceEmpty(player, player.getBoundingBox().offset(center.subtract(player.getPos())))) return false;
+        if (chamberDelivery) {
+            if (entranceStep<2) return false;
+            var placement = player.getBoundingBox().offset(0,center.y-player.getY(),0);
+            if (!world.isSpaceEmpty(player, player.getBoundingBox().stretch(0,center.y-player.getY(),0))
+                    || !world.isSpaceEmpty(player,placement.stretch(center.x-player.getX(),0,center.z-player.getZ()))) return false;
+        }
         arrived = true; guardian.routes.stop(false);
         player.setVelocity(Vec3d.ZERO); player.fallDistance = 0; player.setPosition(center);
         PlayerControl.syncPosition(player);
@@ -114,11 +134,22 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         return true;
     }
     private Vec3d destination() {
-        return farmDelivery ? world.getBlockState(pedestal).isOf(sscextras.golem.DrakePedestal.BLOCK)
+        if (chamberDelivery) return sscextras.farm.FarmChamber.delivery(guardian.farm());
+        return farmDelivery ? sscextras.golem.DrakePedestal.isPedestal(world.getBlockState(pedestal))
                 ? sscextras.golem.DrakePedestal.position(pedestal,world.getBlockState(pedestal)) : sscextras.farm.FarmSite.waitingPosition(world, pedestal) : GuardianPedestal.position(pedestal);
     }
+    private Vec3d carryDestination() {
+        if (!chamberDelivery) return destination().add(0,.5,0);
+        sscextras.farm.FarmChamber.reset(world, guardian.farm());
+        sscextras.farm.FarmChamber.gates(world, guardian.farm(), true);
+        var route = List.of(sscextras.farm.FarmChamber.entrance(guardian.farm()),
+                sscextras.farm.FarmChamber.aisle(guardian.farm()), sscextras.farm.FarmChamber.threshold(guardian.farm()));
+        if (entranceStep < route.size()-1 && guardian.squaredDistanceTo(route.get(entranceStep)) < 2.25) entranceStep++;
+        return route.get(entranceStep);
+    }
     private boolean destinationAvailable() {
-        return farmDelivery ? guardian.farm() != null && (world.getBlockState(pedestal).isOf(sscextras.golem.DrakePedestal.BLOCK)
+        if (chamberDelivery) return guardian.farm() != null && sscextras.farm.FarmChamber.vacant(player, guardian.farm(), this);
+        return farmDelivery ? guardian.farm() != null && (sscextras.golem.DrakePedestal.isPedestal(world.getBlockState(pedestal))
                 ?sscextras.farm.FarmStalls.vacant(player,guardian.farm(),pedestal,this):guardian.farm().waitingClear(world, pedestal, player, this))
                 : GuardianPedestal.vacant(world, pedestal, player, this);
     }
@@ -154,10 +185,11 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         }
     }
     @Override protected void releaseParticipants() {
+        sscextras.rituals.RitualView.end(player, this);
         if (guardian.capture == this) guardian.capture = null;
         // A powered return from mid-air needs the existing flight controller until its home route lands.
         guardian.grabbing(false); guardian.routes.stop(!guardian.recharging() || !guardian.powered());
-        guardian.recaptureAfter = world.getTime() + 100;
+        if (!farmDelivery || control != null) guardian.recaptureAfter = world.getTime() + 100;
         if (worker != null && owns(worker.getUuid())) GuardianRitual.releaseWorker(worker);
         if (!farmDelivery && world.getBlockEntity(pedestal) instanceof GuardianOffering offering) offering.cancelFlight(player.getUuid());
         if (control != null && control.active()) control.close();

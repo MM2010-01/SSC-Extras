@@ -192,7 +192,8 @@ public final class DrakeFeralization {
     }
 
     private static boolean canTakeOver(ServerPlayerEntity player, DrakeOutpostOwnership.Claim claim) {
-        return mindRestricted(player) && PlayerControl.available(player) && (claim == null || !claim.awaitingRespawn)
+        // Golem drones use the farm's existing work controller and Clarity, never the animal fallback.
+        return mindRestricted(player) && !sscextras.golem.DrakeGolem.is(player) && PlayerControl.available(player) && (claim == null || !claim.awaitingRespawn)
                 && !player.isSleeping() && !player.hasVehicle() && !player.hasPassengers()
                 && !DrakeSoulbinding.ritualActive(player) && !(DrakeLeashing.holder(player) instanceof net.minecraft.entity.LivingEntity);
     }
@@ -230,8 +231,15 @@ public final class DrakeFeralization {
         if (!controlled(player)) return;
         var claim = DrakeOutpostOwnership.claim(player);
         var control = ((State)player).sscExtras$feralRuntime();
+        if (sscextras.golem.DrakeGolem.is(player) && PlayerControl.owns(serverPlayer, FERAL_CONTROL)) {
+            stop(player, claim); return;
+        }
         if (claim != null && claim.returning || FormUtils.getPlayerForm(player).getFormID().equals(control.form)) return;
-        if (!PlayerControl.owns(serverPlayer, FERAL_CONTROL)) { PlayerControl.clear(serverPlayer); return; }
+        if (!PlayerControl.owns(serverPlayer, FERAL_CONTROL)) {
+            var active = PlayerControl.current(serverPlayer);
+            if (active == null || !active.brain().retainOnFormChange()) PlayerControl.clear(serverPlayer);
+            return;
+        }
         selectBrain(serverPlayer, control, PlayerControl.current(serverPlayer).remainingTicks());
         player.sendMessage(takeoverMessage(player), true);
     }
@@ -327,6 +335,7 @@ public final class DrakeFeralization {
     }
 
     public static ActionResult useEntity(PlayerEntity player, net.minecraft.entity.Entity entity, net.minecraft.util.Hand hand) {
+        if (sscextras.farm.FarmStorage.isFarmer(entity)) return controlled(player) ? ActionResult.FAIL : ActionResult.PASS;
         if (!restricted(player)) return PlayerMind.allow(player, MentalContext.entity(entity))
                 && PlayerMind.allow(player, MentalContext.item(MentalContext.Action.USE, player.getStackInHand(hand))) ? ActionResult.PASS : ActionResult.FAIL;
         if (entity instanceof net.minecraft.entity.passive.VillagerEntity villager) {

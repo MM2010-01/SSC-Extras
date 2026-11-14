@@ -8,7 +8,11 @@ import net.minecraft.util.math.BlockPos;
 
 /** The villager's native entity NBT owns its assigned room and undelivered possessions. */
 public final class FarmResidentData {
-    public interface Owner { FarmResidentData sscExtras$farmResident(); }
+    public interface Owner {
+        FarmResidentData sscExtras$farmResident();
+        boolean sscExtras$farmTrader();
+        void sscExtras$farmTrader(boolean value);
+    }
     public FarmSite farm;
     public int room = -1;
     public final List<ItemStack> cargo = new ArrayList<>();

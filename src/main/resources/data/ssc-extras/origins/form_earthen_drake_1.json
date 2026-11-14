@@ -16,7 +16,8 @@
     "ssc-extras:drake/armor_restrictions_1",
     "ssc-extras:drake/swim_1",
     "ssc-extras:drake/attributes_1",
-    "ssc-extras:drake/claws_1"
+    "ssc-extras:drake/claws_1",
+    "ssc-extras:drake/mud_instinct"
   ],
   "icon": {
     "item": "minecraft:pointed_dripstone"

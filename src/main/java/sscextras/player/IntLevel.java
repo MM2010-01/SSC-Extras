@@ -9,6 +9,10 @@ public enum IntLevel {
     public boolean permits(IntLevel required) { return ordinal() >= required.ordinal(); }
     public String id() { return name().toLowerCase(Locale.ROOT); }
     public Text text() { return Text.translatable("int.ssc-extras." + id()); }
+    /** Form-specific presentation only; saved IDs and requirement ordering stay unchanged. */
+    public Text text(net.minecraft.entity.player.PlayerEntity player) {
+        return this == FERAL && sscextras.golem.DrakeGolem.is(player) ? Text.translatable("int.ssc-extras.drone") : text();
+    }
     public static IntLevel fromId(String id) {
         return switch (id.toLowerCase(Locale.ROOT)) {
             case "steam_age", "futuristic" -> REGULAR; // Existing saves and data packs.

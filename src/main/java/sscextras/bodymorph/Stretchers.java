@@ -18,6 +18,22 @@ public final class Stretchers {
     public static final SpineStretcherItem SPINE = new SpineStretcherItem();
     public static final NeckStretcherItem NECK = new NeckStretcherItem();
     private Stretchers() { }
+    private static boolean trainingPaws(PlayerEntity player) {
+        return sscextras.trainer.TrainerState.get(player).quad() > 0
+                || (sscextras.trainer.QuadrupedalTrainer.equipment(player)
+                    & (sscextras.trainer.QuadrupedalTrainer.HANDS | sscextras.trainer.QuadrupedalTrainer.FEET)) != 0;
+    }
+    public static MorphRate trainingRate(PlayerEntity player) {
+        return trainingPaws(player) ? sscextras.trainer.QuadrupedalTrainer.MOLD.rate(player, 0) : new MorphRate(20,20);
+    }
+    public static int clockTicks(PlayerEntity player) {
+        int ticks = MorphTraining.clockTicks(player);
+        if (!trainingPaws(player)) return ticks;
+        var base = trainingRate(player);
+        var activity = sscextras.trainer.QuadrupedalTrainer.trainingRate(player);
+        // Normalize the existing paw rate to one clock; movement changes retain unfinished work.
+        return ticks * activity.units() * base.interval() / (activity.interval() * base.units());
+    }
     public static boolean originalBody(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
         return form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE || form == RegPlayerForms.ORIGINAL_SHIFTER

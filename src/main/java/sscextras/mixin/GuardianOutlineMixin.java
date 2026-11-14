@@ -8,6 +8,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class GuardianOutlineMixin {
     @Inject(method="hasOutline",at=@At("HEAD"),cancellable=true)
     private void guardianOutline(Entity entity,CallbackInfoReturnable<Boolean> cir) {
-        if (sscextras.client.GuardianClient.outline(entity)>=0) cir.setReturnValue(true);
+        if (sscextras.client.EntityOutlines.color(entity)>=0) cir.setReturnValue(true);
     }
 }

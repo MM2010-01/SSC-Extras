@@ -20,12 +20,13 @@ public final class TrainerMoldModel {
             .cuboid(-.75f,.15f,-4.1f,.18f,1.4f,2.1f).cuboid(.57f,.15f,-4.1f,.18f,1.4f,2.1f),ModelTransform.NONE).createPart(32,32);
         floor = new ModelData().getRoot().addChild("floor", ModelPartBuilder.create().uv(0,0)
             .cuboid(-2.65f,1.55f,-4.1f,5.3f,.55f,6.7f),ModelTransform.NONE).createPart(32,32);
-        // Retained open channels let the approved hooks curl below the toe bed
-        // during early growth without moving the anatomy or removing its pads.
+        // Narrow channels clear the claw tips while metal still backs every toe pad.
         clawFloor = new ModelData().getRoot().addChild("claw_floor", ModelPartBuilder.create().uv(0,0)
             .cuboid(-2.65f,1.55f,-2,5.3f,.55f,4.6f)
             .cuboid(-2.65f,1.55f,-4.1f,.45f,.55f,2.1f).cuboid(2.2f,1.55f,-4.1f,.45f,.55f,2.1f)
-            .cuboid(-.75f,1.55f,-4.1f,.18f,.55f,2.1f).cuboid(.57f,1.55f,-4.1f,.18f,.55f,2.1f),ModelTransform.NONE).createPart(32,32);
+            .cuboid(-.75f,1.55f,-4.1f,.18f,.55f,2.1f).cuboid(.57f,1.55f,-4.1f,.18f,.55f,2.1f)
+            .cuboid(-1.94f,1.55f,-3.7f,.9f,.55f,1.7f).cuboid(-.45f,1.55f,-3.9f,.9f,.55f,1.9f)
+            .cuboid(1.04f,1.55f,-3.7f,.9f,.55f,1.7f),ModelTransform.NONE).createPart(32,32);
         pads = new ModelData().getRoot().addChild("pads", ModelPartBuilder.create().uv(0,0)
             .cuboid(-1.4f,2.1f,-1.5f,2.8f,.4f,2.9f)
             .cuboid(-1.94f,2.1f,-3.7f,.9f,.4f,1.4f).cuboid(-.45f,2.1f,-3.9f,.9f,.4f,1.4f)

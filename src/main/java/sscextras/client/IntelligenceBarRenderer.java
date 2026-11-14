@@ -29,7 +29,7 @@ public final class IntelligenceBarRenderer extends AbstractGauge {
         var tier = PlayerMind.effectiveInt(player);
         return new Sample(PlayerMind.effectivePoints(player), (int)Math.round(PlayerMind.points(player) * 100), 100,
                 FormUtils.getPlayerForm(player).getFormID(), tier != PlayerMind.baseInt(player), ICONS[tier.ordinal()], null,
-                tier.text().copy().styled(style -> style.withInsertion("ssc-extras:mental_hint")), null, null);
+                tier.text(player).copy().styled(style -> style.withInsertion("ssc-extras:mental_hint")), null, null);
     }
     public void render(DrawContext context, float delta) {
         var client = MinecraftClient.getInstance();

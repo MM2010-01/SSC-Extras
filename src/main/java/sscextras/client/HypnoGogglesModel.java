@@ -17,6 +17,27 @@ public final class HypnoGogglesModel {
             new Identifier("ssc-extras", "goggles/cursed_int_drain_goggles")};
     private static final Identifier GLASS = new Identifier("ssc-extras", "textures/entity/goggles/inactive_visor.png");
     public static void clear() { java.util.Arrays.fill(MESHES, null); }
+    /** Fit retained headset geometry to the same saved skull bounds used by the current body. */
+    public static void fitSkull(MatrixStack matrices, org.joml.Vector3f min, org.joml.Vector3f max) {
+        matrices.translate((min.x+max.x)/2, max.y, (min.z+max.z)/2);
+        matrices.scale((max.x-min.x)*2, (max.y-min.y)*2, (max.z-min.z)*2);
+    }
+    /** Native head attachment shared by worn goggles and the pedestal's fitting prop. */
+    public static float fitPlayerHead(MatrixStack matrices,
+            net.minecraft.client.render.entity.model.PlayerEntityModel<?> model,
+            net.minecraft.entity.player.PlayerEntity player) {
+        model.head.rotate(matrices);
+        float growth = sscextras.client.bodymorph.SnoutDeformation.renderAmount(player);
+        if (growth > 0) {
+            var frame = sscextras.client.bodymorph.StretcherMeshes.at("snout", growth);
+            fitSkull(matrices, frame.pivot("skull_min"), frame.pivot("skull_max"));
+            return 0;
+        }
+        // Native Earthen Drake stages keep their existing head and saved snout clearances.
+        return switch (sscextras.drake.EarthenDrake.stage(player)) {
+            case 0 -> .06f; case 1 -> .13f; case 2 -> .26f; default -> 0;
+        };
+    }
     public static void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, ItemStack stack, float extension) {
         boolean cursed = stack.isOf(HypnoGoggles.CURSED);
         boolean powered = HypnoGoggles.powered(stack);

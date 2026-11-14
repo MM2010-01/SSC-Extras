@@ -17,6 +17,9 @@ public final class FormLifecycle {
     private FormLifecycle() { }
 
     public static void register() {
+        TrackedComponentSync.include(PlayerFormComponent.COMPONENT, entity -> entity instanceof net.minecraft.entity.player.PlayerEntity);
+        TrackedComponentSync.include(PowerHolderComponent.KEY, entity -> entity instanceof net.minecraft.entity.player.PlayerEntity);
+        TrackedComponentSync.include(sscextras.guardian.GuardianComponents.KEY, entity -> entity instanceof net.minecraft.entity.player.PlayerEntity);
         SSCEvent.FORM_CHANGE_START.register((player, oldForm, newForm) -> {
             sscextras.diet.NativeDiet.beginChange(player, oldForm, newForm);
             // SSC has already stored newForm here. Always use the event's oldForm for change detection.

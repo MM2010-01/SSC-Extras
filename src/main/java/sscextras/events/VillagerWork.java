@@ -17,6 +17,7 @@ import java.util.*;
 
 /** Shared villager navigation and temporary work props; callers own reservations and ticking. */
 public final class VillagerWork {
+    public enum Recovery { NONE, NEARBY, DISTANT }
     private static final int STUCK_TICKS = 5 * 20;
     private static final Map<VillagerEntity, Route> ROUTES = new WeakHashMap<>();
     private static final class Route {
@@ -31,6 +32,10 @@ public final class VillagerWork {
         return walk(villager, target, speed, false);
     }
     public static boolean walk(VillagerEntity villager, Vec3d target, double speed, boolean recoverDistant) {
+        return walk(villager, target, speed, recoverDistant ? Recovery.DISTANT : Recovery.NEARBY);
+    }
+    /** NONE leaves steps/jumps to native navigation and never relocates a stuck worker. */
+    public static boolean walk(VillagerEntity villager, Vec3d target, double speed, Recovery recovery) {
         villager.addCommandTag("ssc_extras_guardian_worker");
         villager.setAiDisabled(false);
         if (villager.isSleeping()) villager.wakeUp();
@@ -49,9 +54,9 @@ public final class VillagerWork {
             route.nextPath = villager.age + (started ? 0 : 10);
         }
         openRouteDoors(villager);
-        if (villager.horizontalCollision && villager.isOnGround() && target.y > villager.getY() + .3)
+        if (recovery != Recovery.NONE && villager.horizontalCollision && villager.isOnGround() && target.y > villager.getY() + .3)
             villager.setVelocity(villager.getVelocity().add(0, .42, 0));
-        if (route.stuck >= STUCK_TICKS && (recoverDistant || remaining < 4)) {
+        if (recovery != Recovery.NONE && route.stuck >= STUCK_TICKS && (recovery == Recovery.DISTANT || remaining < 4)) {
             var safe = safeStation(villager, target);
             if (safe != null && safe.squaredDistanceTo(target) < 1.44) {
                 villager.refreshPositionAndAngles(safe.x, safe.y, safe.z, villager.getYaw(), 0);
@@ -82,16 +87,21 @@ public final class VillagerWork {
         return true;
     }
     /** An assigned handler opens a specific nearby stall gate before a wide body starts navigating. */
-    public static boolean openGate(VillagerEntity villager, BlockPos gate) {
+    public static boolean openGate(VillagerEntity villager, BlockPos gate) { return gate(villager,gate,true); }
+    /** Close only after both guide and follower have cleared the doorway. */
+    public static boolean closeGate(VillagerEntity villager, BlockPos gate) { return gate(villager,gate,false); }
+    private static boolean gate(VillagerEntity villager, BlockPos gate, boolean open) {
         if (!(villager.getWorld() instanceof ServerWorld world) || !world.isChunkLoaded(gate)
                 || villager.squaredDistanceTo(Vec3d.ofCenter(gate)) > 9) return false;
-        var state = world.getBlockState(gate);
-        if (!(state.getBlock() instanceof net.minecraft.block.FenceGateBlock)) return false;
-        if (!state.get(net.minecraft.block.FenceGateBlock.OPEN)) {
-            villager.getLookControl().lookAt(Vec3d.ofCenter(gate)); villager.swingHand(Hand.MAIN_HAND);
-            if (!openGateBlock(villager, gate)) return false;
-            world.playSound(null, gate, SoundEvents.BLOCK_FENCE_GATE_OPEN, SoundCategory.BLOCKS, .7f, 1);
-        }
+        var state=world.getBlockState(gate);
+        if (!(state.getBlock() instanceof net.minecraft.block.FenceGateBlock)) return true;
+        if (state.get(net.minecraft.block.FenceGateBlock.OPEN)==open) return true;
+        var doorway=new net.minecraft.util.math.Box(gate).stretch(0,1,0).expand(.1);
+        if (!open && (!world.getEntitiesByClass(LivingEntity.class,doorway,e->e.isAlive()&&!e.isSpectator()).isEmpty()
+                || world.getPlayers(p->p.isAlive()&&!p.isSpectator()&&p.getBoundingBox().intersects(doorway)).size()>0)) return false;
+        villager.getLookControl().lookAt(Vec3d.ofCenter(gate)); villager.swingHand(Hand.MAIN_HAND);
+        world.setBlockState(gate,state.with(net.minecraft.block.FenceGateBlock.OPEN,open),3);
+        world.playSound(null,gate,open?SoundEvents.BLOCK_FENCE_GATE_OPEN:SoundEvents.BLOCK_FENCE_GATE_CLOSE,SoundCategory.BLOCKS,.7f,1);
         return true;
     }
     public static void prop(VillagerEntity villager, Item item) {

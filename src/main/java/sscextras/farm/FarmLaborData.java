@@ -18,7 +18,7 @@ public final class FarmLaborData {
     public Phase phase = Phase.READY;
     public long shiftDay = Long.MIN_VALUE, feeDay = Long.MIN_VALUE, paidDay = Long.MIN_VALUE;
     public long deliveryDay = Long.MIN_VALUE, delivered, returnedDay = Long.MIN_VALUE, goodDay = Long.MIN_VALUE;
-    public boolean commandRequested, blindingRequested, freedomPaid, nativeCommand, nativeEyeless, departed;
+    public boolean commandRequested, blindingRequested, freedomPaid, nativeCommand, nativeEyeless, departed, starterSeedsGiven;
     public final Map<Identifier, Integer> harvest = new LinkedHashMap<>();
     FarmRoutine run;
     long nextAttempt;
@@ -32,6 +32,7 @@ public final class FarmLaborData {
         if (cart != null) tag.putUuid("Cart", cart);
         tag.putString("Phase", phase.name()); tag.putLong("ShiftDay", shiftDay); tag.putLong("FeeDay", feeDay); tag.putLong("PaidDay", paidDay);
         tag.putBoolean("Departed", departed);
+        tag.putBoolean("StarterSeedsGiven", starterSeedsGiven);
         tag.putLong("DeliveryDay", deliveryDay); tag.putLong("Delivered", delivered); tag.putLong("ReturnedDay", returnedDay); tag.putLong("GoodDay", goodDay);
         tag.putBoolean("CommandRequested", commandRequested); tag.putBoolean("BlindingRequested", blindingRequested); tag.putBoolean("FreedomPaid", freedomPaid);
         var output = new NbtCompound(); harvest.forEach((item, count) -> output.putInt(item.toString(), count)); tag.put("Harvest", output);
@@ -51,6 +52,7 @@ public final class FarmLaborData {
         try { data.phase = Phase.valueOf(tag.getString("Phase")); } catch (IllegalArgumentException ignored) { data.phase = Phase.READY; }
         data.shiftDay = day(tag, "ShiftDay"); data.feeDay = day(tag, "FeeDay"); data.paidDay = day(tag, "PaidDay");
         data.departed = tag.getBoolean("Departed");
+        data.starterSeedsGiven = tag.getBoolean("StarterSeedsGiven");
         data.deliveryDay = day(tag, "DeliveryDay"); data.delivered = Math.max(0, tag.getLong("Delivered"));
         data.returnedDay = day(tag, "ReturnedDay"); data.goodDay = day(tag, "GoodDay");
         data.commandRequested = tag.getBoolean("CommandRequested"); data.blindingRequested = tag.getBoolean("BlindingRequested"); data.freedomPaid = tag.getBoolean("FreedomPaid");

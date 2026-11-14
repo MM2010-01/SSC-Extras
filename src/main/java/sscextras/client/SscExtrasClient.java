@@ -18,7 +18,9 @@ public final class SscExtrasClient implements ClientModInitializer {
     private static boolean removeBlackoutDuringTransformation = true;
 
     @Override public void onInitializeClient() {
+        TrackedComponentSyncClient.register();
         ControlledMovement.register();
+        MorphableClient.register();
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
                 (stack,tint)->sscextras.bodymorph.MagicBeans.ITEM.getColor(stack),sscextras.bodymorph.MagicBeans.ITEM);
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register(
@@ -31,6 +33,7 @@ public final class SscExtrasClient implements ClientModInitializer {
                         sscextras.client.bodymorph.StretcherMeshes.clear();
                         sscextras.client.bodymorph.ClawDeformation.clear();
                         HypnoGogglesModel.clear();
+                        CursedPedestalRenderer.clear();
                         CartRenderer.reload();
                     }
                 });
@@ -75,6 +78,7 @@ public final class SscExtrasClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
                 SscExtrasGameRules.setClientGrowthWhitelists(java.util.Set.of(), java.util.Set.of()));
         GuardianClient.register();
+        FarmClient.register();
         ClientPlayNetworking.registerGlobalReceiver(SscExtrasGameRules.CONDITIONER_RULES_SYNC, (client, handler, buf, sender) -> {
             boolean craft = buf.readBoolean(), use = buf.readBoolean();
             client.execute(() -> SscExtrasGameRules.setClientConditionerRules(craft, use));
@@ -106,6 +110,7 @@ public final class SscExtrasClient implements ClientModInitializer {
                         (stack,mode,matrices,buffers,light,overlay)->CartRenderer.renderItem(kind,matrices,buffers,light,overlay)));
         HandledScreens.register(sscextras.diet.Trashcan.SCREEN, TrashcanScreen::new);
         HandledScreens.register(sscextras.drake.MountMerchants.SCREEN, MountMerchantScreen::new);
+        HandledScreens.register(sscextras.farm.FarmMarket.SCREEN, FarmMerchantScreen::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.drake.MountMerchants.MERCHANT, MountMerchantRenderer::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.drake.MountMerchants.BUYER, net.minecraft.client.render.entity.PillagerEntityRenderer::new);
         ItemTooltipCallback.EVENT.register((stack, context, lines) -> {

@@ -69,9 +69,14 @@ public final class DrakeStableNavigation extends MobNavigation {
     }
 
     private LandPathNodeMaker playerNodes(net.minecraft.entity.player.PlayerEntity origin) {
+        return playerNodes(entity, origin, pos -> canOpenGates() && stable != null && stable.isGate(pos));
+    }
+    private static LandPathNodeMaker playerNodes(MobEntity guide, net.minecraft.entity.player.PlayerEntity origin,
+            java.util.function.Predicate<BlockPos> gate) {
+        var world = guide.getWorld();
         return new LandPathNodeMaker() {
             private net.minecraft.entity.player.PlayerEntity player() {
-                return origin != null ? origin : entity.getVehicle() instanceof net.minecraft.entity.player.PlayerEntity player
+                return origin != null ? origin : guide.getVehicle() instanceof net.minecraft.entity.player.PlayerEntity player
                         && DrakeRiding.canCarryPillager(player) ? player : null;
             }
             @Override public void init(net.minecraft.world.chunk.ChunkCache cache, MobEntity mob) {
@@ -105,7 +110,7 @@ public final class DrakeStableNavigation extends MobNavigation {
             }
             @Override public PathNodeType getDefaultNodeType(BlockView world, int x, int y, int z) {
                 var pos = new BlockPos(x, y, z);
-                if (canOpenGates() && stable != null && stable.isGate(pos) && world.getBlockState(pos).getBlock() instanceof FenceGateBlock)
+                if (gate.test(pos) && world.getBlockState(pos).getBlock() instanceof FenceGateBlock)
                     return PathNodeType.WALKABLE_DOOR;
                 return super.getDefaultNodeType(world, x, y, z);
             }
@@ -113,12 +118,19 @@ public final class DrakeStableNavigation extends MobNavigation {
     }
 
     public Path leadPath(net.minecraft.entity.player.PlayerEntity player) {
-        var nodes = playerNodes(player);
-        nodes.setCanEnterOpenDoors(true);
-        nodes.setCanSwim(canSwim());
+        return leadPath(entity,player,playerNodes(player));
+    }
+
+    /** Same player-sized lead path for an assigned non-pillager guide, without stable gate policy. */
+    public static Path leadPath(MobEntity guide, net.minecraft.entity.player.PlayerEntity player) {
+        if (guide.getNavigation() instanceof DrakeStableNavigation stable) return stable.leadPath(player);
+        return leadPath(guide,player,playerNodes(guide,player,pos -> false));
+    }
+    private static Path leadPath(MobEntity guide, net.minecraft.entity.player.PlayerEntity player, LandPathNodeMaker nodes) {
+        nodes.setCanEnterOpenDoors(true); nodes.setCanSwim(guide.getNavigation().canSwim());
         var pos = player.getBlockPos();
-        var cache = new net.minecraft.world.chunk.ChunkCache(world, pos.add(-16, -16, -16), pos.add(16, 16, 16));
-        return new PathNodeNavigator(nodes, 1024).findPathToAny(cache, entity, Set.of(entity.getRootVehicle().getBlockPos()), 24, 0, 1);
+        var cache = new net.minecraft.world.chunk.ChunkCache(guide.getWorld(), pos.add(-16,-16,-16), pos.add(16,16,16));
+        return new PathNodeNavigator(nodes,1024).findPathToAny(cache,guide,Set.of(guide.getRootVehicle().getBlockPos()),24,0,1);
     }
 
     @Override protected Vec3d getPos() {

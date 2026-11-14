@@ -16,14 +16,14 @@ public abstract class GuardianPedestalSleepMixin {
     private void sscExtras$pedestalIsBed(CallbackInfoReturnable<Boolean> cir) {
         if ((Object)this instanceof PlayerEntity player && GuardianSleep.statue(player)) {
             var pos = player.getSleepingPosition().orElse(null);
-            cir.setReturnValue(pos != null && GuardianPedestal.intact(player.getWorld(), pos));
+            cir.setReturnValue(GuardianSleep.position(player, pos) != null);
         }
     }
     @Inject(method = "setPositionInBed", at = @At("HEAD"), cancellable = true)
     private void sscExtras$pedestalPosition(BlockPos pos, CallbackInfo ci) {
-        if ((Object)this instanceof PlayerEntity player && RuneboundGuardian.state(player).pedestalSleeping
-                && GuardianPedestal.intact(player.getWorld(), pos)) {
-            player.setPosition(GuardianPedestal.position(pos)); ci.cancel();
+        if ((Object)this instanceof PlayerEntity player) {
+            var at = GuardianSleep.position(player, pos);
+            if (at != null) { player.setPosition(at); ci.cancel(); }
         }
     }
 }

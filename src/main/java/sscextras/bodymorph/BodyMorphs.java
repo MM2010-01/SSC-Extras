@@ -131,7 +131,7 @@ public final class BodyMorphs {
                 int before = state.progress(part, source.shape);
                 if (before == BodyMorphState.MAX_PROGRESS) continue; // Voluntary re-equipping remains equipped.
                 var rate = source.item.rate(player, source.worn.location()); clocks.add(part);
-                int amount = state.elapsed(part, source.item.moldId(), MorphTraining.rate(rate), MorphTraining.clockTicks(player));
+                int amount = state.elapsed(part, source.item.moldId(), MorphTraining.rate(rate), source.item.clockTicks(player));
                 if (amount == 0) continue;
                 advance(player, part, source.shape, before + amount);
                 if (state.progress(part, source.shape) == BodyMorphState.MAX_PROGRESS) completed.add(source);

@@ -45,12 +45,14 @@ public final class DrakeGolemBody extends Power {
     public boolean resting() { return pedestalRest && manualStatue; }
     public boolean runesOn() { return !statue() && !entity.isInPose(net.minecraft.entity.EntityPose.SLEEPING); }
     private boolean canRest(net.minecraft.server.network.ServerPlayerEntity player) {
-        return player.isAlive() && !player.isSpectator() && !player.isSleeping() && !player.hasVehicle() && !player.hasPassengers()
+        return player.isAlive() && !player.isSpectator() && (!player.isSleeping() || resting()) && !player.hasVehicle() && !player.hasPassengers()
                 && !sscextras.statue.StatueCrates.packed(player) && !sscextras.drake.DrakeFeralization.controlled(player);
     }
     private void manualStatue(net.minecraft.server.network.ServerPlayerEntity player, boolean enabled, boolean resting) {
+        if (pedestalRest && !resting && player.isSleeping()) player.wakeUp();
         manualStatue = enabled; pedestalRest = enabled && resting;
         player.clearActiveItem(); player.closeHandledScreen();
+        sscextras.guardian.GuardianSleep.tick(player);
         // Publish the selected pose before issuing the shared frozen-pose capture token.
         sync();
         sscextras.petrification.Petrification.state(player).updateLock();
@@ -98,7 +100,10 @@ public final class DrakeGolemBody extends Power {
         if (pedestalRest) { pedestalRest = false; manualStatue = false; }
         onAdded();
     }
-    @Override public void onRemoved() { AuthoredFormDimensions.reset(entity); }
+    @Override public void onRemoved() {
+        if (pedestalRest && entity.isSleeping()) entity.wakeUp();
+        AuthoredFormDimensions.reset(entity);
+    }
     @Override public NbtElement toTag() {
         var tag = new NbtCompound(); tag.putBoolean("Weathered", weathered);
         // Retain the legacy field as a compatibility snapshot, never as a second reserve owner.

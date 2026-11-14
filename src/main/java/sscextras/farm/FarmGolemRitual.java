@@ -40,10 +40,10 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     private final FarmConversionState.Admission data;
     private final List<VillagerEntity> workers = new ArrayList<>();
     private PlayerControl.Handle control;
-    private GuardianEscort escort;
-    private final LeashRecovery recovery = new LeashRecovery();
+    private sscextras.drake.LeashEscortEvent escort;
     private String announced = "";
-    private boolean failed;
+    private boolean failed, leftPen;
+    private int entranceStep, preparationTicks;
 
     public FarmGolemRitual(ServerPlayerEntity player, FarmConversionState.Admission data) {
         super(STAGES, data.ritual); this.player = player; this.data = data; world = player.getServerWorld();
@@ -55,7 +55,10 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         boolean ready = assigned && FarmChamber.intact(world, data.farm);
         if (ready) {
             resume();
-            if (!phase.equals(announced)) { announced = phase; FarmConversions.hint(player, phase); }
+            if (!phase.equals(announced)) {
+                announced = phase;
+                if (!phase.equals("escort") || !atChamber()) FarmConversions.hint(player, phase);
+            }
             if (phase.equals("escort")) ready = guide();
             else {
                 RitualView.begin(player, this);
@@ -108,34 +111,75 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         return stack.isEmpty() || stack.hasNbt() && stack.getNbt().getBoolean("GuardianProp")
                 || Objects.equals(GuardianCores.id(stack), RuneboundGuardian.state(player).coreId) && GuardianCores.id(stack) != null;
     }
-    private boolean atChamber() { return player.squaredDistanceTo(FarmChamber.center(data.farm)) < .36; }
+    private boolean atChamber() { return FarmChamber.contains(player, data.farm); }
     private boolean guide() {
         FarmChamber.reset(world, data.farm); FarmChamber.gates(world, data.farm, true);
         if (!FarmChamber.clear(world, data.farm)) return false;
         var guide = workers.get(0); VillagerWork.prop(guide, Items.LEAD);
-        if (atChamber()) return true;
-        if (control == null || !control.active()) {
-            if (guide.squaredDistanceTo(player) > 4 || !guide.canSee(player)) { VillagerWork.walk(guide, player.getPos(), .85, true); return false; }
-            escort = new GuardianEscort(player, FarmChamber.center(data.farm));
-            control = PlayerControl.tryStart(player, ESCORT, () -> new PlayerBrain() {
-                public net.minecraft.world.World world() { return world; }
-                public Vec3d movement() { return escort == null ? Vec3d.ZERO : escort.input(); }
-                public boolean freeLook() { return true; }
-                public void think() { if (escort != null) escort.guide(); }
-                public void stop() { if (escort != null) { escort.stop(); escort = null; } }
-            }, 0);
-            if (control == null) { escort.stop(); escort = null; return false; }
+        if (atChamber()) {
+            if (!data.confiscated) {
+                if (entranceStep==0 && guide.squaredDistanceTo(FarmChamber.aisle(data.farm))<4) entranceStep=2;
+                if (entranceStep<2) {
+                    var approach=entranceStep==0?FarmChamber.entrance(data.farm):FarmChamber.aisle(data.farm);
+                    // These are route waypoints, not working stations. Native navigation
+                    // may finish just outside VillagerWork's tighter interaction radius.
+                    if (guide.squaredDistanceTo(approach)<4
+                            || VillagerWork.walk(guide,approach,.85,VillagerWork.Recovery.NONE)) entranceStep++;
+                    return false;
+                }
+                if (!data.farm.approachTrainee(guide, player, .85)) { preparationTicks=0; return false; }
+                if (++preparationTicks < 40) return false;
+                FarmStorage.confiscate(player, guide); data.confiscated=true;
+                FarmConversions.hint(player, "confiscated");
+            }
+            return FarmTrainingEvent.removeTrainingSet(player, guide);
         }
-        var phase = recovery.sample(world.getTime(), player.getPos(), guide.getPos(), guide.squaredDistanceTo(player) > 9,
-                player.horizontalCollision || !player.isOnGround(), player.isOnGround());
-        if (phase == LeashRecovery.Phase.FAILED) { failed = true; return false; }
-        var target = phase == LeashRecovery.Phase.REGROUPING ? player.getPos()
-                : Vec3d.ofBottomCenter(data.farm.at(new BlockPos(127,4,29)));
-        VillagerWork.walk(guide, target, .85, true); guide.getLookControl().lookAt(player);
+        if (escort == null) {
+            if (!data.farm.approachTrainee(guide, player, .85)) return false;
+            if (!sscextras.drake.DrakeLeashing.attachEscort(player,guide,this)) return false;
+            escort=sscextras.drake.LeashEscortEvent.start(guide,player,FarmChamber.center(data.farm),this);
+            if (escort==null) { sscextras.drake.DrakeLeashing.detachEscort(player,this);return false; }
+            leftPen=!FarmConversions.detained(player,data.farm)
+                    && player.getBoundingBox().minZ >= data.farm.waitingApproach().z-1.4;
+            FarmConversions.hint(player,"escort_leashed");
+        }
+        if (!leftPen) {
+            var outside=data.farm.waitingApproach();
+            var inside=outside.add(0,0,-4);
+            if (player.getBoundingBox().minZ < outside.z-1.4 || guide.getZ()<outside.z-1.5) {
+                boolean open=true;
+                for(var gate:data.farm.waitingGates()) {
+                    var state=world.getBlockState(gate);
+                    if(state.getBlock() instanceof net.minecraft.block.FenceGateBlock && !state.get(net.minecraft.block.FenceGateBlock.OPEN))
+                        open &= VillagerWork.openGate(guide,gate);
+                }
+                // Clear the follower's whole body with the ordinary three-block lead,
+                // then let the guide step back within arm's reach to close the gates.
+                if (!escort.move(open?outside.add(0,0,2):inside,.85,false)) failed=true;
+                return false;
+            }
+            for(var gate:data.farm.waitingGates()) if (!VillagerWork.closeGate(guide,gate)) {
+                if (!escort.move(outside,.85,false)) failed=true;
+                return false;
+            }
+            leftPen=true;
+        }
+        // Approach the authored south door before asking native navigation to enter the chamber.
+        // A direct target inside lets partial paths terminate against the solid west/back walls.
+        var route = List.of(FarmChamber.entrance(data.farm), FarmChamber.aisle(data.farm),
+                FarmChamber.center(data.farm).add(0,0,-1.2));
+        if (entranceStep < route.size() - 1 && guide.squaredDistanceTo(route.get(entranceStep)) < 1)
+            entranceStep++;
+        boolean moving = entranceStep == route.size()-1 && FarmChamber.contains(guide, data.farm)
+                ? escort.approach(route.get(entranceStep),.85,false)
+                : escort.move(route.get(entranceStep),.85,false);
+        if (!moving) failed=true;
         return false;
     }
+
     private boolean arrive() {
         stopEscort(); FarmChamber.gates(world, data.farm, false);
+        if (!FarmChamber.tie(player, data.farm)) return false;
         player.setVelocity(Vec3d.ZERO); player.setSprinting(false);
         RitualView.begin(player, this);
         return true;
@@ -184,6 +228,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     }
     private boolean extract() {
         if (data.body != null) return body() != null;
+        FarmChamber.untie(player, data.farm);
         // Carving begins with the approved stone rig. The real player form changes before its vessel is captured.
         TransformManager.immediatelyTransform(player, DrakeGolem.FORM);
         DrakeGolemBody.get(player).appearance(false, false, false);
@@ -253,11 +298,14 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     }
     private void stopEscort() {
         if (control != null && control.active()) control.close(); control = null;
-        if (escort != null) { escort.stop(); escort = null; }
+        if (escort != null) { escort.finish(); escort = null; }
+        sscextras.drake.DrakeLeashing.detachEscort(player,this);
     }
     @Override protected void releaseParticipants() {
         stopEscort(); RitualView.end(player, this);
-        if (owns(GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER)))) FarmChamber.reset(world, data.farm);
+        if (owns(GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER)))) {
+            FarmChamber.untie(player, data.farm); FarmChamber.reset(world, data.farm);
+        }
         for (var id : data.attendants) if (id != null && owns(id) && world.getEntity(id) instanceof VillagerEntity villager)
             VillagerWork.releaseWorker(villager);
     }

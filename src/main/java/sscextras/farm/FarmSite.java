@@ -27,6 +27,10 @@ public record FarmSite(BlockPos origin) {
     public Box area() { return Box.from(bounds()); }
     public boolean contains(BlockPos pos) { return bounds().contains(pos); }
     public boolean pursuitRange(Vec3d pos) { return area().expand(32).contains(pos); }
+    public boolean insideFarmhouse(Vec3d position) {
+        for (var room : DrakeFarmLayout.FARMHOUSE_INTERIORS) if (room.offset(origin).contains(position)) return true;
+        return false;
+    }
     public List<BlockPos> waitingPlaces() {
         var result = new ArrayList<BlockPos>();
         var min = at(DrakeFarmLayout.WAITING_MIN); var max = at(DrakeFarmLayout.WAITING_MAX);
@@ -37,6 +41,41 @@ public record FarmSite(BlockPos origin) {
     public static Vec3d waitingPosition(ServerWorld world, BlockPos floor) {
         var shape = world.getBlockState(floor).getCollisionShape(world, floor);
         return Vec3d.ofBottomCenter(floor).add(0, shape.isEmpty() ? 1 : shape.getMax(Direction.Axis.Y), 0);
+    }
+    /** Authored three-wide south entrance, shared by compact and expanded farms. */
+    public List<BlockPos> waitingGates() {
+        return List.of(at(new BlockPos(99,3,36)), at(new BlockPos(100,3,36)), at(new BlockPos(101,3,36)));
+    }
+    public Vec3d waitingApproach() { return Vec3d.ofBottomCenter(at(new BlockPos(100,3,38))); }
+    /** Approach a trainee through the real south gate before feeding or attaching an escort lead. */
+    public boolean approachTrainee(net.minecraft.entity.passive.VillagerEntity farmer, LivingEntity trainee, double speed) {
+        FarmMaintenance.correctEntrance((ServerWorld)farmer.getWorld(), this);
+        if (FarmConversions.detained(trainee, this) && !FarmConversions.detained(farmer, this)) {
+            var inside = waitingApproach().add(0,0,-4);
+            boolean closed = waitingGates().stream().anyMatch(pos -> {
+                var state = farmer.getWorld().getBlockState(pos);
+                return state.getBlock() instanceof net.minecraft.block.FenceGateBlock
+                        && !state.get(net.minecraft.block.FenceGateBlock.OPEN);
+            });
+            if (closed || farmer.squaredDistanceTo(inside) > 36) {
+                var approach = waitingApproach().add(0,0,-1);
+                // Native path completion may stop outside the tighter working-station
+                // radius. This radius still puts all three gates within arm's reach.
+                if (farmer.squaredDistanceTo(approach) >= 2.25
+                        && !sscextras.events.VillagerWork.walk(farmer, approach, speed,
+                        sscextras.events.VillagerWork.Recovery.NONE)) return false;
+                boolean opened = true;
+                for (var gate : waitingGates()) opened &= sscextras.events.VillagerWork.openGate(farmer, gate);
+                if (!opened) return false;
+            }
+            sscextras.events.VillagerWork.walk(farmer, inside, speed, sscextras.events.VillagerWork.Recovery.NONE);
+            return false;
+        }
+        if (farmer.squaredDistanceTo(trainee) <= 4 && farmer.canSee(trainee)) {
+            farmer.getNavigation().stop(); farmer.getLookControl().lookAt(trainee); return true;
+        }
+        sscextras.events.VillagerWork.walk(farmer, trainee.getPos(), speed, sscextras.events.VillagerWork.Recovery.NONE);
+        return false;
     }
     public boolean waitingClear(ServerWorld world, BlockPos floor, ServerPlayerEntity player, NpcEvent event) {
         if (!contains(floor) || !world.isChunkLoaded(floor) || !world.getBlockState(floor).isOf(Blocks.MUD)) return false;

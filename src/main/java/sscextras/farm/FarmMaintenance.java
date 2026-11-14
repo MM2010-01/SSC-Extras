@@ -25,6 +25,20 @@ public final class FarmMaintenance {
     private static final int COLUMNS = (DrakeFarmLayout.WIDTH + 15) / 16;
     private static final int ROWS = (DrakeFarmLayout.DEPTH + 15) / 16;
     private FarmMaintenance() { }
+    /** Upgrade only the original imported doorway trim when its carpet/door still match. */
+    public static void correctEntrance(ServerWorld world, FarmSite farm) {
+        var door = farm.at(DrakeFarmLayout.FARMHOUSE_DOOR); var trim = door.up(2);
+        if (!world.isChunkLoaded(trim) || !FarmPlots.modern(world, farm)) return;
+        var old = Blocks.SPRUCE_TRAPDOOR.getDefaultState().with(TrapdoorBlock.FACING, Direction.NORTH)
+                .with(TrapdoorBlock.HALF, net.minecraft.block.enums.BlockHalf.BOTTOM).with(TrapdoorBlock.OPEN, true);
+        if (!world.getBlockState(trim).equals(old) || !world.getBlockState(door).isOf(Blocks.SPRUCE_DOOR)
+                || world.getBlockState(door).get(DoorBlock.FACING) != Direction.NORTH
+                || !world.getBlockState(door.south()).isOf(Blocks.RED_CARPET)
+                || !world.getBlockState(door.south().down()).isOf(Blocks.STONE)) return;
+        // A villager on the carpet is 1/80 block taller than the old two-block opening.
+        world.setBlockState(trim, old.with(TrapdoorBlock.HALF, net.minecraft.block.enums.BlockHalf.TOP)
+                .with(TrapdoorBlock.OPEN, false), Block.NOTIFY_ALL);
+    }
     private static Tile tile(ServerWorld world, FarmSite farm, int x, int z) {
         var template = world.getStructureTemplateManager().getTemplate(DrakeGolem.id(DrakeFarmLayout.template(FarmPlots.layoutVersion(world, farm), x, z))).orElse(null);
         if (template == null) return new Tile(List.of(), Map.of());
@@ -148,6 +162,11 @@ public final class FarmMaintenance {
             return feet.add(0, Math.min(1.5, actor.getHeight() * .7), 0).squaredDistanceTo(Vec3d.ofCenter(target)) <= 16;
         }
         boolean start() {
+            var expected = expected((ServerWorld)actor.getWorld(), farm, target);
+            // Wait for missing supports before assigning torches and other attached furnishings.
+            // Doors/beds are restored as a dependent pair by repair().
+            if (!(expected.getBlock() instanceof DoorBlock) && !(expected.getBlock() instanceof BedBlock)
+                    && !expected.canPlaceAt(actor.getWorld(), target)) return false;
             var candidates = new ArrayList<Vec3d>();
             if (inReach(actor.getPos()) && actor.getWorld().isSpaceEmpty(actor, actor.getBoundingBox())) candidates.add(actor.getPos());
             for (var direction : Direction.Type.HORIZONTAL) {
@@ -166,6 +185,10 @@ public final class FarmMaintenance {
                 var hit = actor.getWorld().raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(target),
                         net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, actor));
                 if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS && !hit.getBlockPos().equals(target)) continue;
+                if (actor instanceof VillagerEntity && actor.squaredDistanceTo(candidate) >= 1.44) {
+                    var path = actor.getNavigation().findPathTo(BlockPos.ofFloored(candidate), 0);
+                    if (path == null || !path.reachesTarget()) continue;
+                }
                 stand = candidate; break;
             }
             if (stand == null) return false;
@@ -182,7 +205,7 @@ public final class FarmMaintenance {
             var world = (ServerWorld)actor.getWorld();
             if (!available(actor) || !owns(actor.getUuid()) || ++ticks > 1200 || !damaged(world, farm, target)) { finish(); return; }
             actor.getLookControl().lookAt(Vec3d.ofCenter(target));
-            boolean there = actor instanceof VillagerEntity villager ? VillagerWork.walk(villager, stand, .8, true)
+            boolean there = actor instanceof VillagerEntity villager ? VillagerWork.walk(villager, stand, .8, VillagerWork.Recovery.NONE)
                     : ((GuardianShellEntity)actor).repairApproach(stand);
             if (!there) { progress = 0; return; }
             if (++progress % 10 == 0) actor.swingHand(Hand.MAIN_HAND);

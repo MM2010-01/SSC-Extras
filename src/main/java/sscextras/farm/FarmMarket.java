@@ -24,6 +24,9 @@ import sscextras.golem.DrakeWorkerEntity;
 /** Farmer-facing purchases; physical inventories and the existing wage account own all money. */
 public final class FarmMarket {
     public static final int BUNDLE = 32;
+    public static final net.minecraft.screen.ScreenHandlerType<FarmMerchantScreenHandler> SCREEN = net.minecraft.registry.Registry.register(
+            net.minecraft.registry.Registries.SCREEN_HANDLER, new Identifier("ssc-extras", "farm_merchant"),
+            new net.minecraft.screen.ScreenHandlerType<>(FarmMerchantScreenHandler::new, net.minecraft.resource.featuretoggle.FeatureFlags.VANILLA_FEATURES));
     private static final Map<String, Item> SEEDS = Map.of("wheat", Items.WHEAT_SEEDS, "carrot", Items.CARROT, "potato", Items.POTATO);
     private FarmMarket() { }
     private static void hint(ServerPlayerEntity player, String key, Object... args) { FarmLabor.hint(player, "market_" + key, args); }
@@ -33,16 +36,58 @@ public final class FarmMarket {
                 farmer -> valid(player, farmer) && (binding == null || binding.farm().equals(FarmStorage.data(farmer).farm)))
                 .stream().min(Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
-    private static boolean valid(ServerPlayerEntity player, VillagerEntity farmer) {
+    public static boolean valid(ServerPlayerEntity player, VillagerEntity farmer) {
+        var binding = FarmEquipment.collar(player);
         return player.isAlive() && !player.isSpectator() && farmer != null && farmer.isAlive() && !farmer.isBaby()
-                && farmer.getWorld() == player.getWorld() && farmer.getCommandTags().contains("ssc_extras_farm_farmer")
-                && FarmStorage.data(farmer).farm != null && farmer.squaredDistanceTo(player) <= 36 && farmer.canSee(player);
+                && farmer.getWorld() == player.getWorld() && FarmStorage.isFarmer(farmer)
+                && farmer.squaredDistanceTo(player) <= 36 && farmer.canSee(player)
+                && (farmer.getCustomer() == null || farmer.getCustomer() == player)
+                && (binding == null || binding.world().equals(player.getWorld().getRegistryKey()) && binding.farm().equals(FarmStorage.data(farmer).farm));
+    }
+    public static int open(ServerPlayerEntity player, VillagerEntity farmer) {
+        if (!valid(player, farmer)) return 0;
+        var opened = player.openHandledScreen(sscextras.screen.DialogueScreenFactory.of(FarmText.text(player, "shop_title"),
+                (syncId, inventory, customer) -> new FarmMerchantScreenHandler(syncId, inventory, farmer)));
+        if (opened.isEmpty() || !(player.currentScreenHandler instanceof FarmMerchantScreenHandler)) return 0;
+        farmer.setCustomer(player); farmer.getNavigation().stop(); starterSeeds(player, farmer); return 1;
+    }
+    /** One plot's planting capacity, once per saved farm enrollment, handed over by a nearby farmer. */
+    public static int starterSeeds(ServerPlayerEntity player, VillagerEntity farmer) {
+        var data = FarmLabor.account(player);
+        if (!FarmLabor.accountEligible(player) || data.starterSeedsGiven || !valid(player, farmer)) return 0;
+        int count = FarmFields.field(player.getServerWorld(), data.binding.farm(), 0).plantingSpaces();
+        data.starterSeedsGiven = true; FarmLabor.dirty(player);
+        for (int left = count; left > 0; left -= 64) player.getInventory().offerOrDrop(new ItemStack(Items.WHEAT_SEEDS, Math.min(64, left)));
+        player.playerScreenHandler.syncState(); hint(player, "starter", count); sound(farmer); return count;
+    }
+    public static int payUpkeep(ServerPlayerEntity player, VillagerEntity farmer) {
+        if (!FarmLabor.accountEligible(player) || !valid(player, farmer)
+                || !FarmLabor.payUpkeep(player, FarmLabor.account(player))) return 0;
+        player.playerScreenHandler.syncState(); sound(farmer); return 1;
+    }
+    private static boolean produce(ItemStack stack) { return stack.isOf(Items.WHEAT) || stack.isOf(Items.CARROT) || stack.isOf(Items.POTATO); }
+    /** Complete configured bundles only; seeds and leftover produce remain with the player. */
+    public static int redeemableProduce(ServerPlayerEntity player) {
+        int count = player.getInventory().count(Items.WHEAT) + player.getInventory().count(Items.CARROT) + player.getInventory().count(Items.POTATO);
+        return count / FarmWorkConfig.producePerEmerald() * FarmWorkConfig.producePerEmerald();
+    }
+    public static int redeemProduce(ServerPlayerEntity player, VillagerEntity farmer) {
+        if (!valid(player, farmer)) return 0;
+        int count = redeemableProduce(player); if (count == 0) return 0;
+        int left = count; var inventory = player.getInventory(); var stock = FarmStorage.data(farmer).harvest;
+        for (int slot = 0; slot < inventory.size() && left > 0; slot++) if (produce(inventory.getStack(slot))) {
+            var taken = inventory.removeStack(slot, left); left -= taken.getCount(); stock.add(taken);
+        }
+        var data = FarmLabor.account(player); int earned = count / FarmWorkConfig.producePerEmerald();
+        if (FarmLabor.accountEligible(player)) FarmLabor.wages(player, data, count);
+        else { FarmLabor.credit(player, data, earned); FarmLabor.hint(player, "wages", count, earned); }
+        inventory.markDirty(); player.playerScreenHandler.syncState(); sound(farmer); return earned;
     }
     private static VillagerEntity farmer(ServerPlayerEntity player, UUID id) {
         return player.getServerWorld().getEntity(id) instanceof VillagerEntity found && valid(player, found) ? found : null;
     }
     private static void link(ServerPlayerEntity player, String key, String command, Object... args) {
-        player.sendMessage(Text.translatable("message.ssc-extras.farm.market_" + key, args).formatted(Formatting.GREEN)
+        player.sendMessage(FarmText.text(player, "market_" + key, args).formatted(Formatting.GREEN)
                 .styled(style -> style.withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))), false);
     }
     public static int status(ServerPlayerEntity player, VillagerEntity farmer) {
@@ -66,7 +111,8 @@ public final class FarmMarket {
         var result = FarmPlots.buy(player, farm, expected, 0);
         hint(player, result.name().toLowerCase(Locale.ROOT));
         if (result == FarmPlots.Purchase.BOUGHT) sound(farmer);
-        if (result == FarmPlots.Purchase.BOUGHT || result == FarmPlots.Purchase.STALE) status(player, farmer);
+        if (!(player.currentScreenHandler instanceof FarmMerchantScreenHandler)
+                && (result == FarmPlots.Purchase.BOUGHT || result == FarmPlots.Purchase.STALE)) status(player, farmer);
         return result == FarmPlots.Purchase.BOUGHT ? 1 : 0;
     }
     /** Complete bundle or no payment. InventoryStorage performs the actual stack merge. */
@@ -88,7 +134,7 @@ public final class FarmMarket {
         hint(player, "seeds_bought", BUNDLE, seed.getName()); sound(farmer); return 1;
     }
     private static boolean controlled(LivingEntity worker) {
-        if (worker instanceof ServerPlayerEntity player) return FarmEquipment.command(player) && !FarmCommands.clarity(player);
+        if (worker instanceof ServerPlayerEntity player) return FarmCommands.automatic(player);
         var account = FarmLabor.account(worker); return worker instanceof DrakeWorkerEntity && account != null && account.nativeCommand;
     }
     /** Count only loaded empty farmland once per preparation, keeping the ordinary planting reserve. */
@@ -143,10 +189,10 @@ public final class FarmMarket {
             root.then(CommandManager.literal("seeds").then(seeds)); dispatcher.register(root);
         });
         UseEntityCallback.EVENT.register((actor, world, hand, target, hit) -> {
-            if (hand != Hand.MAIN_HAND || !actor.isSneaking() || FarmEquipment.collar(actor) != null || !(target instanceof VillagerEntity farmer)
-                    || !farmer.getCommandTags().contains("ssc_extras_farm_farmer")) return ActionResult.PASS;
-            return actor instanceof ServerPlayerEntity player && status(player, farmer) > 0
-                    ? ActionResult.SUCCESS : ActionResult.PASS;
+            if (hand != Hand.MAIN_HAND || !(target instanceof VillagerEntity farmer)
+                    || !FarmStorage.isFarmer(farmer)) return ActionResult.PASS;
+            if (actor instanceof ServerPlayerEntity player) open(player, farmer);
+            return ActionResult.SUCCESS;
         });
     }
 }

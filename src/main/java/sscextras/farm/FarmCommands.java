@@ -31,6 +31,16 @@ public final class FarmCommands {
     public static boolean commanded(net.minecraft.entity.player.PlayerEntity player) {
         return FarmEquipment.command(player);
     }
+    /** A fully feral Golem follows its assigned work, without changing its physical collar. */
+    public static boolean droneMind(net.minecraft.entity.player.PlayerEntity player) {
+        return DrakeGolem.is(player) && sscextras.drake.DrakeFeralization.mindRestricted(player);
+    }
+    public static boolean automatic(net.minecraft.entity.player.PlayerEntity player) {
+        return (commanded(player) || droneMind(player)) && !clarity(player);
+    }
+    public static int clarityDuration(net.minecraft.entity.player.PlayerEntity player) {
+        return commanded(player) && droneMind(player) ? 300 : 600;
+    }
     public static void register() {
         Registry.register(Registries.STATUS_EFFECT, DrakeGolem.id("clarity"), CLARITY);
         ServerPlayConnectionEvents.DISCONNECT.register((handler,server)->stop(handler.player));
@@ -69,7 +79,11 @@ public final class FarmCommands {
             FarmLabor.interrupt(player);RUNS.put(player,new CommandRitual(player,binding,stack));
         }
     }
-    public static boolean clarity(ServerPlayerEntity player){return collar(player).hasNbt()&&collar(player).getNbt().getInt("FarmClarityTicks")>0;}
+    public static boolean clarity(net.minecraft.entity.player.PlayerEntity player){
+        // The effect is the native client projection; the bound collar remains the save owner.
+        if(player.getWorld().isClient)return player.hasStatusEffect(CLARITY);
+        var stack=collar(player);return FarmEquipment.binding(stack)!=null&&stack.getNbt().getInt("FarmClarityTicks")>0;
+    }
     public static boolean ritualActive(ServerPlayerEntity player){var run=RUNS.get(player);return run!=null&&run.status()!=NpcEvent.Status.FINISHED;}
     /** Queue the same visible fitting for a purchased/ordered collar. Does not grant a second service reward. */
     public static boolean request(ServerPlayerEntity player){
@@ -78,13 +92,16 @@ public final class FarmCommands {
     }
     /** Same input-edge packet as capture. Rate-limited on the server; a held key cannot accumulate presses. */
     public static void struggle(ServerPlayerEntity player) {
-        if(!commanded(player)||!PlayerControl.owns(player,CONTROL))return;
+        if(!automatic(player)||FarmEquipment.collar(player)==null||!PlayerControl.owns(player,CONTROL))return;
         long now=player.getWorld().getTime();var old=PRESSES.get(player);
         if(old!=null&&now-old.last()<2)return;
         int count=old==null||now-old.last()>40?1:old.count()+1;
         if(count<20){PRESSES.put(player,new Presses(now,count));return;}
-        collar(player).getOrCreateNbt().putInt("FarmClarityTicks",600);
-        FarmLabor.interrupt(player);PlayerControl.stop(player,CONTROL);stop(player);player.addStatusEffect(new StatusEffectInstance(CLARITY,600,0,false,false,true));FarmConversions.hint(player,"clarity");
+        int duration=clarityDuration(player);
+        collar(player).getOrCreateNbt().putInt("FarmClarityTicks",duration);
+        FarmLabor.interrupt(player);PlayerControl.stop(player,CONTROL);stop(player);
+        player.addStatusEffect(new StatusEffectInstance(CLARITY,duration,0,false,false,true));
+        FarmLabor.hint(player,"clarity",duration/20);
     }
     private static final class CommandRitual extends AbstractRitual<CommandRitual> {
         private final ServerPlayerEntity player;

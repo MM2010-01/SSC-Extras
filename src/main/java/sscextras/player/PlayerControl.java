@@ -15,6 +15,8 @@ public final class PlayerControl {
         Runtime sscExtras$bodyControl();
         boolean sscExtras$controlFreeLook();
         void sscExtras$controlFreeLook(boolean value);
+        boolean sscExtras$controlIndependentLook();
+        void sscExtras$controlIndependentLook(boolean value);
     }
     public static final class Runtime { private Handle active; }
     public static final class Handle implements AutoCloseable {
@@ -43,6 +45,7 @@ public final class PlayerControl {
                 if (!player.isDisconnected()) syncPosition(player);
                 ((DrakeFeralization.State)player).sscExtras$feralControl(false);
                 ((State)player).sscExtras$controlFreeLook(false);
+                ((State)player).sscExtras$controlIndependentLook(false);
             }
         }
     }
@@ -50,10 +53,11 @@ public final class PlayerControl {
     private static Runtime runtime(PlayerEntity player) { return ((State)player).sscExtras$bodyControl(); }
     public static boolean active(PlayerEntity player) { return ((DrakeFeralization.State)player).sscExtras$feralControl(); }
     public static boolean freeLook(PlayerEntity player) { return active(player) && ((State)player).sscExtras$controlFreeLook(); }
+    public static boolean independentLook(PlayerEntity player) { return freeLook(player) && ((State)player).sscExtras$controlIndependentLook(); }
     public static Handle current(ServerPlayerEntity player) { return runtime(player).active; }
     public static void look(ServerPlayerEntity player, float yaw, float pitch) {
         var handle = current(player);
-        if (handle == null || !handle.brain.freeLook() || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return;
+        if (handle == null || !handle.brain.freeLook() || handle.brain.independentLook() || !Float.isFinite(yaw) || !Float.isFinite(pitch)) return;
         player.setYaw(net.minecraft.util.math.MathHelper.wrapDegrees(yaw));
         player.setPitch(net.minecraft.util.math.MathHelper.clamp(pitch, -90, 90));
     }
@@ -98,6 +102,7 @@ public final class PlayerControl {
         runtime(player).active = handle;
         player.clearActiveItem(); player.closeHandledScreen(); player.setSprinting(false); player.setSneaking(false);
         ((State)player).sscExtras$controlFreeLook(brain.freeLook());
+        ((State)player).sscExtras$controlIndependentLook(brain.independentLook());
         ((DrakeFeralization.State)player).sscExtras$feralControl(true);
         return handle;
     }
@@ -109,6 +114,7 @@ public final class PlayerControl {
         else {
             ((DrakeFeralization.State)player).sscExtras$feralControl(false);
             ((State)player).sscExtras$controlFreeLook(false);
+            ((State)player).sscExtras$controlIndependentLook(false);
         }
     }
     public static void tick(ServerPlayerEntity player) {

@@ -150,6 +150,7 @@
   },
   "recipes": {"ssc-extras:empty_slot": "simple"},
   "screens": {
+    "ssc-extras:farm_merchant": "feral",
     "minecraft:generic_9x1": "dumb",
     "minecraft:generic_9x2": "dumb",
     "minecraft:generic_9x3": "dumb",

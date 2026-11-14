@@ -21,11 +21,12 @@ public final class GuardianClient {
     private record Threat(UUID villager, UUID attacker, long until) { }
     private static final List<Threat> THREATS = new ArrayList<>();
     private static Entity owner;
-    private static boolean detached, freeLook;
+    private static boolean detached, freeLook, independentLook;
     private static Perspective previous;
     public static float yaw, pitch;
     private GuardianClient() { }
     public static void register() {
+        EntityOutlines.register(GuardianClient::outline);
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.MODIFY_CHAT.register(message -> {
             var player = MinecraftClient.getInstance().player;
             return player != null && RuneboundGuardian.stage(player) == 3
@@ -117,7 +118,7 @@ public final class GuardianClient {
     }
     private static void restore(MinecraftClient client) {
         if (previous != null) client.options.setPerspective(previous);
-        previous = null; detached = freeLook = false;
+        previous = null; detached = freeLook = independentLook = false;
     }
     private static void updateCamera(MinecraftClient client) {
         var player = client.player;
@@ -125,14 +126,21 @@ public final class GuardianClient {
         if (player == null) return;
         var state = RuneboundGuardian.state(player);
         boolean nextDetached = state.detached && state.ritualTicks <= 1 && !DrakeCameraControl.externalRitual() || sscextras.statue.StatueCrates.packed(player);
-        boolean nextFreeLook = !DrakeCameraControl.externalRitual() && state.ritualTicks <= 1 && (nextDetached || state.deactivated || sscextras.statue.StatueBodies.locked(player));
+        boolean nextIndependentLook = sscextras.player.PlayerControl.independentLook(player);
+        // Leawind's isFirstPerson hook calls camera() while deciding availability.
+        boolean nextFreeLook = !DrakeCameraControl.externalRitual() && state.ritualTicks <= 1
+                && (nextDetached || nextIndependentLook && client.options.getPerspective() != Perspective.FIRST_PERSON
+                    || state.deactivated || sscextras.statue.StatueBodies.locked(player));
+        if (independentLook && !nextIndependentLook && !nextFreeLook && freeLook) {
+            player.setYaw(yaw); player.prevYaw = yaw; player.setPitch(pitch); player.prevPitch = pitch;
+        }
         if (nextFreeLook && !freeLook) { yaw = player.getYaw(); pitch = player.getPitch(); }
         if (nextDetached && !detached) previous = client.options.getPerspective();
         if (!nextDetached && detached) {
             if (previous != null) client.options.setPerspective(previous);
             previous = null;
         }
-        detached = nextDetached; freeLook = nextFreeLook;
+        detached = nextDetached; freeLook = nextFreeLook; independentLook = nextIndependentLook;
     }
     public static boolean camera() {
         updateCamera(MinecraftClient.getInstance());
@@ -141,7 +149,7 @@ public final class GuardianClient {
     public static boolean detachedCamera() { return detached; }
     public static boolean look(Entity entity, double dx, double dy) {
         if (entity != MinecraftClient.getInstance().player) return false;
-        if (!camera()) return false;
+        if (!camera()) return independentLook;
         yaw += dx*.15f; pitch = MathHelper.clamp(pitch+(float)dy*.15f,-90,90); return true;
     }
     public static int outline(Entity entity) {

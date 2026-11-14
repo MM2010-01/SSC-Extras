@@ -41,11 +41,17 @@ final class FarmSiteSelection {
             var center = horizontal.withY(surface(horizontal.getX(), horizontal.getZ()));
             if (!biomes(center) || !dry(center.getX(), center.getZ())) continue;
             var origin = center.add(-DrakeFarmLayout.WIDTH / 2, -3, -DrakeFarmLayout.DEPTH / 2);
-            if (origin.getY() < context.world().getBottomY() || origin.getY() + DrakeFarmLayout.HEIGHT >= context.world().getTopY()) continue;
             if (occupied == null) occupied = obstacles.get();
             var bounds = new FarmSite(origin).bounds();
             if (occupied.stream().anyMatch(box -> box.intersectsXZ(bounds.getMinX(), bounds.getMinZ(), bounds.getMaxX(), bounds.getMaxZ()))) continue;
-            if (dryArea(origin)) return origin;
+            if (!dryArea(origin)) continue;
+            // Cut the farm into the land instead of balancing its entire footprint on the center hill.
+            int ground = center.getY();
+            for (int dx : samples(DrakeFarmLayout.WIDTH, 16)) for (int dz : samples(DrakeFarmLayout.DEPTH, 16))
+                ground = Math.min(ground, surface(origin.getX() + dx, origin.getZ() + dz));
+            origin = origin.withY(ground - 3); // Authored ground is local Y=2; feet stand at Y=3.
+            if (origin.getY() < context.world().getBottomY() || origin.getY() + DrakeFarmLayout.HEIGHT >= context.world().getTopY()) continue;
+            return origin;
         }
         return null;
     }

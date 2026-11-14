@@ -7,7 +7,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import sscextras.events.NpcEvent;
 
-/** Opt-in presentation for non-Guardian rituals; actor/control/checkpoint ownership stays with the event. */
+/** Shared movable ritual/capture camera; actor/control/checkpoint ownership stays with the event. */
 public final class RitualView {
     public static final Identifier CHANNEL = new Identifier("ssc-extras", "ritual_view");
     private static final Map<ServerPlayerEntity, NpcEvent> OWNERS = new WeakHashMap<>();

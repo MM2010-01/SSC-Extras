@@ -66,11 +66,34 @@ public final class FarmFittingPose {
             }
             limbs[i+4].copyTransform(limb);
         }
+        // Present the paw to the sleeve before it threads over the distal end.
+        // The three planted limbs and shoulder/hip pivots keep supporting the body.
+        int action=sscextras.farm.FarmPresentation.action(player);
+        if(sscextras.farm.FarmPresentation.cursed(player)&&action<4
+                &&!sscextras.golem.PedestalFitting.present(player,action)){
+            float ticks=sscextras.farm.FarmPresentation.actionTicks(player)
+                    +net.minecraft.client.MinecraftClient.getInstance().getTickDelta();
+            var limb=limbs[action];
+            limb.pitch+=(action<2?-1.35f:1.02f)*fittingLift(ticks);
+            limbs[action+4].copyTransform(limb);
+        }
+    }
+    public static float fittingLift(float ticks){return smooth(ticks/10)*(1-smooth((ticks-48)/12));}
+    public static float fittingSlide(float ticks){return smooth((ticks-10)/35);}
+    private static float smooth(float value){value=MathHelper.clamp(value,0,1);return value*value*(3-2*value);}
+    /** A stationary slab point in the player model frame, compensating SSC's whole-body clip offset. */
+    public static Vector3f pedestalPoint(PlayerEntity player,float x,float height,float z){
+        var point=new Vector3f(x,TrainerLimbModel.floorHeight(player)-height,z);
+        if(player instanceof dev.kosmx.playerAnim.impl.IAnimatedPlayer animated&&animated.playerAnimator_getAnimation().isActive()){
+            var global=animated.playerAnimator_getAnimation().get3DTransform("body",dev.kosmx.playerAnim.api.TransformType.POSITION,dev.kosmx.playerAnim.core.util.Vec3f.ZERO);
+            point.add(global.getX()*16/.9375f,0,-global.getZ()*16/.9375f);
+        }
+        return point;
     }
     public static float contact(PlayerEntity player,ModelPart root,boolean arm,boolean left){
         boolean worn=!sscextras.trainer.QuadrupedalTrainer.equipped(player,
                 arm?sscextras.trainer.QuadrupedalTrainer.HANDS:sscextras.trainer.QuadrupedalTrainer.FEET,false).isEmpty();
-        int action=((sscextras.farm.FarmPresentation)player).sscExtras$fitting()>>>8;
+        int action=sscextras.farm.FarmPresentation.action(player);
         worn|=left&&action==(arm?1:3);
         if(!TrainerLimbModel.active(player,arm)&&worn){
             float lowest=Float.NEGATIVE_INFINITY;

@@ -45,14 +45,46 @@ public final class FarmProtection {
                 g -> g.isAlive() && g.farm() != null && g.farm().contains(crime)
                         && !g.isTeammate(living) && (!(living instanceof ServerPlayerEntity player)
                             || FarmEquipment.collar(player) == null || g.farm().equals(FarmEquipment.collar(player).farm())));
+        respond(living, guardians);
+    }
+    /** A witnessed escape belongs to its saved farm even after the player crosses its boundary. */
+    public static boolean escape(ServerPlayerEntity player, FarmSite farm) {
+        if (!captureEligible(player) || !farm.pursuitRange(player.getPos())) return false;
+        FarmLabor.interrupt(player); FarmCommands.offence(player, farm.origin());
+        var guards = player.getServerWorld().getEntitiesByClass(GuardianShellEntity.class,
+                farm.area().expand(32), g -> g.isAlive() && farm.equals(g.farm()) && !g.isTeammate(player));
+        return respond(player, guards);
+    }
+    private static boolean respond(LivingEntity offender, java.util.List<GuardianShellEntity> guardians) {
         // One defender owns each response; shared event assignments prevent duplicate grabs.
-        if (guardians.stream().anyMatch(g -> g.respondingTo(living))) return;
-        guardians.stream().filter(GuardianShellEntity::canRespond)
-                .min(Comparator.comparingDouble(g -> g.squaredDistanceTo(living)))
-                .ifPresent(g -> g.alarm(living));
+        if (guardians.stream().anyMatch(g -> g.respondingTo(offender))) return false;
+        var guard = guardians.stream().filter(GuardianShellEntity::canRespond)
+                .min(Comparator.comparingDouble(g -> g.squaredDistanceTo(offender))).orElse(null);
+        if (guard == null) return false;
+        guard.alarm(offender); return guard.respondingTo(offender);
+    }
+    /** Actual sight admits visiting Drake Morphs and retains the authored farmhouse intrusion rule. */
+    public static void observePlayers(GuardianShellEntity witness) {
+        if (!(witness.getWorld() instanceof ServerWorld world) || witness.farm() == null || !witness.canRespond()) return;
+        var farm = witness.farm();
+        // Query the world's player list directly; Connector's spatial index can lag player moves/resizing.
+        for (var player : world.getPlayers(
+                p -> (farm.insideFarmhouse(p.getPos()) || MoldedDrake.active(p) && farm.contains(p.getBlockPos())
+                        && !FarmConversionState.get(p.getServer()).admissions.containsKey(p.getUuid())) && captureEligible(p)
+                    && (EarthenDrake.stage(p) >= 0 || MoldedDrake.active(p) || sscextras.golem.DrakeGolem.is(p))
+                    && (FarmEquipment.collar(p) == null || farm.equals(FarmEquipment.collar(p).farm()))
+                    && !sscextras.player.PlayerControl.active(p) && !p.hasVehicle() && !p.hasPassengers()
+                    && !sscextras.drake.DrakeLeashing.attached(p) && witness.seesFarmTarget(p))) {
+            var guards = world.getEntitiesByClass(GuardianShellEntity.class, farm.area().expand(32),
+                    g -> g.isAlive() && farm.equals(g.farm()));
+            if (guards.stream().anyMatch(g -> g.respondingTo(player))) continue;
+            FarmLabor.interrupt(player); FarmCommands.offence(player, player.getBlockPos());
+            if (respond(player, guards)) FarmConversions.hint(player, farm.insideFarmhouse(player.getPos()) ? "farmhouse_spotted" : "morph_spotted");
+        }
     }
     public static void delivered(GuardianShellEntity guard, ServerPlayerEntity player) {
         if (!(guard.getWorld() instanceof ServerWorld world) || guard.farm() == null) return;
+        FarmDiscipline.clear(player);
         FarmConversions.delivered(player, guard.farm());
         for (var other : world.getEntitiesByClass(GuardianShellEntity.class, guard.farm().area().expand(32),
                 g -> guard.farm().equals(g.farm()))) other.clearOffender(player.getUuid());

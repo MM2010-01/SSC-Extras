@@ -31,6 +31,14 @@ public final class FarmStalls {
         }
     }
     private FarmStalls() { }
+    /** The two front gates of a compact pedestal bay; expanded bays may have no gates here. */
+    public static List<BlockPos> exitGates(ServerWorld world, BlockPos home) {
+        var state = world.getBlockState(home);
+        if (!DrakePedestal.isPedestal(state)) return List.of();
+        var front = state.get(DrakePedestal.FACING);
+        return java.util.stream.IntStream.range(0,2).mapToObj(side -> DrakePedestal.part(home,state,side).offset(front))
+                .filter(pos -> world.getBlockState(pos).getBlock() instanceof net.minecraft.block.FenceGateBlock).toList();
+    }
     public static BlockPos home(ServerWorld world, FarmSite farm, int stall) {
         return farm.at(DrakeFarmLayout.workerHome(FarmPlots.layoutVersion(world, farm), stall));
     }
@@ -74,7 +82,7 @@ public final class FarmStalls {
                 DrakeOutpostOwnership.get(player.getServer()).queueSign(GlobalPos.create(old.world, sign(state, old)), "");
             }
             restoreSign(world, sign(world, farm, stall));
-            player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.farm.stall", designation, stall + 1), false);
+            player.sendMessage(FarmText.text(player, "stall", designation, stall + 1), false);
             return true;
         }
         return false;

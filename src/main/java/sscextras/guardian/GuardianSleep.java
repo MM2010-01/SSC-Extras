@@ -10,6 +10,9 @@ import net.minecraft.stat.Stats;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
+import sscextras.golem.DrakeGolemBody;
+import sscextras.golem.DrakePedestal;
 
 public final class GuardianSleep {
     private GuardianSleep() { }
@@ -17,7 +20,19 @@ public final class GuardianSleep {
         return RuneboundGuardian.stage(player) >= 1 && RuneboundGuardian.state(player).daySleep && player.isSleeping();
     }
     public static boolean statue(PlayerEntity player) {
-        return RuneboundGuardian.stage(player) >= 1 && RuneboundGuardian.state(player).pedestalSleeping && player.isSleeping();
+        return player.isSleeping() && pedestalRest(player);
+    }
+    private static boolean pedestalRest(PlayerEntity player) {
+        var drake = DrakeGolemBody.get(player);
+        return drake != null ? drake.resting()
+                : RuneboundGuardian.stage(player) >= 1 && RuneboundGuardian.state(player).pedestalSleeping;
+    }
+    /** Shared native-sleep anchor; does not admit a new rest or change the form's pose policy. */
+    public static Vec3d position(PlayerEntity player, BlockPos corner) {
+        if (corner == null || !pedestalRest(player)) return null;
+        return DrakeGolemBody.get(player) != null
+                ? DrakePedestal.intact(player.getWorld(), corner) ? DrakePedestal.position(corner, player.getWorld().getBlockState(corner)) : null
+                : GuardianPedestal.intact(player.getWorld(), corner) ? GuardianPedestal.position(corner) : null;
     }
     public static boolean canSleepNow(PlayerEntity player) {
         return RuneboundGuardian.stage(player) < 2 || player.getWorld().isDay();
@@ -39,24 +54,38 @@ public final class GuardianSleep {
         }
         var state = RuneboundGuardian.state(player);
         state.pedestalSleeping = true; state.daySleep = world.isDay(); state.sleepTicks = 0;
-        player.sleep(corner); player.setPosition(GuardianPedestal.position(corner)); player.setOnGround(true);
+        sleep(player, corner);
+        state.sync(); return true;
+    }
+    private static void sleep(ServerPlayerEntity player, BlockPos corner) {
+        player.sleep(corner); player.setPosition(position(player, corner)); player.setOnGround(true);
         player.setPose(EntityPose.STANDING);
         player.incrementStat(Stats.SLEEP_IN_BED); Criteria.SLEPT_IN_BED.trigger(player);
-        world.updateSleepingPlayers(); state.sync(); return true;
+        player.getServerWorld().updateSleepingPlayers();
     }
     private static boolean intactAndNear(PlayerEntity player, BlockPos corner) {
         return GuardianPedestal.intact(player.getWorld(), corner) && player.squaredDistanceTo(GuardianPedestal.position(corner)) <= 16;
     }
     public static void tick(ServerPlayerEntity player) {
         var state = RuneboundGuardian.state(player);
+        var drake = DrakeGolemBody.get(player);
+        if (drake == null || !drake.resting()) state.drakeSleepDay = Long.MIN_VALUE;
+        long day = Math.floorDiv(player.getWorld().getTimeOfDay(), 24000);
+        if (drake != null && drake.resting() && !player.isSleeping() && player.isAlive() && !player.isSpectator()
+                && !player.hasVehicle() && !player.hasPassengers() && player.getWorld().getDimension().natural()
+                && !player.getWorld().isDay() && player.isOnGround() && state.drakeSleepDay != day) {
+            var corner = DrakePedestal.beneath(player);
+            if (corner != null) { state.drakeSleepDay = day; sleep(player, corner); }
+        }
         if (!player.isSleeping()) {
             if (state.pedestalSleeping || state.daySleep) { state.pedestalSleeping = state.daySleep = false; state.sleepTicks = 0; state.sync(); }
             return;
         }
         if (statue(player)) {
             var pos = player.getSleepingPosition().orElse(null);
-            if (pos == null || !GuardianPedestal.intact(player.getWorld(), pos)) { player.wakeUp(); return; }
-            player.setPose(EntityPose.STANDING); player.setPosition(GuardianPedestal.position(pos)); player.setOnGround(true);
+            var at = position(player, pos);
+            if (at == null) { player.wakeUp(); return; }
+            player.setPose(EntityPose.STANDING); player.setPosition(at); player.setOnGround(true);
         }
     }
     public static long skipTarget(ServerWorld world, long vanillaTarget) {

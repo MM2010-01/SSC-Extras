@@ -21,6 +21,7 @@ final class GuardianVillageGoal extends Goal {
         guardian.farmMaintenance.stop();
         guardian.routes.stop(true); guardian.awake(false);
         if (guardian.capture != null) guardian.capture.finish();
+        if (guardian.farm() != null && guardian.offender != null) guardian.clearOffender(guardian.offender);
     }
     @Override public void tick() {
         var world = (ServerWorld)guardian.getWorld();
@@ -37,21 +38,25 @@ final class GuardianVillageGoal extends Goal {
         var target = offender instanceof net.minecraft.entity.LivingEntity living ? living : null;
         if (target != null && (guardian.recharging() || !target.isAlive() || target.isSpectator()
                 || target instanceof net.minecraft.entity.player.PlayerEntity p && p.isCreative() || target.getWorld() != world
-                || world.getTime() > guardian.alertUntil || (guardian.farm() != null
-                ? !guardian.farm().pursuitRange(target.getPos()) : target.squaredDistanceTo(Vec3d.ofCenter(guardian.home())) > 128 * 128))) target = null;
+                || guardian.farm() == null && (world.getTime() > guardian.alertUntil
+                    || target.squaredDistanceTo(Vec3d.ofCenter(guardian.home())) > 128 * 128))) target = null;
         if (guardian.capture != null) { guardian.farmMaintenance.stop(); guardian.awake(true); guardian.capture.tick(); return; }
+        if (target != null && guardian.farm() != null
+                && (guardian.pursuit == null || !guardian.pursuit.update(target))) target = null;
         if (target != null) {
             guardian.farmMaintenance.stop();
             guardian.awake(true);
             var player = target instanceof ServerPlayerEntity serverPlayer ? serverPlayer : null;
             boolean captureSuitable = player != null && (guardian.farm() == null || sscextras.farm.FarmProtection.captureEligible(player));
-            if (captureSuitable && world.getTime() >= guardian.recaptureAfter && captureCooldown == 0) {
+            if (captureSuitable && world.getTime() >= guardian.recaptureAfter && captureCooldown == 0
+                    && (guardian.farm() == null || guardian.squaredDistanceTo(target) <= 4 && GuardianPursuit.detects(guardian, target))) {
                 guardian.capture = GuardianCaptureEvent.start(guardian, player);
                 captureCooldown = 20;
                 if (guardian.capture != null) { guardian.capture.tick(); return; }
             }
-            guardian.getLookControl().lookAt(target, 30, 30);
-            if (routeCooldown == 0) { guardian.routes.pursue(target); routeCooldown = 10; }
+            var destination = guardian.pursuit == null ? target.getPos() : guardian.pursuit.destination();
+            guardian.getLookControl().lookAt(destination.x, destination.y + target.getStandingEyeHeight(), destination.z, 30, 30);
+            if (routeCooldown == 0) { guardian.routes.pursue(destination); routeCooldown = 10; }
             if ((guardian.farm() == null || !captureSuitable) && world.getTime() >= guardian.recaptureAfter
                     && guardian.squaredDistanceTo(target) < 6.25 && guardian.canSee(target) && attackCooldown == 0) {
                 guardian.tryAttack(target); guardian.swingHand(net.minecraft.util.Hand.MAIN_HAND); attackCooldown = 20;
@@ -59,6 +64,7 @@ final class GuardianVillageGoal extends Goal {
             return;
         }
         guardian.offender = null;
+        guardian.pursuit = null;
         if (guardian.farmMaintenance.tick(guardian, guardian.farm())) { guardian.awake(true); return; }
         boolean returnHome = guardian.sentry() || world.isDay() || guardian.recharging() || (guardian.farm() != null
                 ? !guardian.farm().area().expand(8).contains(guardian.getPos())

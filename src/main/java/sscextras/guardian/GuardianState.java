@@ -28,6 +28,7 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
     public UUID coreId;
     public UUID loadingCoreId;
     public int ritualTicks, weatherTicks, sleepTicks;
+    long drakeSleepDay = Long.MIN_VALUE;
     public boolean pedestalSleeping, daySleep;
     public double foodRemainder;
     public int previousFood = 20;
@@ -204,7 +205,8 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
             GuardianBodyPower.flight(player, guardianStage >= 2 && energy > 0 && !deactivated && !ritualRestrained() && !player.isSleeping());
         } else GuardianBodyPower.flight(player, false);
         previousPosition = player.getPos();
-        if (guardianStage >= 0) { GuardianVillages.tick(player); GuardianSleep.tick(player); }
+        if (guardianStage >= 0) GuardianVillages.tick(player);
+        GuardianSleep.tick(player);
         if (guardianStage == 3 && player.age % 20 == 0 && GuardianBodyPower.sunlit(player)) {
             var biome = player.getWorld().getBiome(player.getBlockPos()).value();
             if (biome.hasPrecipitation() && biome.getTemperature() > .15f && biome.getTemperature() < 1)

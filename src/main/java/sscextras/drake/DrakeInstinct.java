@@ -69,7 +69,25 @@ public final class DrakeInstinct {
                 && pos.y >= box.getMinY() + 1 && pos.y < box.getMinY() + 5;
     }
 
+    /** Physical mud contact, including mud's fractional collision surface. */
+    public static boolean onMud(net.minecraft.entity.LivingEntity entity) {
+        return entity.isOnGround() && !entity.hasVehicle() && entity.getWorld().getBlockState(
+                net.minecraft.util.math.BlockPos.ofFloored(entity.getX(),entity.getBoundingBox().minY-.05,entity.getZ()))
+                .isOf(net.minecraft.block.Blocks.MUD);
+    }
+    public static boolean mudTraining(net.minecraft.entity.LivingEntity entity) {
+        if (!(entity instanceof PlayerEntity player) || !onMud(player)) return false;
+        return EarthenDrake.stage(player)>=0 || sscextras.bodymorph.MoldedDrake.active(player)
+                || sscextras.bodymorph.Stretchers.originalBody(player) && (sscextras.trainer.QuadrupedalTrainer.equipment(player)!=0
+                    || !sscextras.bodymorph.Stretchers.SNOUT.equipped(player).isEmpty()
+                    || !sscextras.bodymorph.Stretchers.SPINE.equipped(player).isEmpty()
+                    || !sscextras.bodymorph.Stretchers.NECK.equipped(player).isEmpty());
+    }
+
     public static void register() {
+        var mud=new ConditionFactory<Entity>(EarthenDrake.id("mud_instinct"),new SerializableData(),
+                (data,entity)->entity instanceof PlayerEntity player && canGain(player) && onMud(player));
+        Registry.register(ApoliRegistries.ENTITY_CONDITION,mud.getSerializerId(),mud);
         var claws = new ConditionFactory<Entity>(EarthenDrake.id("claw_instinct"), new SerializableData(),
                 (data, entity) -> entity instanceof PlayerEntity player && canGain(player)
                         && sscextras.player.EmptySlot.bareMainHand(player));

@@ -70,8 +70,8 @@ public final class DrakeRitualCommands {
             });
             var intelligence = CommandManager.literal("int").then(withPlayer("get", (source, player) -> {
                 source.sendFeedback(() -> Text.translatable("message.ssc-extras.int.current", player.getDisplayName(),
-                        sscextras.player.PlayerMind.baseInt(player).text(), sscextras.player.PlayerMind.points(player),
-                        sscextras.player.PlayerMind.effectiveInt(player).text(), sscextras.player.PlayerMind.effectivePoints(player))
+                        sscextras.player.PlayerMind.baseInt(player).text(player), sscextras.player.PlayerMind.points(player),
+                        sscextras.player.PlayerMind.effectiveInt(player).text(player), sscextras.player.PlayerMind.effectivePoints(player))
                         .styled(style -> style.withInsertion("ssc-extras:mental_hint")), false);
                 return sscextras.player.PlayerMind.effectiveInt(player).ordinal();
             }));
@@ -79,8 +79,8 @@ public final class DrakeRitualCommands {
             for (var level : sscextras.player.IntLevel.values()) setInt.then(withPlayer(level.id(), (source, player) -> {
                 sscextras.player.PlayerMind.setBaseInt(player, level);
                 source.sendFeedback(() -> Text.translatable("message.ssc-extras.int.current", player.getDisplayName(),
-                        level.text(), sscextras.player.PlayerMind.points(player),
-                        sscextras.player.PlayerMind.effectiveInt(player).text(), sscextras.player.PlayerMind.effectivePoints(player))
+                        level.text(player), sscextras.player.PlayerMind.points(player),
+                        sscextras.player.PlayerMind.effectiveInt(player).text(player), sscextras.player.PlayerMind.effectivePoints(player))
                         .styled(style -> style.withInsertion("ssc-extras:mental_hint")), false);
                 return 1;
             }));
@@ -99,8 +99,8 @@ public final class DrakeRitualCommands {
     private static int setPoints(ServerCommandSource source, ServerPlayerEntity player, double points) {
         sscextras.player.PlayerMind.setPoints(player, points);
         source.sendFeedback(() -> Text.translatable("message.ssc-extras.int.current", player.getDisplayName(),
-                sscextras.player.PlayerMind.baseInt(player).text(), sscextras.player.PlayerMind.points(player),
-                sscextras.player.PlayerMind.effectiveInt(player).text(), sscextras.player.PlayerMind.effectivePoints(player))
+                sscextras.player.PlayerMind.baseInt(player).text(player), sscextras.player.PlayerMind.points(player),
+                sscextras.player.PlayerMind.effectiveInt(player).text(player), sscextras.player.PlayerMind.effectivePoints(player))
                 .styled(style -> style.withInsertion("ssc-extras:mental_hint")), false);
         return 1;
     }

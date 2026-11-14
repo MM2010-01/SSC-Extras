@@ -18,6 +18,8 @@ public final class DrakeCameraControl {
     public static boolean externalRitual() { return externalRitual; }
     private static Vec3d position = Vec3d.ZERO, previousPosition = Vec3d.ZERO;
     private static float yaw, pitch, previousYaw, savedYaw, savedPitch;
+    private static boolean heldFirstPerson;
+    private static float freeYaw, freePitch, headYaw, headPitch;
     private static int mouseGrace;
 
     private DrakeCameraControl() { }
@@ -38,7 +40,7 @@ public final class DrakeCameraControl {
             owner.setPitch(ritual ? savedPitch : pitch);
             owner.prevYaw = owner.getYaw(); owner.prevPitch = owner.getPitch();
         }
-        owner = null; previousPerspective = null; ritual = ridden = false;
+        owner = null; previousPerspective = null; ritual = ridden = heldFirstPerson = false;
     }
 
     private static void updateMode(MinecraftClient client) {
@@ -48,7 +50,7 @@ public final class DrakeCameraControl {
         boolean held = externalRitual || DrakeSoulbinding.restrained(player) || sscextras.guardian.RuneboundGuardian.state(player).ritualTicks > 1;
         boolean mounted = !held && client.options.getPerspective().isFirstPerson()
                 && player.getFirstPassenger() instanceof PillagerEntity rider && DrakeRiding.canControl(player, rider);
-        if (ritual == held && ridden == mounted) return;
+        if (ritual == held && ridden == mounted) { updatePerspective(client); return; }
         restore(client);
         if (!held && !mounted) return;
         owner = player;
@@ -63,7 +65,22 @@ public final class DrakeCameraControl {
             position = previousPosition = target.add(offset);
             yaw = previousYaw = (float)Math.toDegrees(Math.atan2(offset.x, -offset.z));
             pitch = (float)Math.toDegrees(Math.atan2(offset.y, Math.hypot(offset.x, offset.z)));
+            headYaw = savedYaw; headPitch = savedPitch;
         }
+    }
+
+    /** F5 changes only the view; the same ritual still owns the restrained body. */
+    private static void updatePerspective(MinecraftClient client) {
+        if (!ritual) return;
+        // free() is queried by Leawind availability; its isFirstPerson hook would recurse.
+        boolean first = client.options.getPerspective() == Perspective.FIRST_PERSON;
+        if (first == heldFirstPerson) return;
+        if (first) {
+            freeYaw = yaw; freePitch = pitch; yaw = headYaw; pitch = headPitch;
+        } else {
+            headYaw = yaw; headPitch = pitch; yaw = freeYaw; pitch = freePitch;
+        }
+        previousYaw = yaw; heldFirstPerson = first;
     }
 
     private static void tick(MinecraftClient client) {
@@ -71,9 +88,8 @@ public final class DrakeCameraControl {
         if (owner == null) return;
         previousYaw = yaw;
         if (ritual) {
-            client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
             previousPosition = position;
-            if (client.currentScreen != null) return;
+            if (heldFirstPerson || client.currentScreen != null) return;
             var keys = client.options;
             double forward = (keys.forwardKey.isPressed() ? 1 : 0) - (keys.backKey.isPressed() ? 1 : 0);
             double side = (keys.leftKey.isPressed() ? 1 : 0) - (keys.rightKey.isPressed() ? 1 : 0);
@@ -102,9 +118,13 @@ public final class DrakeCameraControl {
     }
 
     public static boolean active(Entity entity) {
+        updatePerspective(MinecraftClient.getInstance());
         return owner != null && (ritual || ridden) && (owner == entity || ritual && entity == MinecraftClient.getInstance().getCameraEntity());
     }
-    public static boolean free(Entity entity) { return owner == entity && ritual; }
+    public static boolean free(Entity entity) {
+        updatePerspective(MinecraftClient.getInstance());
+        return owner == entity && ritual && !heldFirstPerson;
+    }
     /** Native picking follows independent mounted mouse look, not the rider-steered body. */
     public static Vec3d aim(Entity entity, float delta, Vec3d ordinary) {
         return owner == entity && ridden ? Vec3d.fromPolar(pitch, yaw(delta)) : ordinary;

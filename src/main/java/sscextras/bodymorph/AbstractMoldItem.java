@@ -36,6 +36,8 @@ public abstract class AbstractMoldItem extends AccessoryItem {
     public final List<Location> locations() { return locations; }
     public abstract Map<Identifier, Identifier> targets(Location location);
     public abstract MorphRate rate(PlayerEntity player, Location location);
+    /** Weighted work for this tick; changing activity need not reset the anatomy clock. */
+    public int clockTicks(PlayerEntity player) { return MorphTraining.clockTicks(player); }
     public boolean usesDefaultProgression() { return true; }
     public Identifier moldId() { return Registries.ITEM.getId(this); }
     public boolean eligible(PlayerEntity player, Location location) {

@@ -3,5 +3,5 @@
   "biomes": "#ssc-extras:has_structure/drake_farm",
   "step": "surface_structures",
   "spawn_overrides": {},
-  "terrain_adaptation": "beard_thin"
+  "terrain_adaptation": "none"
 }

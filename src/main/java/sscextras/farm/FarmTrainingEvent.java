@@ -24,7 +24,7 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         this.player = player; this.admission = admission;
     }
     static boolean ready(ServerPlayerEntity player) {
-        return EarthenDrake.stage(player) >= 2 || MoldedDrake.complete(player) && !Claws.GROWING.canGrow(player);
+        return EarthenDrake.stage(player) >= 2 || MoldedDrake.complete(player);
     }
     void tick() {
         if (farmer == null || !farmer.isAlive() || farmer.isRemoved() || farmer.getWorld() != player.getWorld()) {
@@ -51,8 +51,7 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         if (ready(player)) {
             // Finished molds leave the body before chamber entry, through the same verified removal API.
             if (!closeEnough()) return;
-            for (var piece : TrainingSetKind.DRAKE.pieces()) for (var worn : piece.item().equipped(player))
-                if (worn.location().equals(piece.location()) && !piece.item().release(player, worn, FarmStorage.data(farmer)::take)) return;
+            if (!removeTrainingSet(player, farmer)) return;
             if (storeCargo()) return;
             admission.ritual = new sscextras.rituals.RitualProgress();
             FarmConversionState.get(player.getServer()).markDirty(); finish(); return;
@@ -90,6 +89,12 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         }
         PlayerConsumption.chew(player, meal, ++actionTicks);
         if (actionTicks < 60) return;
+        serve(player, farmer, meal, admission);
+        farmer.swingHand(Hand.MAIN_HAND); meal = ItemStack.EMPTY; actionTicks = 0;
+        VillagerWork.clearProp(farmer); FarmConversionState.get(player.getServer()).markDirty();
+    }
+    /** Commit one timed farm serving through its native item owner; keep the remainder in farmer custody. */
+    static void serve(ServerPlayerEntity player, VillagerEntity farmer, ItemStack meal, FarmConversionState.Admission admission) {
         if (meal.isOf(Clawthorn.ITEM)) Clawthorn.ITEM.feedGrowth(farmer, player, meal);
         else {
             boolean catalyst = meal.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.CATALYST);
@@ -97,18 +102,18 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
             FarmStorage.data(farmer).take(remainder);
             if (catalyst) admission.nextCatalyst = player.getWorld().getTime() + 60;
         }
-        farmer.swingHand(Hand.MAIN_HAND); meal = ItemStack.EMPTY; actionTicks = 0;
-        VillagerWork.clearProp(farmer); FarmConversionState.get(player.getServer()).markDirty();
     }
     private boolean hasSet() {
         return TrainingSetKind.DRAKE.pieces().stream().allMatch(piece -> piece.item().complete(player, piece.location())
                 || piece.item().equipped(player).stream().anyMatch(worn -> worn.location().equals(piece.location())));
     }
     private boolean closeEnough() {
-        if (farmer.squaredDistanceTo(player) <= 4 && farmer.canSee(player)) {
-            farmer.getNavigation().stop(); farmer.getLookControl().lookAt(player); return true;
-        }
-        VillagerWork.walk(farmer, player.getPos(), .8, true); return false;
+        return admission.farm.approachTrainee(farmer, player, .8);
+    }
+    static boolean removeTrainingSet(ServerPlayerEntity player, VillagerEntity farmer) {
+        for (var piece : TrainingSetKind.DRAKE.pieces()) for (var worn : piece.item().equipped(player))
+            if (worn.location().equals(piece.location()) && !piece.item().release(player, worn, FarmStorage.data(farmer)::take)) return false;
+        return true;
     }
     private boolean storeCargo() {
         if (!meal.isEmpty() || FarmStorage.data(farmer).cargo.isEmpty()) return false;
@@ -117,6 +122,9 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
             destination = FarmStorage.destination(farmer);
             if (destination == null) { nextStorage = player.getWorld().getTime() + 1200; return false; }
         }
+        // Close the same pen entrance after a feeding/cargo trip has crossed it.
+        if (!FarmConversions.detained(farmer,admission.farm) && FarmConversions.detained(player,admission.farm))
+            for (var gate:admission.farm.waitingGates()) VillagerWork.closeGate(farmer,gate);
         if (!VillagerWork.walk(farmer, destination.stand(), .85, true)) return true;
         FarmStorage.deliver(farmer, destination); destination = null;
         // Try another chest next tick after a partial delivery; empty cargo ends the delivery.

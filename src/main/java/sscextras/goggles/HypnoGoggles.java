@@ -155,6 +155,19 @@ public final class HypnoGoggles extends AccessoryItem {
         if (automatic) player.sendMessage(hint(Text.translatable("message.ssc-extras.goggles.auto_equipped")), false);
         return true;
     }
+    /** Device/NPC fitting keeps a matching headset and returns displaced gear intact, protecting Morphscale. */
+    public boolean canForceFit(ServerPlayerEntity player) {
+        var slots = stacks(player);
+        return !slots.isEmpty() && (slots.stream().anyMatch(stack -> stack.isOf(this) || stack.isEmpty())
+                || !net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, slots.get(0)));
+    }
+    public boolean forceFit(ServerPlayerEntity player) {
+        if (!canForceFit(player)) return false;
+        var fitted = AccessoryEquipment.forceEquip(player, group(), slot(), getDefaultStack());
+        if (fitted == null) return false;
+        if (fitted.changed()) onEquip(fitted.stack(), player, slotData(fitted.index()));
+        return true;
+    }
     @Override public TypedActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {
         var stack = player.getStackInHand(hand);
         if (world.isClient) return TypedActionResult.success(stack);

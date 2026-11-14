@@ -10,7 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.util.math.Vec3d;
 import sscextras.drake.DrakeSoulbinding;
 
-@Mixin(Entity.class)
+// Independent ritual/mounted camera input must run before ordinary body-control look cancellation.
+@Mixin(value = Entity.class, priority = 500)
 public abstract class DrakeRitualLookMixin {
     @Inject(method = "getRotationVec", at = @At("RETURN"), cancellable = true)
     private void sscExtras$riddenAim(float tickDelta, CallbackInfoReturnable<Vec3d> cir) {

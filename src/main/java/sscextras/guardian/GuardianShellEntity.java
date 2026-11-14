@@ -61,6 +61,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
     private net.minecraft.util.math.Vec3d previousPosition;
     final GuardianMobNavigation routes;
     UUID offender;
+    GuardianPursuit pursuit;
     long alertUntil, recaptureAfter;
     GuardianCaptureEvent capture;
 
@@ -70,6 +71,9 @@ public final class GuardianShellEntity extends PathAwareEntity {
         routes = new GuardianMobNavigation(this);
     }
     @Override protected void initGoals() { goalSelector.add(0, new GuardianVillageGoal(this)); }
+    @Override protected net.minecraft.entity.ai.pathing.EntityNavigation createNavigation(World world) {
+        return GuardianMobNavigation.ground(this,world);
+    }
     public static DefaultAttributeContainer.Builder attributes() {
         return createMobAttributes().add(EntityAttributes.GENERIC_MAX_HEALTH, 26).add(EntityAttributes.GENERIC_ARMOR, 15)
                 .add(EntityAttributes.GENERIC_KNOCKBACK_RESISTANCE, 1).add(EntityAttributes.GENERIC_MOVEMENT_SPEED, .27)
@@ -173,13 +177,16 @@ public final class GuardianShellEntity extends PathAwareEntity {
     public boolean respondingTo(net.minecraft.entity.LivingEntity target) {
         return target.getUuid().equals(offender) && getWorld().getTime() <= alertUntil;
     }
+    public boolean seesFarmTarget(net.minecraft.entity.LivingEntity target) {
+        return farm != null && GuardianPursuit.detects(this, target);
+    }
     public boolean canRespond() {
         return resident() && powered() && !core.isEmpty() && !recharging && isAlive() && work() == 0
                 && GuardianCores.id(core) == null && capture == null
                 && (offender == null || getWorld().getTime() > alertUntil);
     }
     public void clearOffender(UUID id) {
-        if (id.equals(offender)) { offender = null; alertUntil = 0; }
+        if (id.equals(offender)) { offender = null; alertUntil = 0; pursuit = null; }
     }
     public boolean flying() { return dataTracker.get(FLYING); }
     public double energyReserve() { return getWorld().isClient ? dataTracker.get(RESERVE) : energy; }
@@ -226,6 +233,10 @@ public final class GuardianShellEntity extends PathAwareEntity {
     public void alarm(net.minecraft.entity.LivingEntity player) {
         if (!resident() || !powered() || core.isEmpty() || recharging || !isAlive() || work() != 0 || GuardianCores.id(core) != null || capture != null) return;
         placedStatue = false; offender = player.getUuid(); alertUntil = getWorld().getTime() + 1200; awake(true);
+        if (farm != null) {
+            pursuit = new GuardianPursuit(this, player);
+            alertUntil = getWorld().getTime() + GuardianPursuit.LOCATION_MEMORY + GuardianPursuit.SEARCH_TIME;
+        }
     }
     void releaseHome() {
         if (home != null && getWorld().getBlockEntity(home) instanceof GuardianOffering offering) offering.releaseResident(getUuid());
@@ -238,6 +249,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
             if (core.isEmpty()) {
                 if (capture != null) capture.finish();
                 if (flying()) routes.stop(true);
+                if (farm != null && offender != null) clearOffender(offender);
             }
             boolean atHome = squaredDistanceTo(GuardianPedestal.position(home)) < .1 && GuardianPedestal.intact(getWorld(), home);
             if (energy < returnReserve()) recharging = true;
@@ -245,7 +257,11 @@ public final class GuardianShellEntity extends PathAwareEntity {
             if (recharging) {
                 if (capture != null) capture.finish();
                 offender = null;
+                pursuit = null;
             }
+            // Resting stone bodies skip movement AI, but their existing sight alarm must still wake them.
+            if (farm != null && offender == null && !placedStatue && !isAiDisabled() && getWorld().getTime() % 20 == 0)
+                sscextras.farm.FarmProtection.observePlayers(this);
             awake(powered() && !placedStatue && GuardianCores.id(core) == null && (capture != null || offender != null && getWorld().getTime() <= alertUntil
                     && !recharging || !atHome || !sentry && !getWorld().isDay() && !recharging));
         }
@@ -279,7 +295,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
         energy = GuardianEnergy.clamp(energy - GuardianEnergy.sunlight(GuardianEnergy.PERMANENT_CAPACITY, sunlightTicks), energyCapacity());
         if (energy <= 0 && !depleted) {
             depleted = true; if (capture != null) capture.finish();
-            routes.stop(true); awake(false); offender = null;
+            routes.stop(true); awake(false); offender = null; pursuit = null;
         } else if (depleted && energy >= GuardianEnergy.RESTART) depleted = false;
         previousPosition = getPos();
         if (flying()) fallDistance = 0;
@@ -353,6 +369,9 @@ public final class GuardianShellEntity extends PathAwareEntity {
         sentry = nbt.getBoolean("VillageSentry"); offender = nbt.containsUuid("VillageOffender") ? nbt.getUuid("VillageOffender") : null;
         placedStatue = resident() && nbt.getBoolean("VillagePlacedStatue"); awake(!placedStatue && nbt.getBoolean("VillageAwake"));
         alertUntil = nbt.getLong("VillageAlertUntil"); recaptureAfter = nbt.getLong("RecaptureAfter");
+        // Farm sightings are transient; a reloaded UUID is not knowledge of the player's current position.
+        pursuit = null;
+        if (farm != null) { offender = null; alertUntil = 0; }
         setAiDisabled(!resident()); syncAppearance();
     }
 }

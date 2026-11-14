@@ -180,8 +180,9 @@ public abstract class AbstractGauge {
         context.drawTexture(BAR, x + offset, y, width, 5, region.u() + from, region.v(), to - from, 5, 160, 40);
         context.setShaderColor(1, 1, 1, 1);
     }
-    private static void label(DrawContext context, Text text, int x, int y, int width, float maxScale, boolean right, int color) {
+    private void label(DrawContext context, Text text, int x, int y, int width, float maxScale, boolean right, int color) {
         if (text == null) return;
+        text = text.copy().styled(style -> style.withInsertion(insertion));
         var renderer = MinecraftClient.getInstance().textRenderer;
         float scale = Math.min(maxScale, width / (float)Math.max(1, renderer.getWidth(text)));
         var matrices = context.getMatrices(); matrices.push(); matrices.translate(x, y, 0); matrices.scale(scale, scale, 1);

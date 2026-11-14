@@ -47,7 +47,8 @@ public final class FarmConversionState extends PersistentState {
             data.service = entry.getBoolean("Service");
             data.nextCatalyst = entry.getLong("NextCatalyst");
             data.trainingStep=entry.contains("TrainingStep")?entry.getInt("TrainingStep"):-1;
-            data.fittingAction=Math.max(0,Math.min(7,entry.getInt("FittingAction")));data.fittingTicks=Math.max(0,Math.min(60,entry.getInt("FittingTicks")));
+            data.fittingAction=Math.max(0,Math.min(8,entry.getInt("FittingAction")));
+            data.fittingTicks=Math.max(0,Math.min(data.fittingAction==8?400:60,entry.getInt("FittingTicks")));
             if (entry.contains("Ritual")) data.ritual = RitualProgress.read(entry.getCompound("Ritual"));
             for (var id : entry.getList("Attendants", NbtElement.INT_ARRAY_TYPE))
                 data.attendants.add(NbtHelper.toUuid(id));

@@ -7,6 +7,14 @@ public final class DrakeFarmLayout {
     private DrakeFarmLayout() { }
     public static final int WIDTH = 194, HEIGHT = 31, DEPTH = 176;
     public static final int VERSION = 5, PLOT_SIZE = 24;
+    public static final BlockPos FARMHOUSE_DOOR = new BlockPos(171, 3, 22);
+    // Imported community house: ground rooms/doorway, south room and upper floors; excludes yards and porches.
+    public static final net.minecraft.util.math.Box[] FARMHOUSE_INTERIORS = {
+        new net.minecraft.util.math.Box(165, 3, 13, 177, 8, 22),
+        new net.minecraft.util.math.Box(165, 3, 22, 168, 7, 27),
+        new net.minecraft.util.math.Box(170, 3, 22, 173, 6, 23),
+        new net.minecraft.util.math.Box(165, 8, 12, 176, 17, 23)
+    };
     public static final int[] PLOT_X = {10, 40, 70, 100, 130, 160};
     public static final int[] PLOT_Z = {52, 82, 112, 142};
     public static final BlockPos[] GUARDIAN_HOMES = {new BlockPos(18, 3, 39), new BlockPos(29, 3, 39), new BlockPos(121, 3, 37), new BlockPos(132, 3, 37)};

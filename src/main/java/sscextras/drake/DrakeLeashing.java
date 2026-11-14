@@ -51,14 +51,41 @@ public final class DrakeLeashing {
     }
     public static boolean tautPillagerLead(PlayerEntity player) {
         var holder = holder(player);
-        if (!(holder instanceof net.minecraft.entity.mob.PillagerEntity) || !holder.isAlive()) return false;
+        if (holder == null || !holder.isAlive() || !(holder instanceof net.minecraft.entity.mob.PillagerEntity)
+                && ((State)player).sscExtras$leash().escortOwner == null) return false;
         double distance = player.squaredDistanceTo(holder.getRootVehicle());
-        double taut = DrakeSoulbinding.role(player) == DrakeSoulbinding.ESCORT ? 2.25 : 9;
-        return distance > taut && distance <= 100;
+        double slack = escortSlack(player);
+        return distance > slack * slack && distance <= 100;
+    }
+    private static double escortSlack(PlayerEntity player) {
+        var leash = ((State)player).sscExtras$leash();
+        return leash.closeEscort || leash.escortOwner == null
+                && DrakeSoulbinding.role(player) == DrakeSoulbinding.ESCORT ? 1.5 : 3;
+    }
+    /** Only the shared escort can shorten its parent's temporary lead for a confined arrival. */
+    static void approachEscort(PlayerEntity player, sscextras.events.NpcEvent owner, boolean close) {
+        var leash = ((State)player).sscExtras$leash();
+        if (leash.escortOwner == owner && owner != null) leash.closeEscort = close;
     }
     public static boolean attach(PlayerEntity player, Entity holder) {
         if (!eligible(player) || holder == player || !holder.isAlive() || holder.getWorld() != player.getWorld()) return false;
+        return link(player, holder, null);
+    }
+    /** Temporary NPC lead for an event that already owns both actors, including a captive not yet a drake. */
+    public static boolean attachEscort(net.minecraft.server.network.ServerPlayerEntity player,
+            net.minecraft.entity.mob.MobEntity holder, sscextras.events.NpcEvent event) {
+        if (event == null || event.status() == sscextras.events.NpcEvent.Status.FINISHED
+                || !player.isAlive() || player.isSpectator() || player.hasVehicle()
+                || !holder.isAlive() || holder.getWorld() != player.getWorld()) return false;
+        var assignments = DrakeOutpostOwnership.get(player.getServer()).assignments();
+        if (assignments.owner(player.getUuid()) != event || assignments.owner(holder.getUuid()) != event
+                || attached(player) && holder(player) != holder) return false;
+        return link(player, holder, event);
+    }
+    private static boolean link(PlayerEntity player, Entity holder, sscextras.events.NpcEvent event) {
         var leash = ((State)player).sscExtras$leash();
+        leash.escortOwner = event;
+        leash.closeEscort = false;
         var previous = leash.holder;
         leash.pillagerTied = holder instanceof net.minecraft.entity.mob.PillagerEntity || leash.linked() && leash.pillagerTied;
         leash.holder = holder; leash.uuid = null; leash.fence = null; leash.waitTicks = 0;
@@ -68,7 +95,7 @@ public final class DrakeLeashing {
         if (previous != holder) removeEmptyKnot(previous);
         if (player.isSleeping()) player.wakeUp();
         refreshPosture(player);
-        DrakeOutpostOwnership.registerLeashed(player);
+        if (event == null) DrakeOutpostOwnership.registerLeashed(player);
         return true;
     }
     public static boolean attachPillager(PlayerEntity player, Entity holder) {
@@ -81,12 +108,14 @@ public final class DrakeLeashing {
     public static void detach(PlayerEntity player, boolean drop) {
         var leash = ((State)player).sscExtras$leash();
         var previous = leash.holder;
-        if (drop && leash.linked() && !leash.pillagerTied && !player.getWorld().isClient
+        if (drop && leash.linked() && leash.escortOwner == null && !leash.pillagerTied && !player.getWorld().isClient
                 && !MountMarket.get(player.getServer()).busy(player)) player.dropItem(Items.LEAD);
         leash.holder = null; leash.uuid = null; leash.fence = null; leash.waitTicks = 0;
         leash.leadPath = null;
         leash.recovery.reset();
         leash.pillagerTied = false;
+        leash.escortOwner = null;
+        leash.closeEscort = false;
         ((State)player).sscExtras$leashHolderId(0);
         removeEmptyKnot(previous);
         refreshPosture(player);
@@ -96,6 +125,9 @@ public final class DrakeLeashing {
         if (player.getWorld().isClient || holder(player) != guide) return null;
         var leash = ((State)player).sscExtras$leash();
         return leash.recovery.phase() == sscextras.events.LeashRecovery.Phase.REGROUPING ? player.getPos() : null;
+    }
+    public static void detachEscort(PlayerEntity player, sscextras.events.NpcEvent event) {
+        if (event != null && ((State)player).sscExtras$leash().escortOwner == event) detach(player, false);
     }
 
     private static void removeEmptyKnot(Entity previous) {
@@ -159,17 +191,26 @@ public final class DrakeLeashing {
         private UUID uuid;
         private BlockPos fence;
         private int waitTicks;
-        private boolean pillagerTied, legacy;
+        private boolean pillagerTied, legacy, closeEscort;
         private net.minecraft.entity.ai.pathing.Path leadPath;
         private long nextPath;
         private final sscextras.events.LeashRecovery recovery = new sscextras.events.LeashRecovery();
         private UUID failedGuide;
         private long retryAfter;
+        private sscextras.events.NpcEvent escortOwner;
         private boolean linked() { return holder != null || uuid != null || fence != null; }
 
         public void tick(PlayerEntity player) {
             if (player.getWorld().isClient || !linked()) return;
-            if (!eligible(player) || player.hasVehicle()) { detach(player, true); return; }
+            if (escortOwner != null) {
+                var assignments = DrakeOutpostOwnership.get(player.getServer()).assignments();
+                if (escortOwner.status() == sscextras.events.NpcEvent.Status.FINISHED
+                        || !player.isAlive() || player.isSpectator() || player.hasVehicle()
+                        || holder == null || !holder.isAlive() || holder.getWorld() != player.getWorld()
+                        || assignments.owner(player.getUuid()) != escortOwner || assignments.owner(holder.getUuid()) != escortOwner)
+                    { detach(player, false); return; }
+            }
+            if (escortOwner == null && !eligible(player) || player.hasVehicle()) { detach(player, true); return; }
             if (holder == null) {
                 if (legacy && fence != null) {
                     var claim = DrakeOutpostOwnership.claim(player);
@@ -197,8 +238,8 @@ public final class DrakeLeashing {
             Vec3d delta = anchor.getPos().subtract(player.getPos());
             double distance = delta.length();
             if (distance > 10) { detach(player, true); return; }
-            boolean pillagerLead = holder instanceof net.minecraft.entity.mob.PillagerEntity;
-            double slack = pillagerLead ? DrakeSoulbinding.role(player) == DrakeSoulbinding.ESCORT ? 1.5 : 3 : 6;
+            boolean pillagerLead = holder instanceof net.minecraft.entity.mob.PillagerEntity || escortOwner != null;
+            double slack = pillagerLead ? escortSlack(player) : 6;
             if (pillagerLead && !DrakeSoulbinding.restrained(player)) {
                 var phase = recovery.sample(player.age, player.getPos(), anchor.getPos(), distance > slack,
                         player.horizontalCollision || anchor.getY() > player.getY() + QuadrupedMovement.STEP_HEIGHT,
@@ -211,11 +252,11 @@ public final class DrakeLeashing {
             }
             if (distance > slack) {
                 Vec3d pull = delta;
-                if (holder instanceof net.minecraft.entity.mob.PillagerEntity pillager
+                if (pillagerLead && holder instanceof net.minecraft.entity.mob.MobEntity guide
                         && (leadPath != null || player.horizontalCollision || anchor.getY() > player.getY() + .5)) {
                     if (player.getWorld().getTime() >= nextPath) {
                         nextPath = player.getWorld().getTime() + 10;
-                        leadPath = ((DrakeStableNavigation)pillager.getNavigation()).leadPath(player);
+                        leadPath = DrakeStableNavigation.leadPath(guide, player);
                     }
                     DrakeRiding.advancePath(leadPath, player);
                     if (leadPath != null && !leadPath.isFinished()) pull = leadPath.getNodePosition(player).subtract(player.getPos());
@@ -231,7 +272,7 @@ public final class DrakeLeashing {
         }
 
         public void write(NbtCompound nbt) {
-            if (!linked()) return;
+            if (!linked() || escortOwner != null) return;
             var data = new NbtCompound();
             data.putBoolean("PillagerTied", pillagerTied);
             if (holder instanceof LeashKnotEntity knot) data.put("Fence", NbtHelper.fromBlockPos(knot.getDecorationBlockPos()));
@@ -242,6 +283,7 @@ public final class DrakeLeashing {
         }
 
         public void read(NbtCompound nbt) {
+            escortOwner = null;
             holder = null; uuid = null; fence = null; waitTicks = 0;
             leadPath = null; nextPath = 0;
             recovery.reset(); failedGuide = null; retryAfter = 0;

@@ -95,7 +95,8 @@ public final class TrainerLimbModel {
             }
         }
         boolean clawed=sscextras.bodymorph.Claws.hasAdditions(player);
-        if (canPlant && (feet || (QuadrupedalTrainer.equipment(player)&QuadrupedalTrainer.FEET)!=0 || quad&&hands || clawed)
+        boolean sleepingQuad = player.isSleeping() && PlayerStance.genericQuadruped(player);
+        if ((canPlant || sleepingQuad) && (feet || (QuadrupedalTrainer.equipment(player)&QuadrupedalTrainer.FEET)!=0 || quad&&hands || clawed)
                 && !(model instanceof AuthoredPlayerModel) && !QuadrupedalTrainer.nativeDigitigrade(player)) {
             float contact=Float.NEGATIVE_INFINITY;
             var claws=clawed?sscextras.bodymorph.BodyAnatomy.resolve(player)
@@ -113,14 +114,15 @@ public final class TrainerLimbModel {
             // SSC's global animation translation precedes the player's 15/16
             // render scale. Include it instead of treating model Y=24 as ground.
             float settle=floorHeight(player)-contact;
-            // Standing and walking need contact in both directions. Only the
-            // native sprint bound deliberately lifts every supporting paw.
-            if(quad && player.isSprinting())settle=Math.min(0,settle);
+            // Standing/walking settle both ways. Preserve raised sleeping paws
+            // and the sprint bound; only lift those poses to prevent penetration.
+            if(sleepingQuad || quad && player.isSprinting())settle=Math.min(0,settle);
             for(var part:new ModelPart[]{model.head,model.hat,model.body,model.jacket,
                     model.leftArm,model.rightArm,model.leftSleeve,model.rightSleeve,
                     model.leftLeg,model.rightLeg,model.leftPants,model.rightPants}) part.pivotY+=settle;
         }
-        if (QuadrupedalTrainer.neckLocked(player) && !(PlayerStance.genericQuadruped(player) && player.isSwimming())) {
+        if (QuadrupedalTrainer.neckLocked(player) && !player.isSleeping()
+                && !(PlayerStance.genericQuadruped(player) && player.isSwimming())) {
             // The supported head follows real aim throughout the permitted range,
             // including past the generic all-fours pose's narrower clamp.
             model.head.pitch = QuadrupedalTrainer.clampPitch(player, player.getPitch()) * MathHelper.RADIANS_PER_DEGREE;

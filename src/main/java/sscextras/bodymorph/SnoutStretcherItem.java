@@ -10,5 +10,6 @@ public final class SnoutStretcherItem extends AbstractMoldItem {
     @Override public Map<Identifier, Identifier> targets(Location location) {
         return Map.of(BodyParts.FACE, Stretchers.SNOUT_SHAPE);
     }
-    @Override public MorphRate rate(PlayerEntity player, Location location) { return new MorphRate(20, 20); }
+    @Override public MorphRate rate(PlayerEntity player, Location location) { return Stretchers.trainingRate(player); }
+    @Override public int clockTicks(PlayerEntity player) { return Stretchers.clockTicks(player); }
 }

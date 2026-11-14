@@ -69,8 +69,8 @@ public final class DrakeWorkerEntity extends PathAwareEntity {
     public FarmSite farm() { return farm; }
     public void setFarm(FarmSite site, BlockPos pedestal, net.minecraft.block.BlockState state) {
         farm = site; home = pedestal.toImmutable();
-        var at = state.isOf(DrakePedestal.BLOCK) ? DrakePedestal.position(home, state) : Vec3d.ofBottomCenter(home.up());
-        float yaw = state.isOf(DrakePedestal.BLOCK) ? state.get(DrakePedestal.FACING).asRotation() : 0;
+        var at = DrakePedestal.isPedestal(state) ? DrakePedestal.position(home, state) : Vec3d.ofBottomCenter(home.up());
+        float yaw = DrakePedestal.isPedestal(state) ? state.get(DrakePedestal.FACING).asRotation() : 0;
         refreshPositionAndAngles(at.x, at.y, at.z, yaw, 0); bodyYaw = headYaw = yaw;
         setCustomName(Text.translatable("entity.ssc-extras.drake_worker.designation", GolemDesignations.suffix(getRandom())));
     }

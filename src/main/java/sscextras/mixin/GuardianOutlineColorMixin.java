@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 public abstract class GuardianOutlineColorMixin {
     @Inject(method="getTeamColorValue",at=@At("HEAD"),cancellable=true)
     private void guardianColor(CallbackInfoReturnable<Integer> cir) {
-        int color=sscextras.client.GuardianClient.outline((Entity)(Object)this);
+        int color=sscextras.client.EntityOutlines.color((Entity)(Object)this);
         if(color>=0) cir.setReturnValue(color);
     }
     @Inject(method="changeLookDirection",at=@At("HEAD"),cancellable=true)

@@ -92,6 +92,6 @@ public final class FarmEquipment {
         }
         player.stopRiding(); player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
         player.teleport(world, destination.x, destination.y, destination.z, player.getYaw(), player.getPitch());
-        player.sendMessage(Text.translatable("message.ssc-extras.farm.boundary"), true);
+        player.sendMessage(FarmText.text(player, "boundary"), true);
     }
 }

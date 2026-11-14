@@ -27,6 +27,10 @@ public final class MentalPerception {
         var client = MinecraftClient.getInstance();
         return client.isOnThread() && client.player != null && !PlayerMind.check(client.player, MentalContext.item(MentalContext.Action.READ, stack)).allowed();
     }
+    public static Text knownItemName(ItemStack stack) {
+        var client = MinecraftClient.getInstance();
+        return client.isOnThread() && client.player != null ? sscextras.farm.FarmText.itemName(client.player, stack) : null;
+    }
     public static boolean unreadableScreen() {
         var client = MinecraftClient.getInstance();
         if (!client.isOnThread() || client.player == null || !(client.currentScreen instanceof HandledScreen<?> screen)

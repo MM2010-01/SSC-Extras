@@ -17,6 +17,38 @@ import sscextras.events.VillagerWork;
 /** One event coordinator, admitted only by a completed farm capture. */
 public final class FarmConversions {
     private FarmConversions() { }
+    private static final Map<ServerPlayerEntity, Map<String, Long>> HINT_TIMES = new WeakHashMap<>();
+    private static final Set<String> REPEATED_HINTS = Set.of("pursuit_lost", "pursuit_found", "pursuit_escaped",
+            "escape_spotted", "escape_marked", "farmhouse_spotted", "escort_wait");
+    /** Completed morphs bypass training; their existing preparation checkpoints remain intact. */
+    public static boolean toChamber(ServerPlayerEntity player, FarmSite farm) {
+        return sscextras.bodymorph.MoldedDrake.complete(player) && !sscextras.petrification.Petrification.stone(player);
+    }
+    /** Incomplete morphs can enter training without a previous farm admission. */
+    public static boolean returnToPen(ServerPlayerEntity player, FarmSite farm) {
+        if (sscextras.golem.DrakeGolem.is(player) || sscextras.petrification.Petrification.stone(player) || toChamber(player, farm)) return false;
+        if (sscextras.bodymorph.MoldedDrake.active(player)) return true;
+        var data = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        return data != null && farm.equals(data.farm) && data.world.equals(player.getWorld().getRegistryKey())
+                && (data.trainingStep >= 1 || data.fittingAction >= 8 || data.ritual != null);
+    }
+    public static boolean deliveredToPen(ServerPlayerEntity player, FarmSite farm) {
+        if (!returnToPen(player, farm) || !detained(player, farm)) return false;
+        delivered(player, farm);
+        var state = FarmConversionState.get(player.getServer()); var data = state.admissions.get(player.getUuid());
+        if (!farm.equals(data.farm) || !data.world.equals(player.getWorld().getRegistryKey())) return false;
+        if (data.run != null) { data.run.finish(); data.run = null; }
+        data.trainingStep = 2; data.ritual = null; state.markDirty(); return true;
+    }
+    public static boolean deliveredToChamber(ServerPlayerEntity player, FarmSite farm) {
+        if (!toChamber(player, farm) || !FarmChamber.contains(player, farm)) return false;
+        delivered(player, farm);
+        var state = FarmConversionState.get(player.getServer()); var data = state.admissions.get(player.getUuid());
+        if (!farm.equals(data.farm) || !data.world.equals(player.getWorld().getRegistryKey())) return false;
+        if (data.run != null) { data.run.finish(); data.run = null; }
+        data.trainingStep = 2; data.ritual = new sscextras.rituals.RitualProgress();
+        state.markDirty(); return FarmChamber.tie(player, farm);
+    }
     /** A purchased/earned eye seal uses the same saved ritual at the worker's current farm station. */
     public static boolean requestBlinding(ServerPlayerEntity player, FarmSite farm) {
         var state = FarmConversionState.get(player.getServer()); var binding = FarmEquipment.collar(player);
@@ -39,10 +71,23 @@ public final class FarmConversions {
     }
     public static boolean deliveredToPedestal(ServerPlayerEntity player,FarmSite farm,BlockPos pedestal) {
         if(!FarmStalls.assign(player,farm,pedestal))return false;
+        // The common delivery callback counts a golem's strike exactly once, after physical arrival.
+        if(sscextras.golem.DrakeGolem.is(player))return true;
         delivered(player,farm);var state=FarmConversionState.get(player.getServer());var data=state.admissions.get(player.getUuid());
-        if(data==null)return false;data.trainingStep=0;state.markDirty();FarmStalls.syncName(player);return true;
+        if(data==null)return false;
+        if(data.run!=null){data.run.finish();data.run=null;}
+        if(data.ritual==null)data.trainingStep=0;
+        state.markDirty();FarmStalls.syncName(player);return true;
     }
-    public static void hint(ServerPlayerEntity player, String line) { player.sendMessage(Text.translatable("message.ssc-extras.farm." + line), false); }
+    public static void hint(ServerPlayerEntity player, String line) {
+        if (REPEATED_HINTS.contains(line)) {
+            long now = player.getWorld().getTime();
+            var times = HINT_TIMES.computeIfAbsent(player, p -> new HashMap<>()); var last = times.get(line);
+            if (last != null && now >= last && now - last < 60 * 20) return;
+            times.put(line, now);
+        }
+        player.sendMessage(FarmText.text(player, line), false);
+    }
     public static List<VillagerEntity> residents(ServerWorld world, FarmSite farm) {
         var result = new ArrayList<VillagerEntity>();
         for (var villager : world.getEntitiesByClass(VillagerEntity.class, farm.area(), v -> v.isAlive() && !v.isBaby()
@@ -54,13 +99,14 @@ public final class FarmConversions {
         }
         return result;
     }
-    public static boolean detained(ServerPlayerEntity player, FarmSite farm) {
+    public static boolean detained(net.minecraft.entity.Entity player, FarmSite farm) {
         var area = new Box(farm.at(DrakeFarmLayout.WAITING_MIN), farm.at(DrakeFarmLayout.WAITING_MAX).add(1,5,1));
-        return area.expand(1,0,1).contains(player.getPos());
+        return area.contains(player.getPos());
     }
     public static void register() {
         ServerTickEvents.END_SERVER_TICK.register(FarmConversions::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            FarmDiscipline.clear(handler.player);
             FarmLabor.interrupt(handler.player);
             var data = FarmConversionState.get(server).admissions.get(handler.player.getUuid());
             if (data != null && data.run != null) { data.run.finish(); data.run = null; }
@@ -108,16 +154,17 @@ public final class FarmConversions {
             }
             var farmCollar = data.blinding ? FarmEquipment.collar(player) : null;
             boolean invalid = !player.isAlive() || player.isCreative() || !player.getWorld().getRegistryKey().equals(data.world)
-                    || data.ritual == null && (player.isSpectator() || (data.trainingStep>=0&&data.trainingStep<2
-                        ? !data.farm.contains(player.getBlockPos()) : !detained(player, data.farm)))
+                    || data.ritual == null && (player.isSpectator() || !data.farm.pursuitRange(player.getPos()))
                     || data.blinding && (player.isSpectator() || !sscextras.golem.DrakeGolem.is(player)
                         || !(data.service ? data.farm.contains(player.getBlockPos()) : detained(player, data.farm)) || farmCollar == null
                         || !data.world.equals(farmCollar.world()) || !data.farm.equals(farmCollar.farm()));
             if (invalid) {
                 if (data.run != null) data.run.finish();
+                FarmDiscipline.clear(player);
                 iterator.remove(); state.markDirty(); continue;
             }
             if (data.run != null && data.run.status() == NpcEvent.Status.FINISHED) data.run = null;
+            if (data.ritual == null && FarmDiscipline.trainingEscape(player, data)) continue;
             if (data.ritual != null && data.ritual.finished()) {
                 if (data.run != null) data.run.finish();
                 if (data.activated && (server.getTicks() % 100 != 0 || !FarmStalls.assign(player, data.farm))) continue;
@@ -131,7 +178,10 @@ public final class FarmConversions {
                     iterator.remove(); state.markDirty(); hint(player, "interrupted"); continue;
                 }
             }
-            if (data.run instanceof FarmFittingEvent fitting) fitting.tick();
+            if (data.run instanceof FarmFittingEvent fitting) {
+                fitting.tick();
+                if (fitting.cancelled()) { iterator.remove(); state.markDirty(); }
+            }
             else if (data.run instanceof FarmTrainingEvent training) training.tick();
             else if (data.run instanceof FarmGolemRitual ritual) ritual.tick();
             else if (data.run instanceof FarmBlindingRitual blinding) blinding.tick();

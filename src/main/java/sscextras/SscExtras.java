@@ -8,6 +8,7 @@ public final class SscExtras implements ModInitializer {
         sscextras.collar.AccessoryEquipment.requireBackend();
         SscExtrasConfig.load();
         SscExtrasGameRules.register();
+        sscextras.player.TrackedComponentSync.register();
         sscextras.player.FormLifecycle.register();
         sscextras.player.EmptySlot.register();
         ConfiguredLootChance.register();

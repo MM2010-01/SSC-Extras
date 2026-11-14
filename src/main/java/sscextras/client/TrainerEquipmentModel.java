@@ -12,7 +12,12 @@ public final class TrainerEquipmentModel {
         limb(m,b,light,root,arm,left,changed,ground,quad,false);
     }
     public void limb(MatrixStack m, VertexConsumerProvider b, int light, ModelPart root, boolean arm, boolean left, boolean changed, boolean ground, boolean quad, boolean claws) {
+        limb(m,b,light,root,arm,left,changed,ground,quad,claws,0,1);
+    }
+    /** Temporary fitting pose: thread along the limb axis through its expanded cuffs, then close in place. */
+    public void limb(MatrixStack m, VertexConsumerProvider b, int light, ModelPart root, boolean arm, boolean left, boolean changed, boolean ground, boolean quad, boolean claws, float slide, float opening) {
         m.push(); root.rotate(m);
+        m.translate(0,slide/16,0);m.scale(opening,1,opening);
         if (changed) {
             float sideReach=2.62f;
             for(String name:new String[]{"upper","lower","pastern"})

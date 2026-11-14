@@ -9,6 +9,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sscextras.client.GuardianClient;
 @Mixin(Camera.class)
 public abstract class GuardianCameraMixin {
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(method="update",at=@At(value="INVOKE",target="Lnet/minecraft/entity/LivingEntity;isSleeping()Z"))
+    private boolean guardianRestCamera(net.minecraft.entity.LivingEntity entity,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> original) {
+        return original.call(entity) && !(entity instanceof net.minecraft.entity.player.PlayerEntity player
+                && sscextras.guardian.GuardianSleep.statue(player));
+    }
     @Shadow protected abstract void setPos(Vec3d pos);
     @Shadow protected abstract void setRotation(float yaw,float pitch);
     @Inject(method="update",at=@At(value="INVOKE",target="Lnet/minecraft/client/render/Camera;setPos(DDD)V",ordinal=0,shift=At.Shift.AFTER))

@@ -21,6 +21,12 @@ public final class FarmStorage {
     public record Destination(BlockPos chest, Vec3d stand, boolean create) { }
     private FarmStorage() { }
     public static FarmResidentData data(VillagerEntity villager) { return ((FarmResidentData.Owner)villager).sscExtras$farmResident(); }
+    /** Command tags are server-only; native tracking lets the client recognize the same farm interaction. */
+    public static boolean isFarmer(net.minecraft.entity.Entity entity) {
+        return entity instanceof VillagerEntity villager && (entity.getWorld().isClient
+                ? ((FarmResidentData.Owner)villager).sscExtras$farmTrader()
+                : villager.getCommandTags().contains("ssc_extras_farm_farmer") && data(villager).farm != null);
+    }
     private static boolean modern(VillagerEntity villager) {
         var farm = data(villager).farm;
         return villager.getCommandTags().contains(FarmPlots.LAYOUT_TAG)
@@ -29,6 +35,7 @@ public final class FarmStorage {
     public static BlockPos[] chests(VillagerEntity villager) { return modern(villager) ? DrakeFarmLayout.CHESTS : CHESTS; }
     public static void identify(VillagerEntity villager, FarmSite farm, int room) {
         var data = data(villager); data.farm = farm; data.room = room;
+        ((FarmResidentData.Owner)villager).sscExtras$farmTrader(farm != null);
     }
     /** Upgrade older tagged farmers through a loaded farm witness; the nearest authored room is the fallback. */
     public static void identify(VillagerEntity villager, FarmSite farm) {

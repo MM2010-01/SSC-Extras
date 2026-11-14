@@ -24,7 +24,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     private final Map<String, ModelPart> joints = new LinkedHashMap<>();
     private final Map<String, Matrix4f> transforms = new LinkedHashMap<>();
     private record JointFrame(Vector3f pivot, Quaternionf basis, Vector3f scale) { }
-    private final Map<String, JointFrame> frames = new LinkedHashMap<>();
+    private final Map<String, JointFrame> frames;
     private AbstractClientPlayerEntity player;
     private VertexConsumerProvider buffers;
     private float delta;
@@ -32,7 +32,10 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
 
     public DrakeGolemPlayerModel() { this(load()); }
     private DrakeGolemPlayerModel(RiggedMesh mesh) {
-        super(emptyRoot()); this.mesh = mesh; eyelessHead = load("drake_golem_eyeless");
+        this(mesh, frames(mesh));
+    }
+    private DrakeGolemPlayerModel(RiggedMesh mesh, Map<String, JointFrame> frames) {
+        super(root(mesh, frames)); this.mesh = mesh; this.frames = frames; eyelessHead = load("drake_golem_eyeless");
         var glowTextures=new ArrayList<net.minecraft.util.Identifier>();
         for(boolean weathered:new boolean[]{false,true})for(boolean active:new boolean[]{false,true})
             glowTextures.add(DrakeGolem.id("textures/golem/drake_golem"+(weathered?"_weathered":"")+(active?"":"_runes_off")+"_emission.png"));
@@ -46,11 +49,11 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         });
         for(String name:List.of("left_front_paw","right_front_paw","left_hock","right_hock"))
             moldSurfaces.put(name,TrainerMeshMolds.prepare(mesh.bones.get(name).parts()));
-        prepareFrames();
         restraints = new DrakeGolemRestraints(this);
         applyPose(Map.of(), 0);
     }
-    private void prepareFrames() {
+    private static Map<String, JointFrame> frames(RiggedMesh mesh) {
+        var frames = new LinkedHashMap<String, JointFrame>();
         for (var bone : mesh.bones.values())
             frames.put(bone.name(), new JointFrame(new Vector3f(bone.pivot()), new Quaternionf(), new Vector3f(1)));
         // The native torso runs from the chest toward the pelvis. Exclude the
@@ -64,7 +67,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
             String name = "biped"+side+(front?"Arm":"Leg");
             String end = side.toLowerCase(java.util.Locale.ROOT)+(front?"_forearm":"_hind_shin");
             var bone = mesh.bones.get(name);
-            var basis = new Quaternionf().rotationTo(new Vector3f(0,1,0), rest(end).sub(bone.pivot()).normalize());
+            var basis = new Quaternionf().rotationTo(new Vector3f(0,1,0), new Vector3f(mesh.bones.get(end).pivot()).sub(bone.pivot()).normalize());
             var inverse = new Quaternionf(basis).conjugate();
             var min = new Vector3f(Float.POSITIVE_INFINITY); var max = new Vector3f(Float.NEGATIVE_INFINITY);
             for (var part : bone.parts()) for (int i=0; i<part.vertices().length; i+=8) {
@@ -74,6 +77,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
             frames.put(name, new JointFrame(new Vector3f(bone.pivot()), basis, max.sub(min).div(.25f,.75f,.25f)));
         }
         frames.get("bipedHead").scale().set(1.08f,.62f,1.25f);
+        return frames;
     }
     private static RiggedMesh load() {
         return load("drake_golem");
@@ -82,11 +86,16 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         try { return RiggedMesh.load(DrakeGolem.id("golem/"+name+".json"), DrakeGolem.id("textures/golem/")); }
         catch (IOException exception) { throw new IllegalStateException("Missing Drake Golem player rig", exception); }
     }
-    private static ModelPart emptyRoot() {
+    private static ModelPart root(RiggedMesh mesh, Map<String, JointFrame> frames) {
         var children = new LinkedHashMap<String, ModelPart>();
         for (String name : List.of("head","hat","body","right_arm","left_arm","right_leg","left_leg",
                 "ear","cloak","left_sleeve","right_sleeve","left_pants","right_pants","jacket"))
             children.put(name, new ModelPart(List.of(), Map.of()));
+        var nativeNames = List.of("body", "head", "left_arm", "right_arm", "left_leg", "right_leg");
+        for (int i = 0; i < PLAYER_JOINTS.size(); i++) {
+            var name = PLAYER_JOINTS.get(i); var frame = frames.get(name);
+            children.put(nativeNames.get(i), attachmentPart(mesh.bones.get(name).parts(), frame.pivot(), frame.basis(), frame.scale()));
+        }
         return new ModelPart(List.of(), children);
     }
     @Override public void prepare(AbstractClientPlayerEntity player, VertexConsumerProvider buffers) { this.player = player; this.buffers = buffers; }

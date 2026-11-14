@@ -44,7 +44,8 @@ public final class MentalProgression {
             index += direction;
             Text hint = direction > 0 ? SentientCatalyst.hint(index)
                     : sscextras.goggles.HypnoGoggles.fallingHint(player,
-                        Text.translatable("message.ssc-extras.int.falling." + IntLevel.fromOrdinal(index).id()))
+                        Text.translatable("message.ssc-extras.int.falling." + (index == 0 && sscextras.golem.DrakeGolem.is(player)
+                                ? "drone" : IntLevel.fromOrdinal(index).id())))
                         .copy().formatted(Formatting.LIGHT_PURPLE).styled(style -> style.withInsertion("ssc-extras:mental_hint"));
             player.sendMessage(hint, false);
         }

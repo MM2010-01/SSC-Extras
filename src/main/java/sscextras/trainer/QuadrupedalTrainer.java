@@ -306,9 +306,8 @@ public final class QuadrupedalTrainer {
         int previousHands = state.handsQuad, previousFeet = state.feetQuad;
         if ((worn & (HANDS | FEET)) != 0 && fit(player) == Fit.SUITABLE) {
             // Mounted transport, swimming, flying and teleports do not train a walking gait.
-            boolean moving = state.moving && player.isOnGround();
-            int mode = !moving ? 0 : player.isSprinting() || player.isSneaking() ? 2 : 1;
-            var rate = sscextras.bodymorph.MorphTraining.rate(MOLD.rate(player, mode));
+            int mode = trainingActivity(player);
+            var rate = sscextras.bodymorph.MorphTraining.rate(trainingRate(player));
             state.activityTicks[mode] += sscextras.bodymorph.MorphTraining.clockTicks(player);
             if (state.activityTicks[mode] >= rate.interval()) {
                 int steps = state.activityTicks[mode] / rate.interval();
@@ -333,6 +332,11 @@ public final class QuadrupedalTrainer {
         if (state.handsQuad != previousHands || state.feetQuad != previousFeet) refresh(player);
         if (sscextras.player.PlayerMouth.preventsUse(player, player.getActiveItem())) player.clearActiveItem();
     }
+    /** One activity policy for the paw molds and the accompanying draconic stretchers. */
+    public static int trainingActivity(PlayerEntity player) {
+        return !TrainerState.get(player).moving || !player.isOnGround() ? 0 : player.isSprinting() || player.isSneaking() ? 2 : 1;
+    }
+    public static sscextras.bodymorph.MorphRate trainingRate(PlayerEntity player) { return MOLD.rate(player, trainingActivity(player)); }
     private static void advance(ServerPlayerEntity player, int amount, boolean molds) {
         var state = TrainerState.get(player);
         int trained = molds ? equipment(player) : HANDS | FEET;

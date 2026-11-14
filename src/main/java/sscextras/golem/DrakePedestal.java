@@ -24,7 +24,7 @@ import net.minecraft.world.*;
 import sscextras.block.PlatformFootprint;
 
 /** A low, elongated rune slab. The real Golem and its existing power own rest and reserve. */
-public final class DrakePedestal extends Block {
+public class DrakePedestal extends Block {
     public static final double HEIGHT = .25, RECHARGE_PER_TICK = .025;
     public static final IntProperty PART = IntProperty.of("part", 0, 7);
     public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
@@ -33,7 +33,7 @@ public final class DrakePedestal extends Block {
     public static final BlockItem ITEM = new BlockItem(BLOCK, new Item.Settings());
     private static final VoxelShape SHAPE = createCuboidShape(0, 0, 0, 16, 4, 16);
 
-    private DrakePedestal() {
+    protected DrakePedestal() {
         super(Settings.create().mapColor(MapColor.STONE_GRAY).strength(3.5f, 9).requiresTool().sounds(BlockSoundGroup.STONE).nonOpaque());
         setDefaultState(getStateManager().getDefaultState().with(PART, 0).with(FACING, Direction.NORTH));
     }
@@ -41,13 +41,15 @@ public final class DrakePedestal extends Block {
         Registry.register(Registries.BLOCK, DrakeGolem.id("drake_pedestal"), BLOCK);
         Registry.register(Registries.ITEM, DrakeGolem.id("drake_pedestal"), ITEM);
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.FUNCTIONAL).register(entries -> entries.add(ITEM));
+        CursedDrakePedestal.register();
     }
     @Override protected void appendProperties(StateManager.Builder<Block, BlockState> builder) { builder.add(PART, FACING); }
     public static BlockPos corner(BlockPos pos, BlockState state) { return FOOTPRINT.corner(pos, state); }
     public static BlockPos part(BlockPos corner, BlockState state, int part) { return FOOTPRINT.part(corner, state, part); }
+    public static boolean isPedestal(BlockState state) { return state.getBlock() instanceof DrakePedestal; }
     public static boolean intact(World world, BlockPos corner) {
         var state = world.getBlockState(corner);
-        return state.isOf(BLOCK) && state.get(PART) == 0 && FOOTPRINT.intact(world, corner, state);
+        return isPedestal(state) && state.get(PART) == 0 && FOOTPRINT.intact(world, corner, state);
     }
     public static Vec3d position(BlockPos corner, BlockState state) {
         var front = state.get(FACING);
@@ -57,7 +59,7 @@ public final class DrakePedestal extends Block {
     public static BlockPos beneath(PlayerEntity player) {
         var pos = BlockPos.ofFloored(player.getX(), player.getY() - .05, player.getZ());
         var state = player.getWorld().getBlockState(pos);
-        if (!state.isOf(BLOCK)) return null;
+        if (!isPedestal(state)) return null;
         var corner = corner(pos, state);
         return Math.abs(player.getY() - corner.getY() - HEIGHT) < .05 && intact(player.getWorld(), corner) ? corner : null;
     }
@@ -88,7 +90,7 @@ public final class DrakePedestal extends Block {
         super.onStateReplaced(state, world, pos, next, moved);
         if (!state.isOf(next.getBlock())) FOOTPRINT.removeOthers(world, pos, state);
     }
-    @Override public List<ItemStack> getDroppedStacks(BlockState state, LootContextParameterSet.Builder builder) { return List.of(ITEM.getDefaultStack()); }
+    @Override public List<ItemStack> getDroppedStacks(BlockState state, LootContextParameterSet.Builder builder) { return List.of(asItem().getDefaultStack()); }
     @Override public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) { return SHAPE; }
     @Override public boolean canPathfindThrough(BlockState state, BlockView world, BlockPos pos, net.minecraft.entity.ai.pathing.NavigationType type) { return false; }
     @Override public BlockState rotate(BlockState state, BlockRotation rotation) { return state.with(FACING, rotation.rotate(state.get(FACING))); }
