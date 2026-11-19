@@ -63,7 +63,10 @@ public final class FarmMaintenance {
     public static BlockState expected(ServerWorld world, FarmSite farm, BlockPos pos) {
         if (!farm.contains(pos)) return null;
         var local = pos.subtract(farm.origin());
-        return tile(world, farm, local.getX() / 16, local.getZ() / 16).blocks.get(new BlockPos(local.getX() % 16, local.getY(), local.getZ() % 16));
+        var state = tile(world, farm, local.getX() / 16, local.getZ() / 16).blocks.get(new BlockPos(local.getX() % 16, local.getY(), local.getZ() % 16));
+        // Once a plot opens its crop cells belong to the farmer, including former lamp positions.
+        if (state != null && state.isOf(Blocks.LANTERN) && FarmFields.at(world, farm, pos) != null) return null;
+        return state;
     }
     public static boolean damaged(ServerWorld world, FarmSite farm, BlockPos pos) {
         if (!world.isChunkLoaded(pos)) return false;

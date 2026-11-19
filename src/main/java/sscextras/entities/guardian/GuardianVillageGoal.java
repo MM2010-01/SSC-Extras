@@ -31,12 +31,6 @@ final class GuardianVillageGoal extends Goal {
         if (attackCooldown > 0) attackCooldown--;
         if (routeCooldown > 0) routeCooldown--;
         if (captureCooldown > 0) captureCooldown--;
-        if (guardian.farm() != null && guardian.offender == null && world.getTime() % 20 == 0) {
-            world.getEntitiesByClass(net.minecraft.entity.mob.MobEntity.class, guardian.farm().area(),
-                    mob -> mob.isAlive() && mob.getTarget() instanceof net.minecraft.entity.passive.VillagerEntity villager
-                            && guardian.farm().contains(villager.getBlockPos()) && !mob.isTeammate(guardian))
-                    .stream().findFirst().ifPresent(mob -> sscextras.events.farm.FarmProtection.offence(world, mob, mob.getTarget().getBlockPos()));
-        }
         var offender = guardian.offender == null ? null : world.getEntity(guardian.offender);
         var target = offender instanceof net.minecraft.entity.LivingEntity living ? living : null;
         if (target != null && (guardian.recharging() || !target.isAlive() || target.isSpectator()

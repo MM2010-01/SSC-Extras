@@ -3,6 +3,9 @@ package sscextras.events.farm;
 import java.util.Comparator;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
+import net.minecraft.entity.mob.Monster;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -58,12 +61,38 @@ public final class FarmProtection {
         return respond(player, guards);
     }
     private static boolean respond(LivingEntity offender, java.util.List<GuardianShellEntity> guardians) {
+        return respond(offender, guardians, guard -> true);
+    }
+    private static boolean respond(LivingEntity offender, java.util.List<GuardianShellEntity> guardians,
+            java.util.function.Predicate<GuardianShellEntity> eligible) {
         // One defender owns each response; shared event assignments prevent duplicate grabs.
         if (guardians.stream().anyMatch(g -> g.respondingTo(offender))) return false;
-        var guard = guardians.stream().filter(GuardianShellEntity::canRespond)
+        var guard = guardians.stream().filter(GuardianShellEntity::canRespond).filter(eligible)
                 .min(Comparator.comparingDouble(g -> g.squaredDistanceTo(offender))).orElse(null);
         if (guard == null) return false;
         guard.alarm(offender); return guard.respondingTo(offender);
+    }
+    /** Farm residents share one alarm per threat, including when a resting Guardian sees a monster. */
+    public static void observeMobs(GuardianShellEntity witness) {
+        var farm = witness.farm();
+        if (farm == null || !witness.canRespond() || !(witness.getWorld() instanceof ServerWorld world)) return;
+        var mobs = world.getEntitiesByClass(MobEntity.class, farm.area(), mob -> mob.isAlive()
+                && farm.contains(mob.getBlockPos()) && !mob.isTeammate(witness)
+                && (mob instanceof Monster || threatensVillager(mob, farm)));
+        if (mobs.isEmpty()) return;
+        mobs.sort(Comparator.comparing((MobEntity mob) -> !threatensVillager(mob, farm))
+                .thenComparingDouble(witness::squaredDistanceTo));
+        var guards = world.getEntitiesByClass(GuardianShellEntity.class, farm.area().expand(32),
+                guard -> farm.equals(guard.farm()));
+        for (var mob : mobs) {
+            boolean attacking = threatensVillager(mob, farm);
+            if (!attacking && !witness.seesFarmTarget(mob)) continue;
+            if (respond(mob, guards, guard -> !guard.isTeammate(mob) && !guard.placedStatue()
+                    && !guard.isAiDisabled() && (attacking || guard.seesFarmTarget(mob)))) return;
+        }
+    }
+    private static boolean threatensVillager(MobEntity mob, FarmSite farm) {
+        return mob.getTarget() instanceof VillagerEntity villager && farm.contains(villager.getBlockPos());
     }
     /** Actual sight admits visiting Drake Morphs and retains the authored farmhouse intrusion rule. */
     public static void observePlayers(GuardianShellEntity witness) {

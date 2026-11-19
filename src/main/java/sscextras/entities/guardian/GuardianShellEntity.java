@@ -276,8 +276,10 @@ public final class GuardianShellEntity extends PathAwareEntity {
                 pursuit = null;
             }
             // Resting stone bodies skip movement AI, but their existing sight alarm must still wake them.
-            if (farm != null && offender == null && !placedStatue && !isAiDisabled() && getWorld().getTime() % 20 == 0)
+            if (farm != null && offender == null && !placedStatue && !isAiDisabled() && getWorld().getTime() % 20 == 0) {
                 sscextras.events.farm.FarmProtection.observePlayers(this);
+                sscextras.events.farm.FarmProtection.observeMobs(this);
+            }
             awake(powered() && !placedStatue && GuardianCores.id(core) == null && (capture != null || offender != null && getWorld().getTime() <= alertUntil
                     && !recharging || !atHome || !sentry && !getWorld().isDay() && !recharging));
         }

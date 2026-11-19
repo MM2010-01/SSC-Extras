@@ -15,6 +15,7 @@ import sscextras.entities.golem.DrakeWorkerEntity;
 import sscextras.structures.farm.DrakeFarmLayout;
 import sscextras.structures.farm.FarmSite;
 import sscextras.structures.farm.FarmFields;
+import sscextras.structures.farm.FarmMaintenance;
 
 /** Shared land belongs to a farm, not one player. Existing farms retain their six planted fields. */
 public final class FarmPlots {
@@ -95,22 +96,40 @@ public final class FarmPlots {
         var max = farm.at(new BlockPos(field.x1(), 2, field.z1()));
         if (!world.getOtherEntities(null, new Box(min.up(), max.add(1, 4, 1)), e -> e.isAlive() && !e.isSpectator()).isEmpty()) return Purchase.BLOCKED;
         var old = new java.util.LinkedHashMap<BlockPos, BlockState>();
+        var lanterns = new java.util.LinkedHashMap<BlockPos, BlockState>();
         for (var p : BlockPos.iterate(min, max)) {
             if (!world.isChunkLoaded(p) || !world.getWorldBorder().contains(p) || !soil(world.getBlockState(p))
-                    || world.getBlockEntity(p) != null || !world.isAir(p.up()) || !world.isAir(p.up(2)) || !world.isAir(p.up(3))
+                    || world.getBlockEntity(p) != null || !world.isAir(p.up(2)) || !world.isAir(p.up(3))
                     || (payer instanceof ServerPlayerEntity player ? !player.canModifyBlocks() || !world.canPlayerModifyAt(player, p)
                         : !world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING))) return Purchase.BLOCKED;
+            var above = p.up();
+            var light = world.getBlockState(above);
+            if (!light.isAir()) {
+                if (!light.isOf(Blocks.LANTERN) || !light.equals(FarmMaintenance.expected(world, farm, above))) return Purchase.BLOCKED;
+                lanterns.put(above, light);
+            }
             old.put(p.toImmutable(), world.getBlockState(p));
+        }
+        // Remove the lamps before converting their supports so neighbor updates cannot drop lantern items.
+        for (var pos : lanterns.keySet()) {
+            if (!world.setBlockState(pos, Blocks.AIR.getDefaultState(), Block.NOTIFY_ALL)) {
+                lanterns.forEach((at, before) -> world.setBlockState(at, before, Block.NOTIFY_ALL));
+                return Purchase.BLOCKED;
+            }
         }
         for (var p : old.keySet()) {
             var state = field.irrigation(p.getX() - farm.origin().getX()) ? Blocks.WATER.getDefaultState()
                     : Blocks.FARMLAND.getDefaultState().with(FarmlandBlock.MOISTURE, 7);
             if (!world.setBlockState(p, state, Block.NOTIFY_ALL)) {
-                old.forEach((pos, before) -> world.setBlockState(pos, before, Block.NOTIFY_ALL)); return Purchase.BLOCKED;
+                old.forEach((pos, before) -> world.setBlockState(pos, before, Block.NOTIFY_ALL));
+                lanterns.forEach((pos, before) -> world.setBlockState(pos, before, Block.NOTIFY_ALL));
+                return Purchase.BLOCKED;
             }
         }
         if (!FarmLabor.pay(payer, account, cost)) {
-            old.forEach((pos, before) -> world.setBlockState(pos, before, Block.NOTIFY_ALL)); return Purchase.CANNOT_AFFORD;
+            old.forEach((pos, before) -> world.setBlockState(pos, before, Block.NOTIFY_ALL));
+            lanterns.forEach((pos, before) -> world.setBlockState(pos, before, Block.NOTIFY_ALL));
+            return Purchase.CANNOT_AFFORD;
         }
         progress.unlocked++; FarmConversionState.get(world.getServer()).markDirty();
         return Purchase.BOUGHT;
