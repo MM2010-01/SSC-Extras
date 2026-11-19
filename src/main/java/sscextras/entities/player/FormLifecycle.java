@@ -22,6 +22,9 @@ public final class FormLifecycle {
         TrackedComponentSync.include(sscextras.entities.guardian.GuardianComponents.KEY, entity -> entity instanceof net.minecraft.entity.player.PlayerEntity);
         SSCEvent.FORM_CHANGE_START.register((player, oldForm, newForm) -> {
             sscextras.entities.player.diet.NativeDiet.beginChange(player, oldForm, newForm);
+            if (!FormUtils.isFormEqual(oldForm, newForm)
+                    && (oldForm == null || oldForm.getFormGroup() == null || oldForm.getFormGroup() != newForm.getFormGroup()))
+                sscextras.items.potions.SizePotion.reset(player);
             // SSC has already stored newForm here. Always use the event's oldForm for change detection.
             DrakeSoulbinding.formChanged(player, oldForm, newForm);
             if (!FormUtils.isFormEqual(oldForm, newForm)

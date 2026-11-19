@@ -19,6 +19,7 @@ import sscextras.items.goggles.HypnoGoggles;
 import sscextras.blocks.pedestal.CursedPedestalBlockEntity;
 import sscextras.blocks.pedestal.PedestalFitting;
 import sscextras.items.morph.Clawthorn;
+import sscextras.items.potions.SizePotion;
 
 /** The fitting tool and transparent feed follow the same posed player joints as the worn equipment. */
 public final class CursedPedestalRenderer {
@@ -38,7 +39,7 @@ public final class CursedPedestalRenderer {
                        VertexConsumerProvider buffers, int light, float delta) {
         if (!FarmPresentation.cursed(player)) return;
         int action = FarmPresentation.action(player);
-        float ticks = FarmPresentation.actionTicks(player) + delta;
+        float ticks = FarmPresentation.actionTicks(player,delta);
         if (action < CursedPedestalBlockEntity.TUBE) fit(model, player, matrices, buffers, light, action, ticks);
         else feed(model, player, matrices, buffers, light, action, ticks);
     }
@@ -96,21 +97,37 @@ public final class CursedPedestalRenderer {
     public static Vector3f tubeBase(net.minecraft.entity.player.PlayerEntity player) {
         return FarmFittingPose.pedestalPoint(player,14,1,-18);
     }
+    public static Vector3f[] tubePath(PlayerEntityModel<?> model,net.minecraft.entity.player.PlayerEntity player,float attach) {
+        var mouth=mouth(model,player);var base=tubeBase(player);
+        return new Vector3f[]{base,new Vector3f(base.x,mouth.y-4,mouth.z-7),
+                new Vector3f(mouth.x,mouth.y-4,mouth.z-7),new Vector3f(mouth).add(0,0,-7*(1-attach))};
+    }
+    /** Transport the square section through each bend and intersect it with the shared miter plane.
+     * Each segment keeps parallel edges and planar walls; adjacent segments use identical corners. */
+    public static Vector3f[][] tubeRings(Vector3f[] path) {
+        var direction=new Vector3f(path[1]).sub(path[0]).normalize();
+        var rotation=new Quaternionf().rotationTo(new Vector3f(0,1,0),direction);
+        var x=new Vector3f(1,0,0).rotate(rotation);var z=new Vector3f(0,0,1).rotate(rotation);
+        var rings=new Vector3f[path.length][2];rings[0]=new Vector3f[]{new Vector3f(x),new Vector3f(z)};
+        for(int i=1;i<path.length-1;i++) {
+            var next=new Vector3f(path[i+1]).sub(path[i]).normalize();
+            float divisor=1+direction.dot(next);
+            rings[i][0]=new Vector3f(x).fma(-x.dot(next)/divisor,direction);
+            rings[i][1]=new Vector3f(z).fma(-z.dot(next)/divisor,direction);
+            rotation.rotationTo(direction,next);x.rotate(rotation);z.rotate(rotation);direction.set(next);
+        }
+        rings[path.length-1]=new Vector3f[]{x,z};return rings;
+    }
     private void feed(PlayerEntityModel<?> model, AbstractClientPlayerEntity player, MatrixStack m,
                       VertexConsumerProvider b, int light, int action, float ticks) {
-        var mouth=mouth(model,player);
-        var base=tubeBase(player);
         float attach=action==CursedPedestalBlockEntity.TUBE?MathHelper.clamp(ticks/CursedPedestalBlockEntity.TUBE_TICKS,0,1):1;
-        var nozzle=new Vector3f(mouth).add(0,0,-7*(1-attach));
-        var path=new Vector3f[]{base,new Vector3f(base.x,mouth.y-4,mouth.z-7),new Vector3f(mouth.x,mouth.y-4,mouth.z-7),nozzle};
-        var rings=new Quaternionf[path.length];
-        for(int i=0;i<path.length;i++) {
-            var incoming=new Vector3f(path[Math.max(1,i)]).sub(path[Math.max(0,i-1)]).normalize();
-            var outgoing=new Vector3f(path[Math.min(path.length-1,i+1)]).sub(path[Math.min(path.length-2,i)]).normalize();
-            rings[i]=new Quaternionf().rotationTo(new Vector3f(0,1,0),incoming.add(outgoing).normalize());
-        }
+        var path=tubePath(model,player,attach);var rings=tubeRings(path);
         float total=0; for(int i=1;i<path.length;i++) total+=path[i-1].distance(path[i]);
-        float fill=action==CursedPedestalBlockEntity.POTION?MathHelper.clamp(ticks/CursedPedestalBlockEntity.DOSE_TICKS,0,1)
+        boolean sizing=action==CursedPedestalBlockEntity.ENLARGE || action==CursedPedestalBlockEntity.SHRINK;
+        int color=action==CursedPedestalBlockEntity.ENLARGE?SizePotion.ENLARGING.color()
+                :action==CursedPedestalBlockEntity.SHRINK?SizePotion.SHRINKING.color():MorphTraining.MORPHABLE.getColor();
+        float red=(color>>16&255)/255f, green=(color>>8&255)/255f, blue=(color&255)/255f;
+        float fill=action==CursedPedestalBlockEntity.POTION||sizing?MathHelper.clamp(ticks/CursedPedestalBlockEntity.DOSE_TICKS,0,1)
                 :action==CursedPedestalBlockEntity.TRAINING?1:0;
         // Draw the solid serving before transparent glass writes depth around it.
         if(action==CursedPedestalBlockEntity.CLAWTHORN) {
@@ -124,18 +141,18 @@ public final class CursedPedestalRenderer {
         for(int i=1;i<path.length;i++) {
             float length=path[i-1].distance(path[i]);
             float amount=MathHelper.clamp((fill*total-passed)/length,0,1);
-            if(amount>0) hoseSegment("liquid",m,b,light,path,rings,i,amount,.72f,.71f,.38f,.91f,.9f);
+            if(amount>0) hoseSegment("liquid",m,b,light,path,rings,i,amount,.72f,red,green,blue,.9f);
             hoseSegment("tube",m,b,light,path,rings,i,1,1.1f,.85f,.9f,1,.3f);
             passed+=length;
         }
         // Only the slab socket is metal; the exposed hose and bends stay clear.
-        joint(m,b,light,base,1.2f);
+        joint(m,b,light,path[0],1.2f);
         if(fill>0) {
             // A small pale pulse makes the continuing purple flow visible after the line is full.
             float travel=(player.age%40+MinecraftClient.getInstance().getTickDelta())/40f;
             if(travel<fill) {
                 var point=along(path,total*travel);
-                segment("liquid",m,b,light,point,new Vector3f(point).add(0,.35f,0),.48f,.85f,.65f,1,1);
+                segment("liquid",m,b,light,point,new Vector3f(point).add(0,.35f,0),.48f,(1+red)/2,(1+green)/2,(1+blue)/2,1);
             }
         }
     }
@@ -154,15 +171,18 @@ public final class CursedPedestalRenderer {
     }
     /** Each retained wall shares its end ring with the next wall: no caps, gaps or extra elbow geometry. */
     private static void hoseSegment(String name,MatrixStack m,VertexConsumerProvider b,int light,Vector3f[] path,
-                                    Quaternionf[] rings,int index,float fill,float radius,float r,float g,float blue,float alpha) {
+                                    Vector3f[][] rings,int index,float fill,float radius,float r,float g,float blue,float alpha) {
         var start=new Vector3f(path[index-1]).div(16);
         var end=new Vector3f(path[index-1]).lerp(path[index],fill).div(16);
-        var first=rings[index-1];var last=new Quaternionf(first).slerp(rings[index],fill);
+        var first=rings[index-1];
+        var lastX=new Vector3f(first[0]).lerp(rings[index][0],fill);
+        var lastZ=new Vector3f(first[1]).lerp(rings[index][1],fill);
         var tip=new Vector3f();var origin=new Vector3f();var saved=mesh();
         for(var part:saved.bones.get(name).parts())RiggedMesh.emitMapped(part,point->{
             float along=point.y*16;
-            tip.set(point.x*radius,0,point.z*radius).rotate(last);
-            point.set(point.x*radius,0,point.z*radius).rotate(first).lerp(tip,along);
+            float x=point.x*radius,z=point.z*radius;
+            tip.set(lastX).mul(x).fma(z,lastZ);
+            point.set(first[0]).mul(x).fma(z,first[1]).lerp(tip,along);
             return point.add(origin.set(start).lerp(end,along));
         },m,b.getBuffer(RenderLayer.getEntityTranslucent(saved.textures[part.texture()])),light,r,g,blue,alpha,OverlayTexture.DEFAULT_UV);
     }

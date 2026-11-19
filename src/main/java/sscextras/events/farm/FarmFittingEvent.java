@@ -100,7 +100,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
             PlayerConsumption.chew(player,potion,++data.fittingTicks);
             if(data.fittingTicks%20==0)farmer.swingHand(Hand.MAIN_HAND);
             if(data.fittingTicks>=60){
-                FarmTrainingEvent.serve(player,farmer,potion,data);
+                FarmMeal.serve(player,farmer,potion,data);
                 data.fittingAction=8;data.fittingTicks=0;VillagerWork.clearProp(farmer);
                 FarmConversions.hint(player,"fitting_warmth");
             }

@@ -17,7 +17,7 @@ public final class FarmFittingRenderer extends FeatureRenderer<AbstractClientPla
     @Override public void render(MatrixStack matrices,VertexConsumerProvider buffers,int light,AbstractClientPlayerEntity player,
             float limbAngle,float limbDistance,float delta,float age,float headYaw,float headPitch){
         int ticks=sscextras.events.farm.FarmPresentation.fitting(player);if(ticks==0||player.isSpectator())return;
-        float extension=Math.min(1,(ticks+delta)/40f);extension=extension*extension*(3-2*extension);
+        float extension=Math.min(1,sscextras.events.farm.FarmPresentation.fitting(player,delta)/40f);extension=extension*extension*(3-2*extension);
         var model=getContextModel();
         int action=sscextras.events.farm.FarmPresentation.action(player);
         for(int i=0;i<4;i++){

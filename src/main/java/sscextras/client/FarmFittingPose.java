@@ -71,8 +71,8 @@ public final class FarmFittingPose {
         int action=sscextras.events.farm.FarmPresentation.action(player);
         if(sscextras.events.farm.FarmPresentation.cursed(player)&&action<4
                 &&!sscextras.blocks.pedestal.PedestalFitting.present(player,action)){
-            float ticks=sscextras.events.farm.FarmPresentation.actionTicks(player)
-                    +net.minecraft.client.MinecraftClient.getInstance().getTickDelta();
+            float ticks=sscextras.events.farm.FarmPresentation.actionTicks(player,
+                    net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
             var limb=limbs[action];
             limb.pitch+=(action<2?-1.35f:1.02f)*fittingLift(ticks);
             limbs[action+4].copyTransform(limb);
@@ -83,7 +83,10 @@ public final class FarmFittingPose {
     private static float smooth(float value){value=MathHelper.clamp(value,0,1);return value*value*(3-2*value);}
     /** A stationary slab point in the player model frame, compensating SSC's whole-body clip offset. */
     public static Vector3f pedestalPoint(PlayerEntity player,float x,float height,float z){
-        var point=new Vector3f(x,TrainerLimbModel.floorHeight(player)-height,z);
+        float delta=net.minecraft.client.MinecraftClient.getInstance().getTickDelta();
+        float widthScale=virtuoel.pehkui.util.ScaleUtils.getModelWidthScale(player,delta);
+        float heightScale=virtuoel.pehkui.util.ScaleUtils.getModelHeightScale(player,delta);
+        var point=new Vector3f(x/widthScale,TrainerLimbModel.floorHeight(player)-height/heightScale,z/widthScale);
         if(player instanceof dev.kosmx.playerAnim.impl.IAnimatedPlayer animated&&animated.playerAnimator_getAnimation().isActive()){
             var global=animated.playerAnimator_getAnimation().get3DTransform("body",dev.kosmx.playerAnim.api.TransformType.POSITION,dev.kosmx.playerAnim.core.util.Vec3f.ZERO);
             point.add(global.getX()*16/.9375f,0,-global.getZ()*16/.9375f);

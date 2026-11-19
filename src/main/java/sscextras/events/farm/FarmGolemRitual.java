@@ -45,6 +45,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     private final FarmConversionState.Admission data;
     private final List<VillagerEntity> workers = new ArrayList<>();
     private PlayerControl.Handle control;
+    private final FarmMeal meal = new FarmMeal();
     private sscextras.events.LeashEscortEvent escort;
     private String announced = "";
     private boolean failed, leftPen;
@@ -120,8 +121,13 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     private boolean guide() {
         FarmChamber.reset(world, data.farm); FarmChamber.gates(world, data.farm, true);
         if (!FarmChamber.clear(world, data.farm)) return false;
-        var guide = workers.get(0); VillagerWork.prop(guide, Items.LEAD);
+        var guide = workers.get(0);
         if (atChamber()) {
+            if (!FarmChamber.tied(player, data.farm)) {
+                // The native tether settles the drake on all fours before the guide approaches its head.
+                stopEscort();
+                if (!FarmChamber.tie(player, data.farm)) return false;
+            }
             if (!data.confiscated) {
                 if (entranceStep==0 && guide.squaredDistanceTo(FarmChamber.aisle(data.farm))<4) entranceStep=2;
                 if (entranceStep<2) {
@@ -137,8 +143,11 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 FarmStorage.confiscate(player, guide); data.confiscated=true;
                 FarmConversions.hint(player, "confiscated");
             }
-            return FarmTrainingEvent.removeTrainingSet(player, guide);
+            if (!FarmTrainingEvent.removeTrainingSet(player, guide)) return false;
+            return meal.sizeForGolem(player, guide, data);
         }
+        meal.cancel();
+        VillagerWork.prop(guide, Items.LEAD);
         if (escort == null) {
             if (!data.farm.approachTrainee(guide, player, .85)) return false;
             if (!sscextras.events.drakes.DrakeLeashing.attachEscort(player,guide,this)) return false;
@@ -183,8 +192,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     }
 
     private boolean arrive() {
-        stopEscort(); FarmChamber.gates(world, data.farm, false);
-        if (!FarmChamber.tie(player, data.farm)) return false;
+        FarmChamber.gates(world, data.farm, false);
         player.setVelocity(Vec3d.ZERO); player.setSprinting(false);
         RitualView.begin(player, this);
         return true;

@@ -237,6 +237,7 @@ public final class GuardianEquipment {
 
     /** State-only reset for a confirmed core death; preserves unrelated native progression/perks. */
     public static void resetDestroyedCoreForm(ServerPlayerEntity player) {
+        sscextras.items.potions.SizePotion.reset(player);
         var component = PlayerFormComponent.COMPONENT.get(player);
         component.setForm(RegPlayerForms.ORIGINAL_SHIFTER);
         component.fallbackFormID = RegPlayerForms.ORIGINAL_SHIFTER.getFormID();

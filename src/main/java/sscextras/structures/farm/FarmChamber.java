@@ -41,8 +41,11 @@ public final class FarmChamber {
         return sscextras.events.drakes.DrakeLeashing.holder(player) == knot || sscextras.events.drakes.DrakeLeashing.attach(player, knot);
     }
     public static void untie(net.minecraft.server.network.ServerPlayerEntity player, FarmSite farm) {
-        if (sscextras.events.drakes.DrakeLeashing.holder(player) instanceof net.minecraft.entity.decoration.LeashKnotEntity knot
-                && knot.getDecorationBlockPos().equals(farm.at(TIE))) sscextras.events.drakes.DrakeLeashing.detach(player, false);
+        if (tied(player, farm)) sscextras.events.drakes.DrakeLeashing.detach(player, false);
+    }
+    public static boolean tied(net.minecraft.server.network.ServerPlayerEntity player, FarmSite farm) {
+        return sscextras.events.drakes.DrakeLeashing.holder(player) instanceof net.minecraft.entity.decoration.LeashKnotEntity knot
+                && knot.getDecorationBlockPos().equals(farm.at(TIE));
     }
     public static boolean contains(net.minecraft.entity.Entity entity, FarmSite farm) {
         var bounds = entity.getBoundingBox(); var origin = farm.origin();

@@ -21,6 +21,8 @@ import sscextras.items.goggles.HypnoGoggles;
 import sscextras.entities.player.*;
 import sscextras.items.trainer.*;
 import sscextras.entities.golem.DrakeGolem;
+import sscextras.entities.golem.DrakeGolemBody;
+import sscextras.items.potions.SizePotion;
 import sscextras.items.morph.Clawthorn;
 import sscextras.items.morph.Stretchers;
 import sscextras.blocks.fluids.MorphableFluid;
@@ -30,6 +32,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
     public static final BlockEntityType<CursedPedestalBlockEntity> TYPE = FabricBlockEntityTypeBuilder
             .create(CursedPedestalBlockEntity::new, CursedDrakePedestal.BLOCK).build();
     public static final int GOGGLES = 7, TUBE = 8, CLAWTHORN = 9, POTION = 10, TRAINING = 11;
+    public static final int ENLARGE = 12, SHRINK = 13;
     public static final int FIT_TICKS = 60, TUBE_TICKS = 40, FEED_TICKS = 120, DOSE_TICKS = MorphableFluid.DOSE_INTERVAL;
     public static final net.minecraft.util.Identifier CONTROL = DrakeGolem.id("cursed_pedestal");
     private UUID captive;
@@ -72,7 +75,24 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
         if (!session.fitting.hold(pos, action, actionTicks, true)) { suspend(); return; }
         if (!session.fitting.extended()) return;
         if (action >= POTION && MoldedDrake.complete(player)) {
-            hint(player, "released"); release(); return;
+            if (SizePotion.changing(player)) return;
+            var dose = SizePotion.towardHeight(player, DrakeGolemBody.HEIGHT);
+            if (dose == null) { hint(player, "released"); release(); return; }
+            int next = dose == SizePotion.ENLARGING ? ENLARGE : SHRINK;
+            if (action != next) {
+                action = next; actionTicks = 0;
+                hint(player, next == ENLARGE ? "enlarging" : "shrinking");
+            }
+            var bottle = dose.bottle();
+            if (++actionTicks >= DOSE_TICKS - 20) PlayerConsumption.chew(player, bottle, actionTicks);
+            if (actionTicks >= DOSE_TICKS) {
+                bottle.finishUsing(world, player);
+                actionTicks = 0;
+            }
+            markDirty();
+            return;
+        } else if (action == ENLARGE || action == SHRINK) {
+            action = TRAINING; actionTicks = 0;
         }
         if (actionTicks == 0 && action >= GOGGLES && action <= POTION) hint(player,
                 action == GOGGLES ? "goggles" : action == TUBE ? "tube" : action == CLAWTHORN ? "clawthorn" : "potion");
@@ -121,7 +141,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
     @Override public void readNbt(NbtCompound tag) {
         suspend(); super.readNbt(tag);
         captive = tag.containsUuid("Captive") ? tag.getUuid("Captive") : null;
-        action = Math.max(0, Math.min(TRAINING, tag.getInt("Action")));
+        action = Math.max(0, Math.min(SHRINK, tag.getInt("Action")));
         actionTicks = Math.max(0, Math.min(FEED_TICKS, tag.getInt("ActionTicks")));
     }
     private final class Session extends AssignedNpcEvent {

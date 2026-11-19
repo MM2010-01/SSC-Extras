@@ -39,6 +39,7 @@ public final class SscExtras implements ModInitializer {
         sscextras.entities.player.PlayerDebug.register();
         sscextras.entities.player.bodymorph.BodyMorphs.register();
         sscextras.entities.player.bodymorph.MorphTraining.register();
+        sscextras.items.potions.SizePotion.register();
         sscextras.items.trainer.QuadrupedalTrainer.register();
         sscextras.items.morph.Stretchers.register();
         sscextras.entities.player.bodymorph.MoldedDrake.register();

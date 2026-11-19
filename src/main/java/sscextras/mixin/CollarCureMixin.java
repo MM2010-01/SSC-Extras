@@ -25,6 +25,7 @@ import sscextras.entities.player.SscTransforms;
 public abstract class CollarCureMixin {
     @Inject(method = "OnUseCreativeCure", at = @At("HEAD"))
     private static void sscExtras$clearMoldedDrakeBody(PlayerEntity player, ItemStack stack, CallbackInfo ci) {
+        sscextras.items.potions.SizePotion.reset(player);
         if (player instanceof ServerPlayerEntity wearer && sscextras.entities.player.bodymorph.MoldedDrake.active(player)) {
             sscextras.items.trainer.QuadrupedalTrainer.cure(wearer);
             sscextras.entities.player.bodymorph.BodyMorphs.cure(wearer);
@@ -33,6 +34,7 @@ public abstract class CollarCureMixin {
 
     @Inject(method = "OnUseCureFinal", at = @At("HEAD"), cancellable = true)
     private static void sscExtras$revertPermanentForm(PlayerEntity player, ItemStack stack, CallbackInfo ci) {
+        sscextras.items.potions.SizePotion.reset(player);
         if (player instanceof ServerPlayerEntity wearer && !sscextras.entities.player.bodymorph.MoldedDrake.complete(player)) {
             sscextras.items.trainer.QuadrupedalTrainer.cure(wearer);
             sscextras.entities.player.bodymorph.BodyMorphs.cure(wearer);
@@ -58,6 +60,7 @@ public abstract class CollarCureMixin {
 
     @Inject(method = "OnUseCure", at = @At("HEAD"), cancellable = true)
     private static void sscExtras$calmInstinct(PlayerEntity player, ItemStack stack, CallbackInfo ci) {
+        sscextras.items.potions.SizePotion.reset(player);
         if (!(player instanceof ServerPlayerEntity)) return;
         var form = FormUtils.getPlayerForm(player);
         if (CreatureInstinct.originalBody(form) || CreatureInstinct.permanentTarget(player) != null) {

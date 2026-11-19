@@ -8,7 +8,6 @@ import net.minecraft.util.Hand;
 import sscextras.entities.player.bodymorph.*;
 import sscextras.entities.drakes.*;
 import sscextras.events.*;
-import sscextras.entities.player.PlayerConsumption;
 import sscextras.items.trainer.*;
 import sscextras.items.morph.Clawthorn;
 import sscextras.events.drakes.DrakeOutpostOwnership;
@@ -19,19 +18,20 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
     private final FarmConversionState.Admission admission;
     private VillagerEntity farmer;
     private int actionTicks;
-    private ItemStack meal = ItemStack.EMPTY;
+    private final FarmMeal meal = new FarmMeal();
     private FarmStorage.Destination destination;
     private long nextStorage;
     FarmTrainingEvent(ServerPlayerEntity player, FarmConversionState.Admission admission) {
         this.player = player; this.admission = admission;
     }
     static boolean ready(ServerPlayerEntity player) {
-        return EarthenDrake.stage(player) >= 2 || MoldedDrake.complete(player);
+        return EarthenDrake.stage(player) >= 2 || MoldedDrake.complete(player)
+                && (player.hasStatusEffect(Claws.GROWING) || !Claws.GROWING.canGrow(player));
     }
     void tick() {
         if (farmer == null || !farmer.isAlive() || farmer.isRemoved() || farmer.getWorld() != player.getWorld()) {
-            if (farmer != null) { VillagerWork.releaseWorker(farmer); releaseParticipant(farmer.getUuid()); }
-            farmer = null; actionTicks = 0; meal = ItemStack.EMPTY; destination = null;
+            if (farmer != null) { meal.cancel(); VillagerWork.releaseWorker(farmer); releaseParticipant(farmer.getUuid()); }
+            farmer = null; actionTicks = 0; destination = null;
             var candidates = FarmConversions.residents(player.getServerWorld(), admission.farm);
             candidates.sort(Comparator.comparingInt(v -> v.getUuid().equals(admission.caretaker) ? 0 : 1));
             for (var candidate : candidates) if (reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),
@@ -51,6 +51,7 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
             FarmConversionState.get(player.getServer()).markDirty();
         }
         if (ready(player)) {
+            if (!meal.sizeForGolem(player, farmer, admission)) return;
             // Finished molds leave the body before chamber entry, through the same verified removal API.
             if (!closeEnough()) return;
             if (!removeTrainingSet(player, farmer)) return;
@@ -60,7 +61,7 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         }
         if (storeCargo()) return;
         if (!closeEnough() || sscextras.entities.player.SscTransforms.transforming(player) || player.isUsingItem()) {
-            actionTicks = 0; meal = ItemStack.EMPTY; return;
+            actionTicks = 0; meal.cancel(); return;
         }
         if (EarthenDrake.stage(player) < 0 && !hasSet()) {
             var pieces = TrainingSetKind.DRAKE.pieces();
@@ -79,31 +80,21 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
                 FarmConversions.hint(player, "molds");
             VillagerWork.clearProp(farmer); return;
         }
-        if (meal.isEmpty()) {
+        if (meal.idle() || meal.sizing()) {
+            ItemStack serving;
             if (EarthenDrake.stage(player) >= 0) {
-                if (player.getWorld().getTime() < admission.nextCatalyst) return;
-                meal = new ItemStack(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.CATALYST);
+                if (player.getWorld().getTime() < admission.nextCatalyst) { meal.cancel(); return; }
+                serving = new ItemStack(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.CATALYST);
             } else if (!player.hasStatusEffect(MorphTraining.MORPHABLE)
-                    || player.getStatusEffect(MorphTraining.MORPHABLE).getDuration() <= 80) meal = MorphTraining.potion(Items.POTION);
-            else if (Claws.GROWING.canGrow(player) && !player.hasStatusEffect(Claws.GROWING)) meal = Clawthorn.ITEM.getDefaultStack();
-            else { VillagerWork.clearProp(farmer); return; }
-            actionTicks = 0; VillagerWork.prop(farmer, meal);
+                    || player.getStatusEffect(MorphTraining.MORPHABLE).getDuration() <= 80) serving = MorphTraining.potion(Items.POTION);
+            else if (Claws.GROWING.canGrow(player) && !player.hasStatusEffect(Claws.GROWING)) serving = Clawthorn.ITEM.getDefaultStack();
+            else if (MoldedDrake.active(player)) {
+                meal.sizeForGolem(player, farmer, admission);
+                return;
+            } else { meal.cancel(); VillagerWork.clearProp(farmer); return; }
+            meal.start(farmer, serving);
         }
-        PlayerConsumption.chew(player, meal, ++actionTicks);
-        if (actionTicks < 60) return;
-        serve(player, farmer, meal, admission);
-        farmer.swingHand(Hand.MAIN_HAND); meal = ItemStack.EMPTY; actionTicks = 0;
-        VillagerWork.clearProp(farmer); FarmConversionState.get(player.getServer()).markDirty();
-    }
-    /** Commit one timed farm serving through its native item owner; keep the remainder in farmer custody. */
-    static void serve(ServerPlayerEntity player, VillagerEntity farmer, ItemStack meal, FarmConversionState.Admission admission) {
-        if (meal.isOf(Clawthorn.ITEM)) Clawthorn.ITEM.feedGrowth(farmer, player, meal);
-        else {
-            boolean catalyst = meal.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.CATALYST);
-            var remainder = meal.copyWithCount(1).finishUsing(player.getWorld(), player);
-            FarmStorage.data(farmer).take(remainder);
-            if (catalyst) admission.nextCatalyst = player.getWorld().getTime() + 60;
-        }
+        meal.tick(player, farmer, admission);
     }
     private boolean hasSet() {
         return TrainingSetKind.DRAKE.pieces().stream().allMatch(piece -> piece.item().complete(player, piece.location())
@@ -118,7 +109,7 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         return true;
     }
     private boolean storeCargo() {
-        if (!meal.isEmpty() || FarmStorage.data(farmer).cargo.isEmpty()) return false;
+        if (!meal.idle() || FarmStorage.data(farmer).cargo.isEmpty()) return false;
         if (destination == null) {
             if (player.getWorld().getTime() < nextStorage) return false;
             destination = FarmStorage.destination(farmer);
