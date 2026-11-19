@@ -7,7 +7,7 @@ import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.guardian.GuardianAnchorEntity;
+import sscextras.entities.guardian.GuardianAnchorEntity;
 @Mixin(EntityRenderDispatcher.class)
 public abstract class GuardianCameraSourceMixin {
     @Inject(method="render",at=@At("HEAD"),cancellable=true)

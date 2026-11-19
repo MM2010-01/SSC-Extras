@@ -3,8 +3,8 @@ package sscextras.client;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.Camera;
-import sscextras.drake.DrakeEquipment;
-import sscextras.drake.BlindingRein;
+import sscextras.items.drakes.DrakeEquipment;
+import sscextras.items.drakes.BlindingRein;
 
 public final class BlindingReinVision {
     private BlindingReinVision() { }

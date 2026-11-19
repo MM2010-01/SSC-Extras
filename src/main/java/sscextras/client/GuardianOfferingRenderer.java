@@ -5,7 +5,7 @@ import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.*;
-import sscextras.guardian.GuardianOffering;
+import sscextras.blocks.pedestal.GuardianOffering;
 
 public final class GuardianOfferingRenderer implements BlockEntityRenderer<GuardianOffering> {
     public GuardianOfferingRenderer(BlockEntityRendererFactory.Context context) { }

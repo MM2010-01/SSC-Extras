@@ -5,7 +5,7 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
-import sscextras.guardian.GuardianEquipment;
+import sscextras.items.guardian.GuardianEquipment;
 
 public final class GuardianEquipmentRenderer {
     private GuardianEquipmentRenderer() { }

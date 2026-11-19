@@ -7,8 +7,8 @@ import net.minecraft.village.raid.RaidManager;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import sscextras.guardian.GuardianRaidDifficulty;
-import sscextras.guardian.GuardianRaids;
+import sscextras.entities.guardian.GuardianRaidDifficulty;
+import sscextras.entities.guardian.GuardianRaids;
 import java.util.Map;
 
 /** Admit a native raid without consuming a player's unrelated Bad Omen effect. */

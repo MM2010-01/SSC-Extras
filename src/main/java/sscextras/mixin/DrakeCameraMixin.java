@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeView;
+import sscextras.entities.drakes.DrakeView;
 
 @Mixin(value = Camera.class, priority = 500)
 public abstract class DrakeCameraMixin {

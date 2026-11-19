@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeFeralization;
+import sscextras.events.drakes.DrakeFeralization;
 
 @Mixin(VillagerEntity.class)
 public abstract class DrakeFeralVillagerMixin {

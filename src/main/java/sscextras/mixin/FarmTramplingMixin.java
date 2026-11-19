@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.farm.FarmProtection;
+import sscextras.events.farm.FarmProtection;
 
 @Mixin(FarmlandBlock.class)
 public abstract class FarmTramplingMixin {

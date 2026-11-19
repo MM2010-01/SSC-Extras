@@ -6,7 +6,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
-import sscextras.guardian.RuneboundGuardian;
+import sscextras.entities.guardian.RuneboundGuardian;
 
 @Mixin(Entity.class)
 public abstract class GuardianCoreLoadMixin {

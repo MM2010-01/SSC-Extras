@@ -5,8 +5,8 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import sscextras.petrification.Petrification;
-import sscextras.petrification.PetrificationPose;
+import sscextras.entities.petrification.Petrification;
+import sscextras.entities.petrification.PetrificationPose;
 
 /** Freeze native rigs using stable model paths persisted in the creature's component. */
 public final class PetrificationModelPose {

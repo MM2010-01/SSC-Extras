@@ -6,7 +6,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
-import sscextras.diet.*;
+import sscextras.entities.player.diet.*;
 
 @Mixin(PlayerEntity.class)
 public abstract class DietPlayerMixin {

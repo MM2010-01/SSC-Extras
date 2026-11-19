@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class TrainerArmPoseMixin {
     @Inject(method="getArmPose",at=@At("HEAD"),cancellable=true)
     private static void trainerForelegs(AbstractClientPlayerEntity player,Hand hand,CallbackInfoReturnable<BipedEntityModel.ArmPose> ci){
-        if(sscextras.trainer.QuadrupedalTrainer.mouth(player))ci.setReturnValue(BipedEntityModel.ArmPose.EMPTY);
+        if(sscextras.items.trainer.QuadrupedalTrainer.mouth(player))ci.setReturnValue(BipedEntityModel.ArmPose.EMPTY);
     }
 }

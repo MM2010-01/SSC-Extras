@@ -1,6 +1,6 @@
 package sscextras.mixin;
 
-import sscextras.InstinctTarget;
+import sscextras.entities.player.instinct.InstinctTarget;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.nbt.NbtElement;

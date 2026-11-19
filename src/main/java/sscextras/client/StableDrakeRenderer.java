@@ -11,8 +11,10 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
-import sscextras.drake.*;
-import sscextras.collar.Collars;
+import sscextras.entities.drakes.*;
+import sscextras.items.collar.Collars;
+import sscextras.entities.drakes.StableDrakeEntity;
+import sscextras.events.drakes.DrakeAttention;
 
 public final class StableDrakeRenderer extends GeoEntityRenderer<StableDrakeEntity> {
     public StableDrakeRenderer(EntityRendererFactory.Context context) {
@@ -45,23 +47,23 @@ public final class StableDrakeRenderer extends GeoEntityRenderer<StableDrakeEnti
                 () -> super.applyRotations(drake, matrices, age, yaw + 180, tickDelta));
     }
     @Override protected float getDeathMaxRotation(StableDrakeEntity drake) {
-        return drake.deathTime > 0 && sscextras.petrification.Petrification.stoneAppearance(drake) ? 0 : super.getDeathMaxRotation(drake);
+        return drake.deathTime > 0 && sscextras.entities.petrification.Petrification.stoneAppearance(drake) ? 0 : super.getDeathMaxRotation(drake);
     }
     @Override public int getPackedOverlay(StableDrakeEntity drake, float u) {
-        return sscextras.petrification.Petrification.stoneAppearance(drake) ? OverlayTexture.DEFAULT_UV : super.getPackedOverlay(drake, u);
+        return sscextras.entities.petrification.Petrification.stoneAppearance(drake) ? OverlayTexture.DEFAULT_UV : super.getPackedOverlay(drake, u);
     }
 
     private static final class Model extends GeoModel<StableDrakeEntity> {
         @Override public Identifier getModelResource(StableDrakeEntity drake) { return EarthenDrake.id("geo/entity/stable_drake.geo.json"); }
-        @Override public Identifier getTextureResource(StableDrakeEntity drake) { return sscextras.petrification.Petrification.replaceTexture(drake)
+        @Override public Identifier getTextureResource(StableDrakeEntity drake) { return sscextras.entities.petrification.Petrification.replaceTexture(drake)
                 ? PetrificationClient.texture(EarthenDrake.id("textures/form/earthen_drake.png")) : EarthenDrake.id("textures/form/earthen_drake.png"); }
         @Override public Identifier getAnimationResource(StableDrakeEntity drake) { return EarthenDrake.id("animations/stable_drake.animation.json"); }
 
         @Override public void setCustomAnimations(StableDrakeEntity drake, long instanceId, AnimationState<StableDrakeEntity> state) {
             float time = drake.age + state.getPartialTick();
             float swing = MathHelper.sin(state.getLimbSwing() * .65f) * Math.min(.5f, state.getLimbSwingAmount()) * .7f;
-            if (sscextras.petrification.Petrification.poseLocked(drake)) {
-                var frozen = sscextras.petrification.Petrification.state(drake);
+            if (sscextras.entities.petrification.Petrification.poseLocked(drake)) {
+                var frozen = sscextras.entities.petrification.Petrification.state(drake);
                 time = frozen.animationAge;
                 swing = MathHelper.sin(frozen.limbPos * .65f) * Math.min(.5f, frozen.limbSpeed) * .7f;
             }

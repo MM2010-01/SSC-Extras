@@ -9,7 +9,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 import org.joml.Vector3f;
-import sscextras.guardian.RuneboundGuardian;
+import sscextras.entities.guardian.RuneboundGuardian;
 import java.io.IOException;
 import java.util.*;
 
@@ -119,7 +119,7 @@ public final class GuardianMesh {
             if (!model.joint(owner).visible || motion.hideHead && owner.equals("bipedHead")) continue;
             matrices.push();
             model.transform(matrices, owner);
-            if (bone.tailIndex >= 0 && sscextras.player.PlayerStance.quadrupedal(model.wearer())) {
+            if (bone.tailIndex >= 0 && sscextras.entities.player.PlayerStance.quadrupedal(model.wearer())) {
                 var base=pivot("tail_0");matrices.translate(base.x,base.y,base.z);
                 matrices.multiply(RotationAxis.POSITIVE_X.rotation(-model.body.pitch));
                 matrices.translate(-base.x,-base.y,-base.z);
@@ -142,7 +142,7 @@ public final class GuardianMesh {
                 var part = mapping==null?source:trainerParts.getOrDefault(source,source);
                 if (part.core() && !motion.corePresent) continue;
                 var texture = stage == 3 ? permanentTexture(weathered, active || part.core(), false) : textures[part.texture()];
-                var appearance = model.petrified() || part.bodyPart() == null ? sscextras.bodymorph.BodyMorphState.Appearance.NATURAL
+                var appearance = model.petrified() || part.bodyPart() == null ? sscextras.entities.player.bodymorph.BodyMorphState.Appearance.NATURAL
                         : sscextras.client.bodymorph.BodyPartMaterials.appearance(model.wearer(),part.bodyPart());
                 texture = sscextras.client.bodymorph.BodyPartMaterials.texture(texture,appearance);
                 if (model.petrified()) texture = PetrificationClient.texture(texture);
@@ -160,16 +160,16 @@ public final class GuardianMesh {
             adornments(bone, matrices, buffers, light, equipment);
             boolean hand = bone.name.equals("left_hand") || bone.name.equals("right_hand");
             boolean foot = bone.name.equals("left_foot") || bone.name.equals("right_foot");
-            if ((hand || foot) && !sscextras.trainer.QuadrupedalTrainer.equipped(model.wearer(), hand
-                    ? sscextras.trainer.QuadrupedalTrainer.HANDS : sscextras.trainer.QuadrupedalTrainer.FEET, true).isEmpty())
+            if ((hand || foot) && !sscextras.items.trainer.QuadrupedalTrainer.equipped(model.wearer(), hand
+                    ? sscextras.items.trainer.QuadrupedalTrainer.HANDS : sscextras.items.trainer.QuadrupedalTrainer.FEET, true).isEmpty())
                 TrainerMeshMolds.render(moldBranches.get(bone.name), matrices, buffers, light, mapping==null?point->point:mapping, false);
             boolean armBand=bone.name.endsWith("Arm")||bone.name.endsWith("_forearm");
             boolean legBand=bone.name.endsWith("Leg")||bone.name.endsWith("_shin");
-            if((armBand||legBand)&&!sscextras.trainer.QuadrupedalTrainer.equipped(model.wearer(),armBand
-                    ?sscextras.trainer.QuadrupedalTrainer.HANDS:sscextras.trainer.QuadrupedalTrainer.FEET,true).isEmpty())
+            if((armBand||legBand)&&!sscextras.items.trainer.QuadrupedalTrainer.equipped(model.wearer(),armBand
+                    ?sscextras.items.trainer.QuadrupedalTrainer.HANDS:sscextras.items.trainer.QuadrupedalTrainer.FEET,true).isEmpty())
                 TrainerMeshMolds.band(moldSurfaces.get(bone.name),matrices,buffers,light,mapping==null?point->point:mapping);
-            if((bone.name.endsWith("Arm")||bone.name.endsWith("Leg"))&&!sscextras.trainer.QuadrupedalTrainer.equipped(model.wearer(),armBand
-                    ?sscextras.trainer.QuadrupedalTrainer.HANDS:sscextras.trainer.QuadrupedalTrainer.FEET,true).isEmpty()) {
+            if((bone.name.endsWith("Arm")||bone.name.endsWith("Leg"))&&!sscextras.items.trainer.QuadrupedalTrainer.equipped(model.wearer(),armBand
+                    ?sscextras.items.trainer.QuadrupedalTrainer.HANDS:sscextras.items.trainer.QuadrupedalTrainer.FEET,true).isEmpty()) {
                 String side=bone.name.contains("Left")?"left_":"right_";
                 var lower=bones.get(side+(armBand?"forearm":"shin"));
                 if(lower!=null)TrainerMeshMolds.rails(moldSurfaces.get(bone.name),moldSurfaces.get(lower.name),moldBranches.get(side+(armBand?"hand":"foot")),
@@ -234,7 +234,7 @@ public final class GuardianMesh {
         render(matrices,buffers,light,pose,active,weathered,alpha,arm,equipment,motion,null);
     }
     public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, PlayerEntityModel<?> pose,
-            boolean active, boolean weathered, float alpha, String arm, int equipment, Motion motion, sscextras.bodymorph.BodyMorphState anatomy) {
+            boolean active, boolean weathered, float alpha, String arm, int equipment, Motion motion, sscextras.entities.player.bodymorph.BodyMorphState anatomy) {
         matrices.push();
         if (arm != null) {
             var bone=bones.get(arm); boolean left=arm.equals("bipedLeftArm");
@@ -247,7 +247,7 @@ public final class GuardianMesh {
         matrices.pop();
     }
     private void draw(Bone bone, MatrixStack matrices, VertexConsumerProvider buffers, int light,
-            PlayerEntityModel<?> pose, boolean active, boolean weathered, float alpha, int equipment, Motion motion,sscextras.bodymorph.BodyMorphState anatomy) {
+            PlayerEntityModel<?> pose, boolean active, boolean weathered, float alpha, int equipment, Motion motion,sscextras.entities.player.bodymorph.BodyMorphState anatomy) {
         if (bone == null || motion.hideHead && bone.name.equals("bipedHead")) return;
         matrices.push();
         ModelPart part = pose == null ? null : switch (bone.name) {
@@ -284,7 +284,7 @@ public final class GuardianMesh {
             if (mesh.core() && !motion.corePresent) continue;
             Identifier texture = textures[mesh.texture()];
             if (stage == 3) texture = permanentTexture(weathered, active || mesh.core(), false);
-            var appearance=anatomy==null||mesh.bodyPart()==null?sscextras.bodymorph.BodyMorphState.Appearance.NATURAL
+            var appearance=anatomy==null||mesh.bodyPart()==null?sscextras.entities.player.bodymorph.BodyMorphState.Appearance.NATURAL
                     :sscextras.client.bodymorph.BodyPartMaterials.appearance(anatomy,mesh.bodyPart());
             texture=sscextras.client.bodymorph.BodyPartMaterials.texture(texture,appearance);
             var layer = alpha < 1 ? RenderLayer.getEntityTranslucent(texture) : RenderLayer.getEntityCutoutNoCull(texture);

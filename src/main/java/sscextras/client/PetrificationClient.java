@@ -6,7 +6,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.client.texture.NativeImageBackedTexture;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 
 public final class PetrificationClient {
     public static final Identifier STONE = Petrification.id("textures/misc/petrified.png");

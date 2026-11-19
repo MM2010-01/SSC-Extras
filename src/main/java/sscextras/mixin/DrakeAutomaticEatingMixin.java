@@ -7,8 +7,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Hand;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import sscextras.drake.EarthenDrake;
-import sscextras.drake.DrakeFeralization;
+import sscextras.entities.drakes.EarthenDrake;
+import sscextras.events.drakes.DrakeFeralization;
 
 @Mixin(MinecraftClient.class)
 public abstract class DrakeAutomaticEatingMixin {

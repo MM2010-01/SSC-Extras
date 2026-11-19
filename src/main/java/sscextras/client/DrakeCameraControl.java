@@ -9,7 +9,8 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.PillagerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
-import sscextras.drake.*;
+import sscextras.entities.drakes.*;
+import sscextras.events.drakes.DrakeSoulbinding;
 
 public final class DrakeCameraControl {
     private static ClientPlayerEntity owner;
@@ -25,7 +26,7 @@ public final class DrakeCameraControl {
     private DrakeCameraControl() { }
 
     public static void register() {
-        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(sscextras.rituals.RitualView.CHANNEL,
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(sscextras.events.rituals.RitualView.CHANNEL,
                 (client, handler, buffer, sender) -> {
                     boolean active = buffer.readBoolean(); client.execute(() -> externalRitual = active);
                 });
@@ -47,7 +48,7 @@ public final class DrakeCameraControl {
         var player = client.player;
         if (owner != player || player == null || !player.isAlive()) restore(client);
         if (player == null || !player.isAlive()) return;
-        boolean held = externalRitual || DrakeSoulbinding.restrained(player) || sscextras.guardian.RuneboundGuardian.state(player).ritualTicks > 1;
+        boolean held = externalRitual || DrakeSoulbinding.restrained(player) || sscextras.entities.guardian.RuneboundGuardian.state(player).ritualTicks > 1;
         boolean mounted = !held && client.options.getPerspective().isFirstPerson()
                 && player.getFirstPassenger() instanceof PillagerEntity rider && DrakeRiding.canControl(player, rider);
         if (ritual == held && ridden == mounted) { updatePerspective(client); return; }

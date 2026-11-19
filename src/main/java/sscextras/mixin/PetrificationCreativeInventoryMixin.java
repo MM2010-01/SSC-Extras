@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 
 @Mixin(CreativeInventoryScreen.class)
 public abstract class PetrificationCreativeInventoryMixin {

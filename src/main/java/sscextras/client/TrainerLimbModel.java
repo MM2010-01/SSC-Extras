@@ -5,8 +5,8 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Vector3f;
-import sscextras.player.PlayerStance;
-import sscextras.trainer.QuadrupedalTrainer;
+import sscextras.entities.player.PlayerStance;
+import sscextras.items.trainer.QuadrupedalTrainer;
 
 /** Articulated children of the actual native limb roots, using the wearer's skin UVs. */
 public final class TrainerLimbModel {
@@ -53,7 +53,7 @@ public final class TrainerLimbModel {
         boolean quad = PlayerStance.quadrupedal(player);
         boolean canPlant = player.isOnGround() && !player.isSwimming() && !player.isFallFlying() && !player.hasVehicle() && !player.isSleeping();
         boolean hands = active(player, true), feet = active(player, false);
-        var anatomy = sscextras.bodymorph.BodyAnatomy.resolve(player);
+        var anatomy = sscextras.entities.player.bodymorph.BodyAnatomy.resolve(player);
         // Native shoulders/hips keep their owner and animation; the new joints
         // grow beneath them. Cloth and skin receive the exact same articulation.
         for (int i = 0; i < 4; i++) {
@@ -63,7 +63,7 @@ public final class TrainerLimbModel {
             var cloth = arm ? left ? model.leftSleeve : model.rightSleeve : left ? model.leftPants : model.rightPants;
             boolean enabled = arm ? hands : feet;
             float progress = QuadrupedalTrainer.progress(player, arm ? QuadrupedalTrainer.HANDS : QuadrupedalTrainer.FEET);
-            float padGrowth = anatomy.get(sscextras.bodymorph.BodyParts.PADS.get(i)).growth();
+            float padGrowth = anatomy.get(sscextras.entities.player.bodymorph.BodyParts.PADS.get(i)).growth();
             boolean worn=!QuadrupedalTrainer.equipped(player,arm?QuadrupedalTrainer.HANDS:QuadrupedalTrainer.FEET,false).isEmpty();
             if (!arm && (enabled || worn) && canPlant && !quad && !(model instanceof AuthoredPlayerModel)) {
                 // A short, smooth stride keeps the fixed bones' support arc low.
@@ -94,13 +94,13 @@ public final class TrainerLimbModel {
                 toes(cloth, progress, padGrowth, true);
             }
         }
-        boolean clawed=sscextras.bodymorph.Claws.hasAdditions(player);
+        boolean clawed=sscextras.entities.player.bodymorph.Claws.hasAdditions(player);
         boolean sleepingQuad = player.isSleeping() && PlayerStance.genericQuadruped(player);
         if ((canPlant || sleepingQuad) && (feet || (QuadrupedalTrainer.equipment(player)&QuadrupedalTrainer.FEET)!=0 || quad&&hands || clawed)
                 && !(model instanceof AuthoredPlayerModel) && !QuadrupedalTrainer.nativeDigitigrade(player)) {
             float contact=Float.NEGATIVE_INFINITY;
-            var claws=clawed?sscextras.bodymorph.BodyAnatomy.resolve(player)
-                    :java.util.Map.<net.minecraft.util.Identifier,sscextras.bodymorph.BodyAnatomy.View>of();
+            var claws=clawed?sscextras.entities.player.bodymorph.BodyAnatomy.resolve(player)
+                    :java.util.Map.<net.minecraft.util.Identifier,sscextras.entities.player.bodymorph.BodyAnatomy.View>of();
             for(int i=quad?0:2;i<4;i++) {
                 boolean arm=i<2;
                 var root=arm?i==0?model.leftArm:model.rightArm:i==2?model.leftLeg:model.rightLeg;
@@ -182,7 +182,7 @@ public final class TrainerLimbModel {
             return lowest;
         }
         float sole = soleHeight(root, worn, QuadrupedalTrainer.progress(player, arm ? QuadrupedalTrainer.HANDS : QuadrupedalTrainer.FEET));
-        return DrakeShoesFeatureRenderer.supported(player, arm) && sscextras.drake.DrakeShoes.visible(player, !arm)
+        return DrakeShoesFeatureRenderer.supported(player, arm) && sscextras.items.drakes.DrakeShoes.visible(player, !arm)
                 ? Math.max(sole, DrakeShoeModel.trainedSoleHeight(root)) : sole;
     }
 
@@ -233,7 +233,7 @@ public final class TrainerLimbModel {
     public static float padTint(float progress) { return sscextras.client.bodymorph.PawPadDeformation.tint(progress); }
     private static void pad(ModelPart parent,float finalWidth,float finalDepth,float progress) {
         sscextras.client.bodymorph.PawPadDeformation.configure(parent,finalWidth,finalDepth,progress,
-                sscextras.bodymorph.BodyMorphState.Appearance.NATURAL);
+                sscextras.entities.player.bodymorph.BodyMorphState.Appearance.NATURAL);
     }
 
     private static void segment(ModelPart part, Vector3f from, Vector3f to, float width) {

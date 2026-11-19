@@ -5,7 +5,7 @@ import net.minecraft.util.hit.EntityHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.petrification.PetrificationMining;
+import sscextras.entities.petrification.PetrificationMining;
 
 @Mixin(MinecraftClient.class)
 public abstract class PetrificationMiningMixin {

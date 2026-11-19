@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.bodymorph.MoldedDrake;
+import sscextras.entities.player.bodymorph.MoldedDrake;
 
 /** Loaded or already-held native effect instances cannot activate after anatomy completion. */
 @Mixin(value = TransformativeStatusInstance.class, remap = false)

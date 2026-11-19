@@ -10,14 +10,18 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.*;
+import sscextras.entities.drakes.*;
+import sscextras.items.drakes.DrakeEquipment;
+import sscextras.events.drakes.DrakeFeralization;
+import sscextras.events.drakes.DrakeLeashing;
+import sscextras.items.drakes.RiderChestInventory;
 
 @Mixin(Entity.class)
 public abstract class DrakeRidingEntityMixin implements DrakeRiding.State {
     @Inject(method = "changeLookDirection", at = @At("HEAD"), cancellable = true)
     private void sscExtras$feralLook(double x, double y, CallbackInfo ci) {
         if ((Object)this instanceof PlayerEntity player && DrakeFeralization.controlled(player)
-                && !sscextras.player.PlayerControl.freeLook(player)) ci.cancel();
+                && !sscextras.entities.player.PlayerControl.freeLook(player)) ci.cancel();
     }
     @Inject(method = "isLogicalSideForUpdatingMovement", at = @At("HEAD"), cancellable = true)
     private void sscExtras$feralMovementOwner(CallbackInfoReturnable<Boolean> cir) {
@@ -30,7 +34,7 @@ public abstract class DrakeRidingEntityMixin implements DrakeRiding.State {
     @Unique private net.minecraft.entity.mob.PillagerEntity sscExtras$battleRider;
     @Unique private long sscExtras$nextPatrol;
     @Unique private MountRideSession sscExtras$rideSession;
-    @Unique private sscextras.player.PlayerStance.Request sscExtras$morphSeat;
+    @Unique private sscextras.entities.player.PlayerStance.Request sscExtras$morphSeat;
     public MountRideSession sscExtras$rideSession() { return sscExtras$rideSession; }
     public void sscExtras$rideSession(MountRideSession session) { sscExtras$rideSession = session; }
     public long sscExtras$nextPatrol() { return sscExtras$nextPatrol; }
@@ -45,10 +49,10 @@ public abstract class DrakeRidingEntityMixin implements DrakeRiding.State {
 
     public void sscExtras$refreshMountStance() {
         if ((Object)this instanceof ServerPlayerEntity player) {
-            if (sscextras.bodymorph.MoldedDrake.active(player) && player.hasPassengers()) {
+            if (sscextras.entities.player.bodymorph.MoldedDrake.active(player) && player.hasPassengers()) {
                 if (sscExtras$morphSeat == null || !sscExtras$morphSeat.active())
-                    sscExtras$morphSeat = sscextras.player.PlayerStance.request(player, EarthenDrake.id("morph_mount"),
-                            sscextras.player.PlayerStance.Stance.QUADRUPEDAL);
+                    sscExtras$morphSeat = sscextras.entities.player.PlayerStance.request(player, EarthenDrake.id("morph_mount"),
+                            sscextras.entities.player.PlayerStance.Stance.QUADRUPEDAL);
             } else if (sscExtras$morphSeat != null) {
                 sscExtras$morphSeat.close(); sscExtras$morphSeat = null;
             }

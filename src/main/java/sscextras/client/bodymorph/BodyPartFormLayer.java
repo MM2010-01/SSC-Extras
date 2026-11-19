@@ -7,7 +7,7 @@ import net.minecraft.client.model.*;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 import sscextras.client.TrainerFormLayer;
 
 /** Additive pads on SSC-owned limbs share the fitted animated paw surface used by molds. */
@@ -30,7 +30,7 @@ public final class BodyPartFormLayer extends GeoRenderLayer<FormAnimatable> {
         if(!view.present()||view.inherited()||!view.shape().equals(PawPads.SHAPE))return;
         var appearance=BodyPartMaterials.appearance(form.e,view.definition().id());
         var texture=BodyPartMaterials.texture(BodyPartMaterials.PLAIN,appearance);
-        if(sscextras.petrification.Petrification.poseLocked(form.e)){texture=sscextras.client.PetrificationClient.texture(texture);appearance=BodyMorphState.Appearance.NATURAL;}
+        if(sscextras.entities.petrification.Petrification.poseLocked(form.e)){texture=sscextras.client.PetrificationClient.texture(texture);appearance=BodyMorphState.Appearance.NATURAL;}
         for(var name:PawPadDeformation.SURFACES)PawPadDeformation.configureSurface(pads.getChild(name),1,1,1,view.growth());
         float tint=PawPadDeformation.tint(view.growth());
         matrices.push();matrices.translate(fit.x(),fit.y(),fit.z());matrices.scale(fit.width(),-1,fit.depth());

@@ -6,7 +6,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.Identifier;
 import net.minecraft.entity.player.PlayerEntity;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import sscextras.bodymorph.BodyParts;
+import sscextras.entities.player.bodymorph.BodyParts;
 
 /** Exact exported cube-index bindings. Reload replaces the table; no model-name inference during rendering. */
 public final class NativeBodySurfaces {

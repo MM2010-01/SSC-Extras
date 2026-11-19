@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeFeralization;
+import sscextras.events.drakes.DrakeFeralization;
 
 @Mixin(InGameHud.class)
 public abstract class DrakeFeralHotbarMixin {
@@ -15,7 +15,7 @@ public abstract class DrakeFeralHotbarMixin {
     private void sscExtras$passengerBar(float tickDelta, DrawContext context, CallbackInfo ci) {
         var client = MinecraftClient.getInstance();
         if (client.player == null || !(DrakeFeralization.controlled(client.player)
-                || sscextras.petrification.Petrification.frozen(client.player))) return;
+                || sscextras.entities.petrification.Petrification.frozen(client.player))) return;
         int center = context.getScaledWindowWidth() / 2;
         int bottom = context.getScaledWindowHeight();
         context.getMatrices().push();

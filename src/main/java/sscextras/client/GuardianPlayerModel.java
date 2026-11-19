@@ -10,8 +10,8 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Arm;
 import org.joml.Vector3f;
-import sscextras.guardian.GuardianEquipment;
-import sscextras.guardian.RuneboundGuardian;
+import sscextras.items.guardian.GuardianEquipment;
+import sscextras.entities.guardian.RuneboundGuardian;
 
 /** The Guardian is the player's body model; its joint positions also drive equipment. */
 public final class GuardianPlayerModel extends AuthoredPlayerModel {
@@ -39,7 +39,7 @@ public final class GuardianPlayerModel extends AuthoredPlayerModel {
 
     public void animateTail(float tickDelta) {
         var state = RuneboundGuardian.state(player);
-        if (state.pedestalSleeping || state.deactivated || state.detached || sscextras.petrification.Petrification.poseLocked(player)) {
+        if (state.pedestalSleeping || state.deactivated || state.detached || sscextras.entities.petrification.Petrification.poseLocked(player)) {
             FormTailPhysics.reset(player);
             tailDrag = FormTailPhysics.Drag.NONE;
         } else tailDrag = FormTailPhysics.sample(player, tickDelta);
@@ -49,7 +49,7 @@ public final class GuardianPlayerModel extends AuthoredPlayerModel {
     public GuardianMesh mesh() { return GuardianMesh.get(stage); }
     public int stage() { return stage; }
     public AbstractClientPlayerEntity wearer() { return player; }
-    public boolean petrified() { return player != null && sscextras.petrification.Petrification.replaceTexture(player); }
+    public boolean petrified() { return player != null && sscextras.entities.petrification.Petrification.replaceTexture(player); }
 
     public ModelPart joint(String name) {
         return switch (name) {
@@ -106,7 +106,7 @@ public final class GuardianPlayerModel extends AuthoredPlayerModel {
         boolean hideHead = player == client.getCameraEntity() && client.options.getPerspective().isFirstPerson()
                 && client.currentScreen == null;
         motion = new GuardianMesh.Motion(stage < 3 || state.coreId != null, hideHead, age, limbAngle, limbDistance, statue, tailDrag,
-                state.flying() && !sscextras.petrification.Petrification.poseLocked(player));
+                state.flying() && !sscextras.entities.petrification.Petrification.poseLocked(player));
     }
 
     public void transform(MatrixStack matrices, String name) {

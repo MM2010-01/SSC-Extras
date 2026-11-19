@@ -6,7 +6,7 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
-import sscextras.guardian.*;
+import sscextras.entities.guardian.*;
 
 public final class GuardianFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     public GuardianFeatureRenderer(PlayerEntityRenderer renderer) { super(renderer); }

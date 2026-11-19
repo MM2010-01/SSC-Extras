@@ -6,8 +6,8 @@ import net.minecraft.client.render.model.ModelLoader;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import sscextras.petrification.Petrification;
-import sscextras.player.StoneBodies;
+import sscextras.entities.petrification.Petrification;
+import sscextras.entities.player.StoneBodies;
 
 /** Uses Minecraft's block-entity destruction pass on the body's existing posed vertices. */
 public final class PetrificationCracks {

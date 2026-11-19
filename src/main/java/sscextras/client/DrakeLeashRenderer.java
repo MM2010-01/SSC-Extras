@@ -8,7 +8,7 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.LightType;
 import org.joml.Matrix4f;
-import sscextras.drake.DrakeLeashing;
+import sscextras.events.drakes.DrakeLeashing;
 
 public final class DrakeLeashRenderer {
     private DrakeLeashRenderer() { }
@@ -18,7 +18,7 @@ public final class DrakeLeashRenderer {
             for (var player : context.world().getPlayers()) {
                 var holder = DrakeLeashing.holder(player);
                 if (holder == null) {
-                    var state = sscextras.guardian.RuneboundGuardian.state(player);
+                    var state = sscextras.entities.guardian.RuneboundGuardian.state(player);
                     if (state.ritualTicks == 1 && state.ritualGuideId != 0)
                         holder = context.world().getEntityById(state.ritualGuideId);
                 }

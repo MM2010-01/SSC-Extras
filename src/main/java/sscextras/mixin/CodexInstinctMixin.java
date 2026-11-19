@@ -8,9 +8,9 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.CreatureInstinct;
-import sscextras.bodymorph.MoldedDrake;
-import sscextras.drake.EarthenDrake;
+import sscextras.entities.player.instinct.CreatureInstinct;
+import sscextras.entities.player.bodymorph.MoldedDrake;
+import sscextras.entities.drakes.EarthenDrake;
 
 @Mixin(value = CodexData.class, remap = false)
 public abstract class CodexInstinctMixin {
@@ -38,8 +38,8 @@ public abstract class CodexInstinctMixin {
         var form = FormUtils.getPlayerForm(player);
         if (type == CodexData.ContentType.INSTINCTS && CreatureInstinct.permanentTarget(player) != null
                 && form.getFormGroup() != EarthenDrake.GROUP
-                && sscextras.player.SscForms.hasStage(form.getFormGroup(), 1)) {
-            cir.setReturnValue(sscextras.player.SscForms.firstAtStage(form.getFormGroup(), 1, player).getContentText(type));
+                && sscextras.entities.player.SscForms.hasStage(form.getFormGroup(), 1)) {
+            cir.setReturnValue(sscextras.entities.player.SscForms.firstAtStage(form.getFormGroup(), 1, player).getContentText(type));
         }
     }
 }

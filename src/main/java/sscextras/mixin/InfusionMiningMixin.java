@@ -8,8 +8,8 @@ import net.minecraft.server.network.ServerPlayerInteractionManager;
 import net.minecraft.util.math.BlockPos;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
-import sscextras.effigy.InfusionHand;
-import sscextras.effigy.Infusions;
+import sscextras.items.infusion.InfusionHand;
+import sscextras.items.infusion.Infusions;
 
 @Mixin(ServerPlayerInteractionManager.class)
 public abstract class InfusionMiningMixin {

@@ -13,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
-import sscextras.drake.DrakeFeralization;
-import sscextras.drake.EarthenDrake;
+import sscextras.events.drakes.DrakeFeralization;
+import sscextras.entities.drakes.EarthenDrake;
 
 @Mixin(value = MouthItemFeature.class, remap = false)
 public abstract class DrakeMouthItemMixin {
@@ -25,7 +25,7 @@ public abstract class DrakeMouthItemMixin {
             LivingEntity entity, ItemStack stack, float yaw, float pitch,
             com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
         if (!(entity instanceof net.minecraft.client.network.AbstractClientPlayerEntity player)
-                || !sscextras.golem.DrakeGolem.is(player)
+                || !sscextras.entities.golem.DrakeGolem.is(player)
                 || !(net.minecraft.client.MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player)
                     instanceof net.minecraft.client.render.entity.PlayerEntityRenderer renderer)
                 || !(renderer.getModel() instanceof sscextras.client.DrakeGolemPlayerModel model)) {
@@ -43,13 +43,13 @@ public abstract class DrakeMouthItemMixin {
     @ModifyVariable(method = "renderItemInMouth", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private float sscExtras$shoeingMouthYaw(float yaw, MatrixStack matrices, VertexConsumerProvider vertices,
             int light, LivingEntity entity, ItemStack stack, float headYaw, float headPitch) {
-        return entity instanceof PlayerEntity player && sscextras.drake.DrakeSoulbinding.shoeing(player) ? 0 : yaw;
+        return entity instanceof PlayerEntity player && sscextras.events.drakes.DrakeSoulbinding.shoeing(player) ? 0 : yaw;
     }
 
     @ModifyVariable(method = "renderItemInMouth", at = @At("HEAD"), argsOnly = true, ordinal = 1)
     private float sscExtras$shoeingMouthPitch(float pitch, MatrixStack matrices, VertexConsumerProvider vertices,
             int light, LivingEntity entity, ItemStack stack, float headYaw, float headPitch) {
-        if (!(entity instanceof PlayerEntity player) || !sscextras.drake.DrakeSoulbinding.shoeing(player)) return pitch;
+        if (!(entity instanceof PlayerEntity player) || !sscextras.events.drakes.DrakeSoulbinding.shoeing(player)) return pitch;
         return EarthenDrake.stage(player) == 3 ? .45f * net.minecraft.util.math.MathHelper.DEGREES_PER_RADIAN : 0;
     }
 

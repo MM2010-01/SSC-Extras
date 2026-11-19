@@ -13,31 +13,31 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeFeralization;
-import sscextras.drake.DrakeShoes;
-import sscextras.drake.DrakeSoulbinding;
+import sscextras.events.drakes.DrakeFeralization;
+import sscextras.items.drakes.DrakeShoes;
+import sscextras.events.drakes.DrakeSoulbinding;
 
 @Mixin(ServerPlayerInteractionManager.class)
 public abstract class DrakeFeralInteractionMixin {
     @Shadow protected ServerPlayerEntity player;
     @Inject(method = "processBlockBreakingAction", at = @At("HEAD"), cancellable = true)
     private void sscExtras$noMining(CallbackInfo ci) {
-        if (sscextras.statue.StatueBodies.locked(player) || !sscextras.player.PlayerMind.allowHeldTool(player) || DrakeFeralization.controlled(player)
+        if (sscextras.entities.petrification.StatueBodies.locked(player) || !sscextras.entities.player.PlayerMind.allowHeldTool(player) || DrakeFeralization.controlled(player)
                 || DrakeShoes.restricted(player) || DrakeSoulbinding.restrained(player)
-                || sscextras.drake.FormItemRestrictions.rejectHeldTool(player)) ci.cancel();
+                || sscextras.entities.drakes.FormItemRestrictions.rejectHeldTool(player)) ci.cancel();
     }
     @Inject(method = "tryBreakBlock", at = @At("HEAD"), cancellable = true)
     private void sscExtras$noBreaking(BlockPos pos, CallbackInfoReturnable<Boolean> cir) {
-        if (sscextras.statue.StatueBodies.locked(player) || !sscextras.player.PlayerMind.allowHeldTool(player) || DrakeFeralization.controlled(player)
+        if (sscextras.entities.petrification.StatueBodies.locked(player) || !sscextras.entities.player.PlayerMind.allowHeldTool(player) || DrakeFeralization.controlled(player)
                 || DrakeShoes.restricted(player) || DrakeSoulbinding.restrained(player)
-                || sscextras.drake.FormItemRestrictions.rejectHeldTool(player)) cir.setReturnValue(false);
+                || sscextras.entities.drakes.FormItemRestrictions.rejectHeldTool(player)) cir.setReturnValue(false);
     }
     @Inject(method = "interactBlock", at = @At("HEAD"), cancellable = true)
     private void sscExtras$hayOnly(ServerPlayerEntity player, World world, ItemStack stack, Hand hand,
                                    net.minecraft.util.hit.BlockHitResult hit, CallbackInfoReturnable<ActionResult> cir) {
-        if (sscextras.statue.StatueBodies.locked(player) || DrakeSoulbinding.restrained(player)) { cir.setReturnValue(ActionResult.FAIL); return; }
+        if (sscextras.entities.petrification.StatueBodies.locked(player) || DrakeSoulbinding.restrained(player)) { cir.setReturnValue(ActionResult.FAIL); return; }
         if (world.getBlockEntity(hit.getBlockPos()) instanceof net.minecraft.block.entity.LecternBlockEntity lectern && lectern.hasBook()
-                && !sscextras.player.MentalProgression.allowBook(player, lectern.getBook())) {
+                && !sscextras.entities.player.MentalProgression.allowBook(player, lectern.getBook())) {
             cir.setReturnValue(ActionResult.FAIL); return;
         }
         var eating = DrakeFeralization.eatAtBlock(player, hand);
@@ -48,7 +48,7 @@ public abstract class DrakeFeralInteractionMixin {
     }
     @Inject(method = "interactItem", at = @At("HEAD"), cancellable = true)
     private void sscExtras$foodOnly(ServerPlayerEntity player, World world, ItemStack stack, Hand hand, CallbackInfoReturnable<ActionResult> cir) {
-        if (sscextras.petrification.Petrification.frozen(player) || DrakeSoulbinding.restrained(player) || !DrakeShoes.canUse(player, hand)
+        if (sscextras.entities.petrification.Petrification.frozen(player) || DrakeSoulbinding.restrained(player) || !DrakeShoes.canUse(player, hand)
                 || !DrakeFeralization.canUse(player, stack))
             cir.setReturnValue(ActionResult.FAIL);
     }

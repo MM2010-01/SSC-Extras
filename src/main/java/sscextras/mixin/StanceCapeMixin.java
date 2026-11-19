@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.Unique;
-import sscextras.player.PlayerStance;
+import sscextras.entities.player.PlayerStance;
 
 /** Keep vanilla cape geometry/cloth motion attached to the actual animated torso. */
 @Mixin(CapeFeatureRenderer.class)

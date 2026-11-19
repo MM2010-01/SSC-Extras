@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PlayerEntity.class)
-public abstract class FarmPlayerMixin implements sscextras.farm.FarmPresentation {
+public abstract class FarmPlayerMixin implements sscextras.events.farm.FarmPresentation {
     @Unique private boolean sscExtras$farmReady;
     @Unique private static final TrackedData<String> SSC_FARM_NAME=DataTracker.registerData(PlayerEntity.class,TrackedDataHandlerRegistry.STRING);
     @Unique private static final TrackedData<Integer> SSC_FARM_FITTING=DataTracker.registerData(PlayerEntity.class,TrackedDataHandlerRegistry.INTEGER);

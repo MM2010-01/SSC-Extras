@@ -6,7 +6,7 @@ import net.onixary.shapeShifterCurseFabric.util.CustomEdibleUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.diet.DietFoods;
+import sscextras.entities.player.diet.DietFoods;
 
 /** Extend SSC's existing per-player custom-food query, preserving its cache and consumption hooks. */
 @Mixin(value = CustomEdibleUtils.class, remap = false)

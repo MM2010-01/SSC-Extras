@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.player.LegacyInstinctMigration;
+import sscextras.entities.player.LegacyInstinctMigration;
 
 @Mixin(PlayerEntity.class)
 public abstract class LegacyInstinctPlayerMixin {

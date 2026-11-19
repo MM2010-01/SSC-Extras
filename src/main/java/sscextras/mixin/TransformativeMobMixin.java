@@ -1,6 +1,6 @@
 package sscextras.mixin;
 
-import sscextras.CreatureInstinct;
+import sscextras.entities.player.instinct.CreatureInstinct;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.player.PlayerEntity;

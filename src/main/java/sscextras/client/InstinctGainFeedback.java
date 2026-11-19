@@ -5,9 +5,9 @@ import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
-import sscextras.CreatureInstinct;
-import sscextras.InstinctTarget;
-import sscextras.cuffs.MetalCuffs;
+import sscextras.entities.player.instinct.CreatureInstinct;
+import sscextras.entities.player.instinct.InstinctTarget;
+import sscextras.items.cuffs.MetalCuffs;
 
 public final class InstinctGainFeedback {
     private PlayerFormComponent previous;

@@ -8,8 +8,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormAnimatable;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
-import sscextras.cuffs.MetalCuffs;
-import sscextras.drake.EarthenDrake;
+import sscextras.items.cuffs.MetalCuffs;
+import sscextras.entities.drakes.EarthenDrake;
 
 public final class CuffsFormLayer extends GeoRenderLayer<FormAnimatable> {
     private final FormRenderer form;

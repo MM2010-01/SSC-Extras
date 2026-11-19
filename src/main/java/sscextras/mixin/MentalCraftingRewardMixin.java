@@ -14,8 +14,8 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.player.MentalCrafting;
-import sscextras.player.MentalProgression;
+import sscextras.entities.player.MentalCrafting;
+import sscextras.entities.player.MentalProgression;
 
 @Mixin(CraftingResultSlot.class)
 public abstract class MentalCraftingRewardMixin {

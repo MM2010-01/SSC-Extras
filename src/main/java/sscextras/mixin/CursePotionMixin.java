@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.CreatureInstinct;
+import sscextras.entities.player.instinct.CreatureInstinct;
 import sscextras.SscExtras;
 
 @Mixin(TransformativeStatusPotion.class)

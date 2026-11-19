@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.FeralMobBrain;
+import sscextras.events.drakes.FeralMobBrain;
 
 @Mixin(TargetPredicate.class)
 public abstract class FeralMobTargetMixin {

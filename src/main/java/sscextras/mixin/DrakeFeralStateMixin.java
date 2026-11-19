@@ -9,26 +9,26 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeFeralization;
+import sscextras.events.drakes.DrakeFeralization;
 
 @Mixin(PlayerEntity.class)
-public abstract class DrakeFeralStateMixin implements DrakeFeralization.State, sscextras.player.PlayerMind.State, sscextras.player.PlayerControl.State, sscextras.player.PlayerStance.State {
+public abstract class DrakeFeralStateMixin implements DrakeFeralization.State, sscextras.entities.player.PlayerMind.State, sscextras.entities.player.PlayerControl.State, sscextras.entities.player.PlayerStance.State {
     @Unique private boolean sscExtras$feralDataReady;
-    @Unique private final sscextras.player.PlayerStance.Runtime sscExtras$stance = new sscextras.player.PlayerStance.Runtime();
+    @Unique private final sscextras.entities.player.PlayerStance.Runtime sscExtras$stance = new sscextras.entities.player.PlayerStance.Runtime();
     @Unique private static final TrackedData<Boolean> SSC_EXTRAS_QUADRUPED_REQUEST = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    public sscextras.player.PlayerStance.Runtime sscExtras$stance() { return sscExtras$stance; }
+    public sscextras.entities.player.PlayerStance.Runtime sscExtras$stance() { return sscExtras$stance; }
     public boolean sscExtras$quadrupedRequest() { return sscExtras$feralDataReady && ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_QUADRUPED_REQUEST); }
     public void sscExtras$quadrupedRequest(boolean value) { ((PlayerEntity)(Object)this).getDataTracker().set(SSC_EXTRAS_QUADRUPED_REQUEST, value); }
-    @Unique private final sscextras.player.PlayerControl.Runtime sscExtras$bodyControl = new sscextras.player.PlayerControl.Runtime();
-    public sscextras.player.PlayerControl.Runtime sscExtras$bodyControl() { return sscExtras$bodyControl; }
+    @Unique private final sscextras.entities.player.PlayerControl.Runtime sscExtras$bodyControl = new sscextras.entities.player.PlayerControl.Runtime();
+    public sscextras.entities.player.PlayerControl.Runtime sscExtras$bodyControl() { return sscExtras$bodyControl; }
     @Unique private final DrakeFeralization.Control sscExtras$feralRuntime = new DrakeFeralization.Control();
-    @Unique private final sscextras.player.PlayerMind.Runtime sscExtras$mind = new sscextras.player.PlayerMind.Runtime();
+    @Unique private final sscextras.entities.player.PlayerMind.Runtime sscExtras$mind = new sscextras.entities.player.PlayerMind.Runtime();
     @Unique private static final TrackedData<Integer> SSC_EXTRAS_INT_POINTS = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.INTEGER);
     @Unique private static final TrackedData<Integer> SSC_EXTRAS_EFFECTIVE_INT = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.INTEGER);
-    public sscextras.player.PlayerMind.Runtime sscExtras$mind() { return sscExtras$mind; }
-    public int sscExtras$intUnits() { return sscExtras$feralDataReady ? ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_INT_POINTS) : sscextras.player.PlayerMind.MAX_POINTS * 100; }
+    public sscextras.entities.player.PlayerMind.Runtime sscExtras$mind() { return sscExtras$mind; }
+    public int sscExtras$intUnits() { return sscExtras$feralDataReady ? ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_INT_POINTS) : sscextras.entities.player.PlayerMind.MAX_POINTS * 100; }
     public void sscExtras$intUnits(int value) { ((PlayerEntity)(Object)this).getDataTracker().set(SSC_EXTRAS_INT_POINTS, value); }
-    public int sscExtras$effectiveInt() { return sscExtras$feralDataReady ? ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_EFFECTIVE_INT) : sscextras.player.IntLevel.REGULAR.ordinal(); }
+    public int sscExtras$effectiveInt() { return sscExtras$feralDataReady ? ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_EFFECTIVE_INT) : sscextras.entities.player.IntLevel.REGULAR.ordinal(); }
     public void sscExtras$effectiveInt(int value) { ((PlayerEntity)(Object)this).getDataTracker().set(SSC_EXTRAS_EFFECTIVE_INT, value); }
     public DrakeFeralization.Control sscExtras$feralRuntime() { return sscExtras$feralRuntime; }
     @Unique private static final TrackedData<Boolean> SSC_EXTRAS_FERAL = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
@@ -43,7 +43,7 @@ public abstract class DrakeFeralStateMixin implements DrakeFeralization.State, s
         tracker.startTracking(SSC_EXTRAS_CONTROL_FREE_LOOK, false);
         tracker.startTracking(SSC_EXTRAS_CONTROL_INDEPENDENT_LOOK, false);
         tracker.startTracking(SSC_EXTRAS_SENTIENCE, 0);
-        tracker.startTracking(SSC_EXTRAS_INT_POINTS, sscextras.player.PlayerMind.MAX_POINTS * 100); tracker.startTracking(SSC_EXTRAS_EFFECTIVE_INT, sscextras.player.IntLevel.REGULAR.ordinal());
+        tracker.startTracking(SSC_EXTRAS_INT_POINTS, sscextras.entities.player.PlayerMind.MAX_POINTS * 100); tracker.startTracking(SSC_EXTRAS_EFFECTIVE_INT, sscextras.entities.player.IntLevel.REGULAR.ordinal());
         tracker.startTracking(SSC_EXTRAS_QUADRUPED_REQUEST, false);
         sscExtras$feralDataReady = true;
     }
@@ -65,13 +65,13 @@ public abstract class DrakeFeralStateMixin implements DrakeFeralization.State, s
     private void sscExtras$saveMind(net.minecraft.nbt.NbtCompound nbt, CallbackInfo ci) {
         nbt.putBoolean("SscExtrasFeralMind", DrakeFeralization.permanent((PlayerEntity)(Object)this));
         nbt.putInt("SscExtrasSentience", sscExtras$sentience());
-        sscextras.player.PlayerMind.write((PlayerEntity)(Object)this, nbt);
+        sscextras.entities.player.PlayerMind.write((PlayerEntity)(Object)this, nbt);
     }
 
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
     private void sscExtras$loadMind(net.minecraft.nbt.NbtCompound nbt, CallbackInfo ci) {
         sscExtras$feral(nbt.getBoolean("SscExtrasFeralMind"));
         sscExtras$sentience(sscExtras$feral() ? nbt.getInt("SscExtrasSentience") : 0);
-        sscextras.player.PlayerMind.read((PlayerEntity)(Object)this, nbt);
+        sscextras.entities.player.PlayerMind.read((PlayerEntity)(Object)this, nbt);
     }
 }

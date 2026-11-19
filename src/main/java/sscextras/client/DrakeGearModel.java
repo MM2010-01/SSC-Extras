@@ -6,7 +6,7 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
-import sscextras.drake.EarthenDrake;
+import sscextras.entities.drakes.EarthenDrake;
 
 /** Equipment uses the same bone transforms as the visible body, including SSC's poses. */
 public final class DrakeGearModel {

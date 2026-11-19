@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.collar.EquipmentCleansingRecipe;
+import sscextras.items.collar.EquipmentCleansingRecipe;
 
 /** SSC's broad Morphscale base predicate must not divert a cleansing reagent. */
 @Mixin(SmithingScreenHandler.class)

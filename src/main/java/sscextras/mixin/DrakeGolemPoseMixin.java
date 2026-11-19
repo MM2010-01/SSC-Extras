@@ -8,8 +8,8 @@ import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import sscextras.golem.DrakeGolem;
-import sscextras.player.PlayerStance;
+import sscextras.entities.golem.DrakeGolem;
+import sscextras.entities.player.PlayerStance;
 
 /** Horizontal sleep clips already lie down; vanilla's upright-body roll would stand them on end. */
 @Mixin(LivingEntityRenderer.class)

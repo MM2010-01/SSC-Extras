@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import sscextras.client.StaticGibberish;
-import sscextras.drake.FeralText;
+import sscextras.entities.drakes.FeralText;
 
 @Mixin(targets = "net.minecraft.client.font.TextRenderer$Drawer")
 public abstract class FeralGlyphMixin {

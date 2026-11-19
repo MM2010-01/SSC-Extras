@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import sscextras.CreatureInstinct;
+import sscextras.entities.player.instinct.CreatureInstinct;
 
 @Pseudo
 @Mixin(targets = "net.jackcooper.shapeShifterCurseAddon.entity.WitchFamiliarEntity", remap = false)

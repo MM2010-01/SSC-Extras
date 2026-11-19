@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.CreatureInstinct;
+import sscextras.entities.player.instinct.CreatureInstinct;
 
 @Mixin(value = WitchEntity.class, priority = 900)
 public abstract class WitchInstinctPotionMixin {

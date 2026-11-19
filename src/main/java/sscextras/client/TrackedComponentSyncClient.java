@@ -4,7 +4,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.entity.LivingEntity;
-import sscextras.player.TrackedComponentSync;
+import sscextras.entities.player.TrackedComponentSync;
 
 /** Connector can deliver initial CCA tracking data before the client entity exists. */
 public final class TrackedComponentSyncClient {

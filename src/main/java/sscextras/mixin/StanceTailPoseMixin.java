@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sscextras.client.EarthenDrakeAnimation;
 import sscextras.client.FormTailPhysics;
-import sscextras.player.PlayerStance;
+import sscextras.entities.player.PlayerStance;
 
 /** Native humanoid tails follow the pelvis onto all fours, including their full geometry. */
 @Mixin(value = DefaultModelAnimationSystem.class, remap = false)

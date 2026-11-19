@@ -11,8 +11,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.*;
-import sscextras.player.PlayerMouth;
-import sscextras.trainer.QuadrupedalTrainer;
+import sscextras.entities.player.PlayerMouth;
+import sscextras.items.trainer.QuadrupedalTrainer;
 
 @Mixin(ItemStack.class)
 public abstract class MouthItemUseMixin {

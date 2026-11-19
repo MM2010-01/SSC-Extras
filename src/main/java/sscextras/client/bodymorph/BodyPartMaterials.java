@@ -3,7 +3,7 @@ package sscextras.client.bodymorph;
 import net.minecraft.client.render.*;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 
 /** Shared material resolution for native joints, saved meshes and SSC form cubes. No gameplay writes. */
 public final class BodyPartMaterials {
@@ -20,7 +20,7 @@ public final class BodyPartMaterials {
         private Context(PlayerEntity player, VertexConsumerProvider buffers, RenderLayer layer, boolean overlay) {
             this.player = player; this.buffers = buffers; nativeLayer = layer; this.overlay = overlay;
             form = net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player).getFormID();
-            frozen = sscextras.petrification.Petrification.poseLocked(player);
+            frozen = sscextras.entities.petrification.Petrification.poseLocked(player);
             anatomy = BodyAnatomy.begin(player);
         }
         public PlayerEntity player() { return player; }

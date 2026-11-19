@@ -4,7 +4,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
-import sscextras.farm.FarmMerchantScreenHandler;
+import sscextras.screen.FarmMerchantScreenHandler;
 
 public final class FarmMerchantScreen extends MerchantScreen<FarmMerchantScreenHandler> {
     private ButtonWidget confirm, back, close;

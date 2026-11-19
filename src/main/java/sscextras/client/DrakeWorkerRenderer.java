@@ -7,8 +7,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-import sscextras.golem.DrakeGolem;
-import sscextras.golem.DrakeWorkerEntity;
+import sscextras.entities.golem.DrakeGolem;
+import sscextras.entities.golem.DrakeWorkerEntity;
 
 /** The resident uses the same cached 28-joint body and gait as the player form. */
 public final class DrakeWorkerRenderer extends EntityRenderer<DrakeWorkerEntity> {

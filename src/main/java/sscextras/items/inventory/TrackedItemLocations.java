@@ -1,0 +1,32 @@
+package sscextras.items.inventory;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.item.ItemStack;
+import sscextras.entities.guardian.GuardianCores;
+import sscextras.items.statue.StatueCrates;
+
+/** One content scan for physical cores and statues, without caching their world records. */
+public final class TrackedItemLocations {
+    private TrackedItemLocations() { }
+    private static final class Scans {
+        static final NestedItemStacks.Identity CORE = new NestedItemStacks.Identity(GuardianCores.CORE, "GuardianCore");
+        static final NestedItemStacks.Identity STATUE = new NestedItemStacks.Identity(StatueCrates.ITEM, "StatueCrate");
+        static final NestedItemStacks.IdentityScanner SCANNER = new NestedItemStacks.IdentityScanner(CORE, STATUE);
+    }
+    public static void observe(ItemStack stack, Entity holder, String location, boolean cores, boolean statues) {
+        if (holder.getWorld().isClient || !cores && !statues) return;
+        for (var found : Scans.SCANNER.scan(stack)) {
+            if (cores && found.type() == Scans.CORE) {
+                if (holder instanceof ItemEntity item) item.setNeverDespawn();
+                GuardianCores.observeIdentity(found.id(), holder, location);
+            } else if (statues && found.type() == Scans.STATUE) StatueCrates.observeIdentity(found.id(), holder);
+        }
+    }
+    public static void observe(ItemStack stack, Entity holder) {
+        if (!(holder.getWorld() instanceof net.minecraft.server.world.ServerWorld world)) return;
+        observe(stack, holder, holder instanceof ItemEntity ? "item" : "entity",
+                holder instanceof ItemEntity || !sscextras.events.guardian.GuardianWorldState.get(world.getServer()).cores.isEmpty(),
+                !sscextras.items.statue.StatueWorldState.get(world.getServer()).isEmpty());
+    }
+}

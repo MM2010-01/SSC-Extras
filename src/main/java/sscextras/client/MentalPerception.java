@@ -6,21 +6,21 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
-import sscextras.player.*;
+import sscextras.entities.player.*;
 
 public final class MentalPerception {
     private MentalPerception() { }
     public static void register() {
-        ClientPlayNetworking.registerGlobalReceiver(sscextras.SscExtrasGameRules.INT_SYSTEM_SYNC, (client, handler, buffer, sender) -> {
+        ClientPlayNetworking.registerGlobalReceiver(sscextras.config.SscExtrasGameRules.INT_SYSTEM_SYNC, (client, handler, buffer, sender) -> {
             boolean enabled = buffer.readBoolean();
-            client.execute(() -> sscextras.SscExtrasGameRules.setClientIntSystem(enabled));
+            client.execute(() -> sscextras.config.SscExtrasGameRules.setClientIntSystem(enabled));
         });
         ClientPlayNetworking.registerGlobalReceiver(PlayerAspects.RULES_PACKET, (client, handler, buffer, sender) -> {
             String rules = buffer.readString(262144);
             client.execute(() -> MentalRequirements.receive(rules));
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
-            MentalRequirements.resetClient(); sscextras.SscExtrasGameRules.setClientIntSystem(true);
+            MentalRequirements.resetClient(); sscextras.config.SscExtrasGameRules.setClientIntSystem(true);
         });
     }
     public static boolean unreadable(ItemStack stack) {
@@ -29,7 +29,7 @@ public final class MentalPerception {
     }
     public static Text knownItemName(ItemStack stack) {
         var client = MinecraftClient.getInstance();
-        return client.isOnThread() && client.player != null ? sscextras.farm.FarmText.itemName(client.player, stack) : null;
+        return client.isOnThread() && client.player != null ? sscextras.events.farm.FarmText.itemName(client.player, stack) : null;
     }
     public static boolean unreadableScreen() {
         var client = MinecraftClient.getInstance();
@@ -37,5 +37,5 @@ public final class MentalPerception {
                 || screen.getScreenHandler() == client.player.playerScreenHandler) return false;
         return !PlayerMind.permits(client.player, MentalRequirements.screen(screen.getScreenHandler()));
     }
-    public static Text scramble(Text text) { return sscextras.drake.FeralText.unreadable(text); }
+    public static Text scramble(Text text) { return sscextras.entities.drakes.FeralText.unreadable(text); }
 }

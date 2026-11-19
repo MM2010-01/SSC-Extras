@@ -24,13 +24,13 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.CreatureInstinct;
-import sscextras.InstinctTarget;
-import sscextras.MoonlightInstinct;
-import sscextras.collar.Collars;
-import sscextras.cuffs.MetalCuffs;
-import sscextras.drake.DrakeInstinct;
-import sscextras.player.SscTransforms;
+import sscextras.entities.player.instinct.CreatureInstinct;
+import sscextras.entities.player.instinct.InstinctTarget;
+import sscextras.entities.player.instinct.MoonlightInstinct;
+import sscextras.items.collar.Collars;
+import sscextras.items.cuffs.MetalCuffs;
+import sscextras.entities.drakes.DrakeInstinct;
+import sscextras.entities.player.SscTransforms;
 import java.util.HashMap;
 
 /** Keep SSC's expiry, per-player locks, threshold, and synchronization loop authoritative. */
@@ -90,9 +90,9 @@ public abstract class InstinctTickerMixin {
         var component = PlayerFormComponent.COMPONENT.get(player);
         if (!InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false) && !SscTransforms.transforming(player)) {
             rate += Collars.instinctRate(player)
-                    + (sscextras.guardian.GuardianEquipment.instinctRate(player)
+                    + (sscextras.items.guardian.GuardianEquipment.instinctRate(player)
                     + DrakeInstinct.stallGain(player, MoonlightInstinct.rate(player))
-                    + sscextras.drake.DrakeSoulbinding.instinctRate(player)) / CreatureInstinct.progressionCostMultiplier(player);
+                    + sscextras.events.drakes.DrakeSoulbinding.instinctRate(player)) / CreatureInstinct.progressionCostMultiplier(player);
             if (component.instinctValue + rate < StaticParams.INSTINCT_MAX)
                 rate += CreatureInstinct.cooldownRate(player, component);
         } else rate = 0;
@@ -126,9 +126,9 @@ public abstract class InstinctTickerMixin {
 
     @Inject(method = "checkThreshold", at = @At("HEAD"), cancellable = true)
     private static void sscExtras$threshold(ServerPlayerEntity player, float instinctValue, CallbackInfo ci) {
-        if (sscextras.bodymorph.MoldedDrake.complete(player)
+        if (sscextras.entities.player.bodymorph.MoldedDrake.complete(player)
                 || (FormUtils.LockInstinct.hasFlag(FormUtils.getPlayerForm(player)) && CreatureInstinct.permanentTarget(player) == null)
-                || sscextras.guardian.RuneboundGuardian.stage(player) >= 2
+                || sscextras.entities.guardian.RuneboundGuardian.stage(player) >= 2
                 || InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false)
                 || SscTransforms.transforming(player)
                 || instinctValue >= StaticParams.INSTINCT_MAX && MetalCuffs.isSuppressing(player)) {
@@ -138,7 +138,7 @@ public abstract class InstinctTickerMixin {
         var target = CreatureInstinct.permanentTarget(player);
         if (target != null) {
             if (instinctValue >= StaticParams.INSTINCT_MAX)
-                target = sscextras.player.SscForms.atStage(FormUtils.getPlayerForm(player).getFormGroup(), 3, player);
+                target = sscextras.entities.player.SscForms.atStage(FormUtils.getPlayerForm(player).getFormGroup(), 3, player);
             if (instinctValue >= StaticParams.INSTINCT_MAX && player.isAlive()
                     && (!player.isCreative() || Collars.strength(player) > 0) && !player.isSpectator()
                     && target != null && TransformManager.startTransform(player, target, null)) {

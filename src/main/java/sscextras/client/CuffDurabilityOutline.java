@@ -2,7 +2,7 @@ package sscextras.client;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.player.PlayerEntity;
-import sscextras.cuffs.MetalCuffs;
+import sscextras.items.cuffs.MetalCuffs;
 
 public final class CuffDurabilityOutline {
     private CuffDurabilityOutline() { }

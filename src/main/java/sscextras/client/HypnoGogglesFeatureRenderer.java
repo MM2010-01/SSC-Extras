@@ -6,7 +6,7 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
-import sscextras.goggles.HypnoGoggles;
+import sscextras.items.goggles.HypnoGoggles;
 
 public final class HypnoGogglesFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private final java.util.IdentityHashMap<Object, org.joml.Vector3f[]> skulls = new java.util.IdentityHashMap<>();

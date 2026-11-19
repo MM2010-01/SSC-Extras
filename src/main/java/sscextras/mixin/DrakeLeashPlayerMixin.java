@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeLeashing;
+import sscextras.events.drakes.DrakeLeashing;
 
 @Mixin(PlayerEntity.class)
 public abstract class DrakeLeashPlayerMixin extends LivingEntity implements DrakeLeashing.State {
@@ -24,7 +24,7 @@ public abstract class DrakeLeashPlayerMixin extends LivingEntity implements Drak
 
     @Override public float getStepHeight() {
         var player = (PlayerEntity)(Object)this;
-        return DrakeLeashing.stepHeight(player, super.getStepHeight()) + (sscextras.guardian.RuneboundGuardian.stage(player) >= 2 ? 1 : 0);
+        return DrakeLeashing.stepHeight(player, super.getStepHeight()) + (sscextras.entities.guardian.RuneboundGuardian.stage(player) >= 2 ? 1 : 0);
     }
 
     @Inject(method = "adjustMovementForSneaking", at = @At("HEAD"), cancellable = true)

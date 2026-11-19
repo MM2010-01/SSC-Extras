@@ -11,10 +11,10 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeOutpostOwnership;
+import sscextras.events.drakes.DrakeOutpostOwnership;
 
 @Mixin(PlayerEntity.class)
-public abstract class DrakeMountNameMixin implements DrakeOutpostOwnership.Display, sscextras.player.PlayerNames.State {
+public abstract class DrakeMountNameMixin implements DrakeOutpostOwnership.Display, sscextras.entities.player.PlayerNames.State {
     @Unique private Text sscExtras$lastDisplayName;
     public Text sscExtras$lastDisplayName() { return sscExtras$lastDisplayName; }
     public void sscExtras$lastDisplayName(Text value) { sscExtras$lastDisplayName = value; }

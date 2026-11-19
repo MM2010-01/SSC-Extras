@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.util.math.Vec3d;
-import sscextras.drake.DrakeSoulbinding;
+import sscextras.events.drakes.DrakeSoulbinding;
 
 // Independent ritual/mounted camera input must run before ordinary body-control look cancellation.
 @Mixin(value = Entity.class, priority = 500)

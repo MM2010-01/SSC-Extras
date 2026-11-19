@@ -5,7 +5,7 @@ import net.minecraft.inventory.Inventory;
 import net.minecraft.screen.slot.CraftingResultSlot;
 import net.minecraft.screen.slot.Slot;
 import org.spongepowered.asm.mixin.Mixin;
-import sscextras.diet.ConditionerItem;
+import sscextras.items.diet.ConditionerItem;
 
 /** Recheck live permissions before native pickup, shift-click, swap or throw can consume a recipe. */
 @Mixin(CraftingResultSlot.class)

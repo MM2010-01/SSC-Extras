@@ -10,11 +10,12 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.Identifier;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 import sscextras.client.bodymorph.ClawDeformation;
 import sscextras.client.bodymorph.NeckDeformation;
-import sscextras.player.PlayerStance;
-import sscextras.trainer.QuadrupedalTrainer;
+import sscextras.entities.player.PlayerStance;
+import sscextras.items.trainer.QuadrupedalTrainer;
+import sscextras.items.morph.Stretchers;
 
 public final class TrainerFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private final TrainerEquipmentModel equipment = new TrainerEquipmentModel();

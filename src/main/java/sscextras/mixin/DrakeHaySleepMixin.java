@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeHaySleep;
+import sscextras.entities.drakes.DrakeHaySleep;
 
 @Mixin(LivingEntity.class)
 public abstract class DrakeHaySleepMixin {

@@ -7,8 +7,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeSoulbinding;
-import sscextras.drake.EarthenDrake;
+import sscextras.events.drakes.DrakeSoulbinding;
+import sscextras.entities.drakes.EarthenDrake;
 
 @Mixin(value = TransformingController.class, remap = false)
 public abstract class DrakeRitualTransformAnimationMixin {
@@ -16,6 +16,6 @@ public abstract class DrakeRitualTransformAnimationMixin {
     private void sscExtras$keepBeastPosture(PlayerEntity player, AnimSystem.AnimSystemData data, CallbackInfoReturnable<Boolean> cir) {
         if (DrakeSoulbinding.shoeing(player) || DrakeSoulbinding.restrained(player) && EarthenDrake.stage(player) >= 2
                 || EarthenDrake.stage(player) >= 0 && (DrakeSoulbinding.drakeSoul(player)
-                    || sscextras.drake.DrakeFeralization.temporary(player))) cir.setReturnValue(false);
+                    || sscextras.events.drakes.DrakeFeralization.temporary(player))) cir.setReturnValue(false);
     }
 }

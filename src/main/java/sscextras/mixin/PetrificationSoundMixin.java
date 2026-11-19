@@ -5,7 +5,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 
 /** Native player sound overloads bypass Entity.playSound; silence both dispatch owners. */
 @Mixin({Entity.class, PlayerEntity.class})

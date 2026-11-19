@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.bodymorph.MoldedDrake;
+import sscextras.entities.player.bodymorph.MoldedDrake;
 
 /** Also covers direct status applications outside SSC's ordinary potion/effect manager. */
 @Mixin(LivingEntity.class)

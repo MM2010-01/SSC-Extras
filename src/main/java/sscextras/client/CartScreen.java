@@ -5,7 +5,7 @@ import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
-import sscextras.cart.CartScreenHandler;
+import sscextras.entities.cart.CartScreenHandler;
 import sscextras.mixin.CartSlotPositionAccessor;
 
 public final class CartScreen extends HandledScreen<CartScreenHandler> {

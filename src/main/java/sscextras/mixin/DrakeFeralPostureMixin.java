@@ -6,7 +6,7 @@ import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import sscextras.drake.DrakeFeralization;
+import sscextras.events.drakes.DrakeFeralization;
 
 @Mixin(PlayerEntity.class)
 public abstract class DrakeFeralPostureMixin {
@@ -16,7 +16,7 @@ public abstract class DrakeFeralPostureMixin {
         var base = (pose == EntityPose.STANDING || pose == EntityPose.CROUCHING)
                 && DrakeFeralization.forcedQuadruped((PlayerEntity)(Object)this)
                 ? dimensions.scaled(1, pose == EntityPose.STANDING ? 1.25f / 1.8f : 1.25f / 1.5f) : dimensions;
-        float lift = sscextras.bodymorph.NeckMorph.eyeLift(player, pose);
+        float lift = sscextras.entities.player.bodymorph.NeckMorph.eyeLift(player, pose);
         return lift > 0 ? EntityDimensions.changing(base.width, base.height + lift) : base;
     }
 
@@ -25,6 +25,6 @@ public abstract class DrakeFeralPostureMixin {
         var player = (PlayerEntity)(Object)this;
         float base = (pose == EntityPose.STANDING || pose == EntityPose.CROUCHING)
                 && DrakeFeralization.forcedQuadruped(player) ? height * .62f : height;
-        return base + sscextras.bodymorph.NeckMorph.eyeLift(player, pose);
+        return base + sscextras.entities.player.bodymorph.NeckMorph.eyeLift(player, pose);
     }
 }

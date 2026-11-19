@@ -6,7 +6,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
-import sscextras.golem.GolemStatues;
+import sscextras.entities.golem.GolemStatues;
 
 public final class GolemStatueControls {
     private GolemStatueControls() { }
@@ -16,7 +16,7 @@ public final class GolemStatueControls {
         ClientTickEvents.START_CLIENT_TICK.register(client -> {
             while (key.wasPressed()) {
                 if (client.player == null || client.currentScreen != null) continue;
-                var form = sscextras.golem.AbstractGolemForm.get(client.player);
+                var form = sscextras.entities.golem.AbstractGolemForm.get(client.player);
                 boolean sharedSocialKey = KeyBindingHelper.getBoundKeyOf(key).equals(KeyBindingHelper.getBoundKeyOf(client.options.socialInteractionsKey));
                 if (client.player.isSpectator() || form == null || !form.supportsStatueControl() || !ClientPlayNetworking.canSend(GolemStatues.TOGGLE)) {
                     if (sharedSocialKey) {

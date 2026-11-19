@@ -9,7 +9,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import sscextras.CreatureInstinct;
+import sscextras.entities.player.instinct.CreatureInstinct;
 
 /** Redirect only the creature-selected first instinct transformation; native reason selection handles the rest. */
 @Mixin(value = InstinctUtils.class, remap = false)

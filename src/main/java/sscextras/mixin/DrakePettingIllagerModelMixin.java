@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeAttention;
+import sscextras.events.drakes.DrakeAttention;
 
 @Mixin(IllagerEntityModel.class)
 public abstract class DrakePettingIllagerModelMixin {
@@ -20,9 +20,9 @@ public abstract class DrakePettingIllagerModelMixin {
 
     @Inject(method = "setAngles(Lnet/minecraft/entity/mob/IllagerEntity;FFFFF)V", at = @At("TAIL"))
     private void sscExtras$stroke(IllagerEntity entity, float limbAngle, float limbDistance, float time, float headYaw, float headPitch, CallbackInfo ci) {
-        int role = sscextras.drake.DrakeSoulbinding.role(entity);
+        int role = sscextras.events.drakes.DrakeSoulbinding.role(entity);
         rightArm.yScale = leftArm.yScale = 1;
-        if (role == sscextras.drake.DrakeSoulbinding.SHOEING) {
+        if (role == sscextras.events.drakes.DrakeSoulbinding.SHOEING) {
             arms.visible = false; rightArm.visible = leftArm.visible = true;
             rightArm.pitch = -.65f + MathHelper.sin(time * .65f) * .4f;
             leftArm.pitch = -.9f; rightArm.yaw = -.15f; leftArm.yaw = .15f;
@@ -35,16 +35,16 @@ public abstract class DrakePettingIllagerModelMixin {
             }
             return;
         }
-        if (role == sscextras.drake.DrakeSoulbinding.FEEDING) {
+        if (role == sscextras.events.drakes.DrakeSoulbinding.FEEDING) {
             arms.visible = false; rightArm.visible = leftArm.visible = true;
             rightArm.pitch = -1.2f + MathHelper.sin(time * .25f) * .15f;
             rightArm.yaw = -.15f; rightArm.roll = 0;
             leftArm.pitch = -.5f; leftArm.yaw = leftArm.roll = 0;
             return;
         }
-        if (role == sscextras.drake.DrakeSoulbinding.HOLDING || role == sscextras.drake.DrakeSoulbinding.CHANTING) {
+        if (role == sscextras.events.drakes.DrakeSoulbinding.HOLDING || role == sscextras.events.drakes.DrakeSoulbinding.CHANTING) {
             arms.visible = false; rightArm.visible = leftArm.visible = true;
-            boolean chanting = role == sscextras.drake.DrakeSoulbinding.CHANTING;
+            boolean chanting = role == sscextras.events.drakes.DrakeSoulbinding.CHANTING;
             rightArm.pitch = leftArm.pitch = chanting ? -2.35f + MathHelper.sin(time * .18f) * .12f : -.9f;
             rightArm.yaw = chanting ? -.35f : -.12f; leftArm.yaw = -rightArm.yaw;
             rightArm.roll = chanting ? -.3f : 0; leftArm.roll = -rightArm.roll;

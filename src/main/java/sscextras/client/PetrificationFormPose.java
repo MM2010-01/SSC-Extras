@@ -4,7 +4,7 @@ import software.bernie.geckolib.cache.object.GeoBone;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 
 /** Save and restore the existing Gecko/SSC rig by resource and bone name. */
 public final class PetrificationFormPose {

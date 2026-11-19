@@ -8,7 +8,7 @@ import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
-import sscextras.cuffs.MetalCuffs;
+import sscextras.items.cuffs.MetalCuffs;
 
 public final class CuffsFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private final CuffModel normal = new CuffModel(4.15f, 4.15f), slim = new CuffModel(3.15f, 4.15f), armored = new CuffModel(6.15f, 6.15f);

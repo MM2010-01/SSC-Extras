@@ -8,15 +8,15 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import sscextras.bodymorph.Stretchers;
-import sscextras.trainer.TrainerMorphs;
+import sscextras.items.morph.Stretchers;
+import sscextras.entities.player.training.TrainerMorphs;
 
 /** Client-only dispatch. Register before model baking; every apply must also reset an inactive/shared model. */
 public final class BodyMorphModels {
     public interface Surface {
         void sscExtras$reshaped(boolean active); boolean sscExtras$reshaped();
         void sscExtras$padTint(float tint); float sscExtras$padTint();
-        void sscExtras$appearance(sscextras.bodymorph.BodyMorphState.Appearance appearance);
+        void sscExtras$appearance(sscextras.entities.player.bodymorph.BodyMorphState.Appearance appearance);
         boolean sscExtras$renderMaterial(MatrixStack matrices, int light, int overlay, float red, float green, float blue, float alpha);
     }
     private static final Map<Identifier, BodyMorphDeformation> SHAPES = new LinkedHashMap<>();
@@ -25,8 +25,8 @@ public final class BodyMorphModels {
         register(Stretchers.SNOUT_SHAPE, new SnoutDeformation());
         register(Stretchers.NECK_SHAPE, new NeckDeformation());
         register(Stretchers.TAIL_SHAPE, new TailDeformation());
-        register(sscextras.bodymorph.PawPads.SHAPE, new PawPadDeformation());
-        register(sscextras.bodymorph.Claws.SHAPE, new ClawDeformation());
+        register(sscextras.entities.player.bodymorph.PawPads.SHAPE, new PawPadDeformation());
+        register(sscextras.entities.player.bodymorph.Claws.SHAPE, new ClawDeformation());
     }
     private BodyMorphModels() { }
     public static void register(Identifier shape, BodyMorphDeformation deformation) {

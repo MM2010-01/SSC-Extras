@@ -18,8 +18,8 @@ import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderUtils;
-import sscextras.drake.DrakeSoulbinding;
-import sscextras.drake.EarthenDrake;
+import sscextras.events.drakes.DrakeSoulbinding;
+import sscextras.entities.drakes.EarthenDrake;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.UUID;
@@ -73,8 +73,8 @@ public final class DrakeSoulRenderer {
         });
     }
 
-    private static sscextras.rituals.SoulAnimation animation(AbstractClientPlayerEntity player) {
-        return sscextras.drake.DrakeSoulAnimations.get(((DrakeSoulbinding.State)player).sscExtras$soulAnimation());
+    private static sscextras.events.rituals.SoulAnimation animation(AbstractClientPlayerEntity player) {
+        return sscextras.events.drakes.DrakeSoulAnimations.get(((DrakeSoulbinding.State)player).sscExtras$soulAnimation());
     }
 
     private static void render(Soul soul, int stage, float alpha, float tickDelta, MatrixStack matrices, VertexConsumerProvider buffers) {
@@ -144,10 +144,10 @@ public final class DrakeSoulRenderer {
     private static final class Soul {
         final AbstractClientPlayerEntity owner;
         final OtherClientPlayerEntity ghost;
-        final sscextras.rituals.SoulAnimation animation;
+        final sscextras.events.rituals.SoulAnimation animation;
         int ticks;
         long changedAt;
-        Soul(AbstractClientPlayerEntity owner, sscextras.rituals.SoulAnimation animation) {
+        Soul(AbstractClientPlayerEntity owner, sscextras.events.rituals.SoulAnimation animation) {
             this.owner = owner;
             this.animation = animation;
             UUID id = UUID.nameUUIDFromBytes(("ssc-extras:soul:" + owner.getUuid()).getBytes(StandardCharsets.UTF_8));

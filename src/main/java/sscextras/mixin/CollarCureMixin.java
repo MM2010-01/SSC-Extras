@@ -16,26 +16,26 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.CreatureInstinct;
-import sscextras.SscExtrasGameRules;
-import sscextras.player.SscForms;
-import sscextras.player.SscTransforms;
+import sscextras.entities.player.instinct.CreatureInstinct;
+import sscextras.config.SscExtrasGameRules;
+import sscextras.entities.player.SscForms;
+import sscextras.entities.player.SscTransforms;
 
 @Mixin(value = TransformRelatedItems.class, remap = false)
 public abstract class CollarCureMixin {
     @Inject(method = "OnUseCreativeCure", at = @At("HEAD"))
     private static void sscExtras$clearMoldedDrakeBody(PlayerEntity player, ItemStack stack, CallbackInfo ci) {
-        if (player instanceof ServerPlayerEntity wearer && sscextras.bodymorph.MoldedDrake.active(player)) {
-            sscextras.trainer.QuadrupedalTrainer.cure(wearer);
-            sscextras.bodymorph.BodyMorphs.cure(wearer);
+        if (player instanceof ServerPlayerEntity wearer && sscextras.entities.player.bodymorph.MoldedDrake.active(player)) {
+            sscextras.items.trainer.QuadrupedalTrainer.cure(wearer);
+            sscextras.entities.player.bodymorph.BodyMorphs.cure(wearer);
         }
     }
 
     @Inject(method = "OnUseCureFinal", at = @At("HEAD"), cancellable = true)
     private static void sscExtras$revertPermanentForm(PlayerEntity player, ItemStack stack, CallbackInfo ci) {
-        if (player instanceof ServerPlayerEntity wearer && !sscextras.bodymorph.MoldedDrake.complete(player)) {
-            sscextras.trainer.QuadrupedalTrainer.cure(wearer);
-            sscextras.bodymorph.BodyMorphs.cure(wearer);
+        if (player instanceof ServerPlayerEntity wearer && !sscextras.entities.player.bodymorph.MoldedDrake.complete(player)) {
+            sscextras.items.trainer.QuadrupedalTrainer.cure(wearer);
+            sscextras.entities.player.bodymorph.BodyMorphs.cure(wearer);
         }
         if (!(player instanceof ServerPlayerEntity serverPlayer)
                 || !player.getWorld().getGameRules().getBoolean(SscExtrasGameRules.UNLOCKED_PERMANENT_FORM_REVERSION)) return;

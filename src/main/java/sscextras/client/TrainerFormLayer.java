@@ -8,7 +8,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.render.form_render.*;
 import org.joml.Vector3f;
 import org.joml.Quaternionf;
-import sscextras.trainer.QuadrupedalTrainer;
+import sscextras.items.trainer.QuadrupedalTrainer;
 
 /** Molds on anatomy already owned by SSC use its existing animated paw bones. */
 public final class TrainerFormLayer extends GeoRenderLayer<FormAnimatable> {
@@ -35,9 +35,9 @@ public final class TrainerFormLayer extends GeoRenderLayer<FormAnimatable> {
         boolean arm=name.equals("bipedLeftArm")||name.equals("bipedRightArm");
         boolean leg=name.equals("bipedLeftLeg")||name.equals("bipedRightLeg");
         boolean front=name.endsWith("_front_paw"),hind=name.endsWith("_hind_paw");
-        boolean segmented=sscextras.drake.EarthenDrake.stage(a.e)==3;
+        boolean segmented=sscextras.entities.drakes.EarthenDrake.stage(a.e)==3;
         if(bone.isHidden()||!(hands&&(segmented?front:arm)||feet&&(segmented?hind:leg)))return;
-        boolean drakeTwo=sscextras.drake.EarthenDrake.stage(a.e)==2;
+        boolean drakeTwo=sscextras.entities.drakes.EarthenDrake.stage(a.e)==2;
         var fit=fits.computeIfAbsent(bone,key->fit(key,drakeTwo));
         if(fit==null)return;
         m.push();m.translate(fit.x,fit.y+2.5/16,fit.z);m.scale(fit.width,1,fit.depth);

@@ -9,7 +9,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import sscextras.HudGaugeConfig;
+import sscextras.config.HudGaugeConfig;
 
 /** Read-only gauge lifecycle, tier calculation, native textures, presets and feedback. */
 public abstract class AbstractGauge {

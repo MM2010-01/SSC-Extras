@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.guardian.GuardianEquipment;
+import sscextras.items.guardian.GuardianEquipment;
 
 @Mixin(ServerPlayerEntity.class)
 public abstract class GuardianTeleportMixin {
@@ -30,7 +30,7 @@ public abstract class GuardianTeleportMixin {
     private void sscExtras$cuffsPortal(ServerWorld world, CallbackInfoReturnable<Entity> cir) {
         var player = (ServerPlayerEntity)(Object)this;
         if (GuardianEquipment.outside(player, world.getRegistryKey(), player.getPos())) {
-            var state = sscextras.guardian.RuneboundGuardian.state(player);
+            var state = sscextras.entities.guardian.RuneboundGuardian.state(player);
             if (state.cuffPortalHintAge == Integer.MIN_VALUE || player.age - state.cuffPortalHintAge >= 100) {
                 state.cuffPortalHintAge = player.age;
                 player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.guardian.cuffs_dimension"), true);

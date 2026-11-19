@@ -6,9 +6,9 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
-import sscextras.collar.CollarSlots;
-import sscextras.collar.Collars;
-import sscextras.drake.EarthenDrake;
+import sscextras.items.collar.CollarSlots;
+import sscextras.items.collar.Collars;
+import sscextras.entities.drakes.EarthenDrake;
 
 public final class CollarFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private final CollarModel model = new CollarModel();

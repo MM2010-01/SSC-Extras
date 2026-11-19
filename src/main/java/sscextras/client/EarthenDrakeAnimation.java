@@ -12,7 +12,7 @@ import net.onixary.shapeShifterCurseFabric.render.form_render.DefaultModelAnimat
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormModel;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
 import org.joml.Vector3f;
-import sscextras.drake.EarthenDrake;
+import sscextras.entities.drakes.EarthenDrake;
 
 public final class EarthenDrakeAnimation extends DefaultModelAnimationSystem {
     private int stage;
@@ -25,7 +25,7 @@ public final class EarthenDrakeAnimation extends DefaultModelAnimationSystem {
     @Override public void processAnimation(FormRenderer formRenderer, FormModel model, PlayerEntityRenderer renderer,
             PlayerEntity player, float limbAngle, float limbDistance, float tickDelta, float age, float headYaw, float headPitch) {
         super.processAnimation(formRenderer, model, renderer, player, limbAngle, limbDistance, tickDelta, age, headYaw, headPitch);
-        if (sscextras.drake.DrakeSoulbinding.shoeing(player)) {
+        if (sscextras.events.drakes.DrakeSoulbinding.shoeing(player)) {
             // Clear the full articulated pose, including shin/paw offsets from locomotion.
             for (var bone : model.getAnimationProcessor().getRegisteredBones()) {
                 bone.setPosX(0); bone.setPosY(0); bone.setPosZ(0);
@@ -44,7 +44,7 @@ public final class EarthenDrakeAnimation extends DefaultModelAnimationSystem {
                 for (String name : new String[]{"bipedLeftArm", "bipedLeftLeg"}) model.getCachedGeoBone(name).setRotZ(-.28f);
                 for (String name : new String[]{"bipedRightArm", "bipedRightLeg"}) model.getCachedGeoBone(name).setRotZ(.28f);
             }
-            int paw = sscextras.drake.DrakeSoulbinding.shoeingPaw(player);
+            int paw = sscextras.events.drakes.DrakeSoulbinding.shoeingPaw(player);
             if (stage == 3 && paw >= 0) {
                 String limb = "biped" + (paw % 2 == 0 ? "Left" : "Right") + (paw < 2 ? "Arm" : "Leg");
                 var bone = model.getCachedGeoBone(limb);
@@ -52,7 +52,7 @@ public final class EarthenDrakeAnimation extends DefaultModelAnimationSystem {
             }
             return;
         }
-        boolean struggling = sscextras.drake.DrakeSoulbinding.restrained(player);
+        boolean struggling = sscextras.events.drakes.DrakeSoulbinding.restrained(player);
         float phase = age * .075f;
         float effort = struggling ? Math.max(0, MathHelper.sin(phase)) : 0;
         effort *= effort;
@@ -72,8 +72,8 @@ public final class EarthenDrakeAnimation extends DefaultModelAnimationSystem {
             var tail = model.getCachedGeoBone("tail_" + i);
             if (tail == null) continue;
             // Authored rearward: translate SSC's downward-tail sway onto the yaw axis.
-            tail.setRotY(tail.getRotZ() + (sscextras.drake.DrakeAttention.beingPetted(player)
-                    ? sscextras.drake.DrakeAttention.wag(age, i) : 0)
+            tail.setRotY(tail.getRotZ() + (sscextras.events.drakes.DrakeAttention.beingPetted(player)
+                    ? sscextras.events.drakes.DrakeAttention.wag(age, i) : 0)
                     + (struggling ? .02f * effort * MathHelper.sin(phase - i * .45f) : 0));
             tail.setRotZ(0);
             if (i == 0 && (stage == 2 || earlyQuadruped)) {
@@ -94,8 +94,8 @@ public final class EarthenDrakeAnimation extends DefaultModelAnimationSystem {
     }
 
     public static void poseShoeingBody(PlayerEntityModel<?> model, PlayerEntity player) {
-        if (!sscextras.drake.DrakeSoulbinding.shoeing(player)) return;
-        int paw = sscextras.drake.DrakeSoulbinding.shoeingPaw(player);
+        if (!sscextras.events.drakes.DrakeSoulbinding.shoeing(player)) return;
+        int paw = sscextras.events.drakes.DrakeSoulbinding.shoeingPaw(player);
         if (EarthenDrake.stage(player) == 3) {
             posePermanentRestBody(model);
             model.leftArm.roll = paw == 0 ? .08f : .28f;
@@ -144,10 +144,10 @@ public final class EarthenDrakeAnimation extends DefaultModelAnimationSystem {
     public static void poseSoulBody(PlayerEntityModel<?> model, PlayerEntity player, float limbAngle, float limbDistance,
             float age, float yaw, float pitch) {
         int stage = EarthenDrake.stage(player);
-        if ((!sscextras.drake.DrakeFeralization.forcedQuadruped(player)
+        if ((!sscextras.events.drakes.DrakeFeralization.forcedQuadruped(player)
                 && (stage < 0 || stage >= 2 || !EarthenDrake.onAllFours(player)))
-                || sscextras.drake.DrakeSoulbinding.shoeing(player) || player.isSleeping()) return;
-        if (sscextras.player.PlayerStance.genericQuadruped(player)
+                || sscextras.events.drakes.DrakeSoulbinding.shoeing(player) || player.isSleeping()) return;
+        if (sscextras.entities.player.PlayerStance.genericQuadruped(player)
                 && player instanceof dev.kosmx.playerAnim.impl.IAnimatedPlayer animated
                 && animated.playerAnimator_getAnimation().isActive()) {
             // Vanilla tilts the head down during swimming even when SSC owns

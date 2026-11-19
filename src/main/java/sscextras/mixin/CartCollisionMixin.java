@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.cart.CartEntity;
+import sscextras.entities.cart.CartEntity;
 
 /** Native collision queries ask the moving entity, so the hitch exemption must work both ways. */
 @Mixin(Entity.class)

@@ -6,7 +6,7 @@ import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import sscextras.effigy.Infusions;
+import sscextras.items.infusion.Infusions;
 
 @Mixin(LivingEntity.class)
 public abstract class InfusionArmorEffectsMixin {

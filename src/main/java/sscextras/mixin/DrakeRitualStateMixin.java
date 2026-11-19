@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeSoulbinding;
+import sscextras.events.drakes.DrakeSoulbinding;
 
 @Mixin(LivingEntity.class)
 public abstract class DrakeRitualStateMixin implements DrakeSoulbinding.State {
@@ -25,7 +25,7 @@ public abstract class DrakeRitualStateMixin implements DrakeSoulbinding.State {
         var tracker = ((LivingEntity)(Object)this).getDataTracker();
         tracker.startTracking(SSC_EXTRAS_RITUAL_ROLE, 0);
         tracker.startTracking(SSC_EXTRAS_SOUL_TICKS, 0);
-        tracker.startTracking(SSC_EXTRAS_SOUL_ANIMATION, sscextras.drake.DrakeSoulAnimations.TRANSFORMATION_ID);
+        tracker.startTracking(SSC_EXTRAS_SOUL_ANIMATION, sscextras.events.drakes.DrakeSoulAnimations.TRANSFORMATION_ID);
         tracker.startTracking(SSC_EXTRAS_DRAKE_SOUL, false);
     }
     public int sscExtras$soulTicks() { return ((LivingEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_SOUL_TICKS); }
@@ -62,7 +62,7 @@ public abstract class DrakeRitualStateMixin implements DrakeSoulbinding.State {
             DrakeSoulbinding.hold(player);
         else if ((Object)this instanceof net.minecraft.entity.player.PlayerEntity player
                 && player.getWorld().isClient && (DrakeSoulbinding.restrained(player)
-                    || sscextras.farm.FarmPresentation.fitting(player) > 0)) {
+                    || sscextras.events.farm.FarmPresentation.fitting(player) > 0)) {
             player.bodyYaw = player.prevBodyYaw = player.getYaw();
             player.headYaw = player.prevHeadYaw = player.getYaw();
         }

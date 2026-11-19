@@ -2,9 +2,9 @@ package sscextras.client;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.entity.Entity;
-import sscextras.cart.CartEntity;
-import sscextras.farm.*;
-import sscextras.player.PlayerControl;
+import sscextras.entities.cart.CartEntity;
+import sscextras.events.farm.*;
+import sscextras.entities.player.PlayerControl;
 
 public final class FarmClient {
     private FarmClient() { }
@@ -15,6 +15,6 @@ public final class FarmClient {
                 && entity instanceof CartEntity && entity.getWorld() == player.getWorld()
                 && entity.getUuid().equals(((FarmPresentation)player).sscExtras$workCart())
                 && FarmLabor.workTime(player.getWorld()) && !PlayerControl.active(player) && !FarmCommands.automatic(player)
-                && !sscextras.statue.StatueBodies.locked(player) ? 0xffd940 : -1;
+                && !sscextras.entities.petrification.StatueBodies.locked(player) ? 0xffd940 : -1;
     }
 }

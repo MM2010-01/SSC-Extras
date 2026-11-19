@@ -6,7 +6,7 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
-import sscextras.bodymorph.Stretchers;
+import sscextras.items.morph.Stretchers;
 
 public final class BodyMorphFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private final StretcherEquipmentModel equipment = new StretcherEquipmentModel();

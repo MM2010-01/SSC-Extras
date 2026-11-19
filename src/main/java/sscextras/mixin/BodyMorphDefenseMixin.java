@@ -7,8 +7,8 @@ import net.minecraft.registry.tag.DamageTypeTags;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import sscextras.bodymorph.Claws;
-import sscextras.bodymorph.PawPads;
+import sscextras.entities.player.bodymorph.Claws;
+import sscextras.entities.player.bodymorph.PawPads;
 
 /** Read current anatomy at the native hit; no extra attributes or persistent defense state. */
 @Mixin(LivingEntity.class)

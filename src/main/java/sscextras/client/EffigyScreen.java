@@ -8,8 +8,8 @@ import net.minecraft.util.Identifier;
 import net.minecraft.item.ItemStack;
 import net.minecraft.screen.PlayerScreenHandler;
 import net.minecraft.util.Formatting;
-import sscextras.effigy.EffigyScreenHandler;
-import sscextras.effigy.InfusionSlot;
+import sscextras.blocks.effigy.EffigyScreenHandler;
+import sscextras.items.infusion.InfusionSlot;
 
 public final class EffigyScreen extends HandledScreen<EffigyScreenHandler> {
     private static final Identifier[] EMPTY_ICONS = {

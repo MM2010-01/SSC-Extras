@@ -1,7 +1,7 @@
 package sscextras.client;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import sscextras.player.PlayerControl;
+import sscextras.entities.player.PlayerControl;
 
 /** Owner-client adapter for the shared server movement stream. State lives on that player. */
 public final class ControlledMovement {

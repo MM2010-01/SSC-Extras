@@ -5,7 +5,7 @@ import net.minecraft.client.render.entity.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
-import sscextras.guardian.GuardianShellEntity;
+import sscextras.entities.guardian.GuardianShellEntity;
 
 public final class GuardianShellRenderer extends EntityRenderer<GuardianShellEntity> {
     private DrakeGearModel drakeSaddle;

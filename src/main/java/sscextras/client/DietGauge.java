@@ -4,7 +4,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
 import net.minecraft.text.Text;
-import sscextras.diet.*;
+import sscextras.entities.player.diet.*;
 
 /** Continuous progress with seven tier markers; the middle marker is balanced Omnivore. */
 public final class DietGauge extends AbstractGauge {
@@ -33,7 +33,7 @@ public final class DietGauge extends AbstractGauge {
     private static Text popupOverride(String override, Text fallback) {
         return override.isEmpty() ? fallback : Text.literal(override).styled(style -> style.withInsertion("ssc-extras:physical_hint"));
     }
-    @Override protected void prepareFeedback(GaugeFeedback feedback, sscextras.HudGaugeConfig.Options options) {
+    @Override protected void prepareFeedback(GaugeFeedback feedback, sscextras.config.HudGaugeConfig.Options options) {
         // Shared default popup colors select the diet palette; explicit custom RGB values still win.
         int gain = options.palette().gain() == 0x91edb5 ? diet.scavenger() ? ROTTEN_COLOR : MEAT_COLOR : options.palette().gain();
         int loss = options.palette().loss() == 0xffa698 ? PLANT_COLOR : options.palette().loss();

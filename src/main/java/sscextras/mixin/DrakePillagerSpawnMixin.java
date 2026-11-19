@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeStableGuards;
+import sscextras.entities.drakes.DrakeStableGuards;
 
 @Mixin(PatrolEntity.class)
 public abstract class DrakePillagerSpawnMixin {

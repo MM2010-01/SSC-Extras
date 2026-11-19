@@ -8,7 +8,7 @@ import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.diet.DietConditioning;
+import sscextras.entities.player.diet.DietConditioning;
 
 /** Guard outside item-specific effects/remainders as well as native PlayerEntity.eatFood. */
 @Mixin(value = ItemStack.class, priority = 1100)

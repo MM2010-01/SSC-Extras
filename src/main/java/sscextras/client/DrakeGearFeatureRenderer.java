@@ -6,7 +6,9 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
-import sscextras.drake.*;
+import sscextras.entities.drakes.*;
+import sscextras.items.drakes.DrakeEquipment;
+import sscextras.items.drakes.BlindingRein;
 
 public final class DrakeGearFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private final DrakeGearModel gear = new DrakeGearModel(-1), helmetGear = new DrakeGearModel(-1, true);

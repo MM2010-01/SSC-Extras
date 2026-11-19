@@ -14,9 +14,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.effigy.InfusionHand;
-import sscextras.effigy.Infusions;
-import sscextras.player.EmptySlot;
+import sscextras.items.infusion.InfusionHand;
+import sscextras.items.infusion.Infusions;
+import sscextras.items.inventory.EmptySlot;
 
 @Mixin(PlayerEntity.class)
 public abstract class InfusionPlayerMixin {

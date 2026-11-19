@@ -11,10 +11,10 @@ import net.minecraft.client.render.item.ItemRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
-import sscextras.trainer.EnchantedTrainingSetEntity;
-import sscextras.trainer.TrainingSetKind;
+import sscextras.entities.trainer.EnchantedTrainingSetEntity;
+import sscextras.items.trainer.TrainingSetKind;
 import sscextras.client.bodymorph.*;
-import static sscextras.trainer.QuadrupedalTrainer.*;
+import static sscextras.items.trainer.QuadrupedalTrainer.*;
 
 /** An equipment-only rig: no player, skin, invisible body or replacement overlay. */
 public final class EnchantedTrainingSetRenderer extends MobEntityRenderer<EnchantedTrainingSetEntity, EnchantedTrainingSetRenderer.Model> {

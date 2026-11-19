@@ -28,9 +28,9 @@ public abstract class TrainerModelPartMixin implements sscextras.client.bodymorp
     }
     @Unique private boolean sscExtras$reshaped;
     @Unique private float sscExtras$padTint=1;
-    @Unique private sscextras.bodymorph.BodyMorphState.Appearance sscExtras$appearance=sscextras.bodymorph.BodyMorphState.Appearance.NATURAL;
+    @Unique private sscextras.entities.player.bodymorph.BodyMorphState.Appearance sscExtras$appearance=sscextras.entities.player.bodymorph.BodyMorphState.Appearance.NATURAL;
     @Unique private sscextras.client.RiggedMesh.Part sscExtras$surfaceMesh;
-    public void sscExtras$appearance(sscextras.bodymorph.BodyMorphState.Appearance appearance) { sscExtras$appearance=appearance; }
+    public void sscExtras$appearance(sscextras.entities.player.bodymorph.BodyMorphState.Appearance appearance) { sscExtras$appearance=appearance; }
     public boolean sscExtras$renderMaterial(net.minecraft.client.util.math.MatrixStack matrices,int light,int overlay,float red,float green,float blue,float alpha) {
         var context=sscextras.client.bodymorph.BodyPartMaterials.context();
         if(context==null||!sscextras.client.bodymorph.BodyPartMaterials.custom(sscExtras$appearance))return false;

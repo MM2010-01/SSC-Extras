@@ -11,7 +11,7 @@ import net.onixary.shapeShifterCurseFabric.util.CustomEdibleUtils;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.Group;
 import squeek.appleskin.api.food.FoodValues;
-import sscextras.diet.*;
+import sscextras.entities.player.diet.*;
 
 /** Optional client display: query the viewer, including native SSC custom foods. */
 @Pseudo

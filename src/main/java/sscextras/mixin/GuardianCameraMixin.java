@@ -13,7 +13,7 @@ public abstract class GuardianCameraMixin {
     private boolean guardianRestCamera(net.minecraft.entity.LivingEntity entity,
             com.llamalad7.mixinextras.injector.wrapoperation.Operation<Boolean> original) {
         return original.call(entity) && !(entity instanceof net.minecraft.entity.player.PlayerEntity player
-                && sscextras.guardian.GuardianSleep.statue(player));
+                && sscextras.entities.guardian.GuardianSleep.statue(player));
     }
     @Shadow protected abstract void setPos(Vec3d pos);
     @Shadow protected abstract void setRotation(float yaw,float pitch);

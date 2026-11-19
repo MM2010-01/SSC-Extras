@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.bodymorph.MoldedDrake;
+import sscextras.entities.player.bodymorph.MoldedDrake;
 
 /** Commands and the native form scroll share this boundary; loads and anatomy reconciliation do not. */
 @Mixin(value = TransformManager.class, remap = false)

@@ -3,7 +3,7 @@ package sscextras.client;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
-import sscextras.trainer.QuadrupedalTrainer;
+import sscextras.items.trainer.QuadrupedalTrainer;
 
 /** QUAD gait policy; the body list owns its placement. */
 public final class QuadBarRenderer extends AbstractGauge {

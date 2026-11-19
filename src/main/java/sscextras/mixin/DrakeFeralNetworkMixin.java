@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeFeralization;
+import sscextras.events.drakes.DrakeFeralization;
 
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class DrakeFeralNetworkMixin {
@@ -18,7 +18,7 @@ public abstract class DrakeFeralNetworkMixin {
             shift = At.Shift.AFTER), cancellable = true)
     private void sscExtras$recipeBookInt(CraftRequestC2SPacket packet, CallbackInfo ci) {
         var recipe = player.getWorld().getRecipeManager().get(packet.getRecipe());
-        if (recipe.isPresent() && !sscextras.player.MentalCrafting.allowed(player, recipe.get())) {
+        if (recipe.isPresent() && !sscextras.entities.player.MentalCrafting.allowed(player, recipe.get())) {
             player.currentScreenHandler.syncState(); ci.cancel();
         }
     }
@@ -32,8 +32,8 @@ public abstract class DrakeFeralNetworkMixin {
             target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V",
             shift = At.Shift.AFTER), cancellable = true)
     private void sscExtras$controlledMovement(PlayerMoveC2SPacket packet, CallbackInfo ci) {
-        if (DrakeFeralization.controlled(player) || sscextras.drake.DrakeSoulbinding.restrained(player)) {
-            sscextras.player.PlayerControl.look(player, packet.getYaw(player.getYaw()), packet.getPitch(player.getPitch()));
+        if (DrakeFeralization.controlled(player) || sscextras.events.drakes.DrakeSoulbinding.restrained(player)) {
+            sscextras.entities.player.PlayerControl.look(player, packet.getYaw(player.getYaw()), packet.getPitch(player.getPitch()));
             ci.cancel();
         }
     }
@@ -42,7 +42,7 @@ public abstract class DrakeFeralNetworkMixin {
             target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V",
             shift = At.Shift.AFTER), cancellable = true)
     private void sscExtras$aiOwnsBody(CallbackInfo ci) {
-        if (DrakeFeralization.controlled(player) || sscextras.drake.DrakeSoulbinding.restrained(player)) ci.cancel();
+        if (DrakeFeralization.controlled(player) || sscextras.events.drakes.DrakeSoulbinding.restrained(player)) ci.cancel();
     }
 
     @Inject(method = "onClickSlot", at = @At(value = "INVOKE",
@@ -59,7 +59,7 @@ public abstract class DrakeFeralNetworkMixin {
             shift = At.Shift.AFTER), cancellable = true)
     private void sscExtras$noItemActions(PlayerActionC2SPacket packet, CallbackInfo ci) {
         if (packet.getAction() == PlayerActionC2SPacket.Action.SWAP_ITEM_WITH_OFFHAND
-                && sscextras.trainer.QuadrupedalTrainer.mouth(player)) {
+                && sscextras.items.trainer.QuadrupedalTrainer.mouth(player)) {
             player.currentScreenHandler.syncState(); ci.cancel(); return;
         }
         if (DrakeFeralization.restricted(player) && (DrakeFeralization.controlled(player)

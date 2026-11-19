@@ -4,7 +4,7 @@ import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import sscextras.collar.Collars;
+import sscextras.items.collar.Collars;
 
 @Mixin(World.class)
 public abstract class CollarVoiceMixin {

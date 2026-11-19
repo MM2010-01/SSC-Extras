@@ -7,7 +7,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.effect.PlayerTransformEff
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import sscextras.SscExtrasGameRules;
+import sscextras.config.SscExtrasGameRules;
 
 @Mixin(value = PlayerTransformEffectManager.class, remap = false)
 public abstract class TransformEffectMixin {

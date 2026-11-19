@@ -9,7 +9,7 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.RegPlayerFormComponent;
-import sscextras.drake.DrakeShoes;
+import sscextras.items.drakes.DrakeShoes;
 
 public final class DrakeShoesFeatureRenderer extends FeatureRenderer<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> {
     private static final DrakeShoeModel NORMAL = new DrakeShoeModel(-1), SLIM = new DrakeShoeModel(-1, true);
@@ -24,7 +24,7 @@ public final class DrakeShoesFeatureRenderer extends FeatureRenderer<AbstractCli
 
     static boolean supported(net.minecraft.entity.player.PlayerEntity player, boolean hand) {
         if (player.isInvisible() || player.isSpectator()) return false;
-        int stage = sscextras.drake.EarthenDrake.stage(player);
+        int stage = sscextras.entities.drakes.EarthenDrake.stage(player);
         return original(player) || stage >= 0 && stage < 2 && TrainerLimbModel.active(player, hand);
     }
 

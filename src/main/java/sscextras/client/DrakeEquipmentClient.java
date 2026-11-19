@@ -6,7 +6,9 @@ import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.onixary.shapeShifterCurseFabric.client.ShapeShifterCurseFabricClient;
-import sscextras.drake.*;
+import sscextras.entities.drakes.*;
+import sscextras.entities.drakes.StableDrakeEntity;
+import sscextras.items.drakes.DrakeEquipment;
 
 public final class DrakeEquipmentClient {
     private static boolean chestPressed;

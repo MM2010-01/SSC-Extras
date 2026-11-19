@@ -8,7 +8,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import sscextras.diet.DietNutrition;
+import sscextras.entities.player.diet.DietNutrition;
 
 @Mixin(LivingEntity.class)
 public abstract class DietFoodEffectMixin {

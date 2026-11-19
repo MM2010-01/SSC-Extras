@@ -7,9 +7,10 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 import sscextras.client.PetrificationModelPose;
 import sscextras.client.RiggedMesh;
+import sscextras.items.morph.Stretchers;
 
 /** Approved saved surfaces replace native head cuboids on that same head/jaw rig. */
 public final class SnoutDeformation implements BodyMorphDeformation {

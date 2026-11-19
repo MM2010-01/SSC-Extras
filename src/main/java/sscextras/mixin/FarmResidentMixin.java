@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.farm.FarmResidentData;
+import sscextras.events.farm.FarmResidentData;
 
 @Mixin(VillagerEntity.class)
 public abstract class FarmResidentMixin implements FarmResidentData.Owner {

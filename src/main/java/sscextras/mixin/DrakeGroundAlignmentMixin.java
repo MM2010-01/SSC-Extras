@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.EarthenDrake;
+import sscextras.entities.drakes.EarthenDrake;
 
 @Mixin(PlayerEntityRenderer.class)
 public abstract class DrakeGroundAlignmentMixin {
@@ -18,7 +18,7 @@ public abstract class DrakeGroundAlignmentMixin {
             at = @At("TAIL"))
     private void sscExtras$alignPaws(AbstractClientPlayerEntity player, MatrixStack matrices,
             float tickDelta, CallbackInfo ci) {
-        if (EarthenDrake.stage(player) != 2 || sscextras.drake.DrakeSoulbinding.shoeing(player)) return;
+        if (EarthenDrake.stage(player) != 2 || sscextras.events.drakes.DrakeSoulbinding.shoeing(player)) return;
         float bodyY = AnimSystem.getPlayerBone3DTransform(player, "body", TransformType.POSITION, Vec3f.ZERO).getY();
         // Body motion precedes the player's 15/16 scale; limb offsets follow it.
         matrices.translate(0, bodyY / 15 - .009, 0);

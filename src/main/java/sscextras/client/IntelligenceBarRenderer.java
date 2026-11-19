@@ -7,7 +7,7 @@ import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.ShapeShifterCurseFabric;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.util.UIPositionUtils;
-import sscextras.player.PlayerMind;
+import sscextras.entities.player.PlayerMind;
 
 /** INT policy and its native SSC anchor; presentation belongs to AbstractGauge. */
 public final class IntelligenceBarRenderer extends AbstractGauge {

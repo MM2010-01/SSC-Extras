@@ -4,7 +4,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import net.minecraft.entity.player.HungerManager;
 import org.spongepowered.asm.mixin.Mixin;
-import sscextras.diet.DietMeal;
+import sscextras.entities.player.diet.DietMeal;
 
 @Mixin(HungerManager.class)
 public abstract class DietHungerMixin {

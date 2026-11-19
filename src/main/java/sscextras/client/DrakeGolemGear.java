@@ -3,7 +3,9 @@ package sscextras.client;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
-import sscextras.drake.*;
+import sscextras.items.drakes.DrakeEquipment;
+import sscextras.items.drakes.DrakeShoes;
+import sscextras.items.drakes.DrakeGearVisuals;
 
 /** Fits the existing Drake equipment geometry to the saved Golem rig, without rebuilding meshes. */
 public final class DrakeGolemGear {

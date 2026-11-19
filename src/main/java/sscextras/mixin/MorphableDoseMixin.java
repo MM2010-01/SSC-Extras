@@ -5,7 +5,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import sscextras.bodymorph.MorphTraining;
+import sscextras.entities.player.bodymorph.MorphTraining;
 
 /** Bottles, splash, lingering clouds and other native applications share the same dose policy. */
 @Mixin(LivingEntity.class)

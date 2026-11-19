@@ -3,7 +3,7 @@ package sscextras.client;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.Camera;
-import sscextras.statue.StatueCrates;
+import sscextras.items.statue.StatueCrates;
 
 /** Stateless visual restrictions; the item/form components remain authoritative. */
 public final class RestrictedVision {
@@ -21,7 +21,7 @@ public final class RestrictedVision {
     public static boolean eyeless() {
         var player = MinecraftClient.getInstance().player;
         if (player == null || !player.isAlive() || player.isSpectator()) return false;
-        var body = sscextras.golem.DrakeGolemBody.get(player);
+        var body = sscextras.entities.golem.DrakeGolemBody.get(player);
         return body != null && body.eyeless();
     }
 

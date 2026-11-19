@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.SoulboundEquipment;
+import sscextras.items.drakes.SoulboundEquipment;
 import java.util.LinkedHashMap;
 import java.util.Map;
 

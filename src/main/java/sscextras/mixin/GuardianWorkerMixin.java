@@ -9,7 +9,7 @@ public abstract class GuardianWorkerMixin {
     private void guardianRitualWork(CallbackInfo ci) {
         var villager = (VillagerEntity)(Object)this;
         if (!villager.getWorld().isClient) {
-            var farm = sscextras.farm.FarmStorage.data(villager);
+            var farm = sscextras.events.farm.FarmStorage.data(villager);
             farm.maintenance.tick(villager, farm.farm);
         }
         if(villager.getCommandTags().contains("ssc_extras_guardian_worker"))ci.cancel();

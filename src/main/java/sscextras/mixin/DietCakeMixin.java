@@ -8,7 +8,7 @@ import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldAccess;
 import org.spongepowered.asm.mixin.Mixin;
-import sscextras.diet.*;
+import sscextras.entities.player.diet.*;
 
 /** Cake feeds through a block interaction, so it needs the same scope at its native bite boundary. */
 @Mixin(CakeBlock.class)

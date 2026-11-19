@@ -16,17 +16,17 @@ public final class FarmFittingRenderer extends FeatureRenderer<AbstractClientPla
     public FarmFittingRenderer(PlayerEntityRenderer renderer){super(renderer);}
     @Override public void render(MatrixStack matrices,VertexConsumerProvider buffers,int light,AbstractClientPlayerEntity player,
             float limbAngle,float limbDistance,float delta,float age,float headYaw,float headPitch){
-        int ticks=sscextras.farm.FarmPresentation.fitting(player);if(ticks==0||player.isSpectator())return;
+        int ticks=sscextras.events.farm.FarmPresentation.fitting(player);if(ticks==0||player.isSpectator())return;
         float extension=Math.min(1,(ticks+delta)/40f);extension=extension*extension*(3-2*extension);
         var model=getContextModel();
-        int action=sscextras.farm.FarmPresentation.action(player);
+        int action=sscextras.events.farm.FarmPresentation.action(player);
         for(int i=0;i<4;i++){
             boolean arm=i<2,left=i%2==0;
             var root=arm?left?model.leftArm:model.rightArm:left?model.leftLeg:model.rightLeg;
             boolean changed=TrainerLimbModel.active(player,arm)&&root.hasChild("ssc_trainer_lower");
             // Paired accessory slots commit together; keep the first fitted limb visible in the meantime.
-            if(left&&action==(arm?1:3)&&sscextras.trainer.QuadrupedalTrainer.equipped(player,
-                    arm?sscextras.trainer.QuadrupedalTrainer.HANDS:sscextras.trainer.QuadrupedalTrainer.FEET,false).isEmpty())
+            if(left&&action==(arm?1:3)&&sscextras.items.trainer.QuadrupedalTrainer.equipped(player,
+                    arm?sscextras.items.trainer.QuadrupedalTrainer.HANDS:sscextras.items.trainer.QuadrupedalTrainer.FEET,false).isEmpty())
                 fittingMold.limb(matrices,buffers,light,root,arm,true,changed,true,true);
             var joint=changed?TrainerLimbModel.joint(root,"lower"):null;
             var point=joint==null?new Vector3f(arm?(left?1:-1):0,4.7f,0):TrainerLimbModel.localPoint(joint,0,1.2f,0);

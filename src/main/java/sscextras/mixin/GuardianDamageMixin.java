@@ -13,7 +13,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.guardian.*;
+import sscextras.entities.guardian.*;
+import sscextras.events.guardian.GuardianVillages;
+import sscextras.items.guardian.GuardianEquipment;
 
 @Mixin(LivingEntity.class)
 public abstract class GuardianDamageMixin {
@@ -21,7 +23,7 @@ public abstract class GuardianDamageMixin {
     private void sscExtras$guardianImmunity(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         Object self = this;
         if (source.getAttacker() instanceof PlayerEntity attacker && GuardianEquipment.protects(attacker, (Entity)self)) {
-            sscextras.farm.FarmDiscipline.protectedAttack(attacker, (Entity)self);
+            sscextras.events.farm.FarmDiscipline.protectedAttack(attacker, (Entity)self);
             cir.setReturnValue(false); return;
         }
         if (self instanceof VillagerEntity && source.getAttacker() instanceof PlayerEntity attacker

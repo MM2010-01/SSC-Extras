@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.SentientCatalyst;
+import sscextras.items.drakes.SentientCatalyst;
 
 @Mixin(WanderingTraderEntity.class)
 public abstract class SentientCatalystTradeMixin {

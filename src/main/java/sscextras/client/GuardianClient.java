@@ -14,8 +14,13 @@ import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.resource.*;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.*;
-import sscextras.guardian.*;
+import sscextras.entities.guardian.*;
 import java.util.*;
+import sscextras.blocks.pedestal.GuardianOffering;
+import sscextras.items.guardian.GuardianSpawnEgg;
+import sscextras.events.guardian.GuardianRitual;
+import sscextras.events.guardian.GuardianVillages;
+import sscextras.items.guardian.GuardianEquipment;
 
 public final class GuardianClient {
     private record Threat(UUID villager, UUID attacker, long until) { }
@@ -79,7 +84,7 @@ public final class GuardianClient {
                 player.setYaw(state.frozenYaw); player.setHeadYaw(state.frozenYaw); player.setPitch(state.frozenPitch);
                 player.bodyYaw = state.frozenYaw;
             }
-            if (detached && !sscextras.statue.StatueCrates.packed(player)) client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
+            if (detached && !sscextras.items.statue.StatueCrates.packed(player)) client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             restore(client); THREATS.clear(); owner = null; FormTailPhysics.clear();
@@ -125,12 +130,12 @@ public final class GuardianClient {
         if (owner != player) { restore(client); owner = player; }
         if (player == null) return;
         var state = RuneboundGuardian.state(player);
-        boolean nextDetached = state.detached && state.ritualTicks <= 1 && !DrakeCameraControl.externalRitual() || sscextras.statue.StatueCrates.packed(player);
-        boolean nextIndependentLook = sscextras.player.PlayerControl.independentLook(player);
+        boolean nextDetached = state.detached && state.ritualTicks <= 1 && !DrakeCameraControl.externalRitual() || sscextras.items.statue.StatueCrates.packed(player);
+        boolean nextIndependentLook = sscextras.entities.player.PlayerControl.independentLook(player);
         // Leawind's isFirstPerson hook calls camera() while deciding availability.
         boolean nextFreeLook = !DrakeCameraControl.externalRitual() && state.ritualTicks <= 1
                 && (nextDetached || nextIndependentLook && client.options.getPerspective() != Perspective.FIRST_PERSON
-                    || state.deactivated || sscextras.statue.StatueBodies.locked(player));
+                    || state.deactivated || sscextras.entities.petrification.StatueBodies.locked(player));
         if (independentLook && !nextIndependentLook && !nextFreeLook && freeLook) {
             player.setYaw(yaw); player.prevYaw = yaw; player.setPitch(pitch); player.prevPitch = pitch;
         }
@@ -166,7 +171,7 @@ public final class GuardianClient {
     }
     public static boolean energy() {
         var player = MinecraftClient.getInstance().player;
-        return player != null && sscextras.golem.AbstractGolemForm.usesEnergy(player) && !RuneboundGuardian.state(player).detached;
+        return player != null && sscextras.entities.golem.AbstractGolemForm.usesEnergy(player) && !RuneboundGuardian.state(player).detached;
     }
     public static void energyBar(DrawContext context, int width, int height) {
         if (!energy()) return;

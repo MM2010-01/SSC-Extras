@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.guardian.GuardianPedestalPiece;
+import sscextras.structures.guardian.GuardianPedestalPiece;
 import java.util.ArrayList;
 import java.util.function.Predicate;
 
@@ -28,7 +28,7 @@ public abstract class GuardianVillageStructureMixin {
             NoiseConfig noise, StructureTemplateManager templates, long seed, ChunkPos chunk, int references,
             HeightLimitView world, Predicate<RegistryEntry<Biome>> allowed, CallbackInfoReturnable<StructureStart> cir) {
         var start = cir.getReturnValue();
-        if ((Object)this instanceof sscextras.farm.DrakeFarmStructure || !start.hasChildren() || !registries.get(RegistryKeys.STRUCTURE).getEntry((Structure)(Object)this).isIn(StructureTags.VILLAGE)
+        if ((Object)this instanceof sscextras.structures.farm.DrakeFarmStructure || !start.hasChildren() || !registries.get(RegistryKeys.STRUCTURE).getEntry((Structure)(Object)this).isIn(StructureTags.VILLAGE)
                 || start.getChildren().stream().anyMatch(p -> p instanceof GuardianPedestalPiece)) return;
         var center = start.getChildren().get(0).getBoundingBox().getCenter();
         var pieces = new ArrayList<>(start.getChildren());

@@ -9,8 +9,8 @@ import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Arm;
 import org.joml.*;
-import sscextras.golem.DrakeGolem;
-import sscextras.golem.DrakeGolemBody;
+import sscextras.entities.golem.DrakeGolem;
+import sscextras.entities.golem.DrakeGolemBody;
 
 /** One 28-joint player skeleton drives saved stone geometry, equipment and first-person paws. */
 public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
@@ -101,7 +101,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     @Override public void prepare(AbstractClientPlayerEntity player, VertexConsumerProvider buffers) { this.player = player; this.buffers = buffers; }
     @Override public void animate(float delta) {
         this.delta = delta;
-        if (player.isInPose(net.minecraft.entity.EntityPose.SLEEPING) || sscextras.petrification.Petrification.poseLocked(player)) {
+        if (player.isInPose(net.minecraft.entity.EntityPose.SLEEPING) || sscextras.entities.petrification.Petrification.poseLocked(player)) {
             FormTailPhysics.reset(player);
             tailDrag = FormTailPhysics.Drag.NONE;
         } else tailDrag = FormTailPhysics.sample(player, delta);
@@ -112,7 +112,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     public RiggedMesh mesh() { return mesh; }
     public void renderEquipment(AbstractClientPlayerEntity wearer, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         gear.render(this, wearer, matrices, buffers, light);
-        restraints.render(this, sscextras.guardian.GuardianEquipment.visuals(wearer), matrices, buffers, light);
+        restraints.render(this, sscextras.items.guardian.GuardianEquipment.visuals(wearer), matrices, buffers, light);
     }
     public ModelPart joint(String name) { return joints.get(name); }
     @Override public Map<String, ModelPart> poseJoints() { return java.util.Collections.unmodifiableMap(joints); }
@@ -205,16 +205,16 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         var client=MinecraftClient.getInstance();
         boolean hideHead=arm==null && player==client.getCameraEntity() && client.options.getPerspective().isFirstPerson() && client.currentScreen==null;
         renderGeometry(matrices,buffers,light,overlay,red,green,blue,alpha,arm,weathered,active,core,hideHead,
-                sscextras.bodymorph.BodyMorphState.get(player),state!=null && state.eyeless());
+                sscextras.entities.player.bodymorph.BodyMorphState.get(player),state!=null && state.eyeless());
     }
-    public void renderResident(sscextras.golem.DrakeWorkerEntity entity, float delta, MatrixStack matrices,
+    public void renderResident(sscextras.entities.golem.DrakeWorkerEntity entity, float delta, MatrixStack matrices,
             VertexConsumerProvider buffers, int light) {
         setVisible(true); tailDrag=FormTailPhysics.Drag.NONE;
         DrakeGolemAnimation.resident(this,entity,delta);
         renderGeometry(matrices,buffers,light,OverlayTexture.DEFAULT_UV,1,1,1,1,null,false,!entity.resting() && entity.powered(),true,false,null,entity.eyeless());
         restraints.render(this, entity.commandCollar() ? 4 : 0, matrices, buffers, light);
     }
-    public void renderShell(sscextras.guardian.GuardianShellEntity entity, float delta, MatrixStack matrices,
+    public void renderShell(sscextras.entities.guardian.GuardianShellEntity entity, float delta, MatrixStack matrices,
             VertexConsumerProvider buffers, int light) {
         child=false; setVisible(true); tailDrag=FormTailPhysics.Drag.NONE;
         DrakeGolemAnimation.shell(this,entity,delta);
@@ -224,7 +224,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     }
     private void renderGeometry(MatrixStack matrices, VertexConsumerProvider buffers, int light, int overlay,
             float red, float green, float blue, float alpha, String arm, boolean weathered, boolean active,
-            boolean core, boolean hideHead, sscextras.bodymorph.BodyMorphState appearanceOwner, boolean eyeless) {
+            boolean core, boolean hideHead, sscextras.entities.player.bodymorph.BodyMorphState appearanceOwner, boolean eyeless) {
         String stem="textures/golem/drake_golem"+(weathered?"_weathered":"")+(active?"":"_runes_off");
         var color=DrakeGolem.id(stem+".png"); var glow=DrakeGolem.id(stem+"_emission.png");
         for (var bone:mesh.bones.values()) {
@@ -235,7 +235,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
             var parts=eyeless && bone.name().equals("bipedHead") ? eyelessHead.bones.get("bipedHead").parts() : bone.parts();
             for (var part:parts) {
                 if (part.core() && !core) continue;
-                var appearance=part.bodyPart()==null || appearanceOwner==null?sscextras.bodymorph.BodyMorphState.Appearance.NATURAL
+                var appearance=part.bodyPart()==null || appearanceOwner==null?sscextras.entities.player.bodymorph.BodyMorphState.Appearance.NATURAL
                         :sscextras.client.bodymorph.BodyPartMaterials.appearance(appearanceOwner,part.bodyPart());
                 var surface=sscextras.client.bodymorph.BodyPartMaterials.texture(color,appearance);
                 var layer=sscextras.client.bodymorph.BodyPartMaterials.layer(surface,alpha);
@@ -261,6 +261,6 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         matrices.translate(-pivot.x,-pivot.y,-pivot.z);
         renderMesh(matrices,light,OverlayTexture.DEFAULT_UV,1,1,1,1,arm);
         gear.paw(this,player,matrices,buffers,light,left,true);
-        restraints.hand(this,left,sscextras.guardian.GuardianEquipment.visuals(player),matrices,buffers,light); matrices.pop();
+        restraints.hand(this,left,sscextras.items.guardian.GuardianEquipment.visuals(player),matrices,buffers,light); matrices.pop();
     }
 }

@@ -7,7 +7,7 @@ import net.minecraft.util.Hand;
 import net.onixary.shapeShifterCurseFabric.util.CustomEdibleUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import sscextras.drake.EarthenDrake;
+import sscextras.entities.drakes.EarthenDrake;
 
 @Mixin(LivingEntity.class)
 public abstract class DrakeEatingMixin {

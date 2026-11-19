@@ -18,7 +18,7 @@ import net.minecraft.world.gen.noise.NoiseConfig;
 import net.minecraft.world.gen.structure.Structure;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import sscextras.drake.MountMerchantStructure;
+import sscextras.structures.drakes.MountMerchantStructure;
 import java.util.function.Predicate;
 
 @Mixin(PlaceCommand.class)
@@ -29,7 +29,7 @@ public abstract class MountMerchantPlaceMixin {
             long seed, ChunkPos chunk, int references, HeightLimitView world, Predicate<RegistryEntry<Biome>> allowed,
             Operation<StructureStart> original, ServerCommandSource source, RegistryEntry.Reference<Structure> entry, BlockPos pos) {
         if (structure instanceof MountMerchantStructure merchant) return merchant.commandStart(source.getWorld(), pos);
-        if (structure instanceof sscextras.farm.DrakeFarmStructure farm) return farm.commandStart(source.getWorld(), pos);
+        if (structure instanceof sscextras.structures.farm.DrakeFarmStructure farm) return farm.commandStart(source.getWorld(), pos);
         return original.call(structure, registries, generator, biomes, noise, templates, seed, chunk, references, world, allowed);
     }
 }

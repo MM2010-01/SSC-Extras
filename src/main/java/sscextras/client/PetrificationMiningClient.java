@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.networking.v1.*;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.util.Hand;
 import net.minecraft.util.hit.EntityHitResult;
-import sscextras.petrification.*;
+import sscextras.entities.petrification.*;
 
 public final class PetrificationMiningClient {
     private static int lastTarget = -1;

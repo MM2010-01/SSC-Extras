@@ -5,7 +5,7 @@ import net.minecraft.entity.ai.TargetPredicate;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.petrification.PetrificationTargeting;
+import sscextras.entities.petrification.PetrificationTargeting;
 
 @Mixin(TargetPredicate.class)
 public abstract class PetrificationTargetMixin {

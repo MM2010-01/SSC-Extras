@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.guardian.*;
+import sscextras.entities.guardian.*;
 @Mixin(ClientPlayerEntity.class)
 public abstract class GuardianInputMixin {
     @Unique private boolean sscExtras$statueSneaking;
@@ -20,10 +20,10 @@ public abstract class GuardianInputMixin {
             if (RuneboundGuardian.stage(player) == 3)
                 ClientPlayNetworking.send(RuneboundGuardian.STATUE_TOGGLE, PacketByteBufs.create());
             else {
-                var body = sscextras.golem.DrakeGolemBody.get(player);
-                if (body != null && (body.resting() || sscextras.golem.DrakePedestal.standing(player))
-                        && ClientPlayNetworking.canSend(sscextras.golem.GolemStatues.TOGGLE))
-                    ClientPlayNetworking.send(sscextras.golem.GolemStatues.TOGGLE, PacketByteBufs.create());
+                var body = sscextras.entities.golem.DrakeGolemBody.get(player);
+                if (body != null && (body.resting() || sscextras.blocks.pedestal.DrakePedestal.standing(player))
+                        && ClientPlayNetworking.canSend(sscextras.entities.golem.GolemStatues.TOGGLE))
+                    ClientPlayNetworking.send(sscextras.entities.golem.GolemStatues.TOGGLE, PacketByteBufs.create());
             }
         }
         sscExtras$statueSneaking = sneaking;

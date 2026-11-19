@@ -8,7 +8,7 @@ import net.minecraft.util.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import sscextras.client.PetrificationClient;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 
 @Mixin(PlayerEntityRenderer.class)
 public abstract class PetrificationArmMixin {

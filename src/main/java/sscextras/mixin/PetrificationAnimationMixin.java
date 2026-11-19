@@ -5,7 +5,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 
 @Mixin(value = FormAnimatable.class, remap = false)
 public abstract class PetrificationAnimationMixin {

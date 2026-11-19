@@ -12,12 +12,13 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 import sscextras.client.bodymorph.*;
-import sscextras.farm.FarmPresentation;
-import sscextras.goggles.HypnoGoggles;
-import sscextras.golem.CursedPedestalBlockEntity;
-import sscextras.golem.PedestalFitting;
+import sscextras.events.farm.FarmPresentation;
+import sscextras.items.goggles.HypnoGoggles;
+import sscextras.blocks.pedestal.CursedPedestalBlockEntity;
+import sscextras.blocks.pedestal.PedestalFitting;
+import sscextras.items.morph.Clawthorn;
 
 /** The fitting tool and transparent feed follow the same posed player joints as the worn equipment. */
 public final class CursedPedestalRenderer {

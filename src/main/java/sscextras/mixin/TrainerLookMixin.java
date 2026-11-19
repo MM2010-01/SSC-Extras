@@ -5,7 +5,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.trainer.QuadrupedalTrainer;
+import sscextras.items.trainer.QuadrupedalTrainer;
 
 @Mixin(Entity.class)
 public abstract class TrainerLookMixin {

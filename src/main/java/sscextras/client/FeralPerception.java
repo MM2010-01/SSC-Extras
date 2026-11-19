@@ -4,7 +4,9 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.text.OrderedText;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import sscextras.drake.*;
+import sscextras.entities.drakes.*;
+import sscextras.events.drakes.DrakeFeralization;
+import sscextras.events.drakes.DrakeSoulbinding;
 
 public final class FeralPerception {
     public static final int READABLE_TICKS = 100, FADE_TICKS = 200;
@@ -47,6 +49,6 @@ public final class FeralPerception {
         if (screen != null && !(screen instanceof net.minecraft.client.gui.screen.ChatScreen)
                 && !(screen instanceof net.minecraft.client.gui.screen.ingame.BookScreen)
                 && !(screen instanceof net.minecraft.client.gui.screen.ingame.BookEditScreen)) return text;
-        return FeralText.scramble(text, sscextras.player.PlayerNames.resolve(client.player).text().getString(), strength(client.player));
+        return FeralText.scramble(text, sscextras.entities.player.PlayerNames.resolve(client.player).text().getString(), strength(client.player));
     }
 }

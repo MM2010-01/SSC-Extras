@@ -7,10 +7,11 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 import sscextras.client.FormTailPhysics;
 import sscextras.client.PetrificationModelPose;
 import sscextras.client.RiggedMesh;
+import sscextras.items.morph.Stretchers;
 
 /** Thick 26-pixel tail skinned across five actual body/tail joints. */
 public final class TailDeformation implements BodyMorphDeformation {
@@ -42,7 +43,7 @@ public final class TailDeformation implements BodyMorphDeformation {
         // Rest beside the sleeping body instead of threading the rigid frame
         // through its legs and mattress. The authored middle bend stays intact.
         if(player.isSleeping())return sleepFold(player)*(-model.body.pitch-108*MathHelper.RADIANS_PER_DEGREE);
-        boolean quad=sscextras.player.PlayerStance.genericQuadruped(player);
+        boolean quad=sscextras.entities.player.PlayerStance.genericQuadruped(player);
         float recline=quad?0:player.getLeaningPitch(delta);
         float rest=(quad?20:player.isInSneakingPose()?13:0)*MathHelper.RADIANS_PER_DEGREE;
         // Align the first section with the torso's long axis during swimming.
@@ -57,7 +58,7 @@ public final class TailDeformation implements BodyMorphDeformation {
     @Override public void apply(PlayerEntityModel<?> model,PlayerEntity player) {
         var joints=joints(model);if(joints.length==0)return;
         float progress=renderAmount(player);
-        float horizontal=sscextras.player.PlayerStance.genericQuadruped(player)?1:player.getLeaningPitch(1);
+        float horizontal=sscextras.entities.player.PlayerStance.genericQuadruped(player)?1:player.getLeaningPitch(1);
         poseJoints(model,progress,player.isSleeping()?0:horizontal);
         joints[0].pitch=rootPitch(model,player,1);
         if(player.isSleeping())joints[0].yaw=-60*MathHelper.RADIANS_PER_DEGREE*sleepFold(player);
@@ -93,7 +94,7 @@ public final class TailDeformation implements BodyMorphDeformation {
         float progress=renderAmount(player);boolean fixed=fitted(player);
         if(progress<=0&&!fixed)return;
         var joints=joints(model);if(joints.length==0)return;
-        boolean resting=player.isSleeping()||sscextras.petrification.Petrification.poseLocked(player);
+        boolean resting=player.isSleeping()||sscextras.entities.petrification.Petrification.poseLocked(player);
         if(resting)FormTailPhysics.reset(player);
         var drag=resting||progress<=0?FormTailPhysics.Drag.NONE:FormTailPhysics.sample(player,delta);
         float age=player.age+delta,extend=MathHelper.clamp(progress*4,0,1);
@@ -113,7 +114,7 @@ public final class TailDeformation implements BodyMorphDeformation {
             PetrificationModelPose.joint("body_morph/tail_v4/"+i,joints[i]);
         }
         if(progress<=0)return;
-        var texture=sscextras.petrification.Petrification.replaceTexture(player)
+        var texture=sscextras.entities.petrification.Petrification.replaceTexture(player)
                 ?sscextras.client.PetrificationClient.texture(skinTexture):skinTexture;
         var consumer=buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(texture));
         var frame=StretcherMeshes.at("tail",progress);

@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.world.ServerWorld;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import sscextras.guardian.GuardianSleep;
+import sscextras.entities.guardian.GuardianSleep;
 
 @Mixin(ServerWorld.class)
 public abstract class GuardianSleepWorldMixin {

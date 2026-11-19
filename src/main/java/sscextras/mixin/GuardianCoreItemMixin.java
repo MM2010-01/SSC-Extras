@@ -7,14 +7,14 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.guardian.GuardianCores;
+import sscextras.entities.guardian.GuardianCores;
 
 @Mixin(ItemStack.class)
 public abstract class GuardianCoreItemMixin {
     @Inject(method = "inventoryTick", at = @At("TAIL"))
     private void sscExtras$followCarriedCore(World world, Entity holder, int slot, boolean selected, CallbackInfo ci) {
         if (!world.isClient && ((ItemStack)(Object)this).hasNbt()) {
-            sscextras.inventory.TrackedItemLocations.observe((ItemStack)(Object)this, holder);
+            sscextras.items.inventory.TrackedItemLocations.observe((ItemStack)(Object)this, holder);
         }
     }
 }

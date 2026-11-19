@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.effigy.InfusionHand;
-import sscextras.player.EmptySlot;
+import sscextras.items.infusion.InfusionHand;
+import sscextras.items.inventory.EmptySlot;
 
 @Mixin(PlayerInventory.class)
 public abstract class InfusionPlayerInventoryMixin {
@@ -33,6 +33,6 @@ public abstract class InfusionPlayerInventoryMixin {
     @Inject(method = "getBlockBreakingSpeed", at = @At("HEAD"), cancellable = true)
     private void sscExtras$toolSpeed(BlockState state, CallbackInfoReturnable<Float> cir) {
         ItemStack stack = InfusionHand.get(player);
-        if (!stack.isEmpty()) cir.setReturnValue(sscextras.effigy.Infusions.toolSpeed(stack, state));
+        if (!stack.isEmpty()) cir.setReturnValue(sscextras.items.infusion.Infusions.toolSpeed(stack, state));
     }
 }

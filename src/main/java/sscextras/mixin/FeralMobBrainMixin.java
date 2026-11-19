@@ -16,8 +16,8 @@ import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
-import sscextras.drake.DrakeFaction;
-import sscextras.drake.FeralMobBrain;
+import sscextras.entities.drakes.DrakeFaction;
+import sscextras.events.drakes.FeralMobBrain;
 
 @Mixin(MobEntity.class)
 public abstract class FeralMobBrainMixin extends LivingEntity implements FeralMobBrain.Bridge {

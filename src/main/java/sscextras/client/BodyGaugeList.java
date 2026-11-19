@@ -4,7 +4,7 @@ import java.util.*;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.player.PlayerEntity;
-import sscextras.HudGaugeConfig;
+import sscextras.config.HudGaugeConfig;
 
 /** Ordered bottom-right stack. Independent hidden rows collapse without stopping their sampling. */
 public final class BodyGaugeList {

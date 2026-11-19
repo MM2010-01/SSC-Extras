@@ -11,7 +11,7 @@ import net.minecraft.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 import sscextras.client.PetrificationClient;
 
 @Mixin(LivingEntityRenderer.class)

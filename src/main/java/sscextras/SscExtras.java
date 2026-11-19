@@ -1,50 +1,53 @@
 package sscextras;
 
 import net.fabricmc.api.ModInitializer;
+import sscextras.config.SscExtrasConfig;
+import sscextras.config.SscExtrasGameRules;
+import sscextras.items.loot.ConfiguredLootChance;
 
 public final class SscExtras implements ModInitializer {
     @Override
     public void onInitialize() {
-        sscextras.collar.AccessoryEquipment.requireBackend();
+        sscextras.items.collar.AccessoryEquipment.requireBackend();
         SscExtrasConfig.load();
         SscExtrasGameRules.register();
-        sscextras.player.TrackedComponentSync.register();
-        sscextras.player.FormLifecycle.register();
-        sscextras.player.EmptySlot.register();
+        sscextras.entities.player.TrackedComponentSync.register();
+        sscextras.entities.player.FormLifecycle.register();
+        sscextras.items.inventory.EmptySlot.register();
         ConfiguredLootChance.register();
-        sscextras.drake.EarthenDrake.register();
+        sscextras.entities.drakes.EarthenDrake.register();
         // Explicit block interactions precede the empty-hand infused-tool fallback.
-        sscextras.drake.DrakeHaySleep.register();
-        sscextras.effigy.FeralEffigy.register();
-        sscextras.collar.Collars.register();
-        sscextras.goggles.HypnoGoggles.register();
-        sscextras.cuffs.MetalCuffs.register();
-        sscextras.drake.DrakeEquipment.register();
-        sscextras.drake.DrakeStable.register();
-        sscextras.cart.Carts.register();
-        sscextras.drake.MountMerchants.register();
-        sscextras.drake.DrakeOutpostOwnership.register();
-        sscextras.drake.DrakeRitualCommands.register();
-        sscextras.guardian.RuneboundGuardian.register();
-        sscextras.golem.DrakeGolem.register();
-        sscextras.farm.DrakeFarms.register();
-        sscextras.golem.GolemStatues.register();
-        sscextras.golem.RuneBatteryItem.register();
-        sscextras.player.PlayerAspects.register();
-        sscextras.diet.ConditionerItem.register();
-        sscextras.diet.Trashcan.register();
-        sscextras.player.PlayerDebug.register();
-        sscextras.bodymorph.BodyMorphs.register();
-        sscextras.bodymorph.MorphTraining.register();
-        sscextras.trainer.QuadrupedalTrainer.register();
-        sscextras.bodymorph.Stretchers.register();
-        sscextras.bodymorph.MoldedDrake.register();
-        sscextras.bodymorph.MagicBeans.register();
-        sscextras.bodymorph.Clawthorn.register();
-        sscextras.bodymorph.BodyMorphScroll.register();
-        sscextras.trainer.EnchantedTrainingSet.register();
-        sscextras.petrification.Petrification.register();
-        sscextras.statue.StatueCrates.register();
+        sscextras.entities.drakes.DrakeHaySleep.register();
+        sscextras.blocks.effigy.FeralEffigy.register();
+        sscextras.items.collar.Collars.register();
+        sscextras.items.goggles.HypnoGoggles.register();
+        sscextras.items.cuffs.MetalCuffs.register();
+        sscextras.items.drakes.DrakeEquipment.register();
+        sscextras.structures.drakes.DrakeStable.register();
+        sscextras.entities.cart.Carts.register();
+        sscextras.entities.drakes.MountMerchants.register();
+        sscextras.events.drakes.DrakeOutpostOwnership.register();
+        sscextras.events.drakes.DrakeRitualCommands.register();
+        sscextras.entities.guardian.RuneboundGuardian.register();
+        sscextras.entities.golem.DrakeGolem.register();
+        sscextras.structures.farm.DrakeFarms.register();
+        sscextras.entities.golem.GolemStatues.register();
+        sscextras.items.golem.RuneBatteryItem.register();
+        sscextras.entities.player.PlayerAspects.register();
+        sscextras.items.diet.ConditionerItem.register();
+        sscextras.blocks.trashcan.Trashcan.register();
+        sscextras.entities.player.PlayerDebug.register();
+        sscextras.entities.player.bodymorph.BodyMorphs.register();
+        sscextras.entities.player.bodymorph.MorphTraining.register();
+        sscextras.items.trainer.QuadrupedalTrainer.register();
+        sscextras.items.morph.Stretchers.register();
+        sscextras.entities.player.bodymorph.MoldedDrake.register();
+        sscextras.items.morph.MagicBeans.register();
+        sscextras.items.morph.Clawthorn.register();
+        sscextras.items.morph.BodyMorphScroll.register();
+        sscextras.entities.trainer.EnchantedTrainingSet.register();
+        sscextras.entities.petrification.Petrification.register();
+        sscextras.items.statue.StatueCrates.register();
     }
 
     public static float instinctPerHit() {

@@ -13,8 +13,9 @@ import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 import sscextras.client.PetrificationModelPose;
+import sscextras.items.morph.Stretchers;
 
 /** Four actual shoulder/neck joints and the existing head share every neck boundary.
  * Geometry is retained at resource lifetime; growth/pose only update joint transforms. */
@@ -66,7 +67,7 @@ public final class NeckDeformation implements BodyMorphDeformation {
         var offset = new Vector3f(0, -NeckMorph.rise(player) * amount, -NeckMorph.forward(player) * amount);
         // Native upright swimming rotates the complete model; an already
         // quadrupedal body keeps its own horizontal frame.
-        float horizontal = sscextras.player.PlayerStance.genericQuadruped(player) ? 0
+        float horizontal = sscextras.entities.player.PlayerStance.genericQuadruped(player) ? 0
                 : player.isFallFlying() ? 1 : player.getLeaningPitch(1);
         offset.lerp(new Vector3f(0, -5.2f * amount, 0), horizontal);
         // The upright swim renderer turns the complete rig by a quarter turn.
@@ -123,7 +124,7 @@ public final class NeckDeformation implements BodyMorphDeformation {
     /** Rigid middle cuff and its rail ends follow the posed neck tangent on all fours. */
     public static MatrixStack.Entry[] gearMatrices(PlayerEntityModel<?> model, PlayerEntity player, MatrixStack matrices) {
         float quad = PetrificationModelPose.parameter("neck/cuff_quad",
-                sscextras.player.PlayerStance.genericQuadruped(player) ? 1 : 0);
+                sscextras.entities.player.PlayerStance.genericQuadruped(player) ? 1 : 0);
         return gearMatrices(model, renderAmount(player), quad, matrices);
     }
     public static MatrixStack.Entry[] gearMatrices(PlayerEntityModel<?> model, float amount, float quad, MatrixStack matrices) {

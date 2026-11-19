@@ -17,8 +17,8 @@ public final class FarmFittingPose {
     }
     private static ModelPart[] limbs(PlayerEntityModel<?> m){return new ModelPart[]{m.leftArm,m.rightArm,m.leftLeg,m.rightLeg,m.leftSleeve,m.rightSleeve,m.leftPants,m.rightPants};}
     public static void apply(PlayerEntityModel<?> model,PlayerEntity player){
-        if(sscextras.farm.FarmPresentation.fitting(player)==0||model instanceof AuthoredPlayerModel
-                ||!sscextras.player.PlayerStance.genericQuadruped(player))return;
+        if(sscextras.events.farm.FarmPresentation.fitting(player)==0||model instanceof AuthoredPlayerModel
+                ||!sscextras.entities.player.PlayerStance.genericQuadruped(player))return;
         model.body.setPivot(0,12,-5.5f);model.body.pitch=1.45f;model.body.yaw=model.body.roll=0;
         model.head.setPivot(0,12,-5.5f);model.head.pitch=model.head.yaw=model.head.roll=0;
         model.leftArm.setPivot(5,14,-5.5f);model.rightArm.setPivot(-5,14,-5.5f);
@@ -34,8 +34,8 @@ public final class FarmFittingPose {
     }
     /** SSC's common all-fours clip translates the whole renderer before local model transforms. */
     public static void align(PlayerEntityModel<?> model,PlayerEntity player){
-        if(sscextras.farm.FarmPresentation.fitting(player)==0||model instanceof AuthoredPlayerModel
-                ||!sscextras.player.PlayerStance.genericQuadruped(player))return;
+        if(sscextras.events.farm.FarmPresentation.fitting(player)==0||model instanceof AuthoredPlayerModel
+                ||!sscextras.entities.player.PlayerStance.genericQuadruped(player))return;
         float contact=0;
         for(int i=0;i<4;i++){
             boolean arm=i<2;var limb=arm?i==0?model.leftArm:model.rightArm:i==2?model.leftLeg:model.rightLeg;
@@ -68,10 +68,10 @@ public final class FarmFittingPose {
         }
         // Present the paw to the sleeve before it threads over the distal end.
         // The three planted limbs and shoulder/hip pivots keep supporting the body.
-        int action=sscextras.farm.FarmPresentation.action(player);
-        if(sscextras.farm.FarmPresentation.cursed(player)&&action<4
-                &&!sscextras.golem.PedestalFitting.present(player,action)){
-            float ticks=sscextras.farm.FarmPresentation.actionTicks(player)
+        int action=sscextras.events.farm.FarmPresentation.action(player);
+        if(sscextras.events.farm.FarmPresentation.cursed(player)&&action<4
+                &&!sscextras.blocks.pedestal.PedestalFitting.present(player,action)){
+            float ticks=sscextras.events.farm.FarmPresentation.actionTicks(player)
                     +net.minecraft.client.MinecraftClient.getInstance().getTickDelta();
             var limb=limbs[action];
             limb.pitch+=(action<2?-1.35f:1.02f)*fittingLift(ticks);
@@ -91,9 +91,9 @@ public final class FarmFittingPose {
         return point;
     }
     public static float contact(PlayerEntity player,ModelPart root,boolean arm,boolean left){
-        boolean worn=!sscextras.trainer.QuadrupedalTrainer.equipped(player,
-                arm?sscextras.trainer.QuadrupedalTrainer.HANDS:sscextras.trainer.QuadrupedalTrainer.FEET,false).isEmpty();
-        int action=sscextras.farm.FarmPresentation.action(player);
+        boolean worn=!sscextras.items.trainer.QuadrupedalTrainer.equipped(player,
+                arm?sscextras.items.trainer.QuadrupedalTrainer.HANDS:sscextras.items.trainer.QuadrupedalTrainer.FEET,false).isEmpty();
+        int action=sscextras.events.farm.FarmPresentation.action(player);
         worn|=left&&action==(arm?1:3);
         if(!TrainerLimbModel.active(player,arm)&&worn){
             float lowest=Float.NEGATIVE_INFINITY;

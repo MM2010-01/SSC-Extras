@@ -11,8 +11,8 @@ import net.minecraft.world.LocalDifficulty;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
-import sscextras.guardian.GuardianRaidDifficulty;
-import sscextras.guardian.GuardianRaids;
+import sscextras.entities.guardian.GuardianRaidDifficulty;
+import sscextras.entities.guardian.GuardianRaids;
 
 /** Only marked Guardian raids override wave policy; native Raid owns the lifecycle. */
 @Mixin(Raid.class)

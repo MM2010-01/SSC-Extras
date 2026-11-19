@@ -7,7 +7,8 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.guardian.*;
+import sscextras.entities.guardian.*;
+import sscextras.items.guardian.GuardianEquipment;
 
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class GuardianNetworkMixin {
@@ -16,7 +17,7 @@ public abstract class GuardianNetworkMixin {
     private void sscExtras$cuffsBoundary(net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket packet, CallbackInfo ci) {
         var next = new net.minecraft.util.math.Vec3d(packet.getX(player.getX()), packet.getY(player.getY()), packet.getZ(player.getZ()));
         boolean outside = GuardianEquipment.outside(player, player.getWorld().getRegistryKey(), next);
-        if (packet.changesPosition()) sscextras.farm.FarmDiscipline.movement(player, next, outside);
+        if (packet.changesPosition()) sscextras.events.farm.FarmDiscipline.movement(player, next, outside);
         if (outside) {
             player.networkHandler.requestTeleport(player.getX(), player.getY(), player.getZ(), player.getYaw(), player.getPitch());
             ci.cancel();

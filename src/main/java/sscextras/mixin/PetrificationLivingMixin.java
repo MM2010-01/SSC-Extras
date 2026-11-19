@@ -6,7 +6,7 @@ import net.minecraft.entity.effect.StatusEffectInstance;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.*;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 
 @Mixin(LivingEntity.class)
 public abstract class PetrificationLivingMixin {
@@ -19,7 +19,7 @@ public abstract class PetrificationLivingMixin {
     }
     @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
     private void statueCrateNoExposedBody(net.minecraft.entity.damage.DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
-        if (sscextras.statue.StatueCrates.packed((LivingEntity)(Object)this)) cir.setReturnValue(false);
+        if (sscextras.items.statue.StatueCrates.packed((LivingEntity)(Object)this)) cir.setReturnValue(false);
     }
     @Inject(method = "canHaveStatusEffect", at = @At("HEAD"), cancellable = true)
     private void petrificationImmunity(StatusEffectInstance effect, CallbackInfoReturnable<Boolean> cir) {
@@ -58,11 +58,11 @@ public abstract class PetrificationLivingMixin {
     }
     @Inject(method = "isImmobile", at = @At("HEAD"), cancellable = true)
     private void petrificationNoAi(CallbackInfoReturnable<Boolean> cir) {
-        if (sscextras.statue.StatueBodies.locked((LivingEntity)(Object)this)) cir.setReturnValue(true);
+        if (sscextras.entities.petrification.StatueBodies.locked((LivingEntity)(Object)this)) cir.setReturnValue(true);
     }
     @Inject(method = "jump", at = @At("HEAD"), cancellable = true)
     private void petrificationNoJump(CallbackInfo ci) {
-        if (sscextras.statue.StatueBodies.locked((LivingEntity)(Object)this)) ci.cancel();
+        if (sscextras.entities.petrification.StatueBodies.locked((LivingEntity)(Object)this)) ci.cancel();
     }
     @Inject(method = "dropLoot", at = @At("HEAD"), cancellable = true)
     private void petrificationStoneLoot(net.minecraft.entity.damage.DamageSource source, boolean player, CallbackInfo ci) {

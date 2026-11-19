@@ -14,19 +14,19 @@ public final class DrakeGolemAnimation {
     private static float wrap(float value) { return MathHelper.wrapDegrees(value*MathHelper.DEGREES_PER_RADIAN)*MathHelper.RADIANS_PER_DEGREE; }
     public static void pose(DrakeGolemPlayerModel model, AbstractClientPlayerEntity player, float angle, float distance,
             float age, float yaw, float pitch, float delta, float attack) {
-        var body = sscextras.golem.DrakeGolemBody.get(player);
-        boolean frozen=sscextras.petrification.Petrification.poseLocked(player), sleeping=player.isInPose(net.minecraft.entity.EntityPose.SLEEPING)
+        var body = sscextras.entities.golem.DrakeGolemBody.get(player);
+        boolean frozen=sscextras.entities.petrification.Petrification.poseLocked(player), sleeping=player.isInPose(net.minecraft.entity.EntityPose.SLEEPING)
                 || body != null && body.resting();
         boolean crouch=player.isInSneakingPose(), airborne=!player.isOnGround() || player.isSwimming();
         pose(model, player, angle, distance, age, yaw, pitch, attack, frozen, sleeping, crouch, airborne);
     }
-    public static void resident(DrakeGolemPlayerModel model, sscextras.golem.DrakeWorkerEntity entity, float delta) {
+    public static void resident(DrakeGolemPlayerModel model, sscextras.entities.golem.DrakeWorkerEntity entity, float delta) {
         pose(model, entity, entity.limbAnimator.getPos(delta), entity.limbAnimator.getSpeed(delta), entity.age + delta,
                 MathHelper.wrapDegrees(MathHelper.lerpAngleDegrees(delta, entity.prevHeadYaw, entity.headYaw)
                         - MathHelper.lerpAngleDegrees(delta, entity.prevBodyYaw, entity.bodyYaw)), entity.getPitch(delta),
                 0, false, entity.resting(), false, !entity.isOnGround());
     }
-    public static void shell(DrakeGolemPlayerModel model, sscextras.guardian.GuardianShellEntity entity, float delta) {
+    public static void shell(DrakeGolemPlayerModel model, sscextras.entities.guardian.GuardianShellEntity entity, float delta) {
         pose(model, entity, 0, 0, entity.age + delta, 0, 0, 0, true, entity.drakeResting(), false, false);
     }
     private static void pose(DrakeGolemPlayerModel model, net.minecraft.entity.LivingEntity player, float angle,
@@ -57,7 +57,7 @@ public final class DrakeGolemAnimation {
                         name+(front?"_front_paw":"_hock"),-lift,z,drop,front?-1:1);
             }
         }
-        var look=sscextras.golem.DrakeGolemRig.look(yaw,pitch,crouch,sleeping);
+        var look=sscextras.entities.golem.DrakeGolemRig.look(yaw,pitch,crouch,sleeping);
         rotations.put("neck",look.neck());
         rotations.put("bipedHead",look.head());
         float jaw=!frozen&&!sleeping&&(player.isUsingItem()||attack>0)?.065f*(1-MathHelper.cos(age*(float)Math.PI/6)):0;

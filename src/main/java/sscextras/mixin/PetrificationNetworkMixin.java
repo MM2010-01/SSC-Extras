@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.petrification.Petrification;
+import sscextras.entities.petrification.Petrification;
 
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class PetrificationNetworkMixin {
@@ -26,25 +26,25 @@ public abstract class PetrificationNetworkMixin {
     }
     @Inject(method = "onPlayerInteractBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayNetworkHandler;updateSequence(I)V", shift = At.Shift.AFTER), cancellable = true)
     private void petrificationNoBlockUse(CallbackInfo ci) {
-        if (sscextras.statue.StatueBodies.locked(player)) ci.cancel();
+        if (sscextras.entities.petrification.StatueBodies.locked(player)) ci.cancel();
     }
     @Inject(method = {"onPlayerInput", "onClientCommand", "onUpdatePlayerAbilities", "onHandSwing", "onPlayerInteractEntity"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void petrificationStatue(CallbackInfo ci) {
-        if (sscextras.statue.StatueBodies.locked(player)) ci.cancel();
+        if (sscextras.entities.petrification.StatueBodies.locked(player)) ci.cancel();
     }
     @Inject(method = "onPlayerMove", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void petrificationStill(CallbackInfo ci) {
-        if (sscextras.statue.StatueBodies.locked(player) && !sscextras.statue.StatueBodies.falls(player)) ci.cancel();
+        if (sscextras.entities.petrification.StatueBodies.locked(player) && !sscextras.entities.petrification.StatueBodies.falls(player)) ci.cancel();
     }
     @ModifyVariable(method = "onPlayerMove", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), argsOnly = true)
     private net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket petrificationFalling(net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket packet) {
-        return sscextras.statue.StatueBodies.falls(player) ? new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
+        return sscextras.entities.petrification.StatueBodies.falls(player) ? new net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround(
                 player.getX(), Math.min(player.getY(), packet.getY(player.getY())), player.getZ(), packet.isOnGround()) : packet;
     }
     @Inject(method = "onPlayerAction", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void petrificationNoMining(net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket packet, CallbackInfo ci) {
-        if (!sscextras.statue.StatueBodies.locked(player)) return;
+        if (!sscextras.entities.petrification.StatueBodies.locked(player)) return;
         if (Petrification.frozen(player)) player.clearActiveItem();
         else if (packet.getAction() == net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action.RELEASE_USE_ITEM) return;
         switch (packet.getAction()) {
@@ -55,6 +55,6 @@ public abstract class PetrificationNetworkMixin {
     }
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayerEntity;playerTick()V", shift = At.Shift.AFTER))
     private void petrificationSyncPosition(CallbackInfo ci) {
-        if (sscextras.statue.StatueBodies.locked(player)) ((ServerPlayNetworkHandler)(Object)this).syncWithPlayerPosition();
+        if (sscextras.entities.petrification.StatueBodies.locked(player)) ((ServerPlayNetworkHandler)(Object)this).syncWithPlayerPosition();
     }
 }

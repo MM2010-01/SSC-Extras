@@ -8,7 +8,7 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import sscextras.player.PlayerStance;
+import sscextras.entities.player.PlayerStance;
 
 @Mixin(PlayerEntityRenderer.class)
 public abstract class StanceSwimMixin {

@@ -17,8 +17,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeStablePiece;
-import sscextras.drake.DrakeStableLayout;
+import sscextras.structures.drakes.DrakeStablePiece;
+import sscextras.structures.drakes.DrakeStableLayout;
 import java.util.ArrayList;
 import java.util.function.Predicate;
 

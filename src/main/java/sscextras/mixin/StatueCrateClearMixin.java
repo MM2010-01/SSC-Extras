@@ -8,7 +8,7 @@ import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import sscextras.statue.StatueCrates;
+import sscextras.items.statue.StatueCrates;
 
 /** /clear deletes items; ordinary inventory transfer and save/load do not use this method. */
 @Mixin(PlayerInventory.class)

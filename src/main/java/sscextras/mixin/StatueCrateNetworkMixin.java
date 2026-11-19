@@ -14,6 +14,6 @@ public abstract class StatueCrateNetworkMixin {
     @Inject(method = {"onPlayerInteractItem", "onClickSlot", "onCreativeInventoryAction", "onSpectatorTeleport", "onUpdateSelectedSlot"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void statueCrateContained(CallbackInfo ci) {
-        if (sscextras.statue.StatueCrates.packed(player)) ci.cancel();
+        if (sscextras.items.statue.StatueCrates.packed(player)) ci.cancel();
     }
 }

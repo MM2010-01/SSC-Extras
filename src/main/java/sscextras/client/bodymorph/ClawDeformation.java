@@ -10,7 +10,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ArmorItem;
 import net.minecraft.util.Identifier;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 import sscextras.client.*;
 
 /** Approved front-growing Drake/Guardian claw, retained in the actual hand/foot joint frame. */
@@ -83,14 +83,14 @@ public final class ClawDeformation implements BodyMorphDeformation {
     private static boolean covered(PlayerEntity player, int index) {
         if (index < 2) return false;
         var boots = player.getEquippedStack(EquipmentSlot.FEET);
-        return boots.getItem() instanceof ArmorItem && !sscextras.player.MentalRequirements.morphscaleArmor(boots);
+        return boots.getItem() instanceof ArmorItem && !sscextras.entities.player.MentalRequirements.morphscaleArmor(boots);
     }
     private static void draw(PlayerEntity player, BodyAnatomy.View view, MatrixStack matrices, VertexConsumerProvider buffers,
             int light, int overlay, float red, float green, float blue, float alpha) {
         var appearance = BodyPartMaterials.appearance(player, view.definition().id());
         if (appearance.dye() == null) appearance = new BodyMorphState.Appearance(0xf4e8cc, appearance.texture());
         var texture = BodyPartMaterials.texture(BodyPartMaterials.PLAIN, appearance);
-        if (sscextras.petrification.Petrification.poseLocked(player)) {
+        if (sscextras.entities.petrification.Petrification.poseLocked(player)) {
             texture = PetrificationClient.texture(texture); appearance = BodyMorphState.Appearance.NATURAL;
         }
         matrices.scale(view.growth(), view.growth(), view.growth());

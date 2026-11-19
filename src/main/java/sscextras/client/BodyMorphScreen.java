@@ -16,7 +16,8 @@ import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Quaternionf;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
+import sscextras.items.morph.BodyMorphScroll;
 
 /** Native SSC color-menu framing and native entity rendering; edits travel through the server. */
 public final class BodyMorphScreen extends Screen {

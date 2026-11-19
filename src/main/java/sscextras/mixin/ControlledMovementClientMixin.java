@@ -22,7 +22,7 @@ public abstract class ControlledMovementClientMixin extends AbstractClientPlayer
 
     public void sscExtras$controlTarget(double x, double y, double z, float yaw, float pitch, boolean onGround, boolean freeLook) {
         if (!isAlive() || hasVehicle() || isLogicalSideForUpdatingMovement()) return;
-        freeLook &= !sscextras.player.PlayerControl.independentLook(this);
+        freeLook &= !sscextras.entities.player.PlayerControl.independentLook(this);
         sscExtras$controlTarget = true;
         sscExtras$controlFreeLook = freeLook;
         setVelocity(Vec3d.ZERO);

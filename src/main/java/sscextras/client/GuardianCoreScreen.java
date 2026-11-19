@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
-import sscextras.guardian.GuardianCores;
+import sscextras.entities.guardian.GuardianCores;
 
 public final class GuardianCoreScreen extends Screen {
     public GuardianCoreScreen() { super(Text.translatable("button.ssc-extras.guardian.give_up")); }

@@ -7,7 +7,7 @@ import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
-import sscextras.goggles.HypnoGoggles;
+import sscextras.items.goggles.HypnoGoggles;
 
 /** Saved Blockbench quads are loaded once per resource reload, then follow the real head joint. */
 public final class HypnoGogglesModel {
@@ -34,7 +34,7 @@ public final class HypnoGogglesModel {
             return 0;
         }
         // Native Earthen Drake stages keep their existing head and saved snout clearances.
-        return switch (sscextras.drake.EarthenDrake.stage(player)) {
+        return switch (sscextras.entities.drakes.EarthenDrake.stage(player)) {
             case 0 -> .06f; case 1 -> .13f; case 2 -> .26f; default -> 0;
         };
     }

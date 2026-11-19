@@ -7,8 +7,8 @@ import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import sscextras.drake.DrakeQuadrupedAnimations;
-import sscextras.player.PlayerStance;
+import sscextras.entities.drakes.DrakeQuadrupedAnimations;
+import sscextras.entities.player.PlayerStance;
 
 @Mixin(value=AnimSystem.class, remap=false)
 public abstract class StanceAnimationMixin {

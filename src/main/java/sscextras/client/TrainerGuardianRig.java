@@ -5,8 +5,8 @@ import net.minecraft.client.model.ModelPart;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Vector3f;
-import sscextras.player.PlayerStance;
-import sscextras.trainer.QuadrupedalTrainer;
+import sscextras.entities.player.PlayerStance;
+import sscextras.items.trainer.QuadrupedalTrainer;
 
 /** Deforms the Guardian's existing textured limbs through the trainer joints. */
 public final class TrainerGuardianRig {

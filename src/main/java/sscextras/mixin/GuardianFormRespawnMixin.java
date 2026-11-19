@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.guardian.RuneboundGuardian;
+import sscextras.entities.guardian.RuneboundGuardian;
 
 @Mixin(value = PlayerEventHandler.class, remap = false)
 public abstract class GuardianFormRespawnMixin {
@@ -14,7 +14,7 @@ public abstract class GuardianFormRespawnMixin {
     private static void sscExtras$coreDeathForm(ServerPlayerEntity oldPlayer, ServerPlayerEntity player, CallbackInfo ci) {
         if (!RuneboundGuardian.state(oldPlayer).coreDeath) return;
         // Keep the native ALWAYS_COPY data (including earned perks), then retire the destroyed body.
-        sscextras.guardian.GuardianEquipment.resetDestroyedCoreForm(player);
+        sscextras.items.guardian.GuardianEquipment.resetDestroyedCoreForm(player);
         // GuardianEquipment applies the form after the native respawn packet has installed the new player.
     }
 

@@ -8,7 +8,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.*;
 import org.joml.Vector3f;
-import sscextras.cart.*;
+import sscextras.entities.cart.*;
 
 /** The saved cart meshes are loaded once; movement and opening rotate their authored joints. */
 public final class CartRenderer extends EntityRenderer<CartEntity> {

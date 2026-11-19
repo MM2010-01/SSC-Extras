@@ -5,7 +5,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.Util;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 
 /** One adapter for all individual-morph rows; native whole-form anatomy is never counted. */
 public final class BodyMorphGauge extends AbstractGauge {

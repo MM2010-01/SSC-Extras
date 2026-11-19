@@ -13,13 +13,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.guardian.*;
+import sscextras.entities.guardian.*;
 
 @Mixin(PlayerEntity.class)
 public abstract class GuardianPlayerMixin {
     @Inject(method = "addExhaustion", at = @At("HEAD"), cancellable = true)
     private void sscExtras$noFoodExhaustion(float amount, CallbackInfo ci) {
-        if (sscextras.golem.AbstractGolemForm.usesEnergy((PlayerEntity)(Object)this)) ci.cancel();
+        if (sscextras.entities.golem.AbstractGolemForm.usesEnergy((PlayerEntity)(Object)this)) ci.cancel();
     }
     @WrapOperation(method = "attack", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;damage(Lnet/minecraft/entity/damage/DamageSource;F)Z"))
     private boolean sscExtras$clawArea(Entity target, net.minecraft.entity.damage.DamageSource source, float amount, Operation<Boolean> original) {
@@ -37,14 +37,14 @@ public abstract class GuardianPlayerMixin {
     private void sscExtras$guardianAttack(Entity target, CallbackInfo ci) {
         PlayerEntity player = (PlayerEntity)(Object)this;
         if (!GuardianCombat.canAttack(player, target)) {
-            sscextras.farm.FarmDiscipline.protectedAttack(player, target);
+            sscextras.events.farm.FarmDiscipline.protectedAttack(player, target);
             ci.cancel(); return;
         }
         if (GuardianCombat.overdriveClaws(player)) {
             if (player instanceof net.minecraft.server.network.ServerPlayerEntity server) GuardianCombat.clawSwipe(server);
             ci.cancel(); return;
         }
-        if (!player.getWorld().isClient && sscextras.golem.AbstractGolemForm.usesEnergy(player)) RuneboundGuardian.state(player).spend(.05);
+        if (!player.getWorld().isClient && sscextras.entities.golem.AbstractGolemForm.usesEnergy(player)) RuneboundGuardian.state(player).spend(.05);
     }
     @Inject(method = "getBlockBreakingSpeed", at = @At("RETURN"), cancellable = true)
     private void sscExtras$guardianTools(BlockState block, CallbackInfoReturnable<Float> cir) {
@@ -61,12 +61,12 @@ public abstract class GuardianPlayerMixin {
     @Inject(method = "jump", at = @At("TAIL"))
     private void sscExtras$guardianJump(CallbackInfo ci) {
         PlayerEntity player = (PlayerEntity)(Object)this;
-        if (!player.getWorld().isClient && sscextras.golem.AbstractGolemForm.usesEnergy(player)) RuneboundGuardian.state(player).spend(.025);
+        if (!player.getWorld().isClient && sscextras.entities.golem.AbstractGolemForm.usesEnergy(player)) RuneboundGuardian.state(player).spend(.025);
     }
     @WrapOperation(method = "eatFood", at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/HungerManager;eat(Lnet/minecraft/item/Item;Lnet/minecraft/item/ItemStack;)V"))
     private void sscExtras$guardianFood(HungerManager hunger, Item item, ItemStack stack, Operation<Void> original) {
         PlayerEntity player = (PlayerEntity)(Object)this;
-        if (sscextras.golem.AbstractGolemForm.usesEnergy(player)) return;
+        if (sscextras.entities.golem.AbstractGolemForm.usesEnergy(player)) return;
         int stage = RuneboundGuardian.stage(player);
         if (stage < 1) { original.call(hunger, item, stack); return; }
         if (stage >= 2 || item.getFoodComponent() == null) return;
@@ -77,7 +77,7 @@ public abstract class GuardianPlayerMixin {
         // Preserve the Guardian's own half-food carry, including saturation on a zero-hunger bite.
         float gain = food.getHunger() * food.getSaturationModifier();
         float saturation = hunger.getSaturationLevel();
-        var meal = sscextras.diet.DietMeal.current(hunger);
+        var meal = sscextras.entities.player.diet.DietMeal.current(hunger);
         if (meal != null) {
             var values = meal.adjustValues(amount, gain);
             amount = meal.nutrition(values.hunger()); gain = (float)values.saturation();

@@ -15,18 +15,18 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeFaction;
-import sscextras.drake.DrakeRiding;
-import sscextras.drake.DrakeCaptureGoal;
+import sscextras.entities.drakes.DrakeFaction;
+import sscextras.entities.drakes.DrakeRiding;
+import sscextras.events.drakes.DrakeCaptureGoal;
 
 @Mixin(PillagerEntity.class)
-public abstract class DrakePillagerGoalMixin extends IllagerEntity implements DrakeFaction.EquipmentDisplay, DrakeCaptureGoal.Captor, sscextras.drake.DrakeBattleGoal.Rider {
+public abstract class DrakePillagerGoalMixin extends IllagerEntity implements DrakeFaction.EquipmentDisplay, DrakeCaptureGoal.Captor, sscextras.events.drakes.DrakeBattleGoal.Rider {
     @Unique private static final TrackedData<ItemStack> SSC_EXTRAS_OFFERED_GEAR = DataTracker.registerData(
             PillagerEntity.class, TrackedDataHandlerRegistry.ITEM_STACK);
     @Unique private DrakeFaction.DefendGoal sscExtras$defendGoal;
     @Unique private DrakeCaptureGoal sscExtras$captureGoal;
     @Unique private DrakeFaction.EquipGoal sscExtras$equipGoal;
-    @Unique private sscextras.drake.DrakeBattleGoal sscExtras$battleGoal;
+    @Unique private sscextras.events.drakes.DrakeBattleGoal sscExtras$battleGoal;
     protected DrakePillagerGoalMixin(EntityType<? extends IllagerEntity> type, World world) { super(type, world); }
 
     @Inject(method = "initDataTracker", at = @At("TAIL"))
@@ -37,7 +37,7 @@ public abstract class DrakePillagerGoalMixin extends IllagerEntity implements Dr
     }
     public void sscExtras$defend(PlayerEntity player, LivingEntity enemy) { sscExtras$defendGoal.offer(player, enemy); }
     public DrakeCaptureGoal sscExtras$captureGoal() { return sscExtras$captureGoal; }
-    public sscextras.drake.DrakeBattleGoal sscExtras$battleGoal() { return sscExtras$battleGoal; }
+    public sscextras.events.drakes.DrakeBattleGoal sscExtras$battleGoal() { return sscExtras$battleGoal; }
     public PlayerEntity sscExtras$recruiting() { return sscExtras$equipGoal == null ? null : sscExtras$equipGoal.wearer(); }
 
     @Inject(method = "shoot", at = @At("RETURN"))
@@ -59,7 +59,7 @@ public abstract class DrakePillagerGoalMixin extends IllagerEntity implements Dr
     }
 
     @Override protected net.minecraft.entity.ai.pathing.EntityNavigation createNavigation(World world) {
-        return new sscextras.drake.DrakeStableNavigation(this, world);
+        return new sscextras.entities.drakes.DrakeStableNavigation(this, world);
     }
 
     @Override protected void mobTick() {
@@ -72,35 +72,35 @@ public abstract class DrakePillagerGoalMixin extends IllagerEntity implements Dr
 
     @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
     private void sscExtras$saveGuardHome(net.minecraft.nbt.NbtCompound nbt, CallbackInfo ci) {
-        if (navigation instanceof sscextras.drake.DrakeStableNavigation stableNavigation) stableNavigation.writeHome(nbt);
+        if (navigation instanceof sscextras.entities.drakes.DrakeStableNavigation stableNavigation) stableNavigation.writeHome(nbt);
     }
 
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
     private void sscExtras$loadGuardHome(net.minecraft.nbt.NbtCompound nbt, CallbackInfo ci) {
-        if (navigation instanceof sscextras.drake.DrakeStableNavigation stableNavigation) stableNavigation.readHome(nbt);
+        if (navigation instanceof sscextras.entities.drakes.DrakeStableNavigation stableNavigation) stableNavigation.readHome(nbt);
     }
 
     @Override public ItemStack getMainHandStack() {
-        if (sscextras.drake.DrakeSoulbinding.role((PillagerEntity)(Object)this) == sscextras.drake.DrakeSoulbinding.CHANTING) return ItemStack.EMPTY;
+        if (sscextras.events.drakes.DrakeSoulbinding.role((PillagerEntity)(Object)this) == sscextras.events.drakes.DrakeSoulbinding.CHANTING) return ItemStack.EMPTY;
         ItemStack offered = dataTracker.get(SSC_EXTRAS_OFFERED_GEAR);
         return offered.isEmpty() ? super.getMainHandStack() : offered;
     }
 
     @Inject(method = "initGoals", at = @At("TAIL"))
     private void sscExtras$completeDrakeHarness(CallbackInfo ci) {
-        goalSelector.add(-1, new sscextras.drake.DrakeRitualGoal((PillagerEntity)(Object)this));
-        sscExtras$battleGoal = new sscextras.drake.DrakeBattleGoal((PillagerEntity)(Object)this);
+        goalSelector.add(-1, new sscextras.events.drakes.DrakeRitualGoal((PillagerEntity)(Object)this));
+        sscExtras$battleGoal = new sscextras.events.drakes.DrakeBattleGoal((PillagerEntity)(Object)this);
         goalSelector.add(0, sscExtras$battleGoal);
         sscExtras$equipGoal = new DrakeFaction.EquipGoal((PillagerEntity)(Object)this);
         goalSelector.add(1, sscExtras$equipGoal);
         sscExtras$captureGoal = new DrakeCaptureGoal((PillagerEntity)(Object)this);
         goalSelector.add(1, sscExtras$captureGoal);
-        goalSelector.add(1, new sscextras.drake.DrakeConfiscationGoal((PillagerEntity)(Object)this));
-        goalSelector.add(1, new sscextras.drake.DrakeFeedGoal((PillagerEntity)(Object)this));
-        goalSelector.add(2, new sscextras.drake.DrakeGuardGoal((PillagerEntity)(Object)this, true));
-        goalSelector.add(3, new sscextras.drake.DrakeStableRepairGoal((PillagerEntity)(Object)this));
-        goalSelector.add(4, new sscextras.drake.DrakePetGoal((PillagerEntity)(Object)this));
-        goalSelector.add(5, new sscextras.drake.DrakeGuardGoal((PillagerEntity)(Object)this));
+        goalSelector.add(1, new sscextras.events.drakes.DrakeConfiscationGoal((PillagerEntity)(Object)this));
+        goalSelector.add(1, new sscextras.events.drakes.DrakeFeedGoal((PillagerEntity)(Object)this));
+        goalSelector.add(2, new sscextras.events.drakes.DrakeGuardGoal((PillagerEntity)(Object)this, true));
+        goalSelector.add(3, new sscextras.entities.drakes.DrakeStableRepairGoal((PillagerEntity)(Object)this));
+        goalSelector.add(4, new sscextras.events.drakes.DrakePetGoal((PillagerEntity)(Object)this));
+        goalSelector.add(5, new sscextras.events.drakes.DrakeGuardGoal((PillagerEntity)(Object)this));
         sscExtras$defendGoal = new DrakeFaction.DefendGoal((PillagerEntity)(Object)this);
         targetSelector.add(0, sscExtras$defendGoal);
     }

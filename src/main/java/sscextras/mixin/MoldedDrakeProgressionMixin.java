@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.bodymorph.MoldedDrake;
+import sscextras.entities.player.bodymorph.MoldedDrake;
 
 /** Native curse/catalyst selection stays on the completed body; explicit admin form changes still work. */
 @Mixin(value = IForm.class, remap = false)

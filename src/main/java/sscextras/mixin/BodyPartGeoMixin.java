@@ -18,7 +18,7 @@ public interface BodyPartGeoMixin {
         var context=BodyPartMaterials.context();
         var site=context==null||light==0x7ffffffe||context.frozen()?null:NativeBodySurfaces.part(context.form(),bone,cube);
         var appearance=site==null
-                ?sscextras.bodymorph.BodyMorphState.Appearance.NATURAL:BodyPartMaterials.appearance(context.player(),site);
+                ?sscextras.entities.player.bodymorph.BodyMorphState.Appearance.NATURAL:BodyPartMaterials.appearance(context.player(),site);
         if(!BodyPartMaterials.custom(appearance)){original.call(renderer,matrices,cube,vertices,light,overlay,red,green,blue,alpha);return;}
         var texture=BodyPartMaterials.texture(BodyPartMaterials.PLAIN,appearance);
         original.call(renderer,matrices,cube,context.buffers().getBuffer(BodyPartMaterials.layer(texture,alpha)),light,overlay,

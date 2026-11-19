@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.drake.DrakeRiding;
-import sscextras.drake.StableDrakeEntity;
+import sscextras.entities.drakes.DrakeRiding;
+import sscextras.entities.drakes.StableDrakeEntity;
 
 @Mixin(LivingEntity.class)
 public abstract class DrakeRiderDamageMixin {

@@ -10,6 +10,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GuardianCoreSpawnMixin {
     @Inject(method = "onSpawn", at = @At("HEAD"))
     private void sscExtras$copiedAccessorySlots(CallbackInfo ci) {
-        sscextras.guardian.GuardianCores.beforeSpawn((ServerPlayerEntity)(Object)this);
+        sscextras.entities.guardian.GuardianCores.beforeSpawn((ServerPlayerEntity)(Object)this);
     }
 }

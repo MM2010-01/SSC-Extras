@@ -7,7 +7,10 @@ import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormAnimatable;
 import net.onixary.shapeShifterCurseFabric.render.form_render.FormRenderer;
-import sscextras.drake.*;
+import sscextras.entities.drakes.*;
+import sscextras.items.drakes.DrakeEquipment;
+import sscextras.items.drakes.DrakeShoes;
+import sscextras.items.drakes.BlindingRein;
 
 public final class DrakeFormGearLayer extends GeoRenderLayer<FormAnimatable> {
     private DrakeGearModel[] gear;

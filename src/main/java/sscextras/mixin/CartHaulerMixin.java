@@ -3,7 +3,7 @@ package sscextras.mixin;
 import net.minecraft.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-import sscextras.cart.*;
+import sscextras.entities.cart.*;
 
 /** Lifecycle is driven by the cart and the native entity-unload event. */
 @Mixin(LivingEntity.class)

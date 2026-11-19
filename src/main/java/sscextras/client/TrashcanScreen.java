@@ -4,7 +4,7 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
-import sscextras.diet.TrashcanScreenHandler;
+import sscextras.blocks.trashcan.TrashcanScreenHandler;
 
 public final class TrashcanScreen extends HandledScreen<TrashcanScreenHandler> {
     public TrashcanScreen(TrashcanScreenHandler handler, PlayerInventory inventory, Text title) {

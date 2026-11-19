@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.*;
 import net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.util.Identifier;
-import sscextras.bodymorph.MorphableFluid;
+import sscextras.blocks.fluids.MorphableFluid;
 
 public final class MorphableClient {
     private MorphableClient() { }

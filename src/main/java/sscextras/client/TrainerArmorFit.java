@@ -56,7 +56,7 @@ public final class TrainerArmorFit {
             pose.peek().getPositionMatrix().transformPosition(center);
             position(bones.getHeadBone(),center,0,0);
         }
-        boolean quad=sscextras.player.PlayerStance.quadrupedal(player);
+        boolean quad=sscextras.entities.player.PlayerStance.quadrupedal(player);
         if(slot==EquipmentSlot.LEGS&&!(model instanceof AuthoredPlayerModel)&&TrainerLimbModel.active(player,false)) {
             for(boolean left:new boolean[]{true,false}) {
                 var root=left?model.leftLeg:model.rightLeg;var upper=TrainerLimbModel.joint(root,"upper");
@@ -101,7 +101,7 @@ public final class TrainerArmorFit {
             }
         }
         if(slot!=EquipmentSlot.FEET || !TrainerLimbModel.active(player,false)
-                && !(model instanceof GuardianPlayerModel && sscextras.player.PlayerStance.quadrupedal(player)))return;
+                && !(model instanceof GuardianPlayerModel && sscextras.entities.player.PlayerStance.quadrupedal(player)))return;
         for(boolean left:new boolean[]{true,false}){
             var root=left?model.leftLeg:model.rightLeg;var bone=left?bones.getLeftBootBone():bones.getRightBootBone();
             var p=TrainerLimbModel.point(root,"paw");

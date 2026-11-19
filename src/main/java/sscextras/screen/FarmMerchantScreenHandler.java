@@ -1,0 +1,110 @@
+package sscextras.screen;
+
+import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.*;
+import net.minecraft.screen.ArrayPropertyDelegate;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
+import sscextras.config.FarmPlotConfig;
+import sscextras.config.FarmWorkConfig;
+import sscextras.events.farm.FarmLabor;
+import sscextras.events.farm.FarmMarket;
+import sscextras.events.farm.FarmPlots;
+import sscextras.events.farm.FarmStorage;
+import sscextras.events.farm.FarmText;
+
+/** Native screen session over existing farm transactions; row IDs bind each plot to its expected count. */
+public final class FarmMerchantScreenHandler extends ScreenHandler {
+    public static final int UPKEEP = FarmPlots.TOTAL + 6, PRODUCE = UPKEEP + 1, ROWS = PRODUCE + 1;
+    public static final int BUY = 10, CONFIRM = 1, BACK = 2;
+    private static final String[] CROPS = {"wheat", "carrot", "potato"}, SERVICES = {"freedom", "command", "blinding"};
+    private final VillagerEntity farmer;
+    private final PlayerEntity customer;
+    private final ArrayPropertyDelegate state = new ArrayPropertyDelegate((8 + ROWS * 2) * 2);
+    private int confirmedPrice;
+    public FarmMerchantScreenHandler(int id, PlayerInventory inventory) { this(id, inventory, null); }
+    public FarmMerchantScreenHandler(int id, PlayerInventory inventory, VillagerEntity farmer) {
+        super(FarmMarket.SCREEN, id); this.farmer = farmer; customer = inventory.player; addProperties(state); refresh();
+    }
+    // Native property packets carry signed shorts; split configured prices/counters without truncation.
+    private int value(int index) { return state.get(index * 2) & 0xffff | (state.get(index * 2 + 1) & 0xffff) << 16; }
+    private void value(int index, int value) { state.set(index * 2, value & 0xffff); state.set(index * 2 + 1, value >>> 16); }
+    public Text text(String key, Object... args) { return FarmText.text(customer, "shop_" + key, args); }
+    public int emeralds() { return value(0); }
+    public int selected() { return value(6) - 1; }
+    public boolean present(int row) { return value(8 + row) != 0; }
+    public int price(int row) { return value(8 + ROWS + row); }
+    public boolean sold(int row) { return value(8 + row) == 1; }
+    public boolean canBuy(int row) { return value(8 + row) == 2 && (row == PRODUCE || emeralds() >= price(row)); }
+    public int priority(int row) { return !canBuy(row) ? 3 : row == PRODUCE ? 0 : row == UPKEEP ? 1 : 2; }
+    public Text buyLabel(int row) { return text(sold(row) ? "sold" : row == PRODUCE ? "redeem" : "buy"); }
+    public Text greeting() { return Text.empty(); }
+    public Text name(int row) {
+        if (row == UPKEEP) return text("upkeep");
+        if (row == PRODUCE) return text("produce", value(7));
+        return row < FarmPlots.TOTAL ? text("plot", value(1), FarmPlots.TOTAL)
+                : row < FarmPlots.TOTAL + 3 ? text("seeds", FarmMarket.BUNDLE, Text.translatable(icon(row).getItem().getTranslationKey()))
+                : text(SERVICES[row - FarmPlots.TOTAL - 3]);
+    }
+    public ItemStack icon(int row) {
+        if (row == UPKEEP) return sscextras.items.golem.RuneBatteryItem.LARGE.getDefaultStack();
+        if (row == PRODUCE) return Items.WHEAT.getDefaultStack();
+        return (row < FarmPlots.TOTAL ? Items.FARMLAND : switch (row - FarmPlots.TOTAL) {
+            case 0 -> Items.WHEAT_SEEDS; case 1 -> Items.CARROT; case 2 -> Items.POTATO;
+            case 3 -> Items.IRON_DOOR; case 4 -> sscextras.items.guardian.GuardianEquipment.COLLAR;
+            default -> Items.CARVED_PUMPKIN;
+        }).getDefaultStack();
+    }
+    private static boolean service(int row) { return row >= FarmPlots.TOTAL + 3 && row < UPKEEP; }
+    public Text confirmation() { return !service(selected()) ? Text.empty() : text("confirm_" + SERVICES[selected() - FarmPlots.TOTAL - 3]); }
+    private void refresh() {
+        if (!(customer instanceof ServerPlayerEntity player) || farmer == null) return;
+        var progress = FarmPlots.progress(player.getServerWorld(), FarmStorage.data(farmer).farm);
+        var data = FarmLabor.account(player); boolean account = FarmLabor.accountEligible(player);
+        value(0, player.getInventory().count(Items.EMERALD)); value(1, progress == null ? 0 : progress.unlocked);
+        value(2, account ? data.goodDays : 0); value(3, FarmWorkConfig.workDays()); value(4, FarmWorkConfig.electricity()); value(5, account ? 1 : 0);
+        value(7, FarmMarket.redeemableProduce(player));
+        for (int row = 0; row < ROWS; row++) {
+            int available, price;
+            if (row < FarmPlots.TOTAL) {
+                available = progress == null || row != Math.min(FarmPlots.TOTAL - 1, progress.unlocked) ? 0
+                        : progress.unlocked < FarmPlots.TOTAL ? 2 : 1;
+                price = progress == null ? 0 : FarmPlots.price(progress);
+            } else if (row < FarmPlots.TOTAL + 3) { available = progress == null ? 0 : 2; price = FarmPlotConfig.seeds(); }
+            else if (row == UPKEEP) { available = !account ? 0 : FarmLabor.upkeepDue(player, data) ? 2 : 1; price = FarmWorkConfig.electricity(); }
+            else if (row == PRODUCE) { available = value(7) > 0 ? 2 : 0; price = value(7) / FarmWorkConfig.producePerEmerald(); }
+            else {
+                String choice = SERVICES[row - FarmPlots.TOTAL - 3];
+                available = !account ? 0 : FarmLabor.canRedeem(player, farmer, choice) ? 2 : 1;
+                price = Math.max(0, FarmLabor.redemptionCost(player, choice));
+            }
+            value(8 + row, available); value(8 + ROWS + row, price);
+        }
+    }
+    @Override public void sendContentUpdates() { refresh(); super.sendContentUpdates(); }
+    @Override public boolean onButtonClick(PlayerEntity actor, int id) {
+        if (actor != customer || !(actor instanceof ServerPlayerEntity player) || farmer == null || !canUse(actor)) return false;
+        refresh();
+        if (id == BACK) { value(6, 0); return true; }
+        if (id == CONFIRM) {
+            int row = selected(); value(6, 0);
+            if (!service(row) || !canBuy(row) || price(row) != confirmedPrice) return false;
+            boolean bought = FarmLabor.redeem(player, SERVICES[row - FarmPlots.TOTAL - 3], farmer) > 0;
+            refresh(); if (bought) { player.playerScreenHandler.syncState(); player.closeHandledScreen(); } return bought;
+        }
+        int row = id - BUY;
+        if (selected() >= 0 || row < 0 || row >= ROWS || !canBuy(row)) return false;
+        if (service(row)) { value(6, row + 1); confirmedPrice = price(row); return true; }
+        boolean bought = row == UPKEEP ? FarmMarket.payUpkeep(player, farmer) > 0
+                : row == PRODUCE ? FarmMarket.redeemProduce(player, farmer) > 0
+                : row < FarmPlots.TOTAL ? FarmMarket.buyPlot(player, farmer, row) > 0
+                : FarmMarket.buySeeds(player, farmer, CROPS[row - FarmPlots.TOTAL]) > 0;
+        refresh(); if (bought) player.playerScreenHandler.syncState(); return bought;
+    }
+    @Override public boolean canUse(PlayerEntity player) { return farmer == null || player == customer && player instanceof ServerPlayerEntity server && FarmMarket.valid(server, farmer); }
+    @Override public void onClosed(PlayerEntity player) { super.onClosed(player); if (farmer != null && farmer.getCustomer() == customer) farmer.setCustomer(null); }
+    @Override public ItemStack quickMove(PlayerEntity player, int slot) { return ItemStack.EMPTY; }
+}

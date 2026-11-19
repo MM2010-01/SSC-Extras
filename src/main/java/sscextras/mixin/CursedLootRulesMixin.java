@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.SscExtrasGameRules;
+import sscextras.config.SscExtrasGameRules;
 
 /** Preserve old world choices; renamed keys take precedence when both exist. */
 @Mixin(GameRules.class)

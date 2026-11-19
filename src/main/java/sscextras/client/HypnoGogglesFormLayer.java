@@ -7,7 +7,7 @@ import net.onixary.shapeShifterCurseFabric.render.form_render.*;
 import org.joml.Vector3f;
 import software.bernie.geckolib.cache.object.*;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
-import sscextras.goggles.HypnoGoggles;
+import sscextras.items.goggles.HypnoGoggles;
 
 /** SSC replacement heads use the same headset, fitted to the skull on its native animated bone. */
 public final class HypnoGogglesFormLayer extends GeoRenderLayer<FormAnimatable> {

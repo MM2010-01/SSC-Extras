@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.player.PlayerNames;
+import sscextras.entities.player.PlayerNames;
 
 @Mixin(PlayerEntity.class)
 public abstract class PlayerNameMixin {

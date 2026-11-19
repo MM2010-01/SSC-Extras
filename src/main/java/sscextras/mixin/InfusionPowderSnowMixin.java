@@ -7,7 +7,7 @@ import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import sscextras.effigy.Infusions;
+import sscextras.items.infusion.Infusions;
 
 @Mixin(PowderSnowBlock.class)
 public abstract class InfusionPowderSnowMixin {

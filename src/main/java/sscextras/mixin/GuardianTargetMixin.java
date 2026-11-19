@@ -5,7 +5,7 @@ import net.minecraft.entity.mob.MobEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import sscextras.guardian.GuardianVillages;
+import sscextras.events.guardian.GuardianVillages;
 
 @Mixin(MobEntity.class)
 public abstract class GuardianTargetMixin {

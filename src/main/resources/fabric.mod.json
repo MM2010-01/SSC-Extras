@@ -16,10 +16,10 @@
       "sscextras.client.SscExtrasClient"
     ],
     "cardinal-components-entity": [
-      "sscextras.effigy.InfusionComponents",
-      "sscextras.guardian.GuardianComponents",
-      "sscextras.petrification.PetrificationComponents",
-      "sscextras.diet.DietComponents"
+      "sscextras.items.infusion.InfusionComponents",
+      "sscextras.entities.guardian.GuardianComponents",
+      "sscextras.entities.petrification.PetrificationComponents",
+      "sscextras.entities.player.diet.DietComponents"
     ]
   },
   "custom": {

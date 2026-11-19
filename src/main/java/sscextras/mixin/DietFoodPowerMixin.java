@@ -8,7 +8,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.diet.NativeDiet;
+import sscextras.entities.player.diet.NativeDiet;
 
 /** Leave the power active and its effects/actions intact; replace its nutrition restriction only. */
 @Mixin(value = ModifyFoodPower.class, remap = false)

@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import sscextras.guardian.GuardianCombat;
+import sscextras.entities.guardian.GuardianCombat;
 
 @Mixin(MinecraftClient.class)
 public abstract class GuardianAttackMixin {

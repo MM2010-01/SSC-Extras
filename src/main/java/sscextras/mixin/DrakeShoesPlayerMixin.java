@@ -9,9 +9,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeShoes;
-import sscextras.drake.DrakeSoulbinding;
-import sscextras.player.PlayerExertion;
+import sscextras.items.drakes.DrakeShoes;
+import sscextras.events.drakes.DrakeSoulbinding;
+import sscextras.entities.player.PlayerExertion;
 
 @Mixin(PlayerEntity.class)
 public abstract class DrakeShoesPlayerMixin {

@@ -5,7 +5,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.*;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
-import sscextras.guardian.RuneboundGuardian;
+import sscextras.entities.guardian.RuneboundGuardian;
 import java.io.IOException;
 import java.util.*;
 

@@ -4,8 +4,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.util.Identifier;
-import sscextras.SscExtrasConfig;
-import sscextras.goggles.HypnoGoggles;
+import sscextras.config.SscExtrasConfig;
+import sscextras.items.goggles.HypnoGoggles;
 
 /** A native animated sprite beneath the HUD; opacity belongs to the local client. */
 public final class HypnoGogglesVision {

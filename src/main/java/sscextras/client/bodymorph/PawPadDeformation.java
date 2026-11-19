@@ -4,7 +4,7 @@ import net.minecraft.client.model.*;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
-import sscextras.bodymorph.*;
+import sscextras.entities.player.bodymorph.*;
 import sscextras.client.TrainerLimbModel;
 
 /** Pads are children of the real hands/feet, never an alternative body or pose owner. */
@@ -43,7 +43,7 @@ public final class PawPadDeformation implements BodyMorphDeformation {
         for (int i = 0; i < roots.length; i++) {
             var root = roots[i]; var view = anatomy.get(BodyParts.PADS.get(i));
             var appearance = BodyPartMaterials.appearance(player, view.definition().id());
-            if (sscextras.petrification.Petrification.poseLocked(player)) appearance = BodyMorphState.Appearance.NATURAL;
+            if (sscextras.entities.petrification.Petrification.poseLocked(player)) appearance = BodyMorphState.Appearance.NATURAL;
             if (root.hasChild(ROOT)) {
                 var part = root.getChild(ROOT);
                 part.visible = view.present() && !view.inherited() && view.shape().equals(PawPads.SHAPE) && !NativeBodySurfaces.ownsLimb(player,BodyParts.PAWS.get(i));

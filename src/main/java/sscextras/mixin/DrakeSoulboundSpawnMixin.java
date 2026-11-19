@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.drake.DrakeOutpostOwnership;
+import sscextras.events.drakes.DrakeOutpostOwnership;
 
 @Mixin(ServerPlayerEntity.class)
 public abstract class DrakeSoulboundSpawnMixin {

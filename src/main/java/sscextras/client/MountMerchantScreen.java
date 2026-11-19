@@ -7,7 +7,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
 import org.joml.Quaternionf;
-import sscextras.drake.MountMerchantScreenHandler;
+import sscextras.screen.MountMerchantScreenHandler;
 import java.util.ArrayList;
 import java.util.List;
 

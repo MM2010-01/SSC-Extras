@@ -6,7 +6,7 @@ import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.cart.CartEntity;
+import sscextras.entities.cart.CartEntity;
 
 /** Villager-family models omit vanilla's biped riding pose; apply it only in our wagon. */
 @Mixin(VillagerResemblingModel.class)

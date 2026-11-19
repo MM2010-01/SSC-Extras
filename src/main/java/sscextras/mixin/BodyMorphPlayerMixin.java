@@ -10,8 +10,11 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.bodymorph.*;
-import sscextras.trainer.*;
+import sscextras.entities.player.bodymorph.*;
+import sscextras.items.trainer.*;
+import sscextras.items.morph.Stretchers;
+import sscextras.entities.player.training.TrainerMorphs;
+import sscextras.entities.player.training.TrainerState;
 
 /** One ordered native save/load seam: shared anatomy first, then the legacy trainer migration. */
 @Mixin(PlayerEntity.class)

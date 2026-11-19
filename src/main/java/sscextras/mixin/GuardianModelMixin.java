@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.*;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import sscextras.guardian.RuneboundGuardian;
+import sscextras.entities.guardian.RuneboundGuardian;
 import sscextras.client.GuardianPlayerModel;
 
 @Mixin(PlayerEntityRenderer.class)
@@ -24,7 +24,7 @@ public abstract class GuardianModelMixin extends LivingEntityRenderer<AbstractCl
 
     @Inject(method="setupTransforms(Lnet/minecraft/client/network/AbstractClientPlayerEntity;Lnet/minecraft/client/util/math/MatrixStack;FFF)V",at=@At("HEAD"),cancellable=true)
     private void sscExtras$golemBodyAxis(AbstractClientPlayerEntity player, MatrixStack matrices, float age, float yaw, float delta, CallbackInfo ci) {
-        if (!sscextras.golem.DrakeGolem.is(player)) return;
+        if (!sscextras.entities.golem.DrakeGolem.is(player)) return;
         // Retain native facing, shaking and death; swimming/gliding need no upright-human quarter turn.
         super.setupTransforms(player, matrices, age, yaw, delta);
         if (player.isFallFlying() || player.isSwimming())
@@ -74,7 +74,7 @@ public abstract class GuardianModelMixin extends LivingEntityRenderer<AbstractCl
             AbstractClientPlayerEntity player, ModelPart arm, ModelPart sleeve, CallbackInfo ci) {
         if (net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player)
                 != net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER
-                || sscextras.guardian.GuardianEquipment.equipped(player, "wrist").isEmpty()) return;
+                || sscextras.items.guardian.GuardianEquipment.equipped(player, "wrist").isEmpty()) return;
         sscextras.client.GuardianEquipmentRenderer.limb(player, arm, arm == ((PlayerEntityRenderer)(Object)this).getModel().leftArm,
                 true, matrices, buffers, light);
     }
