@@ -5,6 +5,7 @@ import java.util.UUID;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.*;
+import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.*;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.*;
@@ -17,6 +18,11 @@ import sscextras.entities.player.bodymorph.*;
 import sscextras.items.collar.*;
 import sscextras.events.drakes.DrakeOutpostOwnership;
 import sscextras.events.AssignedNpcEvent;
+import sscextras.events.VillagerWork;
+import sscextras.events.farm.FarmConversions;
+import sscextras.events.farm.FarmText;
+import sscextras.structures.farm.FarmSite;
+import sscextras.structures.farm.FarmStalls;
 import sscextras.items.goggles.HypnoGoggles;
 import sscextras.entities.player.*;
 import sscextras.items.trainer.*;
@@ -34,8 +40,10 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
     public static final int GOGGLES = 7, TUBE = 8, CLAWTHORN = 9, POTION = 10, TRAINING = 11;
     public static final int ENLARGE = 12, SHRINK = 13;
     public static final int FIT_TICKS = 60, TUBE_TICKS = 40, FEED_TICKS = 120, DOSE_TICKS = MorphableFluid.DOSE_INTERVAL;
+    public static final int FRUIT_TRAVEL_TICKS = FEED_TICKS - 20, LIQUID_TRAVEL_TICKS = DOSE_TICKS - 20;
     public static final net.minecraft.util.Identifier CONTROL = DrakeGolem.id("cursed_pedestal");
-    private UUID captive;
+    private UUID captive, caretaker;
+    private boolean praised;
     private int action, actionTicks;
     private Session session;
 
@@ -73,18 +81,27 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
             if (!session.start()) { suspend(); return; }
         }
         if (!session.fitting.hold(pos, action, actionTicks, true)) { suspend(); return; }
+        session.attend();
         if (!session.fitting.extended()) return;
         if (action >= POTION && MoldedDrake.complete(player)) {
             if (SizePotion.changing(player)) return;
             var dose = SizePotion.towardHeight(player, DrakeGolemBody.HEIGHT);
-            if (dose == null) { hint(player, "released"); release(); return; }
+            if (dose == null) {
+                var farm = session.farm;
+                var guide = caretaker;
+                hint(player, "released");
+                release();
+                if (farm != null) FarmConversions.beginChamber(player, farm, guide);
+                return;
+            }
             int next = dose == SizePotion.ENLARGING ? ENLARGE : SHRINK;
             if (action != next) {
                 action = next; actionTicks = 0;
                 hint(player, next == ENLARGE ? "enlarging" : "shrinking");
             }
             var bottle = dose.bottle();
-            if (++actionTicks >= DOSE_TICKS - 20) PlayerConsumption.chew(player, bottle, actionTicks);
+            actionTicks++;
+            PlayerConsumption.chew(player, bottle, actionTicks - LIQUID_TRAVEL_TICKS);
             if (actionTicks >= DOSE_TICKS) {
                 bottle.finishUsing(world, player);
                 actionTicks = 0;
@@ -107,10 +124,9 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
             sound(SoundEvents.BLOCK_PISTON_EXTEND, .7f); advance();
         } else if (action == CLAWTHORN || action == POTION) {
             var serving = action == CLAWTHORN ? Clawthorn.ITEM.getDefaultStack() : MorphTraining.potion(Items.POTION);
-            // The serving reaches the real mouth only at the end of the visible transit.
-            int transit = action == CLAWTHORN ? FEED_TICKS : DOSE_TICKS;
-            if (actionTicks >= transit - 20) PlayerConsumption.chew(player, serving, actionTicks);
-            if (actionTicks >= transit) {
+            int travel = action == CLAWTHORN ? FRUIT_TRAVEL_TICKS : LIQUID_TRAVEL_TICKS;
+            PlayerConsumption.chew(player, serving, actionTicks - travel);
+            if (actionTicks >= (action == CLAWTHORN ? FEED_TICKS : DOSE_TICKS)) {
                 if (action == CLAWTHORN) {
                     if (Claws.GROWING.canGrow(player)) Clawthorn.ITEM.feedGrowth(player, player, serving);
                     else PlayerConsumption.eaten(player, player, serving);
@@ -131,29 +147,79 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
         player.sendMessage(Text.translatable("message.ssc-extras.cursed_pedestal." + key), false);
     }
     private void suspend() { if (session != null) session.finish(); session = null; }
-    public void release() { suspend(); captive = null; action = actionTicks = 0; markDirty(); }
+    public void release() { suspend(); captive = caretaker = null; praised = false; action = actionTicks = 0; markDirty(); }
     @Override public void markRemoved() { suspend(); super.markRemoved(); }
     @Override protected void writeNbt(NbtCompound tag) {
         super.writeNbt(tag);
         if (captive != null) tag.putUuid("Captive", captive);
+        if (caretaker != null) tag.putUuid("Caretaker", caretaker);
+        if (praised) tag.putBoolean("Praised", true);
         tag.putInt("Action", action); tag.putInt("ActionTicks", actionTicks);
     }
     @Override public void readNbt(NbtCompound tag) {
         suspend(); super.readNbt(tag);
         captive = tag.containsUuid("Captive") ? tag.getUuid("Captive") : null;
+        caretaker = tag.containsUuid("Caretaker") ? tag.getUuid("Caretaker") : null;
+        praised = tag.getBoolean("Praised");
         action = Math.max(0, Math.min(SHRINK, tag.getInt("Action")));
         actionTicks = Math.max(0, Math.min(FEED_TICKS, tag.getInt("ActionTicks")));
     }
     private final class Session extends AssignedNpcEvent {
         private final ServerPlayerEntity player;
         private final PedestalFitting fitting;
-        Session(ServerPlayerEntity player) { this.player = player; fitting = new PedestalFitting(player, CONTROL, this); }
+        private final FarmSite farm;
+        private VillagerEntity farmer;
+        private long nextSearch;
+        Session(ServerPlayerEntity player) {
+            this.player = player;
+            fitting = new PedestalFitting(player, CONTROL, this);
+            farm = FarmSite.containing(player.getServerWorld(), pos);
+        }
         boolean start() {
             if (!reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),
                     List.of(player.getUuid(), GuardianPedestal.reservation(player.getServerWorld(), pos)))) return false;
             if (!fitting.hold(pos, action, actionTicks, true)) return false;
             resume(); return true;
         }
-        @Override protected void releaseParticipants() { fitting.close(); }
+        void attend() {
+            if (farm == null) return;
+            if (farmer != null && (farmer.isRemoved() || !farmer.isAlive() || farmer.getCustomer() != null)) {
+                releaseFarmer();
+                farmer = null;
+            }
+            if (farmer == null) {
+                if (world.getTime() < nextSearch) return;
+                nextSearch = world.getTime() + 20;
+                var residents = FarmConversions.residents(player.getServerWorld(), farm);
+                residents.sort(java.util.Comparator.comparingDouble(v -> v.getUuid().equals(caretaker) ? -1 : v.squaredDistanceTo(player)));
+                for (var candidate : residents) {
+                    if (!VillagerWork.canCarryProp(candidate)) continue;
+                    if (!reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(), List.of(candidate.getUuid()))) continue;
+                    farmer = candidate;
+                    if (!farmer.getUuid().equals(caretaker)) praised = false;
+                    caretaker = farmer.getUuid();
+                    markDirty();
+                    break;
+                }
+                if (farmer == null) return;
+            }
+            var facing = getCachedState().get(DrakePedestal.FACING);
+            var front = DrakePedestal.position(pos, getCachedState()).add(facing.getOffsetX() * 2.5, 0, facing.getOffsetZ() * 2.5);
+            if (!VillagerWork.walk(farmer, front, .85, true)) return;
+            for (var gate : FarmStalls.exitGates(player.getServerWorld(), pos)) VillagerWork.openGate(farmer, gate);
+            farmer.getLookControl().lookAt(player);
+            if (!praised && farmer.canSee(player)) {
+                player.sendMessage(FarmText.text(player, "pedestal_praise", farmer.getDisplayName()), false);
+                praised = true;
+                markDirty();
+            }
+        }
+        private void releaseFarmer() {
+            if (farmer != null && owns(farmer.getUuid())) {
+                VillagerWork.releaseWorker(farmer);
+                releaseParticipant(farmer.getUuid());
+            }
+        }
+        @Override protected void releaseParticipants() { fitting.close(); releaseFarmer(); }
     }
 }

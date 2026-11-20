@@ -30,6 +30,7 @@ public final class RuneBatteryItem extends Item {
     private final int energy;
 
     private RuneBatteryItem(int energy) { super(new Settings()); this.energy = energy; }
+    public int energy() { return energy; }
     public static void register() {
         Registry.register(Registries.ITEM, DrakeGolem.id("small_rune_battery"), SMALL);
         Registry.register(Registries.ITEM, DrakeGolem.id("large_rune_battery"), LARGE);

@@ -36,18 +36,26 @@ public final class FarmText {
                     }) spoken[i] = Text.translatable(translated.getKey() + ".ssc_extras_drone");
             else if (spoken[i] instanceof String value) spoken[i] = value.toUpperCase(Locale.ROOT);
         }
-        return Text.translatable("message.ssc-extras.farm." + key
-                        + (voice == Voice.NORMAL ? "" : "." + voice.name().toLowerCase(Locale.ROOT)), spoken)
-                .styled(style -> style.withInsertion("ssc-extras:mental_hint"));
+        return readable(Text.translatable("message.ssc-extras.farm." + key
+                        + (voice == Voice.NORMAL ? "" : "." + voice.name().toLowerCase(Locale.ROOT)), spoken));
     }
 
-    /** Null leaves the native item-name policy in charge, including other forms and higher INT. */
+    static MutableText readable(MutableText text) {
+        return text.styled(style -> style.withInsertion("ssc-extras:mental_hint"));
+    }
+
+    /** Clarity releases body control. The Drone's underlying mind still recognizes its tools and supplies. */
+    public static FarmItemReading itemReading(PlayerEntity player, ItemStack stack) {
+        if (stack.isEmpty() || player.isCreative() || player.isSpectator()) return null;
+        if (FarmCommands.droneMind(player)) return FarmItemReading.drone(player, stack);
+        if (stack.isOf(Items.EMERALD) && DrakeGolem.is(player) && PlayerMind.enabled(player)
+                && PlayerMind.effectiveInt(player) == IntLevel.DUMB)
+            return voice(player) == Voice.DRONE ? FarmItemReading.CREDIT : FarmItemReading.GOODIES;
+        return null;
+    }
+
     public static Text itemName(PlayerEntity player, ItemStack stack) {
-        if (!stack.isOf(Items.EMERALD) || !DrakeGolem.is(player) || player.isCreative() || player.isSpectator()) return null;
-        boolean low = DrakeFeralization.mindRestricted(player)
-                || PlayerMind.enabled(player) && PlayerMind.effectiveInt(player) == IntLevel.DUMB;
-        if (!low) return null;
-        return Text.translatable("item.ssc-extras.farm_goodies" + (voice(player) == Voice.DRONE ? ".drone" : ""))
-                .styled(style -> style.withInsertion("ssc-extras:mental_hint"));
+        var reading = itemReading(player, stack);
+        return reading == null ? null : reading.nameText();
     }
 }

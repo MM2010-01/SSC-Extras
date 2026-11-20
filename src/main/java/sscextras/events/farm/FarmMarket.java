@@ -41,10 +41,12 @@ public final class FarmMarket {
                 .stream().min(Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
     public static boolean valid(ServerPlayerEntity player, VillagerEntity farmer) {
+        return canServe(player, farmer) && farmer.squaredDistanceTo(player) <= 36 && farmer.canSee(player);
+    }
+    private static boolean canServe(ServerPlayerEntity player, VillagerEntity farmer) {
         var binding = FarmEquipment.collar(player);
         return player.isAlive() && !player.isSpectator() && farmer != null && farmer.isAlive() && !farmer.isBaby()
                 && farmer.getWorld() == player.getWorld() && FarmStorage.isFarmer(farmer)
-                && farmer.squaredDistanceTo(player) <= 36 && farmer.canSee(player)
                 && (farmer.getCustomer() == null || farmer.getCustomer() == player)
                 && (binding == null || binding.world().equals(player.getWorld().getRegistryKey()) && binding.farm().equals(FarmStorage.data(farmer).farm));
     }
@@ -55,14 +57,27 @@ public final class FarmMarket {
         if (opened.isEmpty() || !(player.currentScreenHandler instanceof FarmMerchantScreenHandler)) return 0;
         farmer.setCustomer(player); farmer.getNavigation().stop(); starterSeeds(player, farmer); return 1;
     }
-    /** One plot's planting capacity, once per saved farm enrollment, handed over by a nearby farmer. */
+    /** One plot per enrollment. Automatic workers receive the whole gift in their assigned cart. */
     public static int starterSeeds(ServerPlayerEntity player, VillagerEntity farmer) {
         var data = FarmLabor.account(player);
-        if (!FarmLabor.accountEligible(player) || data.starterSeedsGiven || !valid(player, farmer)) return 0;
+        if (data == null || data.starterSeedsGiven || !FarmLabor.accountEligible(player)) return 0;
         int count = FarmFields.field(player.getServerWorld(), data.binding.farm(), 0).plantingSpaces();
-        data.starterSeedsGiven = true; FarmLabor.dirty(player);
-        for (int left = count; left > 0; left -= 64) player.getInventory().offerOrDrop(new ItemStack(Items.WHEAT_SEEDS, Math.min(64, left)));
-        player.playerScreenHandler.syncState(); hint(player, "starter", count); sound(farmer); return count;
+        if (FarmCommands.automatic(player)) {
+            if (data.cart == null || !canServe(player, farmer)
+                    || !(player.getServerWorld().getEntity(data.cart) instanceof CartEntity cart)
+                    || !cart.isAlive() || farmer.squaredDistanceTo(cart) > 36) return 0;
+            var seeds = new ItemStack(Items.WHEAT_SEEDS, count);
+            if (!InventoryStorage.space(cart, seeds, count)) return 0;
+            InventoryStorage.insert(cart, seeds);
+        } else {
+            if (!valid(player, farmer)) return 0;
+            int limit = Items.WHEAT_SEEDS.getMaxCount();
+            for (int left = count; left > 0; left -= limit)
+                player.getInventory().offerOrDrop(new ItemStack(Items.WHEAT_SEEDS, Math.min(limit, left)));
+            player.playerScreenHandler.syncState();
+        }
+        data.starterSeedsGiven = true;
+        FarmLabor.dirty(player); hint(player, "starter", count); sound(farmer); return count;
     }
     public static int payUpkeep(ServerPlayerEntity player, VillagerEntity farmer) {
         if (!FarmLabor.accountEligible(player) || !valid(player, farmer)
@@ -144,12 +159,22 @@ public final class FarmMarket {
     /** Count only loaded empty farmland once per preparation, keeping the ordinary planting reserve. */
     public static int seedTarget(ServerWorld world, FarmSite farm, int index) {
         if (!FarmPlots.modern(world, farm)) return FarmStores.SEED_RESERVE;
-        var field = FarmFields.field(world, farm, index); int empty = 0;
-        for (int x = field.x0(); x <= field.x1(); x++) for (int z = field.z0(); z <= field.z1(); z++) {
-            var soil = farm.at(new net.minecraft.util.math.BlockPos(x, 2, z));
-            if (world.isChunkLoaded(soil) && world.getBlockState(soil).isOf(net.minecraft.block.Blocks.FARMLAND) && world.isAir(soil.up())) empty++;
-        }
-        return Math.max(FarmStores.SEED_RESERVE, empty);
+        return Math.max(FarmStores.SEED_RESERVE, FarmFields.field(world, farm, index).workload(world, farm).empty());
+    }
+    private static int affordableSeedBundles(LivingEntity worker, FarmLaborData work) {
+        int price = FarmPlotConfig.seeds();
+        return price == 0 ? Integer.MAX_VALUE : Math.max(0, FarmLabor.balance(worker, work) - FarmWorkConfig.electricity()) / price;
+    }
+    /** Whether the existing supervised preparation can put this plot's seed in the cart. */
+    static boolean canStock(ServerPlayerEntity worker, VillagerEntity farmer, FarmLaborData work, CartEntity cart, Item seed) {
+        if (cart.count(seed) > 0) return true;
+        if (!FarmStores.roomAfterSorting(cart, seed, seed, work.starterSeedsGiven)) return false;
+        var world = worker.getServerWorld(); var farm = work.binding.farm();
+        return FarmStorage.data(farmer).seeds.stream().anyMatch(stack -> stack.isOf(seed))
+                || seed == Items.WHEAT_SEEDS && !work.starterSeedsGiven
+                    && InventoryStorage.space(cart, seed.getDefaultStack(), FarmFields.field(world, farm, 0).plantingSpaces())
+                || FarmPlots.modern(world, farm) && affordableSeedBundles(worker, work) > 0
+                || FarmStores.seedSource(farmer, farm, cart, seed, 1) != null;
     }
     /** Called by the reserved supervisor beside the cart, using the same purchases as a player. */
     public static void prepare(LivingEntity worker, VillagerEntity farmer, FarmLaborData work, CartEntity cart, int target) {
@@ -170,8 +195,7 @@ public final class FarmMarket {
         int carried = cart.count(seed) + FarmStorage.data(farmer).seeds.stream().filter(s -> s.isOf(seed)).mapToInt(ItemStack::getCount).sum();
         // Mature crops replant from their own output. Buy only the missing initial stock.
         int bundles = Math.max(0, (Math.min(capacity, target) - carried + BUNDLE - 1) / BUNDLE);
-        int affordable = FarmPlotConfig.seeds() == 0 ? bundles : Math.max(0, (FarmLabor.balance(worker, work) - reserve) / FarmPlotConfig.seeds());
-        bundles = Math.min(bundles, affordable);
+        bundles = Math.min(bundles, affordableSeedBundles(worker, work));
         if (bundles <= 0 || !FarmLabor.pay(worker, work, bundles * FarmPlotConfig.seeds())) return;
         for (int left = bundles * BUNDLE; left > 0; left -= 64) FarmStorage.data(farmer).seeds.add(new ItemStack(seed, Math.min(64, left)));
         FarmLabor.hint(worker, "market_auto_seeds", bundles * BUNDLE, seed.getName()); sound(farmer); FarmLabor.dirty(worker);

@@ -44,6 +44,17 @@ public final class DrakeRitualCommands {
                         Text.translatable("ritual.ssc-extras.guardianawakening"), player.getDisplayName()), false);
                 return 1;
             }));
+            rituals.then(withPlayer("petrification", (source, player) -> {
+                var error = sscextras.events.farm.FarmConversions.startPetrificationCommand(player);
+                if (error != null) {
+                    source.sendError(Text.empty().append(player.getDisplayName()).append(": ")
+                            .append(Text.translatable("message.ssc-extras.ritual_command." + error)));
+                    return 0;
+                }
+                source.sendFeedback(() -> Text.translatable("message.ssc-extras.ritual_command.farm_started",
+                        player.getDisplayName()), false);
+                return 1;
+            }));
             var clear = CommandManager.literal("clear");
             for (var effect : new String[]{"PermanentMount", "Feralization"}) {
                 for (var command : new String[]{effect, effect.toLowerCase(Locale.ROOT)}) {

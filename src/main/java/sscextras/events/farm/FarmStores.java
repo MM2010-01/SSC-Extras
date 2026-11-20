@@ -119,8 +119,20 @@ public final class FarmStores {
         cargo.forEach(stack -> InventoryStorage.insert(cart, stack)); cargo.removeIf(ItemStack::isEmpty);
         farmer.swingHand(Hand.MAIN_HAND);
     }
-    /** Empty furrows use the cart's first seed stack, so its planting stock must match the assigned crop. */
+    /** Sort planting stock for the assigned crop before restocking the cart. */
     public static void selectSeed(VillagerEntity farmer, CartEntity cart, Item seed) {
+        selectSeed(farmer, cart, seed, false);
+    }
+    private static boolean stowSeed(ItemStack stack, Item seed, boolean keepStarterWheat) {
+        return SEEDS.contains(stack.getItem()) && !stack.isOf(seed) && !(keepStarterWheat && stack.isOf(Items.WHEAT_SEEDS));
+    }
+    static boolean roomAfterSorting(CartEntity cart, Item item, Item seed, boolean keepStarterWheat) {
+        if (InventoryStorage.space(cart, item.getDefaultStack())) return true;
+        for (int slot = 0; slot < cart.size(); slot++)
+            if (stowSeed(cart.getStack(slot), seed, keepStarterWheat)) return true;
+        return false;
+    }
+    static void selectSeed(VillagerEntity farmer, CartEntity cart, Item seed, boolean keepStarterWheat) {
         if (farmer.squaredDistanceTo(cart) > 36) return;
         var stock = FarmStorage.data(farmer);
         for (var iterator = stock.seeds.iterator(); iterator.hasNext();) {
@@ -129,7 +141,8 @@ public final class FarmStores {
         }
         for (int slot = 0; slot < cart.size(); slot++) {
             var stack = cart.getStack(slot);
-            if (SEEDS.contains(stack.getItem()) && !stack.isOf(seed)) stock.harvest.add(cart.removeStack(slot));
+            if (stowSeed(stack, seed, keepStarterWheat))
+                stock.harvest.add(cart.removeStack(slot));
         }
     }
 }

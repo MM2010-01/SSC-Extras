@@ -23,11 +23,18 @@ public final class InventoryStorage {
                 ? ChestBlock.getInventory(chest, state, world, pos, false) : null;
     }
     public static boolean space(Inventory inventory, ItemStack stack) {
-        if (stack.isEmpty()) return false;
+        return space(inventory, stack, 1);
+    }
+    /** Tests capacity for a requested quantity without changing any slots. */
+    public static boolean space(Inventory inventory, ItemStack stack, int required) {
+        if (stack.isEmpty() || required <= 0) return false;
+        int maximum = Math.min(inventory.getMaxCountPerStack(), stack.getMaxCount());
         for (int i = 0; i < inventory.size(); i++) {
+            if (!inventory.isValid(i, stack)) continue;
             var existing = inventory.getStack(i);
-            if (inventory.isValid(i, stack) && (existing.isEmpty() || ItemStack.canCombine(existing, stack)
-                    && existing.getCount() < Math.min(inventory.getMaxCountPerStack(), existing.getMaxCount()))) return true;
+            if (existing.isEmpty()) required -= maximum;
+            else if (ItemStack.canCombine(existing, stack)) required -= Math.max(0, maximum - existing.getCount());
+            if (required <= 0) return true;
         }
         return false;
     }

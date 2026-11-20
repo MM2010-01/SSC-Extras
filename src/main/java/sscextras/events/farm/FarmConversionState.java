@@ -25,7 +25,7 @@ public final class FarmConversionState extends PersistentState {
         public UUID caretaker, body;
         public boolean confiscated, activated, blinding, service;
         public long nextCatalyst;
-        public int trainingStep=-1, fittingAction, fittingTicks;
+        public int trainingStep=-1, fittingAction, fittingTicks, petrificationHint;
         public RitualProgress ritual;
         public final List<UUID> attendants = new ArrayList<>();
         NpcEvent run;
@@ -51,6 +51,7 @@ public final class FarmConversionState extends PersistentState {
             data.trainingStep=entry.contains("TrainingStep")?entry.getInt("TrainingStep"):-1;
             data.fittingAction=Math.max(0,Math.min(8,entry.getInt("FittingAction")));
             data.fittingTicks=Math.max(0,Math.min(data.fittingAction==8?400:60,entry.getInt("FittingTicks")));
+            data.petrificationHint = entry.getInt("PetrificationHint");
             if (entry.contains("Ritual")) data.ritual = RitualProgress.read(entry.getCompound("Ritual"));
             for (var id : entry.getList("Attendants", NbtElement.INT_ARRAY_TYPE))
                 data.attendants.add(NbtHelper.toUuid(id));
@@ -88,6 +89,7 @@ public final class FarmConversionState extends PersistentState {
             entry.putBoolean("Service", data.service);
             entry.putLong("NextCatalyst", data.nextCatalyst);
             entry.putInt("TrainingStep",data.trainingStep);entry.putInt("FittingAction",data.fittingAction);entry.putInt("FittingTicks",data.fittingTicks);
+            if (data.petrificationHint > 0) entry.putInt("PetrificationHint", data.petrificationHint);
             if (data.ritual != null) entry.put("Ritual", data.ritual.write());
             var actors = new NbtList(); data.attendants.stream().filter(java.util.Objects::nonNull).forEach(actor -> actors.add(NbtHelper.fromUuid(actor)));
             entry.put("Attendants", actors); entries.add(entry);

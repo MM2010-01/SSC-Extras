@@ -13,6 +13,7 @@ import net.minecraft.util.math.*;
 import sscextras.events.drakes.DrakeOutpostOwnership;
 import sscextras.events.NpcEvent;
 import sscextras.events.VillagerWork;
+import sscextras.events.rituals.RitualProgress;
 import sscextras.structures.farm.DrakeFarmLayout;
 import sscextras.structures.farm.FarmSite;
 import sscextras.items.farm.FarmEquipment;
@@ -46,13 +47,52 @@ public final class FarmConversions {
         data.trainingStep = 2; data.ritual = null; state.markDirty(); return true;
     }
     public static boolean deliveredToChamber(ServerPlayerEntity player, FarmSite farm) {
-        if (!toChamber(player, farm) || !FarmChamber.contains(player, farm)) return false;
-        delivered(player, farm);
-        var state = FarmConversionState.get(player.getServer()); var data = state.admissions.get(player.getUuid());
-        if (!farm.equals(data.farm) || !data.world.equals(player.getWorld().getRegistryKey())) return false;
-        if (data.run != null) { data.run.finish(); data.run = null; }
-        data.trainingStep = 2; data.ritual = new sscextras.events.rituals.RitualProgress();
-        state.markDirty(); return FarmChamber.tie(player, farm);
+        if (!toChamber(player, farm) || !FarmChamber.contains(player, farm) || !beginChamber(player, farm, null)) return false;
+        return FarmChamber.tie(player, farm);
+    }
+    /** Start at the player's actual location. Keep committed preparation and any existing chamber checkpoint. */
+    public static boolean beginChamber(ServerPlayerEntity player, FarmSite farm, UUID caretaker) {
+        if (!chamberReady(player, farm)) return false;
+        var state = FarmConversionState.get(player.getServer());
+        var data = state.admissions.get(player.getUuid());
+        if (data != null && (data.blinding || !farm.equals(data.farm) || !data.world.equals(player.getWorld().getRegistryKey()))) return false;
+        if (data == null) {
+            delivered(player, farm);
+            data = state.admissions.get(player.getUuid());
+            if (data == null) return false;
+        }
+        if (data.ritual == null) {
+            if (data.run != null) data.run.finish();
+            if (caretaker != null) data.caretaker = caretaker;
+            data.trainingStep = 2;
+            data.ritual = new RitualProgress();
+            var ritual = new FarmGolemRitual(player, data);
+            data.run = ritual;
+            ritual.assignWorkers();
+            state.markDirty();
+        }
+        return true;
+    }
+    public static String startPetrificationCommand(ServerPlayerEntity player) {
+        if (!player.isAlive() || player.isSpectator() || player.isCreative()) return "farm_survival";
+        var world = player.getServerWorld();
+        var farm = FarmSite.containing(world, player.getBlockPos());
+        if (farm == null) return "farm_required";
+        var table = DrakeOutpostOwnership.get(player.getServer()).assignments();
+        var data = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        if (table.owner(player.getUuid()) != null || data != null && (data.ritual != null || !farm.equals(data.farm))
+                || player.hasVehicle() || player.hasPassengers()
+                || sscextras.events.drakes.DrakeLeashing.attached(player) && !FarmChamber.tied(player, farm)
+                || sscextras.entities.player.PlayerControl.active(player) || sscextras.entities.player.SscTransforms.transforming(player)) return "busy";
+        if (!chamberReady(player, farm)) return "farm_drake_required";
+        if (!FarmChamber.available(player, farm, null)
+                || residents(world, farm).stream().filter(v -> table.owner(v.getUuid()) == null
+                    && FarmGolemRitual.handAvailable(v, player)).limit(3).count() < 3) return "farm_unavailable";
+        return beginChamber(player, farm, null) ? null : "busy";
+    }
+    private static boolean chamberReady(ServerPlayerEntity player, FarmSite farm) {
+        return toChamber(player, farm) || sscextras.entities.drakes.EarthenDrake.stage(player) >= 2
+                && !sscextras.entities.petrification.Petrification.stone(player);
     }
     /** A purchased/earned eye seal uses the same saved ritual at the worker's current farm station. */
     public static boolean requestBlinding(ServerPlayerEntity player, FarmSite farm) {

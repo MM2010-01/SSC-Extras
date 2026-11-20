@@ -11,7 +11,8 @@ import sscextras.items.trainer.QuadrupedalTrainer;
 /** Articulated children of the actual native limb roots, using the wearer's skin UVs. */
 public final class TrainerLimbModel {
     private static final String PREFIX = "ssc_trainer_";
-    private static final java.util.Map<ModelPart,Vector3f[]> NATIVE_CONTACTS = new java.util.WeakHashMap<>();
+    private record NativeLimb(Vector3f[] corners, StraightMold handMold) { }
+    private static final java.util.Map<ModelPart,NativeLimb> NATIVE_LIMBS = new java.util.WeakHashMap<>();
     private TrainerLimbModel() { }
 
     public static void add(ModelData data, boolean slim) {
@@ -82,8 +83,8 @@ public final class TrainerLimbModel {
             // Articulated bones retain their length during a stride. Projecting
             // the paw onto the floor divided by cos(pitch) stretched the shin.
             if (quad || !arm) end = 12 - (worn ? .7f : .18f*progress);
-            reshape(root, arm, left, enabled, progress, padGrowth, end, ground,false);
-            reshape(cloth, arm, left, enabled, progress, padGrowth, end, ground,true);
+            reshape(root, arm, left, enabled, progress, padGrowth, end, false);
+            reshape(cloth, arm, left, enabled, progress, padGrowth, end, true);
             if (enabled && ground) {
                 // Only the near-vertical support phase levels the paw. As the
                 // limb swings clear it rolls with the leg; airborne paws are free.
@@ -104,11 +105,9 @@ public final class TrainerLimbModel {
             for(int i=quad?0:2;i<4;i++) {
                 boolean arm=i<2;
                 var root=arm?i==0?model.leftArm:model.rightArm:i==2?model.leftLeg:model.rightLeg;
-                boolean changed=arm?hands:feet;
                 boolean worn=!QuadrupedalTrainer.equipped(player,arm?QuadrupedalTrainer.HANDS:QuadrupedalTrainer.FEET,false).isEmpty();
-                if(changed)contact=Math.max(contact,supportHeight(player,root,arm));
-                else if(worn)contact=Math.max(contact,root.pivotY+MathHelper.cos(root.pitch)*moldAnkle(arm,quad)+2.5f);
-                else if(clawed)contact=Math.max(contact,supportHeight(player,root,arm));
+                if ((arm ? hands : feet) || worn || clawed)
+                    contact=Math.max(contact,supportHeight(player,root,arm,i%2==0,worn));
                 contact=Math.max(contact,sscextras.client.bodymorph.ClawDeformation.supportHeight(player,root,i,claws));
             }
             // SSC's global animation translation precedes the player's 15/16
@@ -134,10 +133,48 @@ public final class TrainerLimbModel {
         float weight=MathHelper.clamp(1-Math.abs(root.pitch)/.55f,0,1);
         return -root.pitch*weight*weight*(3-2*weight);
     }
-    // The untouched foot clothing ends at Y=12.25. Clear it with the bed's
-    // inner floor, extending the fore-frame equally when all four molds support
-    // the body. Upright hands retain their shorter, non-supporting reach.
-    public static float moldAnkle(boolean arm,boolean quadrupedal) { return arm?(quadrupedal?10.5f:9.3f):10.7f; }
+    public record StraightMold(float x, float ankle, float pitch) {
+        float contact(ModelPart root) {
+            float lowest = Float.NEGATIVE_INFINITY;
+            for (float side : new float[]{-1.4f, 1.4f}) for (float z : new float[]{-3.9f, 1.4f}) {
+                var pad = new Vector3f(side, 2.5f, z).rotateX(pitch);
+                lowest = Math.max(lowest, localPoint(root, x + pad.x, ankle + pad.y, pad.z).y);
+            }
+            return lowest;
+        }
+    }
+    public static StraightMold straightMold(ModelPart root, boolean arm, boolean left, boolean ground, boolean quad) {
+        if (arm && quad && root.hasChild(PREFIX + "upper")) {
+            var hand = nativeLimb(root).handMold();
+            if (hand != null) return hand;
+        }
+        return new StraightMold(arm ? (left ? 1 : -1) : 0, moldAnkle(arm,quad),
+                ground ? supportPitch(root) : 0);
+    }
+    /** Default reach of the empty frame. A frame worn on a straight hand uses its baked dimensions. */
+    public static float moldAnkle(boolean arm, boolean quadrupedal) { return arm ? (quadrupedal ? 10.5f : 9.3f) : 10.7f; }
+    private static NativeLimb nativeLimb(ModelPart root) {
+        return NATIVE_LIMBS.computeIfAbsent(root, part -> {
+            var corners = new java.util.ArrayList<Vector3f>();
+            part.forEachCuboid(new net.minecraft.client.util.math.MatrixStack(), (entry, path, index, cube) -> {
+                if (!path.isEmpty()) return;
+                for (int i = 0; i < 8; i++) corners.add(new Vector3f(
+                        (i & 1) == 0 ? cube.minX : cube.maxX, (i & 2) == 0 ? cube.minY : cube.maxY,
+                        (i & 4) == 0 ? cube.minZ : cube.maxZ));
+            });
+            float minX = Float.POSITIVE_INFINITY, maxX = Float.NEGATIVE_INFINITY, end = Float.NEGATIVE_INFINITY;
+            for (var point : corners) {
+                minX = Math.min(minX, point.x);
+                maxX = Math.max(maxX, point.x);
+                end = Math.max(end, point.y);
+            }
+            // Seat the inner plate against the actual hand and its quarter-pixel sleeve.
+            // A straight wrist has no separate paw joint to counter-rotate the bed.
+            var fit = corners.isEmpty() ? null : new StraightMold((minX + maxX) / 2,
+                    end + .25f - TrainerMoldModel.BED_SURFACE, 0);
+            return new NativeLimb(corners.toArray(Vector3f[]::new), fit);
+        });
+    }
     public static float floorHeight(PlayerEntity player) {
         float floor=24;
         if(player instanceof dev.kosmx.playerAnim.impl.IAnimatedPlayer animated && animated.playerAnimator_getAnimation().isActive())
@@ -164,21 +201,15 @@ public final class TrainerLimbModel {
     /** The same posed paw support, including a visible iron shoe when fitted. */
     public static float supportHeight(PlayerEntity player, ModelPart root, boolean arm) {
         boolean worn = !QuadrupedalTrainer.equipped(player, arm ? QuadrupedalTrainer.HANDS : QuadrupedalTrainer.FEET, false).isEmpty();
-        if(!active(player,arm)&&!worn) {
+        return supportHeight(player, root, arm, root.pivotX >= 0, worn);
+    }
+    static float supportHeight(PlayerEntity player, ModelPart root, boolean arm, boolean left, boolean worn) {
+        if(!active(player,arm)) {
+            if (worn) return straightMold(root,arm,left,true,PlayerStance.quadrupedal(player)).contact(root);
             // Read the real baked limb once. Pose changes only transform retained
             // corners, so lowering claws cannot sink an untouched hand or foot.
-            var points=NATIVE_CONTACTS.computeIfAbsent(root,part->{
-                var corners=new java.util.ArrayList<Vector3f>();
-                part.forEachCuboid(new net.minecraft.client.util.math.MatrixStack(),(entry,path,index,cube)->{
-                    if(!path.isEmpty())return;
-                    for(int corner=0;corner<8;corner++)corners.add(new Vector3f(
-                            (corner&1)==0?cube.minX:cube.maxX,(corner&2)==0?cube.minY:cube.maxY,
-                            (corner&4)==0?cube.minZ:cube.maxZ));
-                });
-                return corners.toArray(Vector3f[]::new);
-            });
             float lowest=Float.NEGATIVE_INFINITY;
-            for(var point:points)lowest=Math.max(lowest,localPoint(root,point.x,point.y,point.z).y);
+            for(var point:nativeLimb(root).corners())lowest=Math.max(lowest,localPoint(root,point.x,point.y,point.z).y);
             return lowest;
         }
         float sole = soleHeight(root, worn, QuadrupedalTrainer.progress(player, arm ? QuadrupedalTrainer.HANDS : QuadrupedalTrainer.FEET));
@@ -186,7 +217,7 @@ public final class TrainerLimbModel {
                 ? Math.max(sole, DrakeShoeModel.trainedSoleHeight(root)) : sole;
     }
 
-    private static void reshape(ModelPart root, boolean arm, boolean left, boolean enabled, float amount, float padGrowth, float end, boolean quad,boolean outer) {
+    private static void reshape(ModelPart root, boolean arm, boolean left, boolean enabled, float amount, float padGrowth, float end, boolean outer) {
         if (!root.hasChild(PREFIX + "upper")) return;
         if (enabled) sscextras.client.bodymorph.BodyMorphModels.claim(root);
         for (String name : new String[]{"upper", "lower", "pastern", "knee_joint", "hock_joint", "paw", "toe0", "toe1", "toe2"}) root.getChild(PREFIX + name).visible = enabled;

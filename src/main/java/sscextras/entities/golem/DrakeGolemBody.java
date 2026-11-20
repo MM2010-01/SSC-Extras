@@ -75,9 +75,9 @@ public final class DrakeGolemBody extends Power {
         var position = DrakePedestal.restPosition(player, corner);
         if (position == null) return false;
         float yaw = player.getWorld().getBlockState(corner).get(DrakePedestal.FACING).asRotation();
+        DrakePedestal.align(player, position, yaw);
         player.networkHandler.requestTeleport(position.x, position.y, position.z, yaw, 0);
-        player.bodyYaw = player.prevBodyYaw = player.headYaw = player.prevHeadYaw = yaw;
-        player.setVelocity(net.minecraft.util.math.Vec3d.ZERO); player.setOnGround(true); player.setSprinting(false);
+        player.setSprinting(false);
         manualStatue(player, true, true);
         player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.drake_pedestal.rest"), true);
         return true;

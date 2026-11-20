@@ -240,14 +240,18 @@ public final class GuardianCores {
     }
 
     public static GuardianShellEntity detach(ServerPlayerEntity player, boolean broken) {
-        return detach(player, broken, null);
+        return detach(player, broken, player.getYaw(), null);
     }
     /** Acquisition rituals place the one physical soul directly into a reserved bearer. */
     public static GuardianShellEntity sealForRitual(ServerPlayerEntity player, Consumer<ItemStack> bearer) {
-        java.util.Objects.requireNonNull(bearer);
-        return detach(player, false, bearer);
+        return sealForRitual(player, player.getYaw(), bearer);
     }
-    private static GuardianShellEntity detach(ServerPlayerEntity player, boolean broken, Consumer<ItemStack> bearer) {
+    /** Preserve a staged body's heading when the frozen head or the player's look points elsewhere. */
+    public static GuardianShellEntity sealForRitual(ServerPlayerEntity player, float facing, Consumer<ItemStack> bearer) {
+        java.util.Objects.requireNonNull(bearer);
+        return detach(player, false, facing, bearer);
+    }
+    private static GuardianShellEntity detach(ServerPlayerEntity player, boolean broken, float facing, Consumer<ItemStack> bearer) {
         var state = RuneboundGuardian.state(player);
         if (state.detached || !TRANSFERRING.add(player.getUuid())) return null;
         try {
@@ -268,7 +272,8 @@ public final class GuardianCores {
                 player.getInventory().dropAll();
                 for (int i = 0; i < accessories.size(); i++) player.dropItem(ItemStack.fromNbt(accessories.getCompound(i).getCompound("Stack")), true);
             } else {
-                shell.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ(), player.getYaw(), 0);
+                shell.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ(), facing, 0);
+                shell.prevBodyYaw = shell.bodyYaw = shell.prevHeadYaw = shell.headYaw = facing;
                 shell.formerOwner = player.getUuid(); shell.stage(AbstractGolemForm.stage(player)); shell.energy = state.energy;
                 shell.weatherTicks = state.weatherTicks; shell.setHealth(Math.max(1, player.getHealth()));
                 shell.setCustomName(player.getName()); shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.accessories = accessories;

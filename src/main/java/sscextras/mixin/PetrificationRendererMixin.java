@@ -30,6 +30,14 @@ public abstract class PetrificationRendererMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/LivingEntityRenderer;setupTransforms(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/util/math/MatrixStack;FFF)V"))
     private void petrificationBodyTransform(LivingEntityRenderer renderer, LivingEntity entity, MatrixStack matrices,
             float age, float yaw, float delta, Operation<Void> original) {
+        if (sscextras.client.PetrificationModelPose.active() && entity instanceof net.minecraft.entity.player.PlayerEntity player) {
+            var body = sscextras.entities.golem.DrakeGolemBody.get(player);
+            if (body != null && body.resting()) {
+                // The slab sets an absolute facing. A captured matrix can still contain the interpolated approach yaw.
+                original.call(renderer, entity, matrices, age, Petrification.state(player).bodyYaw, delta);
+                return;
+            }
+        }
         sscextras.client.PetrificationModelPose.transform("body", matrices, () -> original.call(renderer, entity, matrices, age, yaw, delta));
     }
     @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",

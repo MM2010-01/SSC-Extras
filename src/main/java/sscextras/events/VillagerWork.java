@@ -104,15 +104,19 @@ public final class VillagerWork {
         world.playSound(null,gate,open?SoundEvents.BLOCK_FENCE_GATE_OPEN:SoundEvents.BLOCK_FENCE_GATE_CLOSE,SoundCategory.BLOCKS,.7f,1);
         return true;
     }
+    public static boolean canCarryProp(VillagerEntity villager) {
+        var held = villager.getMainHandStack();
+        return held.isEmpty() || held.hasNbt() && held.getNbt().getBoolean("GuardianProp");
+    }
     public static void prop(VillagerEntity villager, Item item) {
         if (villager.getMainHandStack().isOf(item)) return;
-        if (!villager.getMainHandStack().isEmpty() && !villager.getMainHandStack().getOrCreateNbt().getBoolean("GuardianProp")) return;
+        if (!canCarryProp(villager)) return;
         var stack = new ItemStack(item); stack.getOrCreateNbt().putBoolean("GuardianProp", true);
         villager.equipStack(EquipmentSlot.MAINHAND, stack); villager.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
     }
     public static void prop(VillagerEntity villager, ItemStack display) {
         var held = villager.getMainHandStack();
-        if (!held.isEmpty() && !(held.hasNbt() && held.getNbt().getBoolean("GuardianProp"))) return;
+        if (!canCarryProp(villager)) return;
         var stack = display.copyWithCount(1); stack.getOrCreateNbt().putBoolean("GuardianProp", true);
         if (ItemStack.areEqual(held, stack)) return;
         villager.equipStack(EquipmentSlot.MAINHAND, stack); villager.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);

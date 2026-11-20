@@ -17,6 +17,7 @@ import net.minecraft.world.GameRules;
 import net.minecraft.world.WorldEvents;
 import net.minecraft.world.event.GameEvent;
 import sscextras.items.inventory.InventoryStorage;
+import sscextras.events.farm.FarmLabor;
 
 /** Server-only crop transactions. InventoryStorage owns stack merging and overflow. */
 public final class CartFarming {
@@ -93,8 +94,9 @@ public final class CartFarming {
             return true;
         }
         if(!cart.kind().plants() || !state.isAir())return false;
+        var assignedSeed = FarmLabor.plantingSeed(cart);
         for(int i=0;i<cart.size();i++) {
-            var stack=cart.getStack(i);if(!seed(stack))continue;
+            var stack=cart.getStack(i);if(!seed(stack) || assignedSeed != null && !stack.isOf(assignedSeed))continue;
             var plant=((BlockItem)stack.getItem()).getBlock().getDefaultState();
             if(!plant.canPlaceAt(world,pos) || actor!=null && !actor.canPlaceOn(soil,Direction.UP,stack))continue;
             if(world.setBlockState(pos,plant,Block.NOTIFY_ALL)) {

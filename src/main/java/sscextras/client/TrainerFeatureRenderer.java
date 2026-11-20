@@ -9,9 +9,6 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.Identifier;
-import sscextras.entities.player.bodymorph.*;
-import sscextras.client.bodymorph.ClawDeformation;
 import sscextras.client.bodymorph.NeckDeformation;
 import sscextras.entities.player.PlayerStance;
 import sscextras.items.trainer.QuadrupedalTrainer;
@@ -25,7 +22,6 @@ public final class TrainerFeatureRenderer extends FeatureRenderer<AbstractClient
             float limbAngle, float limbDistance, float delta, float age, float yaw, float pitch) {
         if (p.isInvisible() || p.isSpectator()) return;
         var model = getContextModel();
-        var anatomy = Claws.hasAdditions(p) ? BodyAnatomy.resolve(p) : java.util.Map.<Identifier,BodyAnatomy.View>of();
         var support = QuadrupedalTrainer.equipped(p, QuadrupedalTrainer.NECK, true);
         if (support.isOf(QuadrupedalTrainer.COLLAR) && NeckDeformation.renderAmount(p)>0
                 && model.body.hasChild(NeckDeformation.PREFIX+0)) {
@@ -56,13 +52,9 @@ public final class TrainerFeatureRenderer extends FeatureRenderer<AbstractClient
             if (QuadrupedalTrainer.nativeDigitigrade(p)) continue;
             boolean quad=PlayerStance.quadrupedal(p);
             boolean ground=p.isOnGround()&&(quad||!arm)&&!p.isSwimming()&&!p.isFallFlying()&&!p.hasVehicle()&&!p.isSleeping();
-            boolean leftClaws=false,rightClaws=false;
-            for(int digit=0;digit<3;digit++) {
-                leftClaws|=ClawDeformation.added(anatomy.get(BodyParts.claw(BodyParts.PAWS.get(arm?0:2),digit)));
-                rightClaws|=ClawDeformation.added(anatomy.get(BodyParts.claw(BodyParts.PAWS.get(arm?1:3),digit)));
-            }
-            equipment.limb(m,b,light,arm ? model.leftArm : model.leftLeg, arm, true, TrainerLimbModel.active(p,arm),ground,quad,leftClaws);
-            equipment.limb(m,b,light,arm ? model.rightArm : model.rightLeg, arm, false, TrainerLimbModel.active(p,arm),ground,quad,rightClaws);
+            boolean changed = TrainerLimbModel.active(p,arm);
+            equipment.limb(m,b,light,arm ? model.leftArm : model.leftLeg, arm, true, changed,ground,quad);
+            equipment.limb(m,b,light,arm ? model.rightArm : model.rightLeg, arm, false, changed,ground,quad);
         }
     }
 }

@@ -58,6 +58,12 @@ public class DrakePedestal extends Block {
         // The authored tail extends farther behind the player origin than the muzzle extends forward.
         return FOOTPRINT.center(corner, state).add(front.getOffsetX() * .6, 0, front.getOffsetZ() * .6);
     }
+    /** Place a body on a validated pedestal before its fitting hold or rest pose is captured. */
+    public static void align(LivingEntity body, Vec3d at, float yaw) {
+        body.setPosition(at); body.setVelocity(Vec3d.ZERO); body.setOnGround(true); body.fallDistance = 0;
+        body.setYaw(yaw); body.prevYaw = yaw; body.setPitch(0); body.prevPitch = 0;
+        body.bodyYaw = body.prevBodyYaw = body.headYaw = body.prevHeadYaw = yaw;
+    }
     public static BlockPos beneath(PlayerEntity player) {
         var pos = BlockPos.ofFloored(player.getX(), player.getY() - .05, player.getZ());
         var state = player.getWorld().getBlockState(pos);

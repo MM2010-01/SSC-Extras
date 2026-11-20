@@ -37,9 +37,11 @@ public final class FarmFittingPose {
         if(sscextras.events.farm.FarmPresentation.fitting(player)==0||model instanceof AuthoredPlayerModel
                 ||!sscextras.entities.player.PlayerStance.genericQuadruped(player))return;
         float contact=0;
+        var seats=new float[4];
         for(int i=0;i<4;i++){
             boolean arm=i<2;var limb=arm?i==0?model.leftArm:model.rightArm:i==2?model.leftLeg:model.rightLeg;
-            contact+=contact(player,limb,arm,i%2==0)/4;
+            seats[i]=moldSeat(player,arm,i%2==0,equipped(player,arm));
+            contact+=contact(player,limb,arm,i%2==0,seats[i])/4;
         }
         float floor=TrainerLimbModel.floorHeight(player)-.14f;
         float y=floor-contact,z=0,x=0;
@@ -59,9 +61,9 @@ public final class FarmFittingPose {
         for(int i=0;i<4;i++){
             var limb=limbs[i];boolean arm=i<2,left=i%2==0;
             for(int pass=0;pass<2;pass++){
-                float before=contact(player,limb,arm,left),scale=limb.yScale;
+                float before=contact(player,limb,arm,left,seats[i]),scale=limb.yScale;
                 limb.yScale=scale+.01f;
-                float slope=(contact(player,limb,arm,left)-before)/.01f;
+                float slope=(contact(player,limb,arm,left,seats[i])-before)/.01f;
                 limb.yScale=scale+(floor-before)/slope;
             }
             limbs[i+4].copyTransform(limb);
@@ -80,6 +82,7 @@ public final class FarmFittingPose {
     }
     public static float fittingLift(float ticks){return smooth(ticks/10)*(1-smooth((ticks-48)/12));}
     public static float fittingSlide(float ticks){return smooth((ticks-10)/35);}
+    static float fittingClosure(float slide){return smooth((slide-.65f)/.35f);}
     private static float smooth(float value){value=MathHelper.clamp(value,0,1);return value*value*(3-2*value);}
     /** A stationary slab point in the player model frame, compensating SSC's whole-body clip offset. */
     public static Vector3f pedestalPoint(PlayerEntity player,float x,float height,float z){
@@ -93,21 +96,30 @@ public final class FarmFittingPose {
         }
         return point;
     }
-    public static float contact(PlayerEntity player,ModelPart root,boolean arm,boolean left){
-        boolean worn=!sscextras.items.trainer.QuadrupedalTrainer.equipped(player,
+    private static boolean equipped(PlayerEntity player, boolean arm) {
+        return !sscextras.items.trainer.QuadrupedalTrainer.equipped(player,
                 arm?sscextras.items.trainer.QuadrupedalTrainer.HANDS:sscextras.items.trainer.QuadrupedalTrainer.FEET,false).isEmpty();
+    }
+    private static float moldSeat(PlayerEntity player, boolean arm, boolean left, boolean worn) {
+        if (worn) return 1;
+        int limb=(arm?0:2)+(left?0:1);
         int action=sscextras.events.farm.FarmPresentation.action(player);
-        worn|=left&&action==(arm?1:3);
-        if(!TrainerLimbModel.active(player,arm)&&worn){
-            float lowest=Float.NEGATIVE_INFINITY;
-            for(float x:new float[]{-1.4f,1.4f})for(float z:new float[]{-3.9f,1.4f}){
-                var sole=new Vector3f(x,2.5f,z).rotateX(TrainerLimbModel.supportPitch(root));
-                lowest=Math.max(lowest,TrainerLimbModel.localPoint(root,sole.x+(arm?(left?1:-1):0),
-                        sole.y+TrainerLimbModel.moldAnkle(arm,true),sole.z).y);
-            }
-            return lowest;
+        if (left && action==limb+1 && !sscextras.blocks.pedestal.PedestalFitting.present(player,limb))
+            return 1;
+        if (action==limb && sscextras.events.farm.FarmPresentation.cursed(player)
+                && !sscextras.blocks.pedestal.PedestalFitting.present(player,limb)) {
+            float ticks=sscextras.events.farm.FarmPresentation.actionTicks(player,net.minecraft.client.MinecraftClient.getInstance().getTickDelta());
+            return fittingClosure(fittingSlide(ticks));
         }
-        return TrainerLimbModel.supportHeight(player,root,arm);
+        return 0;
+    }
+    public static float contact(PlayerEntity player,ModelPart root,boolean arm,boolean left){
+        return contact(player,root,arm,left,moldSeat(player,arm,left,equipped(player,arm)));
+    }
+    private static float contact(PlayerEntity player,ModelPart root,boolean arm,boolean left,float seat){
+        if (seat == 1) return TrainerLimbModel.supportHeight(player,root,arm,left,true);
+        float bare = TrainerLimbModel.supportHeight(player,root,arm,left,false);
+        return seat == 0 ? bare : MathHelper.lerp(seat,bare,TrainerLimbModel.supportHeight(player,root,arm,left,true));
     }
 
 }

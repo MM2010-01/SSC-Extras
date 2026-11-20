@@ -25,11 +25,10 @@ public final class FarmFittingRenderer extends FeatureRenderer<AbstractClientPla
             var root=arm?left?model.leftArm:model.rightArm:left?model.leftLeg:model.rightLeg;
             boolean changed=TrainerLimbModel.active(player,arm)&&root.hasChild("ssc_trainer_lower");
             // Paired accessory slots commit together; keep the first fitted limb visible in the meantime.
-            if(left&&action==(arm?1:3)&&sscextras.items.trainer.QuadrupedalTrainer.equipped(player,
-                    arm?sscextras.items.trainer.QuadrupedalTrainer.HANDS:sscextras.items.trainer.QuadrupedalTrainer.FEET,false).isEmpty())
+            if(left&&action==i+1&&!sscextras.blocks.pedestal.PedestalFitting.present(player,i))
                 fittingMold.limb(matrices,buffers,light,root,arm,true,changed,true,true);
             var joint=changed?TrainerLimbModel.joint(root,"lower"):null;
-            var point=joint==null?new Vector3f(arm?(left?1:-1):0,4.7f,0):TrainerLimbModel.localPoint(joint,0,1.2f,0);
+            var point=joint==null?new Vector3f(TrainerLimbModel.straightMold(root,arm,left,true,true).x(),4.7f,0):TrainerLimbModel.localPoint(joint,0,1.2f,0);
             var cuff=TrainerLimbModel.localPoint(root,point.x,point.y,point.z);
             var anchor=FarmFittingPose.pedestalPoint(player,left?14:-14,-.5f,arm?-7:8);
             var elbow=new Vector3f(anchor.x+(left?-2:2),anchor.y+(cuff.y-anchor.y)*extension,anchor.z);
@@ -48,7 +47,7 @@ public final class FarmFittingRenderer extends FeatureRenderer<AbstractClientPla
         boolean arm=limb<2,left=limb%2==0;
         var root=arm?left?model.leftArm:model.rightArm:left?model.leftLeg:model.rightLeg;
         var joint=TrainerLimbModel.active(player,arm)&&root.hasChild("ssc_trainer_lower")?TrainerLimbModel.joint(root,"lower"):null;
-        var point=joint==null?new Vector3f(arm?(left?1:-1):0,4.7f,0):TrainerLimbModel.localPoint(joint,0,1.2f,0);
+        var point=joint==null?new Vector3f(TrainerLimbModel.straightMold(root,arm,left,true,true).x(),4.7f,0):TrainerLimbModel.localPoint(joint,0,1.2f,0);
         return TrainerLimbModel.localPoint(root,point.x,point.y,point.z);
     }
 }

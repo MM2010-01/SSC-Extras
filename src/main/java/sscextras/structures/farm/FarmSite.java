@@ -19,6 +19,19 @@ import sscextras.events.farm.FarmConversions;
 /** Coordinates of one authored farm. Entity/piece NBT owns persistence; this record owns no ticker. */
 public record FarmSite(BlockPos origin) {
     public FarmSite { origin = origin.toImmutable(); }
+    /** Resolve placed farms from their saved land, and legacy generated farms from their native pieces. */
+    public static FarmSite containing(ServerWorld world, BlockPos pos) {
+        for (var site : sscextras.events.farm.FarmConversionState.get(world.getServer()).plots.keySet()) {
+            if (!site.getDimension().equals(world.getRegistryKey())) continue;
+            var farm = new FarmSite(site.getPos());
+            if (farm.contains(pos)) return farm;
+        }
+        for (var start : world.getStructureAccessor().getStructureStarts(new net.minecraft.util.math.ChunkPos(pos),
+                structure -> structure instanceof DrakeFarmStructure))
+            for (var piece : start.getChildren())
+                if (piece instanceof DrakeFarmPiece tile && tile.farm().contains(pos)) return tile.farm();
+        return null;
+    }
     public BlockPos at(BlockPos local) { return origin.add(local); }
     public BlockBox bounds() {
         return new BlockBox(origin.getX(), origin.getY(), origin.getZ(),

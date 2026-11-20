@@ -35,7 +35,9 @@ public final class FarmEquipment {
     }
     public static Binding collar(PlayerEntity player) { return binding(GuardianEquipment.equipped(player, "necklace")); }
     public static boolean command(PlayerEntity player) {
-        var stack = GuardianEquipment.equipped(player, "necklace");
+        return command(GuardianEquipment.equipped(player, "necklace"));
+    }
+    public static boolean command(ItemStack stack) {
         return binding(stack) != null && stack.getNbt().getBoolean("FarmCommand");
     }
     /** Upgrade the same physical collar, retaining its binding, offence history and enchantments. */

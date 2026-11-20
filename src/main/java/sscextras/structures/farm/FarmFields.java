@@ -2,6 +2,8 @@ package sscextras.structures.farm;
 
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.block.CropBlock;
+import net.minecraft.block.FarmlandBlock;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
 import net.minecraft.server.world.ServerWorld;
@@ -11,6 +13,7 @@ import sscextras.events.farm.FarmPlots;
 
 /** Authored crop routes. Old farms keep six fields; new farms unlock a six-column grid. */
 public final class FarmFields {
+    public record Workload(boolean ripe, int empty) { }
     public record Field(int x0, int z0, int x1, int z1, Item seed, Item produce) {
         public boolean contains(BlockPos local) {
             return local.getY() == 3 && local.getX() >= x0 && local.getX() <= x1 && local.getZ() >= z0 && local.getZ() <= z1;
@@ -24,6 +27,19 @@ public final class FarmFields {
             int columns = 0;
             for (int x = x0; x <= x1; x++) if (!irrigation(x)) columns++;
             return columns * (z1 - z0 + 1);
+        }
+        public Workload workload(ServerWorld world, FarmSite farm) {
+            boolean ripe = false;
+            int empty = 0;
+            var min = farm.at(new BlockPos(x0, 2, z0));
+            var max = farm.at(new BlockPos(x1, 2, z1));
+            for (var soil : BlockPos.iterate(min, max)) {
+                if (!world.isChunkLoaded(soil) || !(world.getBlockState(soil).getBlock() instanceof FarmlandBlock)) continue;
+                var plant = world.getBlockState(soil.up());
+                if (plant.isAir()) empty++;
+                else if (plant.getBlock() instanceof CropBlock crop && crop.isMature(plant)) ripe = true;
+            }
+            return new Workload(ripe, empty);
         }
         /** Three-wide passes stay between the authored irrigation channels; turns use the headlands. */
         public List<Vec3d> route(FarmSite farm) {

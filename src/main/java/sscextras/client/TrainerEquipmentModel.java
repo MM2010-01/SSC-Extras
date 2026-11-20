@@ -9,13 +9,10 @@ import net.minecraft.util.math.RotationAxis;
 public final class TrainerEquipmentModel {
     private final TrainerMoldModel mold = new TrainerMoldModel();
     public void limb(MatrixStack m, VertexConsumerProvider b, int light, ModelPart root, boolean arm, boolean left, boolean changed, boolean ground, boolean quad) {
-        limb(m,b,light,root,arm,left,changed,ground,quad,false);
-    }
-    public void limb(MatrixStack m, VertexConsumerProvider b, int light, ModelPart root, boolean arm, boolean left, boolean changed, boolean ground, boolean quad, boolean claws) {
-        limb(m,b,light,root,arm,left,changed,ground,quad,claws,0,1);
+        limb(m,b,light,root,arm,left,changed,ground,quad,0,1);
     }
     /** Temporary fitting pose: thread along the limb axis through its expanded cuffs, then close in place. */
-    public void limb(MatrixStack m, VertexConsumerProvider b, int light, ModelPart root, boolean arm, boolean left, boolean changed, boolean ground, boolean quad, boolean claws, float slide, float opening) {
+    public void limb(MatrixStack m, VertexConsumerProvider b, int light, ModelPart root, boolean arm, boolean left, boolean changed, boolean ground, boolean quad, float slide, float opening) {
         m.push(); root.rotate(m);
         m.translate(0,slide/16,0);m.scale(opening,1,opening);
         if (changed) {
@@ -50,11 +47,12 @@ public final class TrainerEquipmentModel {
                 var rim=TrainerLimbModel.localPoint(TrainerLimbModel.joint(root,"paw"),side*2.42f,0,0);
                 mold.rod(m,b,light,previous,rim);
             }
-            m.push(); TrainerLimbModel.joint(root,"paw").rotate(m); mold.foot(m,b,light,claws); m.pop();
+            m.push(); TrainerLimbModel.joint(root,"paw").rotate(m); mold.foot(m,b,light); m.pop();
         } else {
-            float x=arm ? (left?1:-1) : 0;
+            var fit=TrainerLimbModel.straightMold(root,arm,left,ground,quad);
+            float x=fit.x();
             float upper=arm?1.5f:3.5f, lower=arm?6.3f:7.7f;
-            float sole=TrainerLimbModel.moldAnkle(arm,quad);
+            float sole=fit.ankle();
             for (float height : new float[]{upper,lower}) {
                 m.push(); m.translate(x/16,height/16,0); mold.fittedBand(m,b,light,4.7f,4.7f,1); m.pop();
                 for(int side:new int[]{-1,1})
@@ -69,8 +67,8 @@ public final class TrainerEquipmentModel {
                 mold.rod(m,b,light,ankle,new org.joml.Vector3f(x+side*2.42f,sole,0));
             }
             m.translate(x/16,sole/16,0);
-            if(ground)m.multiply(RotationAxis.POSITIVE_X.rotation(TrainerLimbModel.supportPitch(root)));
-            mold.foot(m,b,light,claws);
+            m.multiply(RotationAxis.POSITIVE_X.rotation(fit.pitch()));
+            mold.foot(m,b,light);
         }
         m.pop();
     }

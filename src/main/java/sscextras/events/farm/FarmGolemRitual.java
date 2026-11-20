@@ -20,6 +20,7 @@ import sscextras.entities.petrification.Petrification;
 import sscextras.entities.player.*;
 import sscextras.events.rituals.*;
 import sscextras.blocks.pedestal.GuardianPedestal;
+import sscextras.blocks.pedestal.DrakePedestal;
 import sscextras.events.guardian.GuardianRitual;
 import sscextras.items.farm.FarmEquipment;
 import sscextras.structures.farm.FarmChamber;
@@ -50,6 +51,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     private String announced = "";
     private boolean failed, leftPen;
     private int entranceStep, preparationTicks;
+    private BlockPos departurePedestal;
 
     public FarmGolemRitual(ServerPlayerEntity player, FarmConversionState.Admission data) {
         super(STAGES, data.ritual); this.player = player; this.data = data; world = player.getServerWorld();
@@ -65,7 +67,10 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 announced = phase;
                 if (!phase.equals("escort") || !atChamber()) FarmConversions.hint(player, phase);
             }
-            if (phase.equals("escort")) ready = guide();
+            if (phase.equals("escort")) {
+                boolean gathered = leverStations();
+                ready = guide() && gathered && station(workers.get(0), FarmChamber.GUIDE);
+            }
             else {
                 RitualView.begin(player, this);
                 holdBody();
@@ -84,11 +89,15 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
             FarmConversions.hint(player, "interrupted"); finish();
         } else if (result == RitualStageRunner.Result.COMPLETE) finish();
     }
-    private boolean assignWorkers() {
+    boolean assignWorkers() {
         var table = DrakeOutpostOwnership.get(player.getServer()).assignments();
-        if (!reserve(table, List.of(player.getUuid(), GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER))))) return false;
+        var chamber = GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER));
+        if (!owns(chamber) && stages.current().id().equals("escort") && !FarmChamber.available(player, data.farm, this)) return false;
+        if (!reserve(table, List.of(player.getUuid(), chamber))) return false;
+        if (workers.size() == 3 && workers.stream().allMatch(v -> v.isAlive() && !v.isRemoved()
+                && v.getCustomer() == null && owns(v.getUuid()))) return true;
         var candidates = FarmConversions.residents(world, data.farm);
-        candidates.sort(Comparator.comparingDouble(v -> v.squaredDistanceTo(player)));
+        candidates.sort(Comparator.comparingDouble(v -> v.getUuid().equals(data.caretaker) ? -1 : v.squaredDistanceTo(player)));
         while (data.attendants.size() < 3) data.attendants.add(null);
         workers.clear();
         for (int i = 0; i < 3; i++) {
@@ -101,7 +110,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                     VillagerWork.releaseWorker(old); releaseParticipant(previous);
                 }
                 for (var candidate : candidates) {
-                    if (data.attendants.contains(candidate.getUuid()) || !handAvailable(candidate)) continue;
+                    if (data.attendants.contains(candidate.getUuid()) || !handAvailable(candidate, player)) continue;
                     if (previous == null ? reserve(table, List.of(candidate.getUuid())) : replaceParticipant(previous, candidate.getUuid())) {
                         actor = candidate; data.attendants.set(i, actor.getUuid()); break;
                     }
@@ -112,10 +121,9 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         }
         return true;
     }
-    private boolean handAvailable(VillagerEntity villager) {
-        var stack = villager.getMainHandStack();
-        return stack.isEmpty() || stack.hasNbt() && stack.getNbt().getBoolean("GuardianProp")
-                || Objects.equals(GuardianCores.id(stack), RuneboundGuardian.state(player).coreId) && GuardianCores.id(stack) != null;
+    static boolean handAvailable(VillagerEntity villager, ServerPlayerEntity player) {
+        var id = GuardianCores.id(villager.getMainHandStack());
+        return VillagerWork.canCarryProp(villager) || id != null && id.equals(RuneboundGuardian.state(player).coreId);
     }
     private boolean atChamber() { return FarmChamber.contains(player, data.farm); }
     private boolean guide() {
@@ -149,13 +157,36 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         meal.cancel();
         VillagerWork.prop(guide, Items.LEAD);
         if (escort == null) {
+            departurePedestal = DrakePedestal.beneath(player);
+            if (departurePedestal != null) {
+                var facing = world.getBlockState(departurePedestal).get(DrakePedestal.FACING);
+                for (var gate : FarmStalls.exitGates(world, departurePedestal)) {
+                    if (!world.getBlockState(gate).get(net.minecraft.block.FenceGateBlock.OPEN)
+                            && !VillagerWork.openGate(guide, gate)) {
+                        VillagerWork.walk(guide, Vec3d.ofBottomCenter(gate.offset(facing)), .85, true);
+                        return false;
+                    }
+                }
+            }
             if (!data.farm.approachTrainee(guide, player, .85)) return false;
             if (!sscextras.events.drakes.DrakeLeashing.attachEscort(player,guide,this)) return false;
             escort=sscextras.events.LeashEscortEvent.start(guide,player,FarmChamber.center(data.farm),this);
             if (escort==null) { sscextras.events.drakes.DrakeLeashing.detachEscort(player,this);return false; }
-            leftPen=!FarmConversions.detained(player,data.farm)
-                    && player.getBoundingBox().minZ >= data.farm.waitingApproach().z-1.4;
+            leftPen = !FarmConversions.detained(player, data.farm);
             FarmConversions.hint(player,"escort_leashed");
+        }
+        if (departurePedestal != null) {
+            var state = world.getBlockState(departurePedestal);
+            if (DrakePedestal.isPedestal(state)) {
+                var face = state.get(DrakePedestal.FACING);
+                var center = DrakePedestal.position(departurePedestal, state);
+                var forward = new Vec3d(face.getOffsetX(), 0, face.getOffsetZ());
+                if (player.getPos().subtract(center).dotProduct(forward) < 3.5) {
+                    if (!escort.move(center.add(forward.multiply(7)), .85, false)) failed = true;
+                    return false;
+                }
+            }
+            departurePedestal = null;
         }
         if (!leftPen) {
             var outside=data.farm.waitingApproach();
@@ -205,20 +236,43 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 FarmChamber.center(data.farm).z);
         return ready;
     }
+    private boolean leverStations() {
+        boolean left = station(workers.get(1), FarmChamber.STATIONS[0]);
+        boolean right = station(workers.get(2), FarmChamber.STATIONS[1]);
+        return left && right;
+    }
     private boolean present(String phase) {
         boolean ready = true;
         if (phase.equals("petrify") || phase.equals("drain")) {
-            for (int i = 0; i < 2; i++) {
-                var worker = workers.get(i + 1); boolean there = station(worker, FarmChamber.STATIONS[i]); ready &= there;
-                if (there) ready &= FarmChamber.lever(world, data.farm, i, phase.equals("petrify"), worker);
+            boolean gathered = leverStations();
+            if (!station(workers.get(0), FarmChamber.GUIDE) || !gathered) return false;
+            boolean filling = phase.equals("petrify");
+            for (int i = 0; i < 2; i++)
+                ready &= FarmChamber.lever(world, data.farm, i, filling, workers.get(i + 1));
+            if (filling) {
+                var effect = player.getStatusEffect(Petrification.EFFECT);
+                int tier = effect == null ? 0 : Math.min(3, effect.getAmplifier() + 1);
+                if (tier > data.petrificationHint) {
+                    FarmConversions.hint(player, "stone_" + tier);
+                    data.petrificationHint = tier;
+                }
             }
-            ready &= station(workers.get(0), new BlockPos(127,4,29));
             return ready;
         }
         FarmChamber.gates(world, data.farm, true);
+        if (phase.equals("extract")) {
+            var statue = Petrification.state(player);
+            float facing = FarmChamber.CARVING_FACING.asRotation();
+            if (Math.abs(MathHelper.wrapDegrees(facing - statue.bodyYaw)) > .01f) {
+                var guide = workers.get(0);
+                if (!data.farm.approachTrainee(guide, player, .85)) return false;
+                guide.swingHand(Hand.MAIN_HAND);
+                statue.face(facing);
+            }
+        }
         // Recovery owns the guide's route until the physical cube has been retrieved.
         if ((phase.equals("carve") || phase.equals("activate") && !data.activated) && !recoverCore()) return false;
-        ready &= station(workers.get(0), new BlockPos(127,4,29));
+        ready &= station(workers.get(0), FarmChamber.GUIDE);
         for (int i = 0; i < 2; i++) ready &= station(workers.get(i + 1), FarmChamber.CARVERS[i]);
         if (!ready) return false;
         var center = FarmChamber.center(data.farm);
@@ -241,12 +295,13 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     }
     private boolean extract() {
         if (data.body != null) return body() != null;
+        float facing = Petrification.state(player).bodyYaw;
         FarmChamber.untie(player, data.farm);
         // Carving begins with the approved stone rig. The real player form changes before its vessel is captured.
         TransformManager.immediatelyTransform(player, DrakeGolem.FORM);
         DrakeGolemBody.get(player).appearance(false, false, false);
         var bearer = workers.get(0);
-        var vessel = GuardianCores.sealForRitual(player, core -> {
+        var vessel = GuardianCores.sealForRitual(player, facing, core -> {
             VillagerWork.clearProp(bearer); bearer.equipStack(EquipmentSlot.MAINHAND, core);
             bearer.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2); GuardianCores.observe(core, bearer, "entity");
         });

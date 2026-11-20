@@ -55,8 +55,9 @@ public final class EnchantedTrainingSetRenderer extends MobEntityRenderer<Enchan
                 root.pitch = ground ? stride * .35f + (arm ? -.28f : .28f) * crouch : arm ? -.7f : .65f;
                 root.pivotX = (left ? 1 : -1) * (arm ? 4.6f : 5.6f);
                 root.pivotZ = arm ? -5.5f : 6;
-                float sole = TrainerLimbModel.moldAnkle(arm, true);
-                float footPitch = root.pitch + (ground ? TrainerLimbModel.supportPitch(root) : 0);
+                var fit = TrainerLimbModel.straightMold(root, arm, left, ground, true);
+                float sole = fit.ankle();
+                float footPitch = root.pitch + fit.pitch();
                 float bottom = MathHelper.cos(root.pitch) * sole;
                 float corner = Float.NEGATIVE_INFINITY;
                 for (float y : new float[]{-.45f, 2.5f}) for (float z : new float[]{-4.1f, 2.6f})

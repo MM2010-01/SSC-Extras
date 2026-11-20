@@ -48,7 +48,7 @@ public final class ClawDeformation implements BodyMorphDeformation {
     private static void attach(ModelPart root, PlayerEntity player, int index, int digit, MatrixStack matrices) {
         boolean hand = index < 2;
         if (TrainerLimbModel.active(player, hand) && root.hasChild("ssc_trainer_toe" + digit)) {
-            TrainerLimbModel.joint(root, "toe" + digit).rotate(matrices);
+            TrainerLimbModel.joint(root,"toe" + digit).rotate(matrices);
             matrices.translate(0, 1.05f / 16, -2.35f / 16);
         } else {
             boolean slim = player instanceof AbstractClientPlayerEntity client && client.getModel().equals("slim");

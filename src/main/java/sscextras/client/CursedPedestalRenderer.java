@@ -48,7 +48,7 @@ public final class CursedPedestalRenderer {
         if (PedestalFitting.present(player,action)
                 || action==CursedPedestalBlockEntity.GOGGLES && HypnoGoggles.worn(player,false).isOf(HypnoGoggles.CURSED)) return;
         float amount = FarmFittingPose.fittingSlide(ticks);
-        float close = MathHelper.clamp((amount-.65f)/.35f,0,1);close=close*close*(3-2*close);
+        float close = FarmFittingPose.fittingClosure(amount);
         float side = action % 2 == 0 ? 1 : -1;
         Vector3f end;
         m.push();
@@ -58,9 +58,9 @@ public final class CursedPedestalRenderer {
             boolean changed=TrainerLimbModel.active(player,arm);
             float slide=14*(1-amount),opening=1+.3f*(1-close);
             var grip=changed?TrainerLimbModel.localPoint(TrainerLimbModel.joint(root,"upper"),side*2.9f,2,0)
-                    :new Vector3f((arm?(left?1:-1):0)+side*2.9f,arm?1.5f:3.5f,0);
+                    :new Vector3f(TrainerLimbModel.straightMold(root,arm,left,true,true).x()+side*2.9f,arm?1.5f:3.5f,0);
             end=TrainerLimbModel.localPoint(root,grip.x*opening,grip.y+slide,grip.z*opening);
-            molds.limb(m,b,light,root,arm,left,changed,true,true,Claws.hasAdditions(player),slide,opening);
+            molds.limb(m,b,light,root,arm,left,changed,true,true,slide,opening);
         } else {
             var root=action==6?model.body:model.head;
             var center=TrainerLimbModel.localPoint(root,0,action==6?11:action==7?-4:0,0);
@@ -127,11 +127,11 @@ public final class CursedPedestalRenderer {
         int color=action==CursedPedestalBlockEntity.ENLARGE?SizePotion.ENLARGING.color()
                 :action==CursedPedestalBlockEntity.SHRINK?SizePotion.SHRINKING.color():MorphTraining.MORPHABLE.getColor();
         float red=(color>>16&255)/255f, green=(color>>8&255)/255f, blue=(color&255)/255f;
-        float fill=action==CursedPedestalBlockEntity.POTION||sizing?MathHelper.clamp(ticks/CursedPedestalBlockEntity.DOSE_TICKS,0,1)
+        float fill=action==CursedPedestalBlockEntity.POTION||sizing?MathHelper.clamp(ticks/CursedPedestalBlockEntity.LIQUID_TRAVEL_TICKS,0,1)
                 :action==CursedPedestalBlockEntity.TRAINING?1:0;
         // Draw the solid serving before transparent glass writes depth around it.
         if(action==CursedPedestalBlockEntity.CLAWTHORN) {
-            float travel=MathHelper.clamp(ticks/CursedPedestalBlockEntity.FEED_TICKS,0,1);
+            float travel=MathHelper.clamp(ticks/CursedPedestalBlockEntity.FRUIT_TRAVEL_TICKS,0,1);
             item(m,servingBuffers,light,Clawthorn.ITEM.getDefaultStack(),along(path,total*travel),.12f,ticks*.06f);
             // The shared provider defers item-atlas layers until after custom glass layers.
             // Flush only this serving's retained native buffer so glass can blend over the entire fruit.

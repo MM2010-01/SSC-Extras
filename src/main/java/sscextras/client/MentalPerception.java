@@ -7,6 +7,8 @@ import net.minecraft.client.gui.screen.ingame.HandledScreen;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import sscextras.entities.player.*;
+import sscextras.events.farm.FarmItemReading;
+import sscextras.events.farm.FarmText;
 
 public final class MentalPerception {
     private MentalPerception() { }
@@ -27,9 +29,13 @@ public final class MentalPerception {
         var client = MinecraftClient.getInstance();
         return client.isOnThread() && client.player != null && !PlayerMind.check(client.player, MentalContext.item(MentalContext.Action.READ, stack)).allowed();
     }
-    public static Text knownItemName(ItemStack stack) {
+    public static FarmItemReading itemReading(ItemStack stack) {
         var client = MinecraftClient.getInstance();
-        return client.isOnThread() && client.player != null ? sscextras.events.farm.FarmText.itemName(client.player, stack) : null;
+        return client.isOnThread() && client.player != null ? FarmText.itemReading(client.player, stack) : null;
+    }
+    public static Text knownItemName(ItemStack stack) {
+        var reading = itemReading(stack);
+        return reading == null ? null : reading.nameText();
     }
     public static boolean unreadableScreen() {
         var client = MinecraftClient.getInstance();

@@ -41,25 +41,20 @@ public final class PedestalFitting implements AutoCloseable {
             control = PlayerControl.tryStart(player, source, () -> new PlayerBrain() {
                 public net.minecraft.world.World world() { return world; }
                 public Vec3d movement() { return Vec3d.ZERO; }
-                public void think() { position(center, yaw); }
+                public void think() { DrakePedestal.align(player, center, yaw); }
                 public void stop() { }
                 public boolean retainOnFormChange() {
                     return sscextras.items.morph.Stretchers.originalBody(player) || sscextras.entities.drakes.EarthenDrake.stage(player) >= 0;
                 }
             }, 0);
             if (control == null) { close(); return false; }
-            position(center, yaw); PlayerControl.syncPosition(player);
+            DrakePedestal.align(player, center, yaw); PlayerControl.syncPosition(player);
         }
-        position(center, yaw);
+        DrakePedestal.align(player, center, yaw);
         FarmPresentation.fitting(player, Math.min(40, ++extension), action, actionTicks, cursed);
         presented = true;
         RitualView.begin(player, owner);
         return true;
-    }
-    private void position(Vec3d center, float yaw) {
-        player.setPosition(center); player.setVelocity(Vec3d.ZERO); player.setOnGround(true); player.fallDistance = 0;
-        player.setYaw(yaw); player.prevYaw = yaw; player.setPitch(0); player.prevPitch = 0;
-        player.bodyYaw = player.prevBodyYaw = player.headYaw = player.prevHeadYaw = yaw;
     }
     public static int pieceIndex(int action) { return action < 2 ? 0 : action < 4 ? 1 : action - 2; }
     public static boolean present(PlayerEntity player, int action) {

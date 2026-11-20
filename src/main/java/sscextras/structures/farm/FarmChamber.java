@@ -11,6 +11,8 @@ import sscextras.entities.petrification.Petrification;
 public final class FarmChamber {
     public static final BlockPos CENTER = new BlockPos(127,4,26);
     public static final BlockPos TIE = new BlockPos(127,4,24);
+    public static final BlockPos GUIDE = new BlockPos(127,4,29);
+    public static final Direction CARVING_FACING = Direction.SOUTH;
     public static final BlockPos[] LEVERS = {new BlockPos(123,5,24), new BlockPos(131,5,24)};
     public static final BlockPos[] STATIONS = {new BlockPos(123,4,25), new BlockPos(131,4,25)};
     public static final BlockPos[] CARVERS = {new BlockPos(126,4,26), new BlockPos(128,4,26)};
@@ -20,16 +22,21 @@ public final class FarmChamber {
     public static Vec3d entrance(FarmSite farm) { return Vec3d.ofBottomCenter(farm.at(new BlockPos(127,3,40))); }
     public static Vec3d aisle(FarmSite farm) { return Vec3d.ofBottomCenter(farm.at(new BlockPos(127,3,31))); }
     /** The low chamber doorway fits the drake; its taller carrier puts it down from the outside stair. */
-    public static Vec3d threshold(FarmSite farm) { return Vec3d.ofBottomCenter(farm.at(new BlockPos(127,4,29))); }
+    public static Vec3d threshold(FarmSite farm) { return Vec3d.ofBottomCenter(farm.at(GUIDE)); }
     public static Vec3d delivery(FarmSite farm) { return center(farm).add(0,0,.75); }
     public static boolean vacant(net.minecraft.server.network.ServerPlayerEntity player, FarmSite farm, sscextras.events.NpcEvent event) {
+        return available(player, farm, event) && player.getWorld().isSpaceEmpty(player,
+                player.getBoundingBox().offset(delivery(farm).subtract(player.getPos())));
+    }
+    /** Staffing/escort can begin before the drake crouches on a lead. A carrier also needs drop clearance. */
+    public static boolean available(net.minecraft.server.network.ServerPlayerEntity player, FarmSite farm, sscextras.events.NpcEvent event) {
         var world = player.getServerWorld();
         if (!intact(world, farm) || !world.getBlockState(farm.at(TIE)).isIn(net.minecraft.registry.tag.BlockTags.FENCES)) return false;
         var assignments = sscextras.events.drakes.DrakeOutpostOwnership.get(player.getServer()).assignments();
         var owner = assignments.owner(sscextras.blocks.pedestal.GuardianPedestal.reservation(world, farm.at(CENTER)));
         if (owner != null && owner != event) return false;
         var box = player.getBoundingBox().offset(delivery(farm).subtract(player.getPos()));
-        return world.isSpaceEmpty(player, box) && world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, box.expand(.1),
+        return world.getEntitiesByClass(net.minecraft.entity.LivingEntity.class, box.expand(.1),
                 e -> e != player && e.isAlive() && !e.isSpectator() && !(event != null && assignments.owner(e.getUuid()) == event)).isEmpty()
                 && world.getPlayers(p -> p != player && p.isAlive() && !p.isSpectator() && p.getBoundingBox().intersects(box)).isEmpty();
     }

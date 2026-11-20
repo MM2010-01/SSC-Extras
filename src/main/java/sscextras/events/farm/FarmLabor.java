@@ -99,12 +99,15 @@ public final class FarmLabor {
         if (DrakeOutpostOwnership.get(world.getServer()).assignments().owner(worker.getUuid()) != null) return;
         if (worker instanceof ServerPlayerEntity player && (PlayerControl.active(player) || player.hasPassengers())) return;
         boolean service = data.commandRequested || data.blindingRequested;
-        boolean duty = workTime(world) && energy(worker) >= 85;
+        boolean automaticPlayer = worker instanceof ServerPlayerEntity player && FarmCommands.automatic(player);
+        boolean continuing = automaticPlayer && data.phase == FarmLaborData.Phase.READY && !resting(worker) && data.shiftDay == day(world);
+        boolean duty = workTime(world) && (energy(worker) >= 85 || continuing && energy(worker) > 35);
         if (data.phase == FarmLaborData.Phase.REST && data.shiftDay < day(world)) {
             data.phase = FarmLaborData.Phase.READY; data.waypoint = 0;
+            data.unproductiveFields = 0; data.workedThisPass = false;
             data.field = (data.field + 1) % FarmPlots.unlocked(world, data.binding.farm()); state.markDirty();
         }
-        if (data.phase == FarmLaborData.Phase.REST && duty && data.waypoint < FarmFields.field(world, data.binding.farm(), data.field).route(data.binding.farm()).size())
+        if (data.phase == FarmLaborData.Phase.REST && duty && (automaticPlayer || data.waypoint < FarmFields.field(world, data.binding.farm(), data.field).route(data.binding.farm()).size()))
             data.phase = FarmLaborData.Phase.READY;
         if (!service && (data.phase == FarmLaborData.Phase.READY && !duty || data.phase == FarmLaborData.Phase.REST)) {
             // A collar also returns a worker who leaves the pedestal outside their shift.
@@ -141,6 +144,14 @@ public final class FarmLabor {
                 player.sendMessage(FarmText.text(player, "purpose", FarmWorkConfig.electricity()), false);
             player.sendMessage(FarmText.text(player, key, args), false);
         }
+    }
+    /** A supervised automatic cart can carry starter wheat alongside the seed for its assigned plot. */
+    public static Item plantingSeed(CartEntity cart) {
+        if (!(cart.hauler() instanceof ServerPlayerEntity player) || cart.handLed()) return null;
+        var data = account(player);
+        if (data == null || data.run == null || data.phase != FarmLaborData.Phase.WORK
+                || !cart.getUuid().equals(data.cart) || !FarmCommands.automatic(player)) return null;
+        return FarmFields.field(player.getServerWorld(), data.binding.farm(), data.field).seed();
     }
     public static boolean authorizedHarvest(ServerPlayerEntity player, BlockPos crop) {
         var cart = CartFarming.activeCart(player, crop); var data = account(player);
