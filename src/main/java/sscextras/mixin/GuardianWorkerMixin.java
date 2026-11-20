@@ -10,7 +10,7 @@ public abstract class GuardianWorkerMixin {
         var villager = (VillagerEntity)(Object)this;
         if (!villager.getWorld().isClient) {
             var farm = sscextras.events.farm.FarmStorage.data(villager);
-            farm.maintenance.tick(villager, farm.farm);
+            if (!sscextras.events.farm.FarmStorage.carryRoomCrate(villager)) farm.maintenance.tick(villager, farm.farm);
         }
         if(villager.getCommandTags().contains("ssc_extras_guardian_worker"))ci.cancel();
     }

@@ -17,6 +17,7 @@ import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import sscextras.items.collar.AccessoryEquipment;
 import sscextras.items.collar.CleansedEquipment;
+import sscextras.items.collar.CollarSlots;
 import sscextras.items.collar.Collars;
 import sscextras.entities.player.IntLevel;
 import sscextras.entities.player.MentalProgression;
@@ -49,7 +50,10 @@ public final class HypnoGoggles extends AccessoryItem {
         return new SlotData(new Identifier(AccessoryEquipment.slotNamespace(),
                 AccessoryEquipment.backend() == null ? "head/hat" : "head"), index);
     }
-    private static boolean activeSlot(SlotData data) { return slotData(data.index()).slot().equals(data.slot()); }
+    private static boolean activeSlot(SlotData data) {
+        // SSC's grouped Trinkets callback uses trinket:head/hat; NPC fittings use the same grouped path.
+        return CollarSlots.isActive(data) && data.slot().getPath().equals(AccessoryEquipment.backend() == null ? "head/hat" : slot());
+    }
     public static List<ItemStack> stacks(PlayerEntity player) {
         var io = AccessoryEquipment.slots();
         var stacks = io == null ? null : io.getEntitySlot(player, group(), slot());
@@ -76,8 +80,11 @@ public final class HypnoGoggles extends AccessoryItem {
     }
     public void cycle(ItemStack stack) {
         if (cursed) return;
+        program(stack, Preset.values()[(preset(stack).ordinal() + 1) % Preset.values().length]);
+    }
+    private void program(ItemStack stack, Preset preset) {
         var tag = stack.getOrCreateNbt();
-        tag.putInt(PRESET, (preset(stack).ordinal() + 1) % Preset.values().length);
+        tag.putInt(PRESET, preset.ordinal());
         tag.remove(COMPLETE); tag.remove(TICKS);
         CleansedEquipment.binding(stack, false);
     }
@@ -162,10 +169,22 @@ public final class HypnoGoggles extends AccessoryItem {
                 || !net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, slots.get(0)));
     }
     public boolean forceFit(ServerPlayerEntity player) {
+        return forceFit(player, null, player.getInventory()::offerOrDrop);
+    }
+    /** A requested normal program is set on the live headset, including a matching one already worn. */
+    public boolean forceFit(ServerPlayerEntity player, Preset requested, java.util.function.Consumer<ItemStack> displaced) {
         if (!canForceFit(player)) return false;
-        var fitted = AccessoryEquipment.forceEquip(player, group(), slot(), getDefaultStack());
+        var template = getDefaultStack();
+        if (!cursed && requested != null) program(template, requested);
+        var fitted = AccessoryEquipment.forceEquip(player, group(), slot(), template, stack -> stack.isOf(this), displaced);
         if (fitted == null) return false;
-        if (fitted.changed()) onEquip(fitted.stack(), player, slotData(fitted.index()));
+        boolean reprogram = !cursed && requested != null && (preset(fitted.stack()) != requested
+                || complete(fitted.stack()) && PlayerMind.points(player) > requested.target);
+        if (reprogram) program(fitted.stack(), requested);
+        if (fitted.changed() || reprogram) {
+            onEquip(fitted.stack(), player, slotData(fitted.index()));
+            player.currentScreenHandler.sendContentUpdates();
+        }
         return true;
     }
     @Override public TypedActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand) {

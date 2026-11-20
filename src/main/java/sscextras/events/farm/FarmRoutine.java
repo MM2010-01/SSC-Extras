@@ -31,8 +31,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
     private final FarmLaborData data;
     private List<Vec3d> rows;
     private UUID reservedField;
-    private List<Vec3d> outbound = List.of();
-    private int outboundIndex;
+    private List<Vec3d> drivingLeg = List.of();
     private CartEntity cart;
     private PlayerControl.Handle control;
     private WorkBrain brain;
@@ -58,13 +57,19 @@ public final class FarmRoutine extends AssignedNpcEvent {
             else if (!data.commandRequested && !data.blindingRequested) return null;
         }
         boolean needsCart = data.phase == FarmLaborData.Phase.READY || data.phase == FarmLaborData.Phase.HITCH;
-        if (run.cart == null && needsCart && !data.commandRequested && !data.blindingRequested) {
-            var state = FarmConversionState.get(run.world.getServer());
-            run.cart = FarmStores.carts(run.world, data.binding.farm()).stream().filter(candidate -> !candidate.hitched()
-                    && state.labor.entrySet().stream().noneMatch(entry -> !entry.getKey().equals(worker.getUuid()) && candidate.getUuid().equals(entry.getValue().cart)))
-                    .min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(FarmFields.cartPosition(run.world, data.binding.farm(), data.stall))))
-                    .orElse(null);
-            if (run.cart == null) return null;
+        if (needsCart && !data.commandRequested && !data.blindingRequested) {
+            var attached = ((CartTowing.State)worker).sscExtras$towedCart();
+            if (attached != null && (attached.handLed() || attached != run.cart && !data.harvest.isEmpty())) return null;
+            if (run.cart == null || attached != null && attached != run.cart) {
+                var state = FarmConversionState.get(run.world.getServer());
+                var bay = FarmFields.cartPosition(run.world, data.binding.farm(), data.stall);
+                run.cart = FarmStores.carts(run.world, data.binding.farm()).stream()
+                        .filter(candidate -> attached == null ? !candidate.hitched() : candidate == attached)
+                        .filter(candidate -> state.labor.entrySet().stream().noneMatch(entry ->
+                                !entry.getKey().equals(worker.getUuid()) && candidate.getUuid().equals(entry.getValue().cart)))
+                        .min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(bay))).orElse(null);
+                if (run.cart == null) return null;
+            }
         }
         var participants = new ArrayList<UUID>(List.of(worker.getUuid(), farmer.getUuid()));
         if (run.cart != null) participants.add(run.cart.getUuid());
@@ -96,9 +101,6 @@ public final class FarmRoutine extends AssignedNpcEvent {
                 || cart.hauler() == worker || FarmFields.stable(data.binding.farm(), cart.getPos()))) {
             change(cart != null && cart.hauler() == worker ? FarmLaborData.Phase.RETURN : FarmLaborData.Phase.PARK);
         }
-        if (!FarmStorage.data(farmer).harvest.isEmpty() && data.phase != FarmLaborData.Phase.STORE && data.phase != FarmLaborData.Phase.PARK) {
-            store(); return;
-        }
         switch (data.phase) {
             case READY -> prepare();
             case HITCH -> hitch();
@@ -106,7 +108,10 @@ public final class FarmRoutine extends AssignedNpcEvent {
             case RETURN -> returning();
             case UNLOAD -> unload();
             case PARK -> park();
-            case STORE -> { if (store()) { change(FarmLaborData.Phase.REST); finish(); } }
+            case STORE -> {
+                FarmStores.depositHarvest(farmer, data.binding.farm());
+                change(FarmLaborData.Phase.REST); finish();
+            }
             case REST -> finish();
         }
     }
@@ -187,10 +192,11 @@ public final class FarmRoutine extends AssignedNpcEvent {
                 if (!data.starterSeedsGiven) FarmMarket.starterSeeds(player, farmer);
                 keepStarterWheat = data.starterSeedsGiven;
             }
-            FarmStores.selectSeed(farmer, cart, seed, keepStarterWheat); seedsSelected = true;
-            if (!FarmStorage.data(farmer).harvest.isEmpty()) return;
+            FarmStores.selectSeed(farmer, cart, seed, keepStarterWheat);
+            FarmStores.depositHarvest(farmer, data.binding.farm()); seedsSelected = true;
         }
-        if (FarmStorage.data(farmer).seeds.isEmpty()) {
+        boolean atStable = FarmFields.stable(data.binding.farm(), cart.getPos());
+        if (!atStable && FarmStorage.data(farmer).seeds.isEmpty()) {
             var supply = FarmStores.seedSource(farmer, data.binding.farm(), cart, seed, seedTarget);
             if (supply != null) {
                 VillagerWork.prop(farmer, seed);
@@ -199,16 +205,19 @@ public final class FarmRoutine extends AssignedNpcEvent {
             }
         }
         if (!approachCart()) return;
+        if (atStable) FarmStores.stockAtCart(farmer, data.binding.farm(), cart, seed, seedTarget);
         FarmStores.refill(farmer, cart);
         FarmMarket.prepare(worker, farmer, data, cart, seedTarget);
         FarmStores.refill(farmer, cart); data.departed = false;
-        data.shiftDay = FarmLabor.day(world); change(FarmLaborData.Phase.HITCH);
+        data.shiftDay = FarmLabor.day(world);
+        hitch();
     }
     private void hitch() {
         if (cart == null) { finish(); return; }
         if (worker instanceof ServerPlayerEntity player && !data.starterSeedsGiven) FarmMarket.starterSeeds(player, farmer);
-        if (cart.hauler() == worker) { startField(); return; }
-        if (cart.hitched()) { finish(); return; }
+        if (cart.hauler() == worker && !cart.handLed()) { startField(); return; }
+        if (cart.hitched() || ((CartTowing.State)worker).sscExtras$towedCart() != null) { finish(); return; }
+        if (data.phase != FarmLaborData.Phase.HITCH) change(FarmLaborData.Phase.HITCH);
         if (!openStall()) { hold(); return; }
         var target = cart.local(0, 0, CartTowing.towLength(worker));
         announce("report_to_cart");
@@ -222,19 +231,16 @@ public final class FarmRoutine extends AssignedNpcEvent {
         }
     }
     private void startField() {
-        outbound = List.of(); outboundIndex = 0;
-        if (automaticPlayer() && !data.departed && data.waypoint > 2 && data.waypoint < rows.size()) {
-            // Rejoin a partial pass from the access lane and its own headland after a delivery or recharge.
-            int entry = data.waypoint;
-            while (entry > 2 && rows.get(entry - 1).x == rows.get(entry).x) entry--;
-            var head = rows.get(entry);
-            outbound = List.of(rows.get(0), new Vec3d(rows.get(0).x, head.y, head.z), head);
+        drivingLeg = List.of();
+        if (!data.departed) {
+            data.drivingStep = 0;
+            data.rejoinRow = data.waypoint >= 2;
         }
         change(FarmLaborData.Phase.WORK);
     }
     private void field() {
         if (cart == null) { finish(); return; }
-        if (cart.hauler() != worker) { change(FarmLaborData.Phase.HITCH); return; }
+        if (cart.hauler() != worker || cart.handLed()) { change(FarmLaborData.Phase.HITCH); return; }
         boolean stable = FarmFields.stable(data.binding.farm(), cart.getPos());
         if (!stable && !data.departed) { data.departed = true; FarmLabor.dirty(worker); }
         boolean automatic = FarmLabor.autonomous(worker);
@@ -252,16 +258,26 @@ public final class FarmRoutine extends AssignedNpcEvent {
         if (!automatic) {
             VillagerWork.clearProp(farmer); approach(worker.getPos(), 4); return;
         }
-        if (outboundIndex < outbound.size()) {
-            if (moveWorker(outbound.get(outboundIndex), true)) outboundIndex++;
-        } else if (moveWorker(rows.get(data.waypoint), true)) { data.waypoint++; FarmLabor.dirty(worker); }
+        while (data.waypoint < rows.size()) {
+            if (drivingLeg.isEmpty()) {
+                drivingLeg = field.towingLeg(data.binding.farm(), rows, data.waypoint, CartTowing.towLength(worker), data.rejoinRow);
+                data.drivingStep = Math.min(data.drivingStep, drivingLeg.size() - 1);
+            }
+            if (!moveWorker(drivingLeg.get(data.drivingStep), true, data.waypoint < 2 ? .8 : .4)) break;
+            if (++data.drivingStep >= drivingLeg.size()) {
+                data.waypoint++; data.drivingStep = 0; data.rejoinRow = false; drivingLeg = List.of();
+            }
+            FarmLabor.dirty(worker);
+        }
+        VillagerWork.clearProp(farmer); farmer.getLookControl().lookAt(worker);
+        if (!data.departed) { farmer.getNavigation().stop(); return; }
         var local = worker.getPos().subtract(Vec3d.of(data.binding.farm().origin()));
         var watch = FarmFields.point(data.binding.farm(), field.x0() - 3.5, MathHelper.clamp(local.z, field.z0() - 5, field.z1() + 6));
-        VillagerWork.clearProp(farmer); VillagerWork.walk(farmer, watch, .65, true); farmer.getLookControl().lookAt(worker);
+        VillagerWork.walk(farmer, watch, .65, VillagerWork.Recovery.NONE);
     }
     private void returning() {
         if (cart == null) { change(FarmLaborData.Phase.PARK); return; }
-        if (cart.hauler() != worker) { change(FarmLaborData.Phase.HITCH); return; }
+        if (cart.hauler() != worker || cart.handLed()) { change(FarmLaborData.Phase.HITCH); return; }
         if (!FarmLabor.autonomous(worker) && FarmFields.stable(data.binding.farm(), cart.getPos())) {
             change(FarmLaborData.Phase.UNLOAD); return;
         }
@@ -297,7 +313,6 @@ public final class FarmRoutine extends AssignedNpcEvent {
         if (actionTicks < 40) return;
         int collected = FarmStores.collect(farmer, cart, data);
         FarmLabor.wages(worker, data, collected);
-        if (cart.hauler() == worker) cart.unhitch(false);
         cart.workOpen(false); sound(SoundEvents.BLOCK_CHEST_CLOSE);
         if (automaticPlayer() && FarmLabor.workTime(world) && FarmLabor.energy(worker) > 35) {
             FarmLabor.returned(worker, data);
@@ -305,6 +320,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
             seedsSelected = false; seedTarget = -1;
             if (!data.blindingRequested) { change(FarmLaborData.Phase.READY); return; }
         }
+        if (cart.hauler() == worker) cart.unhitch(false);
         change(FarmLaborData.Phase.PARK);
     }
     private void park() {
@@ -367,14 +383,6 @@ public final class FarmRoutine extends AssignedNpcEvent {
         var start = from.add(0,.5,0); var end = to.add(0,.5,0);
         return !obstacle.contains(start) && !obstacle.contains(end) && obstacle.raycast(start, end).isEmpty();
     }
-    private boolean store() {
-        var cargo = FarmStorage.data(farmer).harvest;
-        if (cargo.isEmpty()) return true;
-        var stop = FarmStores.destination(farmer, data.binding.farm());
-        if (stop == null) { finish(); return false; }
-        VillagerWork.prop(farmer, cargo.get(0));
-        return VillagerWork.walk(farmer, stop.stand(), .8, true) && FarmStores.deposit(farmer, stop);
-    }
     private boolean openStall() {
         var home = FarmStalls.home(world,data.binding.farm(),data.stall);
         var state = world.getBlockState(home); if (!DrakePedestal.isPedestal(state)) return true;
@@ -426,8 +434,13 @@ public final class FarmRoutine extends AssignedNpcEvent {
         else if (FarmLabor.resting(worker)) { releaseControl(); DrakeGolemBody.get((ServerPlayerEntity)worker).toggleStatue(); }
     }
     private boolean moveWorker(Vec3d destination, boolean straight) {
-        double distance = worker.getPos().distanceTo(destination);
-        if (distance < .8) { hold(); return true; }
+        return moveWorker(destination, straight, .8);
+    }
+    private boolean moveWorker(Vec3d destination, boolean straight, double horizontalTolerance) {
+        var delta = destination.subtract(worker.getPos());
+        double distance = delta.length();
+        // Keep the normal height allowance when steering across raised headland lanterns.
+        if (distance < .8 && delta.horizontalLengthSquared() < horizontalTolerance * horizontalTolerance) { hold(); return true; }
         if (!FarmLabor.autonomous(worker)) return false;
         if (FarmLabor.resting(worker)) wake();
         if (FarmLabor.energy(worker) <= 0) { finish(); return false; }

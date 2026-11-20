@@ -65,10 +65,49 @@ public final class FarmStores {
             var id = Registries.ITEM.getId(moved.getItem()); int earned = Math.min(work.harvest.getOrDefault(id, 0), moved.getCount());
             credited += earned; if (earned > 0) work.harvest.computeIfPresent(id, (item, count) -> count <= earned ? null : count - earned);
         }
+        depositHarvest(farmer, work.binding.farm());
         cart.markDirty(); farmer.swingHand(Hand.MAIN_HAND); return credited;
+    }
+    private static List<BlockPos> bins(VillagerEntity farmer, FarmSite farm) {
+        return BINS.stream().map(farm::at)
+                .sorted(Comparator.comparingDouble(pos -> farmer.squaredDistanceTo(Vec3d.ofCenter(pos)))).toList();
+    }
+    /** Settle the hand-in where the farmer receives it. Any overflow remains in the resident's saved cargo. */
+    public static void depositHarvest(VillagerEntity farmer, FarmSite farm) {
+        var resident = FarmStorage.data(farmer);
+        var cargo = resident.harvest;
+        if (cargo.isEmpty() || !farm.equals(resident.farm) || !farm.contains(farmer.getBlockPos())) return;
+        var world = (ServerWorld)farmer.getWorld();
+        for (var pos : bins(farmer, farm)) {
+            var inventory = InventoryStorage.container(world, pos);
+            if (inventory == null) continue;
+            deposit(cargo, inventory);
+            if (cargo.isEmpty()) return;
+        }
+    }
+    private static void deposit(List<ItemStack> cargo, Inventory inventory) {
+        cargo.forEach(stack -> InventoryStorage.insert(inventory, stack));
+        cargo.removeIf(ItemStack::isEmpty);
     }
     public static Stop destination(VillagerEntity farmer, FarmSite farm) {
         return find(farmer, farm, inventory -> FarmStorage.data(farmer).harvest.stream().anyMatch(stack -> InventoryStorage.space(inventory, stack)));
+    }
+    public static boolean deposit(VillagerEntity farmer, Stop stop) {
+        if (farmer.squaredDistanceTo(stop.stand) > 4) return false;
+        var inventory = InventoryStorage.container((ServerWorld)farmer.getWorld(), stop.container);
+        if (inventory == null) return false;
+        var cargo = FarmStorage.data(farmer).harvest;
+        deposit(cargo, inventory); farmer.swingHand(Hand.MAIN_HAND);
+        return cargo.isEmpty();
+    }
+    static boolean hasPlantingStock(VillagerEntity farmer, FarmSite farm, CartEntity cart, Item seed) {
+        if (!FarmFields.stable(farm, cart.getPos())) return seedSource(farmer, farm, cart, seed, 1) != null;
+        var world = (ServerWorld)farmer.getWorld();
+        for (var local : BINS) {
+            var inventory = InventoryStorage.container(world, farm.at(local));
+            if (inventory != null && inventory.count(seed) > 0) return true;
+        }
+        return false;
     }
     public static Stop seedSource(VillagerEntity farmer, FarmSite farm, CartEntity cart, Item seed) {
         return seedSource(farmer, farm, cart, seed, SEED_RESERVE);
@@ -78,10 +117,9 @@ public final class FarmStores {
         return find(farmer, farm, inventory -> inventory.count(seed) > 0);
     }
     private static Stop find(VillagerEntity farmer, FarmSite farm, java.util.function.Predicate<Inventory> usable) {
-        var world = (ServerWorld)farmer.getWorld(); var positions = new ArrayList<>(BINS);
-        positions.sort(Comparator.comparingDouble(p -> farmer.squaredDistanceTo(Vec3d.ofCenter(farm.at(p)))));
-        for (var local : positions) {
-            var pos = farm.at(local); var inventory = InventoryStorage.container(world, pos);
+        var world = (ServerWorld)farmer.getWorld();
+        for (var pos : bins(farmer, farm)) {
+            var inventory = InventoryStorage.container(world, pos);
             if (inventory == null || !usable.test(inventory)) continue;
             for (var side : Direction.Type.HORIZONTAL) {
                 var stand = VillagerWork.safeStation(farmer, Vec3d.ofBottomCenter(pos.offset(side)));
@@ -90,28 +128,42 @@ public final class FarmStores {
         }
         return null;
     }
-    public static boolean deposit(VillagerEntity farmer, Stop stop) {
-        if (farmer.squaredDistanceTo(stop.stand) > 4) return false;
-        var inventory = InventoryStorage.container((ServerWorld)farmer.getWorld(), stop.container);
-        if (inventory == null) return false;
-        var cargo = FarmStorage.data(farmer).harvest;
-        cargo.forEach(stack -> InventoryStorage.insert(inventory, stack)); cargo.removeIf(ItemStack::isEmpty);
-        farmer.swingHand(Hand.MAIN_HAND); return cargo.isEmpty();
-    }
     public static void takeSeeds(VillagerEntity farmer, Stop stop, CartEntity cart, Item seed) {
         takeSeeds(farmer, stop, cart, seed, SEED_RESERVE);
     }
     public static void takeSeeds(VillagerEntity farmer, Stop stop, CartEntity cart, Item seed, int target) {
         if (farmer.squaredDistanceTo(stop.stand) > 4) return;
         var inventory = InventoryStorage.container((ServerWorld)farmer.getWorld(), stop.container); if (inventory == null) return;
-        var cargo = FarmStorage.data(farmer).seeds;
+        takeSeeds(farmer, inventory, seed, seedsNeeded(farmer, cart, seed, target));
+        farmer.swingHand(Hand.MAIN_HAND);
+    }
+    /** Prepare the cart at the hand-in bay from the same loaded farm bins that receive the harvest. */
+    public static void stockAtCart(VillagerEntity farmer, FarmSite farm, CartEntity cart, Item seed, int target) {
+        if (!FarmFields.stable(farm, cart.getPos()) || farmer.squaredDistanceTo(cart) > 36) return;
+        int needed = seedsNeeded(farmer, cart, seed, target);
+        if (needed == 0) return;
+        var world = (ServerWorld)farmer.getWorld();
+        for (var pos : bins(farmer, farm)) {
+            var inventory = InventoryStorage.container(world, pos);
+            if (inventory != null) needed = takeSeeds(farmer, inventory, seed, needed);
+            if (needed == 0) return;
+        }
+    }
+    private static int seedsNeeded(VillagerEntity farmer, CartEntity cart, Item seed, int target) {
         var farm = FarmStorage.data(farmer).farm;
         int capacity = farm == null ? SEED_RESERVE : FarmFields.plots((ServerWorld)farmer.getWorld(), farm).get(0).plantingSpaces();
-        int needed = Math.max(0, Math.min(capacity, target)) - cart.count(seed) - cargo.stream().filter(stack -> stack.isOf(seed)).mapToInt(ItemStack::getCount).sum();
+        int carried = FarmStorage.data(farmer).seeds.stream().filter(stack -> stack.isOf(seed)).mapToInt(ItemStack::getCount).sum();
+        return Math.max(0, Math.min(capacity, target) - cart.count(seed) - carried);
+    }
+    private static int takeSeeds(VillagerEntity farmer, Inventory inventory, Item seed, int needed) {
+        int before = needed;
         for (int slot = 0; slot < inventory.size() && needed > 0; slot++) if (inventory.getStack(slot).isOf(seed)) {
-            var stack = inventory.removeStack(slot, needed); needed -= stack.getCount(); if (!stack.isEmpty()) cargo.add(stack);
+            var stack = inventory.removeStack(slot, needed);
+            needed -= stack.getCount();
+            if (!stack.isEmpty()) FarmStorage.data(farmer).seeds.add(stack);
         }
-        inventory.markDirty(); farmer.swingHand(Hand.MAIN_HAND);
+        if (needed < before) inventory.markDirty();
+        return needed;
     }
     public static void refill(VillagerEntity farmer, CartEntity cart) {
         if (farmer.squaredDistanceTo(cart) > 36) return;

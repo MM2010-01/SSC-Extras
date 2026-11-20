@@ -15,19 +15,24 @@ import sscextras.events.farm.FarmMarket;
 import sscextras.events.farm.FarmPlots;
 import sscextras.events.farm.FarmStorage;
 import sscextras.events.farm.FarmText;
+import sscextras.events.farm.FarmVolunteers;
+import java.util.Locale;
 
 /** Native screen session over existing farm transactions; row IDs bind each plot to its expected count. */
 public final class FarmMerchantScreenHandler extends ScreenHandler {
     public static final int UPKEEP = FarmPlots.TOTAL + 6, PRODUCE = UPKEEP + 1, ROWS = PRODUCE + 1;
     public static final int BUY = 10, CONFIRM = 1, BACK = 2;
+    public static final int ASK_WORK = 3, VOLUNTEER = 4, EXPERIMENT = 5;
+    public enum Page { SHOP, WORK, CONFIRM_WORK, CONFIRM_TRIAL, UNAVAILABLE }
     private static final String[] CROPS = {"wheat", "carrot", "potato"}, SERVICES = {"freedom", "command", "blinding"};
     private final VillagerEntity farmer;
     private final PlayerEntity customer;
     private final ArrayPropertyDelegate state = new ArrayPropertyDelegate((8 + ROWS * 2) * 2);
+    private final ArrayPropertyDelegate dialogue = new ArrayPropertyDelegate(3);
     private int confirmedPrice;
     public FarmMerchantScreenHandler(int id, PlayerInventory inventory) { this(id, inventory, null); }
     public FarmMerchantScreenHandler(int id, PlayerInventory inventory, VillagerEntity farmer) {
-        super(FarmMarket.SCREEN, id); this.farmer = farmer; customer = inventory.player; addProperties(state); refresh();
+        super(FarmMarket.SCREEN, id); this.farmer = farmer; customer = inventory.player; addProperties(state); addProperties(dialogue); refresh();
     }
     // Native property packets carry signed shorts; split configured prices/counters without truncation.
     private int value(int index) { return state.get(index * 2) & 0xffff | (state.get(index * 2 + 1) & 0xffff) << 16; }
@@ -41,7 +46,17 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
     public boolean canBuy(int row) { return value(8 + row) == 2 && (row == PRODUCE || emeralds() >= price(row)); }
     public int priority(int row) { return !canBuy(row) ? 3 : row == PRODUCE ? 0 : row == UPKEEP ? 1 : 2; }
     public Text buyLabel(int row) { return text(sold(row) ? "sold" : row == PRODUCE ? "redeem" : "buy"); }
-    public Text greeting() { return Text.empty(); }
+    public Page page() { return Page.values()[dialogue.get(0)]; }
+    private void page(Page next) { dialogue.set(0, next.ordinal()); }
+    public FarmVolunteers.Visitor visitor() { return FarmVolunteers.Visitor.values()[dialogue.get(1)]; }
+    public Text greeting() {
+        var faction = FarmVolunteers.Faction.values()[dialogue.get(2)];
+        return visitor() == FarmVolunteers.Visitor.ENROLLED && page() == Page.SHOP ? Text.empty()
+                : text("greeting_" + faction.name().toLowerCase(Locale.ROOT));
+    }
+    public Text workOffer() { return text("work_" + visitor().name().toLowerCase(Locale.ROOT)); }
+    public Text volunteerLabel() { return text(visitor() == FarmVolunteers.Visitor.GUARDIAN ? "switch_model" : "volunteer"); }
+    public Text workConsequence() { return text(visitor() == FarmVolunteers.Visitor.GUARDIAN ? "switch_consequence" : "work_consequence"); }
     public Text name(int row) {
         if (row == UPKEEP) return text("upkeep");
         if (row == PRODUCE) return text("produce", value(7));
@@ -62,6 +77,10 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
     public Text confirmation() { return !service(selected()) ? Text.empty() : text("confirm_" + SERVICES[selected() - FarmPlots.TOTAL - 3]); }
     private void refresh() {
         if (!(customer instanceof ServerPlayerEntity player) || farmer == null) return;
+        var visitor = FarmVolunteers.visitor(player);
+        if (visitor != visitor() && (page() == Page.CONFIRM_WORK || page() == Page.CONFIRM_TRIAL)) page(Page.WORK);
+        dialogue.set(1, visitor.ordinal());
+        dialogue.set(2, FarmVolunteers.faction(player).ordinal());
         var progress = FarmPlots.progress(player.getServerWorld(), FarmStorage.data(farmer).farm);
         var data = FarmLabor.account(player); boolean account = FarmLabor.accountEligible(player);
         value(0, player.getInventory().count(Items.EMERALD)); value(1, progress == null ? 0 : progress.unlocked);
@@ -88,6 +107,17 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
     @Override public boolean onButtonClick(PlayerEntity actor, int id) {
         if (actor != customer || !(actor instanceof ServerPlayerEntity player) || farmer == null || !canUse(actor)) return false;
         refresh();
+        if (id == ASK_WORK && page() == Page.SHOP && selected() < 0) { page(Page.WORK); return true; }
+        if (page() != Page.SHOP) {
+            if (id == BACK) { page(page() == Page.WORK ? Page.SHOP : Page.WORK); return true; }
+            if (page() == Page.WORK && visitor().canVolunteer()) {
+                if (id == VOLUNTEER) { page(Page.CONFIRM_WORK); return true; }
+                if (id == EXPERIMENT && visitor() == FarmVolunteers.Visitor.ORIGINAL) { page(Page.CONFIRM_TRIAL); return true; }
+            }
+            if (id != CONFIRM || page() != Page.CONFIRM_WORK && page() != Page.CONFIRM_TRIAL) return false;
+            if (FarmVolunteers.accept(player, farmer, visitor(), page() == Page.CONFIRM_TRIAL)) return true;
+            page(Page.UNAVAILABLE); return false;
+        }
         if (id == BACK) { value(6, 0); return true; }
         if (id == CONFIRM) {
             int row = selected(); value(6, 0);
@@ -104,7 +134,8 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
                 : FarmMarket.buySeeds(player, farmer, CROPS[row - FarmPlots.TOTAL]) > 0;
         refresh(); if (bought) player.playerScreenHandler.syncState(); return bought;
     }
-    @Override public boolean canUse(PlayerEntity player) { return farmer == null || player == customer && player instanceof ServerPlayerEntity server && FarmMarket.valid(server, farmer); }
+    @Override public boolean canUse(PlayerEntity player) { return farmer == null || player == customer && player instanceof ServerPlayerEntity server
+            && !FarmVolunteers.needsHandler(server) && FarmMarket.valid(server, farmer); }
     @Override public void onClosed(PlayerEntity player) { super.onClosed(player); if (farmer != null && farmer.getCustomer() == customer) farmer.setCustomer(null); }
     @Override public ItemStack quickMove(PlayerEntity player, int slot) { return ItemStack.EMPTY; }
 }

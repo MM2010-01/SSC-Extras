@@ -12,6 +12,9 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
 import sscextras.items.inventory.InventoryStorage;
 import sscextras.events.VillagerWork;
+import sscextras.events.AssignedNpcEvent;
+import sscextras.events.drakes.DrakeOutpostOwnership;
+import sscextras.items.statue.StatueCrates;
 import sscextras.structures.farm.DrakeFarmLayout;
 import sscextras.structures.farm.FarmSite;
 
@@ -136,9 +139,80 @@ public final class FarmStorage {
         if (inventory == null) return false;
         var data = data(farmer);
         data.cargo.forEach(stack -> InventoryStorage.insert(inventory, stack)); data.cargo.removeIf(ItemStack::isEmpty);
-        farmer.swingHand(Hand.MAIN_HAND);
-        world.playSound(null, destination.chest(), net.minecraft.sound.SoundEvents.BLOCK_CHEST_CLOSE,
-                net.minecraft.sound.SoundCategory.BLOCKS, .7f, 1);
+        closeChest(farmer, destination.chest(), Hand.MAIN_HAND);
         return true;
+    }
+    private static void closeChest(VillagerEntity farmer, BlockPos pos, Hand hand) {
+        farmer.swingHand(hand);
+        farmer.getWorld().playSound(null, pos, net.minecraft.sound.SoundEvents.BLOCK_CHEST_CLOSE,
+                net.minecraft.sound.SoundCategory.BLOCKS, .7f, 1);
+    }
+    static BlockPos bedroom(VillagerEntity farmer) {
+        return data(farmer).farm.at(chests(farmer)[room(farmer)]);
+    }
+    static boolean canCarryBody(VillagerEntity farmer) {
+        var hand = farmer.getOffHandStack();
+        return data(farmer).crateChest == null && (hand.isEmpty() || hand.isOf(StatueCrates.ITEM) && hand.getCount() == 1 && StatueCrates.id(hand) == null);
+    }
+    static boolean canStoreBody(VillagerEntity farmer) {
+        if (!canCarryBody(farmer)) return false;
+        var world = (ServerWorld)farmer.getWorld();
+        var chest = bedroom(farmer);
+        if (!world.isChunkLoaded(chest)) return true;
+        var inventory = InventoryStorage.chest(world, chest);
+        return inventory != null && InventoryStorage.space(inventory, StatueCrates.ITEM.getDefaultStack());
+    }
+    /** A filled offhand crate travels with its farmer, independently of the volunteer's connection. */
+    public static boolean carryRoomCrate(VillagerEntity farmer) {
+        var data = data(farmer);
+        if (data.crateChest == null) return false;
+        if (StatueCrates.id(farmer.getOffHandStack()) == null) {
+            stopDelivery(farmer);
+            data.crateChest = null;
+            return false;
+        }
+        if (data.delivery == null) {
+            if (farmer.age % 20 != 0 || farmer.getCustomer() != null || !farmer.isAlive()) return false;
+            var trip = new RoomDelivery(farmer);
+            if (!trip.start()) return false;
+            data.delivery = trip;
+        }
+        if (data.delivery.step(data.crateChest)) return true;
+        stopDelivery(farmer);
+        return false;
+    }
+    public static void stopDelivery(VillagerEntity farmer) {
+        var data = data(farmer);
+        if (data.delivery != null) data.delivery.finish();
+        data.delivery = null;
+    }
+    static final class RoomDelivery extends AssignedNpcEvent {
+        private final VillagerEntity farmer;
+        private Vec3d stand;
+        RoomDelivery(VillagerEntity farmer) { this.farmer = farmer; }
+        boolean start() {
+            return reserve(DrakeOutpostOwnership.get(farmer.getServer()).assignments(), List.of(farmer.getUuid()));
+        }
+        boolean step(BlockPos chest) {
+            if (farmer.getCustomer() != null) return false;
+            var world = (ServerWorld)farmer.getWorld();
+            if (!world.isChunkLoaded(chest)) {
+                VillagerWork.walk(farmer, Vec3d.ofBottomCenter(chest), .85, VillagerWork.Recovery.NONE);
+                return true;
+            }
+            var inventory = InventoryStorage.chest(world, chest);
+            var crate = farmer.getOffHandStack();
+            if (inventory == null || !InventoryStorage.space(inventory, crate)) return false;
+            if (stand == null) stand = approach(farmer, chest);
+            if (stand == null || !VillagerWork.walk(farmer, stand, .85, true)) return stand != null;
+            InventoryStorage.insert(inventory, crate);
+            if (crate.isEmpty()) {
+                farmer.setStackInHand(Hand.OFF_HAND, ItemStack.EMPTY);
+                data(farmer).crateChest = null;
+                closeChest(farmer, chest, Hand.OFF_HAND);
+            }
+            return false;
+        }
+        @Override protected void releaseParticipants() { VillagerWork.releaseWorker(farmer); }
     }
 }

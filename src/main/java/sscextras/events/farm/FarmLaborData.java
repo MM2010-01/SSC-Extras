@@ -16,6 +16,8 @@ public final class FarmLaborData {
     public enum Phase { READY, HITCH, WORK, RETURN, UNLOAD, STORE, PARK, REST }
     public FarmEquipment.Binding binding;
     public int stall, field, waypoint, goodDays, remainder, nativeEmeralds, nativeOffences;
+    int drivingStep;
+    boolean rejoinRow;
     public UUID cart;
     public Phase phase = Phase.READY;
     public long shiftDay = Long.MIN_VALUE, feeDay = Long.MIN_VALUE, paidDay = Long.MIN_VALUE;
@@ -31,6 +33,7 @@ public final class FarmLaborData {
         var tag = new NbtCompound(); tag.putUuid("Worker", worker);
         tag.putString("World", binding.world().getValue().toString()); tag.putLong("Origin", binding.farm().origin().asLong());
         tag.putInt("Stall", stall); tag.putInt("Field", field); tag.putInt("Waypoint", waypoint);
+        tag.putInt("DrivingStep", drivingStep); tag.putBoolean("RejoinRow", rejoinRow);
         tag.putInt("GoodDays", goodDays); tag.putInt("Remainder", remainder); tag.putInt("NativeEmeralds", nativeEmeralds);
         tag.putInt("NativeOffences", nativeOffences); tag.putBoolean("NativeCommand", nativeCommand); tag.putBoolean("NativeEyeless", nativeEyeless);
         if (cart != null) tag.putUuid("Cart", cart);
@@ -50,6 +53,7 @@ public final class FarmLaborData {
         data.binding = new FarmEquipment.Binding(RegistryKey.of(RegistryKeys.WORLD, dimension), new FarmSite(BlockPos.fromLong(tag.getLong("Origin"))));
         data.stall = Math.max(0, Math.min(6, tag.getInt("Stall"))); data.field = Math.max(0, Math.min(FarmPlots.TOTAL - 1, tag.getInt("Field")));
         data.waypoint = Math.max(0, tag.getInt("Waypoint")); data.goodDays = Math.max(0, tag.getInt("GoodDays"));
+        data.drivingStep = Math.max(0, tag.getInt("DrivingStep")); data.rejoinRow = tag.getBoolean("RejoinRow");
         data.remainder = Math.max(0, tag.getInt("Remainder")); data.nativeEmeralds = Math.max(0, tag.getInt("NativeEmeralds"));
         data.nativeOffences = Math.max(0, tag.getInt("NativeOffences")); data.nativeCommand = tag.getBoolean("NativeCommand");
         data.nativeEyeless = tag.getBoolean("NativeEyeless");

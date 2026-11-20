@@ -35,13 +35,18 @@ public final class FarmMarket {
     private FarmMarket() { }
     private static void hint(ServerPlayerEntity player, String key, Object... args) { FarmLabor.hint(player, "market_" + key, args); }
     public static VillagerEntity nearby(ServerPlayerEntity player) {
-        var binding = FarmEquipment.collar(player);
-        return player.getServerWorld().getEntitiesByClass(VillagerEntity.class, player.getBoundingBox().expand(6),
-                farmer -> valid(player, farmer) && (binding == null || binding.farm().equals(FarmStorage.data(farmer).farm)))
+        return nearby(player, 6, farmer -> true);
+    }
+    static VillagerEntity nearby(ServerPlayerEntity player, int range, java.util.function.Predicate<VillagerEntity> available) {
+        return player.getServerWorld().getEntitiesByClass(VillagerEntity.class, player.getBoundingBox().expand(range),
+                farmer -> inSight(player, farmer, range) && available.test(farmer))
                 .stream().min(Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
     }
     public static boolean valid(ServerPlayerEntity player, VillagerEntity farmer) {
-        return canServe(player, farmer) && farmer.squaredDistanceTo(player) <= 36 && farmer.canSee(player);
+        return inSight(player, farmer, 6);
+    }
+    static boolean inSight(ServerPlayerEntity player, VillagerEntity farmer, int range) {
+        return canServe(player, farmer) && farmer.squaredDistanceTo(player) <= range * range && farmer.canSee(player);
     }
     private static boolean canServe(ServerPlayerEntity player, VillagerEntity farmer) {
         var binding = FarmEquipment.collar(player);
@@ -52,6 +57,11 @@ public final class FarmMarket {
     }
     public static int open(ServerPlayerEntity player, VillagerEntity farmer) {
         if (!valid(player, farmer)) return 0;
+        if (FarmVolunteers.needsHandler(player)) {
+            FarmVolunteers.takeIn(player, farmer);
+            starterSeeds(player, farmer);
+            return 0;
+        }
         var opened = player.openHandledScreen(sscextras.screen.DialogueScreenFactory.of(FarmText.text(player, "shop_title"),
                 (syncId, inventory, customer) -> new FarmMerchantScreenHandler(syncId, inventory, farmer)));
         if (opened.isEmpty() || !(player.currentScreenHandler instanceof FarmMerchantScreenHandler)) return 0;
@@ -97,6 +107,7 @@ public final class FarmMarket {
         for (int slot = 0; slot < inventory.size() && left > 0; slot++) if (produce(inventory.getStack(slot))) {
             var taken = inventory.removeStack(slot, left); left -= taken.getCount(); stock.add(taken);
         }
+        FarmStores.depositHarvest(farmer, FarmStorage.data(farmer).farm);
         var data = FarmLabor.account(player); int earned = count / FarmWorkConfig.producePerEmerald();
         if (FarmLabor.accountEligible(player)) FarmLabor.wages(player, data, count);
         else { FarmLabor.credit(player, data, earned); FarmLabor.hint(player, "wages", count, earned); }
@@ -174,7 +185,7 @@ public final class FarmMarket {
                 || seed == Items.WHEAT_SEEDS && !work.starterSeedsGiven
                     && InventoryStorage.space(cart, seed.getDefaultStack(), FarmFields.field(world, farm, 0).plantingSpaces())
                 || FarmPlots.modern(world, farm) && affordableSeedBundles(worker, work) > 0
-                || FarmStores.seedSource(farmer, farm, cart, seed, 1) != null;
+                || FarmStores.hasPlantingStock(farmer, farm, cart, seed);
     }
     /** Called by the reserved supervisor beside the cart, using the same purchases as a player. */
     public static void prepare(LivingEntity worker, VillagerEntity farmer, FarmLaborData work, CartEntity cart, int target) {

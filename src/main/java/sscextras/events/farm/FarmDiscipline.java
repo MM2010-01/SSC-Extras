@@ -26,6 +26,7 @@ public final class FarmDiscipline {
     static boolean trainingEscape(ServerPlayerEntity player, FarmConversionState.Admission admission) {
         var claim = FarmStalls.claim(player);
         boolean outside;
+        if (admission.intakePedestal != null) { clear(player); return false; }
         if (admission.trainingStep == 0) {
             if (claim == null) return false; // The fitting event owns missing/invalid housing cleanup.
             var home = FarmStalls.home(player.getServerWorld(), admission.farm, claim.stall());

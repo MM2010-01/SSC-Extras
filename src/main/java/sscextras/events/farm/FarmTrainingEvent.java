@@ -10,6 +10,8 @@ import sscextras.entities.drakes.*;
 import sscextras.events.*;
 import sscextras.items.trainer.*;
 import sscextras.items.morph.Clawthorn;
+import sscextras.blocks.pedestal.PedestalFitting;
+import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import sscextras.events.drakes.DrakeOutpostOwnership;
 
 /** Physical detention and preparation; anatomy/effects advance through their existing native owners. */
@@ -50,7 +52,8 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
             farmer.swingHand(Hand.MAIN_HAND); FarmConversions.hint(player, "confiscated");
             FarmConversionState.get(player.getServer()).markDirty();
         }
-        if (ready(player)) {
+        int drakeStage = EarthenDrake.stage(player);
+        if (ready(player) && (!admission.permanentDrake || drakeStage == 3)) {
             if (!meal.sizeForGolem(player, farmer, admission)) return;
             // Finished molds leave the body before chamber entry, through the same verified removal API.
             if (!closeEnough()) return;
@@ -63,28 +66,22 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         if (!closeEnough() || sscextras.entities.player.SscTransforms.transforming(player) || player.isUsingItem()) {
             actionTicks = 0; meal.cancel(); return;
         }
-        if (EarthenDrake.stage(player) < 0 && !hasSet()) {
+        if (drakeStage < 0 && !PedestalFitting.fullyFitted(player)) {
             var pieces = TrainingSetKind.DRAKE.pieces();
             VillagerWork.prop(farmer, pieces.get(Math.min(pieces.size() - 1, actionTicks / 20)).item());
             if (++actionTicks % 20 == 0) farmer.swingHand(Hand.MAIN_HAND);
             if (actionTicks < pieces.size() * 20) return;
             actionTicks = 0;
-            var supply = TrainingSetKind.DRAKE.createStacks();
-            // Only fit missing pieces, preserving the player's existing molds and progress.
-            for (int i = 0; i < supply.size(); i++) {
-                var piece = pieces.get(i);
-                if (piece.item().complete(player, piece.location())
-                        || piece.item().equipped(player).stream().anyMatch(w -> w.location().equals(piece.location()))) supply.set(i, ItemStack.EMPTY);
-            }
+            var supply = PedestalFitting.missing(player);
             if (TrainerLoot.equipFromMob(player, TrainingSetKind.DRAKE, supply, FarmStorage.data(farmer)::take))
                 FarmConversions.hint(player, "molds");
             VillagerWork.clearProp(farmer); return;
         }
         if (meal.idle() || meal.sizing()) {
             ItemStack serving;
-            if (EarthenDrake.stage(player) >= 0) {
+            if (drakeStage >= 0) {
                 if (player.getWorld().getTime() < admission.nextCatalyst) { meal.cancel(); return; }
-                serving = new ItemStack(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.CATALYST);
+                serving = new ItemStack(drakeStage == 2 ? RegCustomItem.POWERFUL_CATALYST : RegCustomItem.CATALYST);
             } else if (!player.hasStatusEffect(MorphTraining.MORPHABLE)
                     || player.getStatusEffect(MorphTraining.MORPHABLE).getDuration() <= 80) serving = MorphTraining.potion(Items.POTION);
             else if (Claws.GROWING.canGrow(player) && !player.hasStatusEffect(Claws.GROWING)) serving = Clawthorn.ITEM.getDefaultStack();
@@ -95,10 +92,6 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
             meal.start(farmer, serving);
         }
         meal.tick(player, farmer, admission);
-    }
-    private boolean hasSet() {
-        return TrainingSetKind.DRAKE.pieces().stream().allMatch(piece -> piece.item().complete(player, piece.location())
-                || piece.item().equipped(player).stream().anyMatch(worn -> worn.location().equals(piece.location())));
     }
     private boolean closeEnough() {
         return admission.farm.approachTrainee(farmer, player, .8);

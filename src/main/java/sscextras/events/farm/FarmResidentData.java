@@ -17,6 +17,8 @@ public final class FarmResidentData {
     }
     public FarmSite farm;
     public int room = -1;
+    public BlockPos crateChest;
+    FarmStorage.RoomDelivery delivery;
     public final List<ItemStack> cargo = new ArrayList<>();
     public final List<ItemStack> harvest = new ArrayList<>(), seeds = new ArrayList<>();
     public final FarmMaintenance.Work maintenance = new FarmMaintenance.Work();
@@ -24,6 +26,7 @@ public final class FarmResidentData {
     public void read(NbtCompound tag) {
         farm = tag.contains("Origin") ? new FarmSite(BlockPos.fromLong(tag.getLong("Origin"))) : null;
         room = tag.contains("Room") ? tag.getInt("Room") : -1;
+        crateChest = tag.contains("CrateChest") ? BlockPos.fromLong(tag.getLong("CrateChest")) : null;
         cargo.clear();
         for (var entry : tag.getList("Cargo", NbtElement.COMPOUND_TYPE)) take(ItemStack.fromNbt((NbtCompound)entry));
         readItems(tag, "Harvest", harvest); readItems(tag, "Seeds", seeds);
@@ -32,6 +35,7 @@ public final class FarmResidentData {
         var tag = new NbtCompound();
         if (farm != null) tag.putLong("Origin", farm.origin().asLong());
         tag.putInt("Room", room);
+        if (crateChest != null) tag.putLong("CrateChest", crateChest.asLong());
         var items = new NbtList();
         for (var stack : cargo) if (!stack.isEmpty()) items.add(stack.writeNbt(new NbtCompound()));
         tag.put("Cargo", items); writeItems(tag, "Harvest", harvest); writeItems(tag, "Seeds", seeds); return tag;

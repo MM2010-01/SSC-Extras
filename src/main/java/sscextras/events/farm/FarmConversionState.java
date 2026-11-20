@@ -23,12 +23,18 @@ public final class FarmConversionState extends PersistentState {
         public RegistryKey<World> world = World.OVERWORLD;
         public FarmSite farm;
         public UUID caretaker, body;
+        public UUID drakeModel;
         public boolean confiscated, activated, blinding, service;
+        public boolean permanentDrake;
+        public boolean collecting, housingGolem;
+        public BlockPos intakePedestal;
+        public boolean pedestalTrial;
         public long nextCatalyst;
         public int trainingStep=-1, fittingAction, fittingTicks, petrificationHint;
         public RitualProgress ritual;
         public final List<UUID> attendants = new ArrayList<>();
         NpcEvent run;
+        public boolean switchingCore() { return drakeModel != null && body != null && !activated; }
     }
     public static FarmConversionState get(MinecraftServer server) {
         return server.getOverworld().getPersistentStateManager().getOrCreate(FarmConversionState::read,
@@ -43,13 +49,20 @@ public final class FarmConversionState extends PersistentState {
             var data = new Admission(); data.world = RegistryKey.of(RegistryKeys.WORLD, world);
             data.farm = new FarmSite(BlockPos.fromLong(entry.getLong("Origin")));
             if (entry.containsUuid("Caretaker")) data.caretaker = entry.getUuid("Caretaker");
+            if (entry.containsUuid("DrakeModel")) data.drakeModel = entry.getUuid("DrakeModel");
             if (entry.containsUuid("Body")) data.body = entry.getUuid("Body");
             data.confiscated = entry.getBoolean("Confiscated"); data.activated = entry.getBoolean("Activated");
             data.blinding = entry.getBoolean("Blinding");
             data.service = entry.getBoolean("Service");
+            data.permanentDrake = entry.getBoolean("PermanentDrake");
+            data.collecting = entry.getBoolean("Collecting");
+            data.housingGolem = entry.getBoolean("HousingGolem");
+            if (entry.contains("IntakePedestal", NbtElement.LONG_TYPE))
+                data.intakePedestal = BlockPos.fromLong(entry.getLong("IntakePedestal"));
+            data.pedestalTrial = entry.getBoolean("PedestalTrial");
             data.nextCatalyst = entry.getLong("NextCatalyst");
             data.trainingStep=entry.contains("TrainingStep")?entry.getInt("TrainingStep"):-1;
-            data.fittingAction=Math.max(0,Math.min(8,entry.getInt("FittingAction")));
+            data.fittingAction=Math.max(0,Math.min(FarmFittingEvent.GOGGLES,entry.getInt("FittingAction")));
             data.fittingTicks=Math.max(0,Math.min(data.fittingAction==8?400:60,entry.getInt("FittingTicks")));
             data.petrificationHint = entry.getInt("PetrificationHint");
             if (entry.contains("Ritual")) data.ritual = RitualProgress.read(entry.getCompound("Ritual"));
@@ -83,10 +96,16 @@ public final class FarmConversionState extends PersistentState {
             var entry = new NbtCompound(); entry.putUuid("Player", id);
             entry.putString("World", data.world.getValue().toString()); entry.putLong("Origin", data.farm.origin().asLong());
             if (data.caretaker != null) entry.putUuid("Caretaker", data.caretaker);
+            if (data.drakeModel != null) entry.putUuid("DrakeModel", data.drakeModel);
             if (data.body != null) entry.putUuid("Body", data.body);
             entry.putBoolean("Confiscated", data.confiscated); entry.putBoolean("Activated", data.activated);
             entry.putBoolean("Blinding", data.blinding);
             entry.putBoolean("Service", data.service);
+            if (data.permanentDrake) entry.putBoolean("PermanentDrake", true);
+            if (data.collecting) entry.putBoolean("Collecting", true);
+            if (data.housingGolem) entry.putBoolean("HousingGolem", true);
+            if (data.intakePedestal != null) entry.putLong("IntakePedestal", data.intakePedestal.asLong());
+            if (data.pedestalTrial) entry.putBoolean("PedestalTrial", true);
             entry.putLong("NextCatalyst", data.nextCatalyst);
             entry.putInt("TrainingStep",data.trainingStep);entry.putInt("FittingAction",data.fittingAction);entry.putInt("FittingTicks",data.fittingTicks);
             if (data.petrificationHint > 0) entry.putInt("PetrificationHint", data.petrificationHint);

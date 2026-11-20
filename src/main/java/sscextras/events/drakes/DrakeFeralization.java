@@ -62,6 +62,13 @@ public final class DrakeFeralization {
     public static boolean restricted(PlayerEntity player) { return PlayerMind.feral(player) && !player.isCreative() && !player.isSpectator(); }
     public static boolean wantsHeldFood(PlayerEntity player) { return restricted(player) && player.canConsume(false); }
     public static boolean controlled(PlayerEntity player) { return PlayerControl.active(player); }
+    /** Only the free-roaming animal brain may hand its subject to a farm handler. */
+    public static boolean canYieldToHandler(ServerPlayerEntity player) {
+        return !controlled(player) || PlayerControl.owns(player, FERAL_CONTROL);
+    }
+    public static void yieldToHandler(ServerPlayerEntity player) {
+        PlayerControl.stop(player, FERAL_CONTROL);
+    }
 
     public static boolean forcedQuadruped(PlayerEntity player) {
         return sscextras.entities.player.PlayerStance.genericQuadruped(player);
@@ -200,7 +207,8 @@ public final class DrakeFeralization {
         // Golem drones use the farm's existing work controller and Clarity, never the animal fallback.
         return mindRestricted(player) && !sscextras.entities.golem.DrakeGolem.is(player) && PlayerControl.available(player) && (claim == null || !claim.awaitingRespawn)
                 && !player.isSleeping() && !player.hasVehicle() && !player.hasPassengers()
-                && !DrakeSoulbinding.ritualActive(player) && !(DrakeLeashing.holder(player) instanceof net.minecraft.entity.LivingEntity);
+                && !DrakeSoulbinding.ritualActive(player) && !(DrakeLeashing.holder(player) instanceof net.minecraft.entity.LivingEntity)
+                && !sscextras.events.farm.FarmConversions.guiding(player);
     }
 
     public static void begin(ServerPlayerEntity player, int ticks) {

@@ -21,6 +21,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.*;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.*;
+import net.minecraft.util.shape.VoxelShape;
 import net.minecraft.world.*;
 import sscextras.entities.drakes.DrakeRiding;
 
@@ -185,6 +186,12 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
     @Override public boolean canHit() { return !isRemoved(); }
     @Override public boolean isCollidable() { return isAlive(); }
     @Override public boolean isPushable() { return false; }
+    /** Block shapes supplied by the native movement solver are in world coordinates. */
+    public boolean blocksMovement(VoxelShape shape) {
+        var bounds = shape.getBoundingBox();
+        return bounds.getXLength() > .5 || bounds.getZLength() > .5
+                || bounds.getYLength() > .75 || bounds.maxY > getY() + .75;
+    }
     @Override public boolean collidesWith(Entity other) {
         return other!=hauler() && !hasPassengerDeep(other) && (other.isCollidable() || other.isPushable()) && !isConnectedThroughVehicle(other);
     }

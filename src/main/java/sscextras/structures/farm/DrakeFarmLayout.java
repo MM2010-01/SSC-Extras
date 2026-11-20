@@ -6,7 +6,7 @@ import net.minecraft.util.math.BlockPos;
 public final class DrakeFarmLayout {
     private DrakeFarmLayout() { }
     public static final int WIDTH = 194, HEIGHT = 31, DEPTH = 176;
-    public static final int VERSION = 5, PLOT_SIZE = 24;
+    public static final int VERSION = 6, CORELESS_STALL = 6, PLOT_SIZE = 24;
     public static final BlockPos FARMHOUSE_DOOR = new BlockPos(171, 3, 22);
     // Imported community house: ground rooms/doorway, south room and upper floors; excludes yards and porches.
     public static final net.minecraft.util.math.Box[] FARMHOUSE_INTERIORS = {

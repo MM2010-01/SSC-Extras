@@ -63,6 +63,19 @@ public final class StatueCrates {
                 || RuneboundGuardian.state(player).detached || sscextras.events.drakes.DrakeSoulbinding.ritualActive(player))) return fail(actor, "busy");
         var data = StatueWorldState.get(actor.getServer());
         if (target instanceof PlayerEntity && data.player(target.getUuid()) != null) return fail(actor, "busy");
+        if (!store(actor, target, stack, data)) return fail(actor, "unsupported");
+        actor.getInventory().markDirty();
+        return ActionResult.SUCCESS;
+    }
+    /** Pack a nearby, empty vessel in the crate physically held by its NPC handler. */
+    public static boolean packShell(net.minecraft.entity.mob.MobEntity actor, GuardianShellEntity shell, Hand hand) {
+        var stack = actor.getStackInHand(hand);
+        return actor.getWorld() instanceof ServerWorld world && shell.getWorld() == world && actor.isAlive()
+                && stack.isOf(ITEM) && stack.getCount() == 1 && id(stack) == null && shell.core.isEmpty()
+                && StatueBodies.packable(shell) && actor.squaredDistanceTo(shell) <= 9 && actor.canSee(shell)
+                && store(actor, shell, stack, StatueWorldState.get(world.getServer()));
+    }
+    private static boolean store(LivingEntity actor, LivingEntity target, ItemStack stack, StatueWorldState data) {
         var o = new StatueWorldState.Occupant();
         o.id = UUID.randomUUID(); o.entity = target.getUuid(); o.player = target instanceof ServerPlayerEntity;
         o.name = target.getName().getString(); o.width = target.getWidth(); o.height = target.getHeight();
@@ -71,7 +84,7 @@ public final class StatueCrates {
         if (target instanceof ServerPlayerEntity player) {
             o.mode = player.interactionManager.getGameMode().getName();
             player.clearActiveItem(); player.closeHandledScreen(); sscextras.entities.player.PlayerControl.clear(player);
-        } else if (!target.saveNbt(o.body)) return fail(actor, "unsupported");
+        } else if (!target.saveNbt(o.body)) return false;
         // The physical lead is returned on capture; do not resurrect its old attachment on unpacking.
         o.body.remove("Leash");
         data.add(o);
@@ -83,8 +96,8 @@ public final class StatueCrates {
             if (target instanceof net.minecraft.entity.mob.MobEntity mob && mob.isLeashed()) mob.detachLeash(true, true);
             target.discard();
         }
-        actor.getInventory().markDirty(); sound(actor.getServerWorld(), target.getPos(), true);
-        return ActionResult.SUCCESS;
+        sound((ServerWorld)actor.getWorld(), target.getPos(), true);
+        return true;
     }
     public static ActionResult place(ItemUsageContext context) {
         if (!(context.getWorld() instanceof ServerWorld world)) return id(context.getStack()) == null ? ActionResult.PASS : ActionResult.SUCCESS;

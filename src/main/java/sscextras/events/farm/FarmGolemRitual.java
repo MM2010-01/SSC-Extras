@@ -2,7 +2,6 @@ package sscextras.events.farm;
 
 import java.util.*;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.*;
 import net.minecraft.particle.ParticleTypes;
@@ -301,10 +300,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         TransformManager.immediatelyTransform(player, DrakeGolem.FORM);
         DrakeGolemBody.get(player).appearance(false, false, false);
         var bearer = workers.get(0);
-        var vessel = GuardianCores.sealForRitual(player, facing, core -> {
-            VillagerWork.clearProp(bearer); bearer.equipStack(EquipmentSlot.MAINHAND, core);
-            bearer.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2); GuardianCores.observe(core, bearer, "entity");
-        });
+        var vessel = GuardianCores.sealForRitual(player, facing, core -> FarmCoreBearer.hold(bearer, core));
         if (vessel == null) { failed = true; return false; }
         data.body = vessel.getUuid(); vessel.work(100); vessel.energy = DrakeGolemBody.ENERGY_CAPACITY;
         vessel.setHealth(vessel.getMaxHealth()); return true;
@@ -313,32 +309,10 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         return data.body != null && world.getEntity(data.body) instanceof GuardianShellEntity shell && shell.isAlive() ? shell : null;
     }
     private boolean coreReady() {
-        var id = RuneboundGuardian.state(player).coreId;
-        return id != null && Objects.equals(id, GuardianCores.id(workers.get(0).getMainHandStack()));
+        return FarmCoreBearer.ready(player, workers.get(0));
     }
     private boolean recoverCore() {
-        if (coreReady()) return true;
-        var record = GuardianCores.record(player); if (record == null || record.destroyed || record.holder == null) return false;
-        var holder = world.getEntity(record.holder);
-        if (holder instanceof VillagerEntity bearer && bearer.isAlive()
-                && data.farm.equals(FarmStorage.data(bearer).farm)
-                && (owns(bearer.getUuid()) || DrakeOutpostOwnership.get(player.getServer()).assignments().owner(bearer.getUuid()) == null)
-                && Objects.equals(record.id, GuardianCores.id(bearer.getMainHandStack()))) {
-            var guide = workers.get(0);
-            if (guide.squaredDistanceTo(bearer) > 4) { VillagerWork.walk(guide, bearer.getPos(), .8, true); return false; }
-            VillagerWork.clearProp(guide);
-            if (!guide.getMainHandStack().isEmpty()) return false;
-            var core = bearer.getMainHandStack(); bearer.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-            guide.equipStack(EquipmentSlot.MAINHAND, core); guide.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
-            GuardianCores.observe(core, guide, "entity"); return true;
-        }
-        if (!(holder instanceof ItemEntity item) || !Objects.equals(record.id, GuardianCores.id(item.getStack()))) return false;
-        var guide = workers.get(0);
-        if (guide.squaredDistanceTo(item) > 4) { VillagerWork.walk(guide, item.getPos(), .8, true); return false; }
-        VillagerWork.clearProp(guide); if (!guide.getMainHandStack().isEmpty()) return false;
-        var core = item.getStack(); item.setStack(ItemStack.EMPTY); item.discard();
-        guide.equipStack(EquipmentSlot.MAINHAND, core); guide.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
-        GuardianCores.observe(core, guide, "entity"); return true;
+        return FarmCoreBearer.recover(player, workers.get(0), data.farm, this);
     }
     private boolean activate() {
         if (!data.activated) {

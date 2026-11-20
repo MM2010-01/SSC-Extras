@@ -101,6 +101,7 @@ public final class FarmProtection {
         // Query the world's player list directly; Connector's spatial index can lag player moves/resizing.
         for (var player : world.getPlayers(
                 p -> (farm.insideFarmhouse(p.getPos()) || MoldedDrake.active(p) && farm.contains(p.getBlockPos())
+                        && !(p.currentScreenHandler instanceof sscextras.screen.FarmMerchantScreenHandler)
                         && !FarmConversionState.get(p.getServer()).admissions.containsKey(p.getUuid())) && captureEligible(p)
                     && (EarthenDrake.stage(p) >= 0 || MoldedDrake.active(p) || sscextras.entities.golem.DrakeGolem.is(p))
                     && (FarmEquipment.collar(p) == null || farm.equals(FarmEquipment.collar(p).farm()))
@@ -115,9 +116,12 @@ public final class FarmProtection {
     }
     public static void delivered(GuardianShellEntity guard, ServerPlayerEntity player) {
         if (!(guard.getWorld() instanceof ServerWorld world) || guard.farm() == null) return;
-        FarmDiscipline.clear(player);
         FarmConversions.delivered(player, guard.farm());
-        for (var other : world.getEntitiesByClass(GuardianShellEntity.class, guard.farm().area().expand(32),
-                g -> guard.farm().equals(g.farm()))) other.clearOffender(player.getUuid());
+        clearAlert(player, guard.farm());
+    }
+    static void clearAlert(ServerPlayerEntity player, FarmSite farm) {
+        FarmDiscipline.clear(player);
+        for (var guard : player.getServerWorld().getEntitiesByClass(GuardianShellEntity.class, farm.area().expand(32),
+                g -> farm.equals(g.farm()))) guard.clearOffender(player.getUuid());
     }
 }

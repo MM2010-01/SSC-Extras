@@ -43,7 +43,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
     public static final int FRUIT_TRAVEL_TICKS = FEED_TICKS - 20, LIQUID_TRAVEL_TICKS = DOSE_TICKS - 20;
     public static final net.minecraft.util.Identifier CONTROL = DrakeGolem.id("cursed_pedestal");
     private UUID captive, caretaker;
-    private boolean praised;
+    private boolean praised, volunteerTrial;
     private int action, actionTicks;
     private Session session;
 
@@ -60,11 +60,19 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
         return missing.stream().allMatch(ItemStack::isEmpty) || TrainerLoot.canEquipFromMob(player, TrainingSetKind.DRAKE, missing);
     }
     public boolean capture(ServerPlayerEntity player) {
+        return capture(player, null);
+    }
+    /** The farmer hands off a physically escorted volunteer after releasing the lead and slab reservation. */
+    public boolean captureVolunteer(ServerPlayerEntity player, UUID guide) {
+        return guide != null && PlayerMind.enabled(player) && capture(player, guide);
+    }
+    private boolean capture(ServerPlayerEntity player, UUID guide) {
         if (!(world instanceof ServerWorld) || captive != null || !eligible(player)
                 || DrakePedestal.restPosition(player, pos) == null) return false;
         var next = new Session(player);
         if (!next.start()) { next.finish(); return false; }
-        captive = player.getUuid(); action = actionTicks = 0; session = next; markDirty();
+        captive = player.getUuid(); caretaker = guide; volunteerTrial = guide != null;
+        action = actionTicks = 0; session = next; markDirty();
         hint(player, "capture"); sound(SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE, .65f);
         return true;
     }
@@ -73,7 +81,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
         var player = server.getServer().getPlayerManager().getPlayer(captive);
         if (player == null || player.isDisconnected()) { suspend(); return; }
         if (!player.isAlive() || player.isCreative() || player.isSpectator() || player.getWorld() != world
-                || !Stretchers.originalBody(player) || !DrakePedestal.intact(world, pos)
+                || !Stretchers.originalBody(player) || !DrakePedestal.intact(world, pos) || volunteerTrial && !PlayerMind.enabled(player)
                 || player.squaredDistanceTo(DrakePedestal.position(pos, getCachedState())) > 9) { release(); return; }
         if (session != null && session.player != player) suspend();
         if (session == null) {
@@ -87,6 +95,12 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
             if (SizePotion.changing(player)) return;
             var dose = SizePotion.towardHeight(player, DrakeGolemBody.HEIGHT);
             if (dose == null) {
+                // The experimental offer promises a Drone. The worn visor owns the actual INT loss.
+                if (volunteerTrial && PlayerMind.points(player) > 0) {
+                    if (!HypnoGoggles.stacks(player).stream().anyMatch(stack -> stack.isOf(HypnoGoggles.CURSED))
+                            && !HypnoGoggles.CURSED.forceFit(player)) release();
+                    return;
+                }
                 var farm = session.farm;
                 var guide = caretaker;
                 hint(player, "released");
@@ -147,13 +161,14 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
         player.sendMessage(Text.translatable("message.ssc-extras.cursed_pedestal." + key), false);
     }
     private void suspend() { if (session != null) session.finish(); session = null; }
-    public void release() { suspend(); captive = caretaker = null; praised = false; action = actionTicks = 0; markDirty(); }
+    public void release() { suspend(); captive = caretaker = null; praised = volunteerTrial = false; action = actionTicks = 0; markDirty(); }
     @Override public void markRemoved() { suspend(); super.markRemoved(); }
     @Override protected void writeNbt(NbtCompound tag) {
         super.writeNbt(tag);
         if (captive != null) tag.putUuid("Captive", captive);
         if (caretaker != null) tag.putUuid("Caretaker", caretaker);
         if (praised) tag.putBoolean("Praised", true);
+        if (volunteerTrial) tag.putBoolean("VolunteerTrial", true);
         tag.putInt("Action", action); tag.putInt("ActionTicks", actionTicks);
     }
     @Override public void readNbt(NbtCompound tag) {
@@ -161,6 +176,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
         captive = tag.containsUuid("Captive") ? tag.getUuid("Captive") : null;
         caretaker = tag.containsUuid("Caretaker") ? tag.getUuid("Caretaker") : null;
         praised = tag.getBoolean("Praised");
+        volunteerTrial = tag.getBoolean("VolunteerTrial");
         action = Math.max(0, Math.min(SHRINK, tag.getInt("Action")));
         actionTicks = Math.max(0, Math.min(FEED_TICKS, tag.getInt("ActionTicks")));
     }

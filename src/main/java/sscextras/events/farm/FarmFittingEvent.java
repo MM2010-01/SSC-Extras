@@ -10,17 +10,23 @@ import sscextras.entities.drakes.*;
 import sscextras.events.*;
 import sscextras.blocks.pedestal.DrakePedestal;
 import sscextras.blocks.pedestal.PedestalFitting;
+import sscextras.blocks.pedestal.CursedPedestalBlockEntity;
 import sscextras.entities.player.*;
 import sscextras.events.rituals.RitualView;
 import sscextras.items.trainer.*;
 import sscextras.entities.player.bodymorph.*;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.items.morph.Stretchers;
+import sscextras.items.goggles.HypnoGoggles;
 import sscextras.structures.farm.FarmSite;
 import sscextras.entities.player.training.TrainerMorphs;
 import sscextras.events.drakes.DrakeLeashing;
 import sscextras.events.drakes.DrakeOutpostOwnership;
 import sscextras.structures.farm.FarmStalls;
+import sscextras.entities.guardian.GuardianCores;
+import sscextras.entities.guardian.GuardianShellEntity;
+import sscextras.entities.guardian.RuneboundGuardian;
+import sscextras.items.statue.StatueCrates;
 
 /** Sequential physical fitting on the claimed slab, followed by a native guided walk into detention. */
 public final class FarmFittingEvent extends AssignedNpcEvent {
@@ -31,19 +37,42 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
     private PedestalFitting fitting;
     private LeashEscortEvent escort;
     private BlockPos pen;
-    private boolean penGatesOpen, cancelled, leavingPen;
+    private boolean penGatesOpen, admissionEnded, leavingPen, atIntake;
+    static final int GOGGLES = 9; // Saved actions 7 and 8 are the potion and settling hold.
+    private static final LeashEscortEvent.Template FARM_WALK = new LeashEscortEvent.Template(
+            3, LeashEscortEvent.Template.STANDARD.pathInterval(), LeashEscortEvent.Template.STANDARD.timeout());
     private static final int SETTLING_TICKS=20*20;
     public FarmFittingEvent(ServerPlayerEntity player,FarmConversionState.Admission data){this.player=player;this.data=data;}
-    boolean cancelled(){return cancelled;}
-    private void cancel(){cancelled=true;FarmConversions.hint(player,"escort_blocked");finish();}
+    boolean admissionEnded(){return admissionEnded;}
+    private void cancel(){admissionEnded=true;FarmConversions.hint(player,"escort_blocked");finish();}
+    boolean acceptVolunteer(VillagerEntity guide) {
+        var table = DrakeOutpostOwnership.get(player.getServer()).assignments();
+        var participants = new ArrayList<>(List.of(player.getUuid(), guide.getUuid()));
+        var home = data.intakePedestal;
+        if (home != null) participants.add(GuardianPedestal.reservation(player.getServerWorld(), home));
+        if (data.drakeModel != null) participants.add(data.drakeModel);
+        if (!reserve(table, participants)) return false;
+        if (home == null && !reservePen()) return false;
+        if (home != null && !data.pedestalTrial && data.drakeModel == null && !data.housingGolem && !FarmStalls.assign(player, data.farm, home)) return false;
+        farmer = guide;
+        return true;
+    }
     public void tick(){
-        var claim=FarmStalls.claim(player);var world=player.getServerWorld();
-        if(claim==null||!claim.farm().equals(data.farm)||!claim.world().equals(world.getRegistryKey())){cancel();return;}
-        var home=FarmStalls.home(world,data.farm,claim.stall());
-        if(!world.isChunkLoaded(home)||!DrakePedestal.intact(world,home)){cancel();return;}
+        var world=player.getServerWorld();
+        var claim=FarmStalls.claim(player);
+        var home=data.intakePedestal;
+        if(home==null && (data.trainingStep!=1 || data.confiscated) && claim!=null && claim.farm().equals(data.farm) && claim.world().equals(world.getRegistryKey()))
+            home=FarmStalls.home(world,data.farm,claim.stall());
+        if (home == null && data.trainingStep != 1
+                || home != null && (!world.isChunkLoaded(home) || !DrakePedestal.intact(world, home))) { cancel(); return; }
         var table=DrakeOutpostOwnership.get(player.getServer()).assignments();
-        if(!reserve(table,List.of(player.getUuid(),GuardianPedestal.reservation(world,home))))return;
+        if(!reserve(table,home==null?List.of(player.getUuid()):List.of(player.getUuid(),GuardianPedestal.reservation(world,home))))return;
+        if (data.drakeModel != null && !reserve(table, List.of(data.drakeModel))) return;
+        if (data.drakeModel != null && data.body != null && !reserve(table, List.of(data.body))) return;
         if(!worker()){releaseHold();pause();return;}
+        if (data.drakeModel != null) { switchModel(home); return; }
+        if (data.housingGolem) { houseGolem(home); return; }
+        if(data.intakePedestal!=null){intake(home);return;}
         if(data.trainingStep==1){escort(home);return;}
         if(data.trainingStep==0){
             var center=DrakePedestal.position(home,world.getBlockState(home));
@@ -54,6 +83,10 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
             if(starting)FarmConversions.hint(player,"pedestal_hold");
         }
         if(fitting==null||!fitting.extended())return;
+        while (PedestalFitting.present(player, data.fittingAction)) {
+            advancePiece();
+            dirty();
+        }
         var facing=world.getBlockState(home).get(DrakePedestal.FACING);
         var forward=new Vec3d(facing.getOffsetX(),0,facing.getOffsetZ());
         var side=new Vec3d(-forward.z,0,forward.x);
@@ -74,6 +107,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         farmer.getNavigation().stop();farmer.getLookControl().lookAt(player.getX()+forward.x*reach,player.getY()+.5,player.getZ()+forward.z*reach);
         if(!data.confiscated){FarmStorage.confiscate(player,farmer);data.confiscated=true;FarmConversions.hint(player,"confiscated");}
         if(EarthenDrake.stage(player)>=0){releaseToEscort();return;}
+        if(data.fittingAction==GOGGLES){fitGoggles();return;}
         if(data.fittingAction>=7){settle();return;}
         int index=PedestalFitting.pieceIndex(data.fittingAction);
         var piece=TrainingSetKind.DRAKE.pieces().get(index);
@@ -89,7 +123,26 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
                 if (data.fittingAction == 1 || data.fittingAction == 3) FarmConversions.hint(player,"fitting_"+(data.fittingAction-1));
                 FarmConversions.hint(player,"fitting_"+data.fittingAction);
             }
-            data.fittingAction++;data.fittingTicks=0;
+            advancePiece();
+        }
+        dirty();
+    }
+    private void advancePiece() {
+        data.fittingTicks = 0;
+        if (++data.fittingAction == 7 && needsGoggles()) data.fittingAction = GOGGLES;
+    }
+    private boolean needsGoggles() {
+        return MentalProgression.eligible(player) && PlayerMind.effectiveInt(player).permits(IntLevel.SUB_PAR);
+    }
+    private void fitGoggles() {
+        if (data.fittingTicks == 0) FarmConversions.hint(player, "fitting_smart");
+        VillagerWork.prop(farmer, HypnoGoggles.NORMAL);
+        if (++data.fittingTicks % 20 == 0) farmer.swingHand(Hand.MAIN_HAND);
+        if (data.fittingTicks >= 60) {
+            boolean fitted = HypnoGoggles.NORMAL.forceFit(player, HypnoGoggles.Preset.SIMPLE, FarmStorage.data(farmer)::take);
+            FarmConversions.hint(player, fitted ? "fitting_simple" : "fitting_visor_blocked");
+            data.fittingAction = 7;
+            data.fittingTicks = 0;
         }
         dirty();
     }
@@ -119,16 +172,206 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         data.trainingStep=1;releaseHold();VillagerWork.clearProp(farmer);FarmConversions.hint(player,"fitting_done");dirty();
     }
     private boolean worker(){
-        if(farmer!=null&&(!farmer.isAlive()||farmer.isRemoved()||farmer.getWorld()!=player.getWorld())){
+        if(farmer!=null&&(!farmer.isAlive()||farmer.isRemoved()||farmer.getWorld()!=player.getWorld()||farmer.getCustomer()!=null)){
             releaseHold();
             VillagerWork.releaseWorker(farmer);releaseParticipant(farmer.getUuid());farmer=null;
         }
         if(farmer==null){
             var candidates=FarmConversions.residents(player.getServerWorld(),data.farm);
             candidates.sort(Comparator.comparingDouble(v->v.getUuid().equals(data.caretaker)?-1:v.squaredDistanceTo(player)));
-            for(var candidate:candidates)if(reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),List.of(candidate.getUuid()))){farmer=candidate;data.caretaker=farmer.getUuid();dirty();break;}
+            var assignments = DrakeOutpostOwnership.get(player.getServer()).assignments();
+            for (var candidate : candidates) {
+                if (data.drakeModel != null && data.body != null && !FarmStorage.canCarryBody(candidate)) continue;
+                boolean freeHand = data.drakeModel == null ? VillagerWork.canCarryProp(candidate)
+                        : FarmGolemRitual.handAvailable(candidate, player);
+                if (freeHand && reserve(assignments, List.of(candidate.getUuid()))) {
+                    farmer = candidate;
+                    data.caretaker = farmer.getUuid();
+                    dirty();
+                    break;
+                }
+            }
         }
         if(farmer==null)return false;resume();farmer.addCommandTag("ssc_extras_guardian_worker");farmer.wakeUp();return true;
+    }
+    private void intake(BlockPos home) {
+        var world = player.getServerWorld();
+        var state = world.getBlockState(home);
+        if (!Stretchers.originalBody(player) || data.pedestalTrial != (world.getBlockEntity(home) instanceof CursedPedestalBlockEntity)
+                || data.pedestalTrial && !PlayerMind.enabled(player)) { cancel(); return; }
+        var center = DrakePedestal.position(home, state);
+        var facing = state.get(DrakePedestal.FACING);
+        var forward = new Vec3d(facing.getOffsetX(), 0, facing.getOffsetZ());
+        if (atIntake && player.squaredDistanceTo(center) > 4) atIntake = false;
+        if (!atIntake) {
+            if (!lead(center)) return;
+            if (!enterBay(home, facing)) return;
+            if (!home.equals(DrakePedestal.beneath(player)) || player.squaredDistanceTo(center) > 4) {
+                escort.approach(center.subtract(forward.multiply(1.2)), .85, false);
+                return;
+            }
+            atIntake = true;
+            releaseHold();
+        }
+        var room = DrakePedestal.clearance(home, state);
+        if (farmer.getBoundingBox().intersects(room)) {
+            var stand = VillagerWork.safeStation(farmer, center.add(forward.multiply(2.5)), box -> !box.intersects(room));
+            if (stand == null) { cancel(); return; }
+            VillagerWork.walk(farmer, stand, .85, VillagerWork.Recovery.NONE);
+            return;
+        }
+        if (DrakePedestal.restPosition(player, home) == null || !FarmStalls.vacant(player, data.farm, home, this)) { cancel(); return; }
+        if (data.pedestalTrial) {
+            var station = (CursedPedestalBlockEntity)world.getBlockEntity(home);
+            var caretaker = farmer.getUuid();
+            admissionEnded = true;
+            finish(); // The block acquires both reservations on this same server tick.
+            if (!station.captureVolunteer(player, caretaker)) FarmConversions.hint(player, "escort_blocked");
+        } else {
+            data.intakePedestal = null;
+            VillagerWork.clearProp(farmer);
+            dirty();
+        }
+    }
+    private void houseGolem(BlockPos home) {
+        if (!sscextras.entities.golem.DrakeGolem.is(player)) { cancel(); return; }
+        if (!data.farm.contains(player.getBlockPos())) {
+            var destination = DrakePedestal.position(home, player.getWorld().getBlockState(home));
+            if (lead(destination)) escort.approach(destination, .85, false);
+            return;
+        }
+        if (!data.farm.approachTrainee(farmer, player, .85)) return;
+        releaseHold();
+        if (!FarmVolunteers.enrollGolem(player, farmer, home)) return;
+        admissionEnded = true;
+        finish();
+    }
+    private boolean enterBay(BlockPos home, Direction facing) {
+        var world = player.getServerWorld();
+        for (var gate : FarmStalls.exitGates(world, home)) {
+            if (!world.getBlockState(gate).get(net.minecraft.block.FenceGateBlock.OPEN) && !VillagerWork.openGate(farmer, gate)) {
+                escort.move(Vec3d.ofBottomCenter(gate.offset(facing)), .85, false);
+                return false;
+            }
+        }
+        return true;
+    }
+    private void switchModel(BlockPos home) {
+        var world = player.getServerWorld();
+        if (!data.activated) {
+            if (!(world.getEntity(data.drakeModel) instanceof GuardianShellEntity model) || !FarmStalls.emptyModel(model)
+                    || !DrakePedestal.clearance(home, world.getBlockState(home)).intersects(model.getBoundingBox())
+                    || !FarmStalls.vacant(player, data.farm, home, this)) { cancelSwitch(); return; }
+            if (data.body == null) { chiselModel(home, model); return; }
+            if (!RuneboundGuardian.state(player).detached) { cancel(); return; }
+            if (!(world.getEntity(data.body) instanceof GuardianShellEntity old) || !old.core.isEmpty()
+                    || !sscextras.entities.petrification.StatueBodies.packable(old)) { cancel(); return; }
+            if (!FarmCoreBearer.recover(player, farmer, data.farm, this)) {
+                var core = GuardianCores.record(player);
+                var holder = core == null || core.holder == null ? null : world.getEntity(core.holder);
+                // A cube taken outside farm custody returns to the ordinary soul-recovery system.
+                if (core == null || core.destroyed || core.holder == null || !data.world.equals(core.world)
+                        || !data.farm.pursuitRange(Vec3d.ofCenter(core.pos))
+                        || holder != null && !(holder instanceof net.minecraft.entity.ItemEntity)
+                            && !(holder instanceof VillagerEntity v && data.farm.equals(FarmStorage.data(v).farm))) cancel();
+                return;
+            }
+            if (farmer.squaredDistanceTo(model) > 9 || !farmer.canSee(model)) {
+                VillagerWork.walk(farmer, model.getPos(), .85, true); return;
+            }
+            farmer.getNavigation().stop();
+            farmer.getLookControl().lookAt(model);
+            if (++data.fittingTicks < 20) return;
+            farmer.swingHand(Hand.MAIN_HAND);
+            if (!GuardianCores.occupy(player, model, farmer.getMainHandStack())) { cancelSwitch(); return; }
+            farmer.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+            GuardianCores.designateDrake(player);
+            data.activated = true;
+            dirty();
+        }
+        if (data.body != null && !crateGuardian()) return;
+        if (!FarmVolunteers.enrollGolem(player, farmer, home)) return;
+        FarmConversions.hint(player, "model_switched");
+        admissionEnded = true;
+        finish();
+    }
+    private void chiselModel(BlockPos home, GuardianShellEntity model) {
+        if (RuneboundGuardian.stage(player) != 3 || !GuardianCores.canExtract(player) || !FarmStorage.canStoreBody(farmer)) { cancel(); return; }
+        if (farmer.squaredDistanceTo(model) > 9 || farmer.squaredDistanceTo(player) > 6.25
+                || !farmer.canSee(model) || !farmer.canSee(player)) {
+            var facing = player.getWorld().getBlockState(home).get(DrakePedestal.FACING);
+            var stand = model.getPos().add(facing.getOffsetX() * 1.7, 0, facing.getOffsetZ() * 1.7);
+            if (lead(stand) && enterBay(home, facing)) escort.approach(stand, .85, false);
+            data.fittingTicks = 0;
+            return;
+        }
+        releaseHold();
+        farmer.getNavigation().stop();
+        farmer.getLookControl().lookAt(player);
+        VillagerWork.prop(farmer, GuardianCores.CHISEL);
+        if (!farmer.getMainHandStack().isOf(GuardianCores.CHISEL)) { data.fittingTicks = 0; return; }
+        if (data.fittingTicks++ == 0) FarmConversions.hint(player, "model_chisel");
+        if (data.fittingTicks < 20) return;
+        farmer.swingHand(Hand.MAIN_HAND);
+        var old = GuardianCores.extract(player, cube -> FarmCoreBearer.hold(farmer, cube));
+        if (old == null) { cancel(); return; }
+        data.body = old.getUuid();
+        data.fittingTicks = 0;
+        dirty();
+    }
+    private void cancelSwitch() {
+        if (data.body != null && !data.activated && FarmCoreBearer.ready(player,farmer)
+                && player.getServerWorld().getEntity(data.body) instanceof GuardianShellEntity old
+                && old.isAlive() && farmer.squaredDistanceTo(old) <= 9 && farmer.canSee(old)
+                && GuardianCores.occupy(player, old, farmer.getMainHandStack())) {
+            farmer.setStackInHand(Hand.MAIN_HAND, ItemStack.EMPTY);
+        }
+        cancel();
+    }
+    private boolean crateGuardian() {
+        if (!(player.getServerWorld().getEntity(data.body) instanceof GuardianShellEntity old)) return false;
+        if ((farmer.squaredDistanceTo(old) > 9 || !farmer.canSee(old)) && !data.farm.approachTrainee(farmer, old, .85)) return false;
+        if (!FarmStorage.canCarryBody(farmer)) return false;
+        if (farmer.getOffHandStack().isEmpty()) farmer.setStackInHand(Hand.OFF_HAND, StatueCrates.ITEM.getDefaultStack());
+        if (!StatueCrates.packShell(farmer, old, Hand.OFF_HAND)) return false;
+        farmer.swingHand(Hand.OFF_HAND);
+        farmer.setEquipmentDropChance(net.minecraft.entity.EquipmentSlot.OFFHAND, 2);
+        FarmStorage.data(farmer).crateChest = FarmStorage.bedroom(farmer);
+        data.body = null;
+        dirty();
+        return true;
+    }
+    private boolean reservePen() {
+        var world=player.getServerWorld();
+        if (pen!=null && data.farm.waitingClear(world,pen,player,this)) return true;
+        if (pen!=null) {
+            releaseHold();
+            releaseParticipant(GuardianPedestal.reservation(world,pen));
+            pen=null;
+        }
+        var places=data.farm.waitingPlaces();
+        places.sort(Comparator.comparingDouble(pos->Vec3d.ofBottomCenter(pos).squaredDistanceTo(data.farm.waitingApproach())));
+        for(var pos:places)if(data.farm.waitingClear(world,pos,player,this)
+                &&reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),List.of(GuardianPedestal.reservation(world,pos)))){
+            pen=pos;
+            return true;
+        }
+        return false;
+    }
+    private boolean lead(Vec3d target) {
+        if (escort == null) {
+            if(!data.farm.approachTrainee(farmer,player,.8)) return false;
+            if (!DrakeLeashing.attachEscort(player,farmer,this)) return false;
+            escort=LeashEscortEvent.start(farmer,player,target,FARM_WALK,this);
+            if(escort==null){releaseHold();return false;}
+            FarmConversions.hint(player,"escort_leashed");
+        }
+        if (!escort.valid()) { cancel(); return false; }
+        VillagerWork.prop(farmer,Items.LEAD);
+        if (DrakeLeashing.recoveryDestination(player,farmer)!=null) {
+            FarmConversions.hint(player,"escort_wait");escort.move(null,.8,false);return false;
+        }
+        return true;
     }
     private void escort(BlockPos home){
         if (leavingPen || FarmConversions.detained(player,data.farm)
@@ -139,27 +382,10 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
             data.trainingStep=2;FarmConversions.hint(player,"mud_training");dirty();finish();return;
         }
         var world=player.getServerWorld();
-        if(pen==null||!data.farm.waitingClear(world,pen,player,this)){
-            releaseHold();if(pen!=null)releaseParticipant(GuardianPedestal.reservation(world,pen));pen=null;
-            var places=data.farm.waitingPlaces();places.sort(Comparator.comparingDouble(pos->Vec3d.ofBottomCenter(pos).squaredDistanceTo(data.farm.waitingApproach())));
-            for(var pos:places)if(data.farm.waitingClear(world,pos,player,this)
-                    &&reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),List.of(GuardianPedestal.reservation(world,pos)))){pen=pos;break;}
-            if(pen==null)return;
-        }
+        if(!reservePen())return;
         var target=FarmSite.waitingPosition(world,pen);
-        if (escort == null) {
-            if(farmer.squaredDistanceTo(player)>4||!farmer.canSee(player)){VillagerWork.walk(farmer,player.getPos(),.8,true);return;}
-            if (!DrakeLeashing.attachEscort(player,farmer,this)) return;
-            escort=LeashEscortEvent.start(farmer,player,target,this);
-            if(escort==null){releaseHold();return;}
-            FarmConversions.hint(player,"escort_leashed");
-        }
-        if (!escort.valid()) { cancel(); return; }
-        VillagerWork.prop(farmer,Items.LEAD);
-        if (DrakeLeashing.recoveryDestination(player,farmer)!=null) {
-            FarmConversions.hint(player,"escort_wait");escort.move(null,.8,false);return;
-        }
-        for(var gate:FarmStalls.exitGates(world,home))if(!world.getBlockState(gate).get(net.minecraft.block.FenceGateBlock.OPEN)){
+        if(!lead(target))return;
+        if(home!=null)for(var gate:FarmStalls.exitGates(world,home))if(!world.getBlockState(gate).get(net.minecraft.block.FenceGateBlock.OPEN)){
             if(!VillagerWork.openGate(farmer,gate)){
                 var inside=Vec3d.ofBottomCenter(gate.offset(world.getBlockState(home).get(DrakePedestal.FACING).getOpposite()));
                 escort.move(inside,.8,false);return;
@@ -171,7 +397,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
                     &&!VillagerWork.openGate(farmer,gate))return;
             penGatesOpen=true;
         }
-        escort.move(target.add(0,0,-1.8),.8,false);
+        escort.approach(target.add(0,0,-1.8),.8,false);
     }
     private void dirty(){FarmConversionState.get(player.getServer()).markDirty();}
     private void releaseHold(){

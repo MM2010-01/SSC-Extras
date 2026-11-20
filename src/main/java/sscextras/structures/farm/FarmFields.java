@@ -67,6 +67,52 @@ public final class FarmFields {
             }
             return List.copyOf(result);
         }
+        /** Hauler targets for one saved route checkpoint. The cutter follows the row and turns on the headland. */
+        public List<Vec3d> towingLeg(FarmSite farm, List<Vec3d> route, int waypoint, double tow, boolean rejoin) {
+            var goal = route.get(waypoint);
+            if (waypoint < 2) return List.of(goal);
+            int entry = waypoint;
+            while (entry > 2 && route.get(entry - 1).x == goal.x) entry--;
+            int direction = route.get(entry + 1).z > route.get(entry).z ? 1 : -1;
+            double north = farm.origin().getZ() + z0 - 1;
+            double south = farm.origin().getZ() + z1 + 2;
+            var leg = new ArrayList<Vec3d>();
+            if (waypoint == entry || rejoin) {
+                double edge = direction > 0 ? north : south;
+                if (entry == 2 || rejoin) {
+                    // A cart arriving from the access lane needs a straight lead-in before the first crop.
+                    double radius = 2;
+                    edge = route.get(entry).z - direction * .5;
+                    double laneZ = edge - direction * radius;
+                    if (rejoin) {
+                        leg.add(route.get(0));
+                        leg.add(new Vec3d(route.get(0).x, goal.y, laneZ));
+                    }
+                    leg.add(new Vec3d(goal.x - radius - tow, goal.y, laneZ));
+                    addTurn(leg, goal.x - radius, goal.y, edge, radius, direction, tow, -Math.PI / 2);
+                } else {
+                    double previousX = route.get(entry - 1).x;
+                    double radius = (goal.x - previousX) / 2;
+                    addTurn(leg, previousX + radius, goal.y, edge, radius, direction, tow, -Math.PI);
+                }
+            }
+            if (waypoint > entry) {
+                double cutterZ = Math.max(north, Math.min(south, goal.z));
+                leg.add(new Vec3d(goal.x, goal.y, cutterZ + direction * tow));
+            }
+            return List.copyOf(leg);
+        }
+        private static void addTurn(List<Vec3d> leg, double centerX, double y, double edge, double radius,
+                                    int direction, double tow, double startAngle) {
+            // At every point the shafts are tangent to the cutter's arc; a tight turn by the hauler alone leaves slack.
+            int steps = (int)Math.round(-startAngle / (Math.PI / 12));
+            for (int step = 0; step <= steps; step++) {
+                double angle = startAngle * (1.0 - (double)step / steps);
+                double cos = Math.cos(angle), sin = Math.sin(angle);
+                leg.add(new Vec3d(centerX + radius * cos - tow * sin, y,
+                        edge + direction * (radius * sin + tow * cos)));
+            }
+        }
     }
     public static final List<Field> FIELDS = List.of(
             new Field(18,56,65,103,Items.WHEAT_SEEDS,Items.WHEAT), new Field(18,114,65,161,Items.WHEAT_SEEDS,Items.WHEAT),

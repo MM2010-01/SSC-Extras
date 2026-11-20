@@ -157,11 +157,21 @@ public final class DrakeFarmPiece extends SimpleStructurePiece {
         }
         var home = farm.at(DrakeFarmLayout.workerHome(layoutVersion, 0));
         if ((spawned & 128) == 0 && boundingBox.contains(home) && chunkBox.contains(home)) {
-            var worker = DrakeFarms.WORKER.create(world.toServerWorld());
-            if (worker != null) {
-                worker.setFarm(farm, home, world.getBlockState(home));
-                FarmPlots.tagResident(worker, layoutVersion);
-                if (world.spawnEntity(worker)) spawned |= 128;
+            if (layoutVersion < DrakeFarmLayout.CORELESS_STALL) {
+                var worker = DrakeFarms.WORKER.create(world.toServerWorld());
+                if (worker != null) {
+                    worker.setFarm(farm, home, world.getBlockState(home));
+                    FarmPlots.tagResident(worker, layoutVersion);
+                    if (world.spawnEntity(worker)) spawned |= 128;
+                }
+                return;
+            }
+            var model = sscextras.entities.guardian.GuardianCores.SHELL.create(world.toServerWorld());
+            var slab = world.getBlockState(home);
+            if (model != null && sscextras.blocks.pedestal.DrakePedestal.isPedestal(slab)) {
+                model.prepareDrakeModel(home, slab);
+                FarmPlots.tagResident(model, layoutVersion);
+                if (world.spawnEntity(model)) spawned |= 128;
             }
         }
     }

@@ -64,6 +64,9 @@ public final class PedestalFitting implements AutoCloseable {
         return piece.item().complete(player, piece.location()) || piece.item().equipped(player).stream()
                 .anyMatch(worn -> worn.location().equals(piece.location()));
     }
+    public static boolean fullyFitted(PlayerEntity player) {
+        return TrainingSetKind.DRAKE.pieces().stream().allMatch(piece -> present(player, piece));
+    }
     public static List<ItemStack> missing(ServerPlayerEntity player) {
         var supply = TrainingSetKind.DRAKE.createStacks();
         for (int i = 0; i < supply.size(); i++) if (present(player, TrainingSetKind.DRAKE.pieces().get(i))) supply.set(i, ItemStack.EMPTY);

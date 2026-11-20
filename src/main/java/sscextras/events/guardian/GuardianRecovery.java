@@ -48,6 +48,8 @@ public final class GuardianRecovery {
         var core = GuardianCores.record(player);
         var state = RuneboundGuardian.state(player);
         if (core == null) return;
+        var admission = sscextras.events.farm.FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        if (admission != null && admission.switchingCore()) { suspend(player); return; }
         if (!player.isAlive() || core.destroyed || !state.detached || state.ritualTicks > 0 || binding != null && binding.ritualTicks > 0) {
             stop(player); return;
         }

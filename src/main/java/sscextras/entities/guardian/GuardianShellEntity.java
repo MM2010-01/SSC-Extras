@@ -119,6 +119,17 @@ public final class GuardianShellEntity extends PathAwareEntity {
             getAttributeInstance(EntityAttributes.GENERIC_ARMOR).setBaseValue(10);
         }
     }
+    /** An unoccupied farm model uses the same saved body and socket as an extracted Drake. */
+    public void prepareDrakeModel(BlockPos home, net.minecraft.block.BlockState pedestal) {
+        var body = new NbtCompound();
+        body.putBoolean("CoreAbsent", true);
+        body.putBoolean("PedestalRest", true);
+        dataTracker.set(DRAKE_BODY, body);
+        energy = sscextras.entities.golem.DrakeGolemBody.ENERGY_CAPACITY;
+        sscextras.blocks.pedestal.DrakePedestal.positionNewBody(this, home, pedestal);
+        setCustomName(net.minecraft.text.Text.translatable("entity.ssc-extras.vacant_drake_model"));
+        syncAppearance();
+    }
     public void restoreForm(PlayerEntity player) {
         var body = sscextras.entities.golem.DrakeGolemBody.get(player);
         if (!drake() || body == null) return;

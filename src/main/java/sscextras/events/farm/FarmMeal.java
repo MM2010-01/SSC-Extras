@@ -48,7 +48,8 @@ final class FarmMeal {
         else {
             var remainder = meal.copyWithCount(1).finishUsing(player.getWorld(), player);
             FarmStorage.data(farmer).take(remainder);
-            if (meal.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.CATALYST))
+            if (meal.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.CATALYST)
+                    || meal.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.POWERFUL_CATALYST))
                 data.nextCatalyst = player.getWorld().getTime() + 60;
         }
     }

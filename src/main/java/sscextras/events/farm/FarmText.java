@@ -26,6 +26,7 @@ public final class FarmText {
 
     public static MutableText text(PlayerEntity player, String key, Object... args) {
         var voice = voice(player);
+        if (voice == Voice.DRONE && key.startsWith("shop_")) voice = Voice.NORMAL;
         var spoken = args.clone();
         if (voice == Voice.DRONE) for (int i = 0; i < spoken.length; i++) {
             // Crop arguments remain localized. Do not resolve a client's language on the server.

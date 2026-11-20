@@ -230,13 +230,29 @@ public final class GuardianCores {
 
     /** Release an installed soul core intact, including from an unpowered/statue body. */
     public static boolean extract(ServerPlayerEntity player) {
+        return extract(player, null) != null;
+    }
+    public static boolean canExtract(ServerPlayerEntity player) {
         var state = RuneboundGuardian.state(player);
         var record = record(player);
-        if (!player.isAlive() || player.isSpectator() || !AbstractGolemForm.hasCore(player)
-                || state.detached || state.ritualTicks > 0 || sscextras.events.rituals.RitualView.active(player) || sscextras.events.drakes.DrakeSoulbinding.ritualActive(player)
-                || sscextras.items.statue.StatueCrates.packed(player) || record == null || record.destroyed
-                || !record.id.equals(id(equipped(player)))) return false;
-        return detach(player, false) != null;
+        return player.isAlive() && !player.isSpectator() && AbstractGolemForm.hasCore(player)
+                && !state.detached && state.ritualTicks <= 0 && !sscextras.events.rituals.RitualView.active(player)
+                && !sscextras.events.drakes.DrakeSoulbinding.ritualActive(player) && !sscextras.items.statue.StatueCrates.packed(player)
+                && record != null && !record.destroyed && record.owner.equals(player.getUuid()) && record.id.equals(id(equipped(player)));
+    }
+    /** A chisel can hand the installed cube directly to its bearer. A null bearer drops it at the body. */
+    public static GuardianShellEntity extract(ServerPlayerEntity player, Consumer<ItemStack> bearer) {
+        return canExtract(player) ? detach(player, false, player.getYaw(), bearer) : null;
+    }
+    /** The farm changes a standard model prefix while retaining the soul and its serial. */
+    public static void designateDrake(ServerPlayerEntity player) {
+        var record = record(player);
+        if (!sscextras.entities.golem.DrakeGolem.is(player) || !canExtract(player) || !record.name.startsWith("Guardian #")) return;
+        record.name = "Drake #" + record.name.substring("Guardian #".length());
+        equipped(player).getOrCreateNbt().putString("GuardianName", record.name);
+        var state = RuneboundGuardian.state(player);
+        state.guardianName = record.name;
+        state.sync(); GuardianWorldState.get(player.getServer()).markDirty(); refreshName(player);
     }
 
     public static GuardianShellEntity detach(ServerPlayerEntity player, boolean broken) {

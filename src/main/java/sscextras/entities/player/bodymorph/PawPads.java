@@ -1,10 +1,14 @@
 package sscextras.entities.player.bodymorph;
 
 import java.util.*;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import sscextras.entities.drakes.EarthenDrake;
+import sscextras.entities.drakes.StableDrakeEntity;
+import sscextras.entities.golem.DrakeWorkerEntity;
 import sscextras.entities.player.training.TrainerMorphs;
 
 /** Pad policy consumes the shared anatomy API; it owns no additional player state. */
@@ -41,6 +45,10 @@ public final class PawPads {
     }
     public static float fallReduction(PlayerEntity player) { return .5f * footGrowth(player); }
     public static float knockbackReduction(PlayerEntity player) { return .25f * footGrowth(player); }
+    public static boolean protectsFarmland(Entity entity) {
+        return entity instanceof StableDrakeEntity || entity instanceof DrakeWorkerEntity
+                || entity instanceof PlayerEntity player && (EarthenDrake.traitStage(player) >= 0 || MoldedDrake.active(player));
+    }
     public static boolean grow(PlayerEntity player) {
         return GROWING.start(player);
     }
