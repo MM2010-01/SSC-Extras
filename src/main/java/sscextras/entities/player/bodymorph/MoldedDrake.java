@@ -85,7 +85,6 @@ public final class MoldedDrake {
             if (SscTransforms.transforming(player)) SscTransforms.cancel(serverPlayer);
         }
         // Partial anatomy is still susceptible. Keep its existing curse and pending transition.
-        FormUtils._setForm(player, next);
-        FormUtils.updateFormHistory(player, next);
+        sscextras.entities.player.SscForms.selectAnatomy(player, next);
     }
 }

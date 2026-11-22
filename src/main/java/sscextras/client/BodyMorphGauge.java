@@ -23,12 +23,15 @@ public final class BodyMorphGauge extends AbstractGauge {
         public void reset() { previous = null; anatomy = Map.of(); }
     }
     private final BodyMorphGauges.Binding binding;
+    private final BodyMorphGauges.Binding kobold;
     private final Source source;
     private final Icon left, right;
     private final Text leftLabel, rightLabel;
     public BodyMorphGauge(String id, Source source) {
         super(id, "hud.ssc-extras.body." + id + ".", "ssc-extras:physical_hint", Mode.FILLING, Preset.DOUBLE_ICON_CENTER_TEXT, 100);
         this.binding = Objects.requireNonNull(BodyMorphGauges.BINDINGS.get(id)); this.source = source;
+        kobold = new BodyMorphGauges.Binding(List.copyOf(sscextras.entities.kobold.KoboldParts.targets(id).keySet()),
+                sscextras.entities.kobold.KoboldParts.SHAPE,false);
         left = GaugeGlyphs.icon(id, false); right = GaugeGlyphs.icon(id, true);
         leftLabel = label(id, "from"); rightLabel = label(id, "to");
     }
@@ -39,11 +42,13 @@ public final class BodyMorphGauge extends AbstractGauge {
     @Override protected long activityTime(PlayerEntity player) { return Util.getMeasuringTimeMs(); }
     @Override protected boolean changesOnly() { return true; }
     @Override protected Sample sample(PlayerEntity player) {
-        var shape = BodyMorphs.shape(binding.shape());
+        boolean koboldForm = sscextras.entities.kobold.KoboldMorph.active(net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player));
+        var active = koboldForm ? kobold : binding;
+        var shape = BodyMorphs.shape(active.shape());
         // Derived hands/feet use their owning arm/leg shape's body predicate.
         if (shape == null || !shape.supported().test(player)) return null;
-        int units = (int)Math.round(BodyMorphGauges.progress(binding, source.read(player)) * BodyMorphState.MAX_PROGRESS);
-        return new Sample(units / 240d, units, 240, binding.shape(),
-                false, left, right, null, leftLabel, rightLabel);
+        int units = (int)Math.round(BodyMorphGauges.progress(active, source.read(player)) * BodyMorphState.MAX_PROGRESS);
+        return new Sample(units / 240d, units, 240, active.shape(),
+                false, left, right, null, leftLabel, koboldForm && id().equals("arms") ? Text.translatable("gui.ssc-extras.morph.kobold_part.arms") : rightLabel);
     }
 }

@@ -1,0 +1,284 @@
+{
+  "neutral": [
+    [
+      "Rampart",
+      "Bulwark",
+      "Rook",
+      "Sentinel",
+      "Ward",
+      "Bastion",
+      "Striker",
+      "Shieldbearer"
+    ],
+    [
+      "Tavi",
+      "Nim",
+      "Tessik",
+      "Kett",
+      "Orin",
+      "Vikka",
+      "Kesh",
+      "Siv"
+    ],
+    [
+      "Pip",
+      "Nettle",
+      "Nib",
+      "Finch",
+      "Tilly",
+      "Minnow",
+      "Whisper",
+      "Wren"
+    ]
+  ],
+  "presets": [
+    {
+      "id": "sapphire",
+      "scales": "4159BB",
+      "belly": "978BC6",
+      "names": [
+        [
+          "Cobalt",
+          "Deepcrest",
+          "Stormscale",
+          "Riptide",
+          "Blueguard",
+          "Breakwater"
+        ],
+        [
+          "Azure",
+          "Sapphire",
+          "Lapis",
+          "Cerulean",
+          "Indigo",
+          "Delta"
+        ],
+        [
+          "Ripple",
+          "Bluebell",
+          "Dewdrop",
+          "Brooklet",
+          "Rainlet",
+          "Peri"
+        ]
+      ]
+    },
+    {
+      "id": "ruby",
+      "scales": "B64448",
+      "belly": "E7A392",
+      "names": [
+        [
+          "Redfang",
+          "Flintstrike",
+          "Scarshield",
+          "Cindermaw",
+          "Redoubt",
+          "Ashbrand"
+        ],
+        [
+          "Ruby",
+          "Garnet",
+          "Jasper",
+          "Russet",
+          "Brick",
+          "Ember"
+        ],
+        [
+          "Poppy",
+          "Cherry",
+          "Rosehip",
+          "Sparklet",
+          "Briarbud",
+          "Cinder"
+        ]
+      ]
+    },
+    {
+      "id": "topaz",
+      "scales": "D7AD39",
+      "belly": "F1DC97",
+      "names": [
+        [
+          "Goldcrest",
+          "Dawnguard",
+          "Brassfang",
+          "Sunlance",
+          "Aurum",
+          "Giltshield"
+        ],
+        [
+          "Topaz",
+          "Ochre",
+          "Amber",
+          "Saffron",
+          "Marigold",
+          "Orpiment"
+        ],
+        [
+          "Honey",
+          "Buttercup",
+          "Pollen",
+          "Dandelion",
+          "Wick",
+          "Glimmer"
+        ]
+      ]
+    },
+    {
+      "id": "jade",
+      "scales": "4C9561",
+      "belly": "AFD2A1",
+      "names": [
+        [
+          "Jadefang",
+          "Thornwall",
+          "Briarhelm",
+          "Ironvine",
+          "Greenward",
+          "Oakshield"
+        ],
+        [
+          "Jade",
+          "Beryl",
+          "Moss",
+          "Clover",
+          "Juniper",
+          "Fern"
+        ],
+        [
+          "Sprig",
+          "Peashoot",
+          "Leaflet",
+          "Bramblebud",
+          "Frond",
+          "Pipleaf"
+        ]
+      ]
+    },
+    {
+      "id": "amethyst",
+      "scales": "8E62AD",
+      "belly": "CBB1D8",
+      "names": [
+        [
+          "Duskspear",
+          "Violetguard",
+          "Amaranth",
+          "Duskfang",
+          "Nightcrest",
+          "Plumsteel"
+        ],
+        [
+          "Amethyst",
+          "Iris",
+          "Aster",
+          "Mauve",
+          "Heather",
+          "Hyacinth"
+        ],
+        [
+          "Lilac",
+          "Petal",
+          "Viola",
+          "Thistledown",
+          "Lavender",
+          "Sweetpea"
+        ]
+      ]
+    },
+    {
+      "id": "copper",
+      "scales": "BD7445",
+      "belly": "E9BD91",
+      "names": [
+        [
+          "Copperjaw",
+          "Bronzeblade",
+          "Kilnback",
+          "Forgecrest",
+          "Rustguard",
+          "Craghammer"
+        ],
+        [
+          "Copper",
+          "Sienna",
+          "Carnelian",
+          "Sorrel",
+          "Terracotta",
+          "Autumn"
+        ],
+        [
+          "Peach",
+          "Cinnamon",
+          "Apricot",
+          "Acorn",
+          "Nutmeg",
+          "Maple"
+        ]
+      ]
+    },
+    {
+      "id": "pearl",
+      "scales": "C9CDD6",
+      "belly": "ECE2D8",
+      "names": [
+        [
+          "Frostguard",
+          "Ivorycrest",
+          "Snowbrand",
+          "Rimefang",
+          "Chalkshield",
+          "Icebreaker"
+        ],
+        [
+          "Pearl",
+          "Opal",
+          "Alabaster",
+          "Quartz",
+          "Birch",
+          "Silver"
+        ],
+        [
+          "Snowdrop",
+          "Wisp",
+          "Cloudlet",
+          "Down",
+          "Frostbud",
+          "Milkweed"
+        ]
+      ]
+    },
+    {
+      "id": "obsidian",
+      "scales": "484857",
+      "belly": "9995A2",
+      "names": [
+        [
+          "Onyxwall",
+          "Nightblade",
+          "Blackthorn",
+          "Ironshade",
+          "Basalt",
+          "Darkcrest"
+        ],
+        [
+          "Obsidian",
+          "Onyx",
+          "Slate",
+          "Shale",
+          "Raven",
+          "Jet"
+        ],
+        [
+          "Soot",
+          "Smudge",
+          "Moth",
+          "Shadowlet",
+          "Cinderling",
+          "Pebble"
+        ]
+      ]
+    }
+  ]
+}

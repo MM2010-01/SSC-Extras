@@ -11,7 +11,10 @@ import org.joml.Vector3f;
 
 /** Saved mesh data shared by authored player rigs. Pose and texture policy belong to the caller. */
 public final class RiggedMesh {
-    public record Part(int texture, boolean core, float[] vertices, int[] tailJoints, Identifier bodyPart) {
+    public record Part(int texture, boolean core, float[] vertices, int[] tailJoints, Identifier bodyPart, Part exterior) {
+        public Part(int texture, boolean core, float[] vertices, int[] tailJoints, Identifier bodyPart) {
+            this(texture, core, vertices, tailJoints, bodyPart, null);
+        }
         public Part(int texture, boolean core, float[] vertices, int[] tailJoints) { this(texture,core,vertices,tailJoints,null); }
     }
     public record Bone(String name, String parent, Vector3f pivot, List<Part> parts) { }
@@ -44,9 +47,10 @@ public final class RiggedMesh {
                     var array = part.getAsJsonArray("tail_joints"); joints = new int[array.size()];
                     for (int i = 0; i < joints.length; i++) joints[i] = array.get(i).getAsInt();
                 }
-                parts.add(new Part(part.get("texture").getAsInt(), part.get("core").getAsBoolean(),
+                var full = new Part(part.get("texture").getAsInt(), part.get("core").getAsBoolean(),
                         floats(part.getAsJsonArray("vertices")), joints,
-                        part.has("body_part") ? new Identifier(part.get("body_part").getAsString()) : null));
+                        part.has("body_part") ? new Identifier(part.get("body_part").getAsString()) : null);
+                parts.add(part.has("interior_quads") ? withExterior(full, part.getAsJsonArray("interior_quads")) : full);
             }
             String name = object.get("name").getAsString();
             String parent = object.get("parent").isJsonNull() ? null : object.get("parent").getAsString();
@@ -62,6 +66,40 @@ public final class RiggedMesh {
         float[] result = new float[array.size()];
         for (int i = 0; i < result.length; i++) result[i] = array.get(i).getAsFloat();
         return result;
+    }
+
+    /** Keep the full authored order for translucent draws and for geometry consumers. */
+    private static Part withExterior(Part full, JsonArray interior) throws IOException {
+        if (interior.isEmpty()) return full;
+        float[] vertices = full.vertices();
+        int quads = vertices.length / 32;
+        if (full.tailJoints() != null || vertices.length % 32 != 0 || interior.size() > quads)
+            throw new IOException("Invalid interior quads on a rigged mesh part");
+        var keep = new BitSet(quads);
+        keep.set(0, quads);
+        int previous = -1;
+        for (var entry : interior) {
+            int index = entry.getAsInt();
+            if (index <= previous || index >= quads) throw new IOException("Invalid interior quad index " + index);
+            keep.clear(index);
+            previous = index;
+        }
+        return new Part(full.texture(), full.core(), vertices, null, full.bodyPart(), selectQuads(full, keep));
+    }
+
+    /** Copy a load-time face selection in authored order, keeping its joint bindings. */
+    static Part selectQuads(Part source, BitSet keep) {
+        int count = keep.cardinality();
+        if (count * 32 == source.vertices().length) return source;
+        var output = new float[count * 32];
+        var joints = source.tailJoints() == null ? null : new int[count * 4];
+        int next = 0;
+        for (int quad = keep.nextSetBit(0); quad >= 0; quad = keep.nextSetBit(quad + 1)) {
+            System.arraycopy(source.vertices(), quad * 32, output, next * 32, 32);
+            if (joints != null) System.arraycopy(source.tailJoints(), quad * 4, joints, next * 4, 4);
+            next++;
+        }
+        return new Part(source.texture(), source.core(), output, joints, source.bodyPart());
     }
 
     /** Unposed bounds in mesh coordinates; empty geometry has no bounds. */

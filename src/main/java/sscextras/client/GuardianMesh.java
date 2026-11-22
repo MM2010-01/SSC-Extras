@@ -12,6 +12,8 @@ import org.joml.Vector3f;
 import sscextras.entities.guardian.RuneboundGuardian;
 import java.io.IOException;
 import java.util.*;
+import javax.imageio.ImageIO;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 
 /** Rigid armor and a continuous, articulated tail core preserve the authored topology and UVs. */
 public final class GuardianMesh {
@@ -61,6 +63,7 @@ public final class GuardianMesh {
     private final int stage;
     private final IdentityHashMap<Part,Part> trainerParts=new IdentityHashMap<>();
     private final MeshEmission glowMeshes;
+    private final Set<Identifier> opaqueTextures;
     private final Map<String,TrainerMeshMolds.Surface> moldSurfaces=new HashMap<>(),moldBranches=new HashMap<>();
 
     public Vector3f pivot(String name) { return new Vector3f(bones.get(name).pivot); }
@@ -147,7 +150,7 @@ public final class GuardianMesh {
                 texture = sscextras.client.bodymorph.BodyPartMaterials.texture(texture,appearance);
                 if (model.petrified()) texture = PetrificationClient.texture(texture);
                 var layer = alpha < 1 ? RenderLayer.getEntityTranslucent(texture) : RenderLayer.getEntityCutoutNoCull(texture);
-                emit(part, mapping, matrices, tailTransforms, buffers.getBuffer(layer), light,
+                emit(bodySurface(part, texture, alpha, mapping == null), mapping, matrices, tailTransforms, buffers.getBuffer(layer), light,
                         red*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
                         green*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),
                         blue*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,overlay);
@@ -212,6 +215,43 @@ public final class GuardianMesh {
         var glowTextures=new ArrayList<Identifier>(Arrays.asList(emission));
         if(stage==3)for(boolean weathered:new boolean[]{false,true})glowTextures.add(permanentTexture(weathered,true,true));
         glowMeshes=new MeshEmission(allParts,glowTextures);
+        var bodyTextures = new HashSet<>(Arrays.asList(textures));
+        if (stage == 3) {
+            for (boolean weathered : new boolean[]{false, true})
+                for (boolean active : new boolean[]{false, true}) bodyTextures.add(permanentTexture(weathered, active, false));
+        }
+        bodyTextures.removeIf(texture -> !opaqueTexture(texture));
+        opaqueTextures = Set.copyOf(bodyTextures);
+    }
+
+    private static boolean opaqueTexture(Identifier texture) {
+        var resources = MinecraftClient.getInstance().getResourceManager();
+        if (resources.getResource(new Identifier(texture + ".mcmeta")).isPresent()) return false;
+        var resource = resources.getResource(texture);
+        if (resource.isEmpty()) return false;
+        // Read PNG metadata, including keyed/palette transparency, without decoding a second atlas.
+        try (var stream = resource.get().getInputStream(); var input = new MemoryCacheImageInputStream(stream)) {
+            var readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) return false;
+            var reader = readers.next();
+            try {
+                if (!reader.getFormatName().equalsIgnoreCase("png")) return false;
+                reader.setInput(input);
+                var types = reader.getImageTypes(0);
+                if (!types.hasNext()) return false;
+                while (types.hasNext()) if (types.next().getColorModel().hasAlpha()) return false;
+                return true;
+            } finally {
+                reader.dispose();
+            }
+        } catch (IOException ignored) {
+            return false;
+        }
+    }
+
+    private Part bodySurface(Part full, Identifier texture, float alpha, boolean rigid) {
+        return full.exterior() != null && rigid && alpha == 1 && opaqueTextures.contains(texture)
+                ? full.exterior() : full;
     }
     public static void reload() { Arrays.fill(MODELS, null); }
     public static GuardianMesh get(int stage) {
@@ -288,7 +328,7 @@ public final class GuardianMesh {
                     :sscextras.client.bodymorph.BodyPartMaterials.appearance(anatomy,mesh.bodyPart());
             texture=sscextras.client.bodymorph.BodyPartMaterials.texture(texture,appearance);
             var layer = alpha < 1 ? RenderLayer.getEntityTranslucent(texture) : RenderLayer.getEntityCutoutNoCull(texture);
-            emit(mesh, matrices, tailTransforms, buffers.getBuffer(layer), light,
+            emit(bodySurface(mesh, texture, alpha, true), matrices, tailTransforms, buffers.getBuffer(layer), light,
                     (alpha<1?.45f:1)*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
                     sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),
                     sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,OverlayTexture.DEFAULT_UV);

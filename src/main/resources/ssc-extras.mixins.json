@@ -7,6 +7,7 @@
   "mixins": [
     "MorphableDoseMixin",
     "FarmChunkGenerationMixin",
+    "WarrenGeodeMixin",
     "FarmPathNodeMixin",
     "GuardianRaidMixin",
     "GuardianRaidManagerMixin",
@@ -245,6 +246,7 @@
     "TrainerArmPoseMixin",
     "StanceTailPoseMixin",
     "BodyPartArmMixin",
+    "KoboldInventoryPreviewMixin",
     "BodyPartOverlayMixin",
     "BodyPartGeoMixin"
   ],

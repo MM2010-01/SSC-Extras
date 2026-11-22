@@ -16,13 +16,19 @@ import sscextras.entities.player.bodymorph.MoldedDrake;
 public abstract class MoldedDrakeSelectionMixin {
     @Inject(method = "setForm", at = @At("TAIL"))
     private static void selectedAnatomy(PlayerEntity player, CallbackInfo ci) {
-        MoldedDrake.applySelection(player, FormUtils.getPlayerForm(player));
+        selected(player, FormUtils.getPlayerForm(player));
     }
 
     @Inject(method = "forceTransform", at = @At("HEAD"))
     private static void reselectedAnatomy(PlayerEntity player, IForm form, boolean immediately,
                                          CallbackInfoReturnable<Boolean> cir) {
         // SSC short-circuits same-form requests, including an Original with partial saved morphs.
-        if (form.isPlayerForm(player)) MoldedDrake.applySelection(player, form);
+        if (form.isPlayerForm(player)) selected(player, form);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static void selected(PlayerEntity player, IForm form) {
+        MoldedDrake.applySelection(player, form);
+        sscextras.entities.kobold.KoboldMorph.selected(player, form);
     }
 }

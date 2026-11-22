@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "ssc-extras:kobold_warren",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 40,
+    "separation": 16,
+    "salt": 39176521
+  }
+}

@@ -43,6 +43,9 @@ public final class SscExtras implements ModInitializer {
         sscextras.items.trainer.QuadrupedalTrainer.register();
         sscextras.items.morph.Stretchers.register();
         sscextras.entities.player.bodymorph.MoldedDrake.register();
+        sscextras.entities.kobold.KoboldMorph.register();
+        sscextras.entities.kobold.KoboldEntity.register();
+        sscextras.blocks.warren.HumanityTable.register();
         sscextras.items.morph.MagicBeans.register();
         sscextras.items.morph.Clawthorn.register();
         sscextras.items.morph.BodyMorphScroll.register();

@@ -9,6 +9,10 @@
     "ssc-extras:form_runebound_guardian_1",
     "ssc-extras:form_runebound_guardian_2",
     "ssc-extras:form_runebound_guardian_3",
-    "ssc-extras:form_drake_golem_3"
+    "ssc-extras:form_drake_golem_3",
+    "ssc-extras:form_kobold_morph",
+    "ssc-extras:form_kobold_strong",
+    "ssc-extras:form_kobold_normal",
+    "ssc-extras:form_kobold_slender"
   ]
 }

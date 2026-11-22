@@ -90,6 +90,9 @@ public final class SscExtrasClient implements ClientModInitializer {
             FormPlayerModels.register(sscextras.entities.guardian.RuneboundGuardian.FORMS[stage].getFormID(), () -> new GuardianPlayerModel(index));
         }
         FormPlayerModels.register(sscextras.entities.golem.DrakeGolem.FORM.getFormID(), DrakeGolemPlayerModel::new);
+        FormPlayerModels.register(sscextras.entities.kobold.KoboldMorph.PARTIAL.getFormID(), KoboldPlayerModel::new);
+        sscextras.entities.kobold.KoboldMorph.BODIES.forEach(form -> FormPlayerModels.register(form.getFormID(), KoboldPlayerModel::new));
+        net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.entities.kobold.KoboldEntity.TYPE, KoboldRenderer::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.structures.farm.DrakeFarms.WORKER, DrakeWorkerRenderer::new);
         DrakeEquipmentClient.register();
         DrakeCameraControl.register();
@@ -109,6 +112,8 @@ public final class SscExtrasClient implements ClientModInitializer {
                 net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry.INSTANCE.register(item,
                         (stack,mode,matrices,buffers,light,overlay)->CartRenderer.renderItem(kind,matrices,buffers,light,overlay)));
         HandledScreens.register(sscextras.blocks.trashcan.Trashcan.SCREEN, TrashcanScreen::new);
+        HandledScreens.register(sscextras.blocks.warren.HumanityTable.SCREEN, HumanityWagerScreen::new);
+        HandledScreens.register(sscextras.entities.kobold.KoboldConversation.TYPE, KoboldConversationScreen::new);
         HandledScreens.register(sscextras.entities.drakes.MountMerchants.SCREEN, MountMerchantScreen::new);
         HandledScreens.register(sscextras.events.farm.FarmMarket.SCREEN, FarmMerchantScreen::new);
         net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(sscextras.entities.drakes.MountMerchants.MERCHANT, MountMerchantRenderer::new);

@@ -22,8 +22,24 @@ final class GaugeGlyphs {
                     AbstractGauge.Icon.texture(TAIL, 927, 124, 710, 690, 1774, 887)),
             "quad", new Pair(region(REFINED, 103, 674, 421, 446), region(QUAD, 61, 132, 1072, 947)));
     private GaugeGlyphs() { }
+    private static final Identifier KOBOLD = new Identifier("ssc-extras", "textures/kobold/icons.png");
+    private static final AbstractGauge.Icon[] BUILDS = java.util.stream.IntStream.range(0, 3)
+            .mapToObj(i -> AbstractGauge.Icon.texture(KOBOLD, i * 32, 0, 32, 32, 96, 32))
+            .toArray(AbstractGauge.Icon[]::new);
+    private static final Identifier STEVE = new Identifier("minecraft", "textures/entity/player/wide/steve.png");
+    private static final Identifier SAPPHIRE = new Identifier("ssc-extras", "textures/kobold/average_sapphire.png");
+    private static final Pair SCALES = new Pair(AbstractGauge.Icon.texture(STEVE, 44, 20, 4, 8, 64, 64),
+            AbstractGauge.Icon.texture(SAPPHIRE, 0, 32, 32, 32, 128, 96));
+    private static final Pair EYES = new Pair(AbstractGauge.Icon.texture(STEVE, 8, 10, 8, 4, 64, 64),
+            AbstractGauge.Icon.texture(SAPPHIRE, 96, 6, 32, 22, 128, 96));
     static AbstractGauge.Icon icon(String id, boolean animal) {
-        var pair = Objects.requireNonNull(ICONS.get(id), "Unknown gauge icon: " + id);
+        if (id.equals("torso")) return animal ? BUILDS[1] : ICONS.get("quad").human();
+        if (id.equals("kobold_build")) return animal ? BUILDS[2] : BUILDS[0];
+        var pair = switch (id) {
+            case "scales" -> SCALES;
+            case "eyes" -> EYES;
+            default -> Objects.requireNonNull(ICONS.get(id), "Unknown gauge icon: " + id);
+        };
         return animal ? pair.animal() : pair.human();
     }
     private static Identifier atlas(String name) {

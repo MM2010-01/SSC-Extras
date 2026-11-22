@@ -56,6 +56,8 @@ public final class PlayerStance {
     private static State state(PlayerEntity player) { return (State)player; }
     public static void registerForm(Identifier id, Profile profile) { add(FORMS, id, profile); }
     public static void registerGroup(Identifier id, Profile profile) { add(GROUPS, id, profile); }
+    /** An authored rig with only its native stance does not use the generic humanoid pose adapter. */
+    public static void registerNativeGroup(Identifier id) { registerGroup(id,NATIVE); }
     private static void add(Map<Identifier, Profile> map, Identifier id, Profile profile) {
         if (map.putIfAbsent(id, profile) != null) throw new IllegalArgumentException("Duplicate stance profile: " + id);
     }

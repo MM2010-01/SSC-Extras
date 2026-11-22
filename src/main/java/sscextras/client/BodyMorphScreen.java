@@ -10,6 +10,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.CyclingButtonWidget;
 import net.minecraft.client.gui.widget.SliderWidget;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
@@ -18,6 +19,7 @@ import net.minecraft.util.math.MathHelper;
 import org.joml.Quaternionf;
 import sscextras.entities.player.bodymorph.*;
 import sscextras.items.morph.BodyMorphScroll;
+import sscextras.entities.kobold.KoboldAppearance;
 
 /** Native SSC color-menu framing and native entity rendering; edits travel through the server. */
 public final class BodyMorphScreen extends Screen {
@@ -27,10 +29,13 @@ public final class BodyMorphScreen extends Screen {
     private int firstRow, cooldown, settle, pendingRow = -1, pendingUnits;
     private float rotation = 155, tilt, zoom = 1;
     private boolean rotating;
+    private BodyMorphEditor.Target morphTarget;
+    private boolean chooseMorph;
     private MorphSlider draggingSlider;
     private List<BodyMorphEditor.Row> rows = List.of();
     private final List<MorphSlider> sliders = new ArrayList<>();
     private ButtonWidget targetButton, previousRows, nextRows;
+    private CyclingButtonWidget<Integer> paletteButton;
     private Text status = Text.empty();
 
     public BodyMorphScreen(UUID target) { super(text("title")); targetId = target; }
@@ -57,25 +62,55 @@ public final class BodyMorphScreen extends Screen {
     private double localX(double x) { return (x - left()) / scale(); }
     private double localY(double y) { return (y - top()) / scale(); }
     private PlayerEntity target() { return client == null || client.world == null ? null : client.world.getPlayerByUuid(targetId); }
-    private static boolean viewport(double x, double y) { return x >= 20 && x < 162 && y >= 34 && y < 215; }
+    private boolean viewport(double x, double y) { return x >= 20 && x < 162 && y >= (paletteButton == null ? 34 : 53) && y < 215; }
     private void select(UUID target) {
         pendingRow = -1; draggingSlider = null; rotating = false; targetId = target;
         status = Text.empty(); settle = 0; refreshRows(); rebuild();
     }
-    @Override protected void init() { refreshRows(); rebuild(); }
-    private void refreshRows() { var player = target(); rows = player == null ? List.of() : BodyMorphEditor.rows(player); }
+    @Override protected void init() {
+        var player = target();
+        if (morphTarget == null) morphTarget = player != null && sscextras.entities.kobold.KoboldMorph.active(
+                net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils.getPlayerForm(player))
+                ? BodyMorphEditor.Target.KOBOLD : BodyMorphEditor.Target.DRAKE;
+        refreshRows(); rebuild();
+    }
+    private void refreshRows() { var player = target(); rows = player == null ? List.of() : BodyMorphEditor.rows(player, morphTarget); }
     private void rebuild() {
         clearChildren(); sliders.clear();
+        paletteButton=null;
         button(20, 17, 14, 14, Text.literal("<"), () -> cycleTarget(-1));
         targetButton = button(35, 17, 112, 14, Text.empty(), () -> { if (client.player != null) request(client.player.getUuid(), BodyMorphScroll.SELECT, 0); });
         targetButton.setTooltip(Tooltip.of(text("select_help")));
         button(148, 17, 14, 14, Text.literal(">"), () -> cycleTarget(1));
         button(20, 220, 142, 14, text("reset_view"), () -> { rotation = 155; tilt = 0; zoom = 1; });
+        button(273, 17, 123, 16, text("target_" + morphTarget.name().toLowerCase(Locale.ROOT)).copy().append(" ▾"), () -> {
+            flush(); draggingSlider = null; chooseMorph = !chooseMorph; rebuild();
+        });
+        if (chooseMorph) {
+            int y = 34;
+            for (var option : BodyMorphEditor.Target.values()) {
+                button(273, y, 123, 17, text("target_" + option.name().toLowerCase(Locale.ROOT)), () -> {
+                    morphTarget = option; chooseMorph = false; firstRow = 0; settle = 0; status = Text.empty();
+                    refreshRows(); rebuild();
+                });
+                y += 17;
+            }
+        }
         for (int i = firstRow; i < Math.min(rows.size(), firstRow + VISIBLE); i++) {
             var slider = new MorphSlider(i, 176, 61 + (i - firstRow) * ROW_HEIGHT, 220);
             sliders.add(addDrawableChild(slider));
         }
         previousRows = button(176, 220, 20, 14, Text.literal("<"), () -> scrollRows(-VISIBLE));
+        if (morphTarget==BodyMorphEditor.Target.KOBOLD && !chooseMorph && target()!=null) {
+            paletteButton=addDrawableChild(CyclingButtonWidget.<Integer>builder(this::paletteLabel)
+                    .values(java.util.stream.IntStream.rangeClosed(0,KoboldAppearance.count()).boxed().toList())
+                    .initially(BodyMorphState.get(target()).koboldPalette())
+                    .build(20,35,142,16,text("scale_palette"),(button,choice) -> {
+                        flush(); settle=4;
+                        request(targetId,BodyMorphEditor.KOBOLD_PALETTE,choice);
+                    }));
+            paletteButton.setTooltip(Tooltip.of(text("scale_palette_help")));
+        }
         nextRows = button(252, 220, 20, 14, Text.literal(">"), () -> scrollRows(VISIBLE));
         button(302, 220, 94, 14, Text.translatable("gui.done"), this::close);
         updateWidgets();
@@ -87,15 +122,25 @@ public final class BodyMorphScreen extends Screen {
         var player = target();
         targetButton.setMessage(player == null ? text("unavailable") : Text.literal(textRenderer.trimToWidth(player.getGameProfile().getName(), 104)));
         previousRows.active = firstRow > 0; nextRows.active = firstRow + VISIBLE < rows.size();
+        if (paletteButton!=null) {
+            paletteButton.active=player!=null && sscextras.entities.kobold.KoboldMorph.supported(player);
+            if (player!=null && settle==0) paletteButton.setValue(BodyMorphState.get(player).koboldPalette());
+        }
         for (var slider : sliders) {
             if (slider.index >= rows.size()) { slider.active = false; continue; }
-            var row = rows.get(slider.index); slider.active = row.editable();
-            if (slider != draggingSlider && pendingRow != slider.index && settle == 0) slider.synchronize(row.units());
+            var row = rows.get(slider.index); slider.active = row.editable() && !chooseMorph;
+            slider.visible = !chooseMorph;
+            if (slider != draggingSlider && pendingRow != morphTarget.wireRow(slider.index) && settle == 0) slider.synchronize(row.units());
             Text hint = !row.editable() ? text(row.reason())
-                    : Set.of("arms", "hands", "legs", "feet", "quad").contains(row.id()) ? text("linked")
+                    : morphTarget == BodyMorphEditor.Target.DRAKE && Set.of("arms", "hands", "legs", "feet", "quad").contains(row.id()) ? text("linked")
                     : row.id().equals("pads") ? text("pads") : text("live");
             slider.setTooltip(Tooltip.of(row.target().copy().append(Text.literal("\n")).append(hint)));
         }
+    }
+    private Text paletteLabel(int choice) {
+        var color=KoboldAppearance.preset(KoboldAppearance.palette(targetId,choice));
+        var label=text("palette."+color.id());
+        return choice==0 ? Text.translatable("gui.ssc-extras.morph.palette.natural",label) : label;
     }
     private void cycleTarget(int direction) {
         flush();
@@ -139,15 +184,16 @@ public final class BodyMorphScreen extends Screen {
         // Replace the color controls with a matching dark panel; keep SSC's native left preview frame.
         context.fill(169, 14, 403, 237, 0xff151019);
         context.drawBorder(169, 14, 234, 223, 0xff8b7751);
-        context.drawTextWithShadow(textRenderer, title, 177, 21, 0xe4cc8b);
+        context.drawTextWithShadow(textRenderer, text("morph_target"), 177, 21, 0xe4cc8b);
         context.enableScissor((int)(left() + 20 * scale()), (int)(top() + 34 * scale()),
                 (int)(left() + 162 * scale()), (int)(top() + 215 * scale()));
         try { if (target() != null) drawPlayer(context, target()); }
         finally { context.disableScissor(); }
-        for (int i = firstRow; i < Math.min(rows.size(), firstRow + VISIBLE); i++) {
+        for (int i = firstRow; !chooseMorph && i < Math.min(rows.size(), firstRow + VISIBLE); i++) {
             var row = rows.get(i); int y = 37 + (i - firstRow) * ROW_HEIGHT;
             Text from = Text.translatable(row.id().equals("quad") ? "hud.ssc-extras.quad.biped" : "hud.ssc-extras.body." + row.id() + ".from");
             Text to = Text.translatable(row.id().equals("quad") ? "hud.ssc-extras.quad.quad" : "hud.ssc-extras.body." + row.id() + ".to");
+            if (morphTarget == BodyMorphEditor.Target.KOBOLD && row.id().equals("arms")) to = text("kobold_part.arms");
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
             GaugeGlyphs.icon(row.id(), false).draw(context, 176, y, ICON_SIZE);
@@ -231,10 +277,11 @@ public final class BodyMorphScreen extends Screen {
         @Override protected void updateMessage() { setMessage(Text.literal(String.format(Locale.ROOT, "%.1f%%", value * 100))); }
         @Override protected void applyValue() {
             if (index >= rows.size()) return;
-            if (pendingRow >= 0 && pendingRow != index) flush();
+            int wireRow = morphTarget.wireRow(index);
+            if (pendingRow >= 0 && pendingRow != wireRow) flush();
             int units = Math.max(rows.get(index).minimum(), (int)Math.round(value * BodyMorphState.MAX_PROGRESS));
             value = units / (double)BodyMorphState.MAX_PROGRESS;
-            pendingRow = index; pendingUnits = units; status = Text.empty();
+            pendingRow = wireRow; pendingUnits = units; status = Text.empty();
         }
     }
 }

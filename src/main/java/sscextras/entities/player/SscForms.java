@@ -11,6 +11,12 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 public final class SscForms {
     private SscForms() { }
 
+    /** Select an anatomy-driven identity while retaining SSC's transition hooks and form history. */
+    public static void selectAnatomy(PlayerEntity player, IForm form) {
+        FormUtils._setForm(player, form);
+        FormUtils.updateFormHistory(player, form);
+    }
+
     public static int stage(IForm form) {
         if (form == null || form.getFormTier() <= 0) return -1;
         return FormUtils.SpecialForm.hasFlag(form) ? 5 : form.getFormTier() - 1;

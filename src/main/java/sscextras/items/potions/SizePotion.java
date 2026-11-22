@@ -16,6 +16,7 @@ import net.minecraft.registry.*;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.Identifier;
 import sscextras.entities.player.bodymorph.MorphTraining;
+import sscextras.entities.player.AuthoredFormDimensions;
 import virtuoel.pehkui.api.*;
 
 /** One bottle starts a native Pehkui transition on a scale owned only by these potions. */
@@ -45,12 +46,7 @@ public enum SizePotion {
     }
 
     public static void register() {
-        var multiplier = ScaleRegistries.register(ScaleRegistries.SCALE_MODIFIERS, SIZE_ID,
-                new TypedScaleModifier(() -> size));
-        size = ScaleRegistries.register(ScaleRegistries.SCALE_TYPES, SIZE_ID, ScaleType.Builder.create()
-                .defaultTickDelay(20).defaultPersistence(true).addDependentModifier(multiplier).build());
-        ScaleTypes.WIDTH.getDefaultBaseValueModifiers().add(multiplier);
-        ScaleTypes.HEIGHT.getDefaultBaseValueModifiers().add(multiplier);
+        size = AuthoredFormDimensions.registerMultiplier(SIZE_ID, 20, ScaleTypes.WIDTH, ScaleTypes.HEIGHT);
         for (var dose : values()) {
             Registry.register(Registries.STATUS_EFFECT, dose.id, dose.effect);
             Registry.register(Registries.POTION, dose.id, dose.potion);

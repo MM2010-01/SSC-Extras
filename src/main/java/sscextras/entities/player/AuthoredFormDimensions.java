@@ -1,12 +1,30 @@
 package sscextras.entities.player;
 
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.Identifier;
+import virtuoel.pehkui.api.ScaleRegistries;
+import virtuoel.pehkui.api.ScaleModifiers;
 import virtuoel.pehkui.api.ScaleType;
 import virtuoel.pehkui.api.ScaleTypes;
+import virtuoel.pehkui.api.TypedScaleModifier;
 
 /** Native Pehkui physical size for meshes already authored at their final visual scale. */
 public final class AuthoredFormDimensions {
     private AuthoredFormDimensions() { }
+    /** An independent factor on native scale channels, so multiple size effects compose. */
+    public static ScaleType registerMultiplier(Identifier id, int transitionTicks, ScaleType... channels) {
+        var multiplier = ScaleRegistries.register(ScaleRegistries.SCALE_MODIFIERS, id,
+                new TypedScaleModifier(() -> ScaleRegistries.SCALE_TYPES.get(id)));
+        var builder = ScaleType.Builder.create().defaultTickDelay(transitionTicks).defaultPersistence(true)
+                .addDependentModifier(multiplier);
+        for (var channel : channels) {
+            channel.getDefaultBaseValueModifiers().add(multiplier);
+            // Pehkui invalidates direct dependents. Model, hitbox and eye scales depend on the axis.
+            if (channel == ScaleTypes.WIDTH) builder.addDependentModifier(ScaleModifiers.WIDTH_MULTIPLIER);
+            if (channel == ScaleTypes.HEIGHT) builder.addDependentModifier(ScaleModifiers.HEIGHT_MULTIPLIER);
+        }
+        return ScaleRegistries.register(ScaleRegistries.SCALE_TYPES, id, builder.build());
+    }
     public static void apply(LivingEntity entity, float width, float height, float eyeHeight) {
         if (entity.getWorld().isClient) return;
         set(entity, ScaleTypes.WIDTH, 1); set(entity, ScaleTypes.HEIGHT, 1);

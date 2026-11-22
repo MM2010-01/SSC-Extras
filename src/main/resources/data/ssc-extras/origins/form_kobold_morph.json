@@ -1,0 +1,9 @@
+{
+  "powers": [],
+  "icon": {
+    "item": "ssc-extras:body_morphing_scroll"
+  },
+  "unchoosable": true,
+  "order": 0,
+  "impact": 0
+}

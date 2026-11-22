@@ -1,0 +1,14 @@
+{
+  "fallback": "ssc-extras:kobold_warren/ends",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "minecraft:single_pool_element",
+        "location": "ssc-extras:kobold_warren/dice_parlour",
+        "processors": "minecraft:empty",
+        "projection": "rigid"
+      }
+    }
+  ]
+}

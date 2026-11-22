@@ -29,16 +29,11 @@ public final class MeshEmission {
         var parts=selected.get(texture);return parts==null?source:parts.getOrDefault(source,source);
     }
     static RiggedMesh.Part select(RiggedMesh.Part source,NativeImage image) {
-        var v=source.vertices();var keep=new boolean[v.length/32];int count=0;
-        for(int i=0;i<v.length;i+=32)if(lit(v,i,image)){keep[i/32]=true;count+=32;}
-        if(count==v.length)return source;
-        var output=new float[count];var joints=source.tailJoints()==null?null:new int[count/8];int next=0;
-        for(int i=0;i<v.length;i+=32)if(keep[i/32]) {
-            System.arraycopy(v,i,output,next,32);
-            if(joints!=null)System.arraycopy(source.tailJoints(),i/8,joints,next/8,4);
-            next+=32;
-        }
-        return new RiggedMesh.Part(source.texture(),source.core(),output,joints,source.bodyPart());
+        var vertices = source.vertices();
+        var keep = new BitSet(vertices.length / 32);
+        for (int i = 0; i < vertices.length; i += 32)
+            if (lit(vertices, i, image)) keep.set(i / 32);
+        return RiggedMesh.selectQuads(source, keep);
     }
     private static boolean lit(float[] v,int start,NativeImage image) {
         float minU=Float.POSITIVE_INFINITY,minV=minU,maxU=Float.NEGATIVE_INFINITY,maxV=maxU;

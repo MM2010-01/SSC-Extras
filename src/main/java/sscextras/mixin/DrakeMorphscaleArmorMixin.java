@@ -29,6 +29,13 @@ public abstract class DrakeMorphscaleArmorMixin {
         scale(bones.getRightLegBone(), model.rightLeg.xScale, model.rightLeg.yScale, model.rightLeg.zScale);
         scale(bones.getLeftBootBone(), model.leftLeg.xScale, model.leftLeg.yScale, model.leftLeg.zScale);
         scale(bones.getRightBootBone(), model.rightLeg.xScale, model.rightLeg.yScale, model.rightLeg.zScale);
+        if (bones.getCurrentEntity() instanceof net.minecraft.client.network.AbstractClientPlayerEntity player
+                && net.minecraft.client.MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player)
+                    instanceof net.minecraft.client.render.entity.PlayerEntityRenderer renderer
+                && renderer.getModel() instanceof sscextras.client.KoboldPlayerModel kobold) {
+            sscextras.client.KoboldArmorFit.fit(kobold,bones,bones.getCurrentSlot());
+            return;
+        }
         if (model instanceof sscextras.client.DrakeGolemPlayerModel golem) {
             sscextras.client.DrakeGolemArmorFit.fit(golem, bones, bones.getCurrentSlot());
             return;
