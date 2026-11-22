@@ -21,9 +21,8 @@ import sscextras.screen.DialogueScreenFactory;
 
 /** A warren dice table quotes one still-human anatomical group for a single roll. */
 public final class HumanityTable extends Block {
-    public static final HumanityTable BLOCK = new HumanityTable();
-    public static final ScreenHandlerType<HumanityWager> SCREEN =
-            new ScreenHandlerType<>(HumanityWager::new, FeatureFlags.VANILLA_FEATURES);
+    public static HumanityTable BLOCK;
+    public static ScreenHandlerType<HumanityWager> SCREEN;
     static final int PRIZE = 4;
     private static final List<String> STAKES = List.of("nails", "pads", "tail", "feet", "legs",
             "hands", "arms", "neck", "torso", "head");
@@ -31,9 +30,10 @@ public final class HumanityTable extends Block {
     private HumanityTable() { super(Settings.copy(Blocks.DARK_OAK_PLANKS)); }
 
     public static void register() {
+        if (true) return; // Unreleased.
         var id = new Identifier("ssc-extras", "humanity_table");
-        Registry.register(Registries.BLOCK, id, BLOCK);
-        Registry.register(Registries.SCREEN_HANDLER, id, SCREEN);
+        BLOCK = Registry.register(Registries.BLOCK, id, new HumanityTable());
+        SCREEN = Registry.register(Registries.SCREEN_HANDLER, id, new ScreenHandlerType<>(HumanityWager::new, FeatureFlags.VANILLA_FEATURES));
     }
 
     static String nextStake(ServerPlayerEntity player) {

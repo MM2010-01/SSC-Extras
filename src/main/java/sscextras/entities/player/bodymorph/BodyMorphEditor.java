@@ -66,6 +66,7 @@ public final class BodyMorphEditor {
     }
     public static List<Row> rows(PlayerEntity player, Target target) {
         if (target == Target.DRAKE) return rows(player);
+        if (KoboldMorph.GROUP == null) return List.of();
         int build = KoboldMorph.build(player);
         boolean supported = KoboldMorph.supported(player);
         var state = BodyMorphState.get(player);

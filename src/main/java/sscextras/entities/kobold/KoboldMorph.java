@@ -21,16 +21,10 @@ import virtuoel.pehkui.api.ScaleTypes;
 public final class KoboldMorph {
     public static final int MAX = BodyMorphState.MAX_PROGRESS;
     public static final Identifier SHAPE = KoboldParts.SHAPE;
-    public static final IForm PARTIAL = form("kobold_morph", false);
-    public static final List<IForm> BODIES = List.of(form("kobold_strong", true), form("kobold_normal", true), form("kobold_slender", true));
-    public static final IFormGroup GROUP;
+    public static IForm PARTIAL;
+    public static List<IForm> BODIES = List.of();
+    public static IFormGroup GROUP;
     private static ScaleType originalWidth, originalHeight;
-    static {
-        var group = new NormalGroup(SHAPE);
-        group.registerForm(2, 1, PARTIAL);
-        BODIES.forEach(form -> group.registerForm(4, 1, form));
-        GROUP = RegPlayerForms.registerPlayerFormGroup(group);
-    }
     private KoboldMorph() {}
     private static IForm form(String name, boolean mature) {
         var form = new NormalForm(BodyParts.id(name));
@@ -38,12 +32,14 @@ public final class KoboldMorph {
         form.applyScaleFunc(KoboldMorph::resize);
         return RegPlayerForms.registerPlayerForm(form);
     }
-    public static boolean active(IForm form) { return form != null && form.getFormGroup() == GROUP; }
+    public static boolean active(IForm form) { return GROUP != null && form != null && form.getFormGroup() == GROUP; }
     public static boolean supported(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
         return active(form) || original(form);
     }
-    public static boolean original(IForm form) { return form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE; }
+    public static boolean original(IForm form) {
+        return GROUP != null && (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE);
+    }
     public static int units(BodyMorphState state, Identifier site) {
         return KoboldParts.units(state.entry(site), state.koboldInherited());
     }
@@ -125,6 +121,13 @@ public final class KoboldMorph {
                 (neckTop+MathHelper.lerp(head,.45f,.3525f))*height, (neckTop+MathHelper.lerp(head,.27f,.1625f))*height);
     }
     public static void register() {
+        if (true) return; // Unreleased.
+        PARTIAL = form("kobold_morph", false);
+        BODIES = List.of(form("kobold_strong", true), form("kobold_normal", true), form("kobold_slender", true));
+        var group = new NormalGroup(SHAPE);
+        group.registerForm(2, 1, PARTIAL);
+        BODIES.forEach(form -> group.registerForm(4, 1, form));
+        GROUP = RegPlayerForms.registerPlayerFormGroup(group);
         originalWidth = AuthoredFormDimensions.registerMultiplier(BodyParts.id("original_build_width"), 0, ScaleTypes.WIDTH);
         originalHeight = AuthoredFormDimensions.registerMultiplier(BodyParts.id("original_build_height"), 0, ScaleTypes.HEIGHT);
         sscextras.entities.player.PlayerStance.registerNativeGroup(GROUP.getGroupID());

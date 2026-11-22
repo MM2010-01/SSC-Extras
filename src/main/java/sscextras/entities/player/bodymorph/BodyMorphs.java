@@ -171,7 +171,8 @@ public final class BodyMorphs {
     }
     /** Powerful inhibitor only. Unregistered saved shapes are retained until their provider returns. */
     public static boolean cure(ServerPlayerEntity player) {
-        var state = BodyMorphState.get(player); boolean changed = state.koboldSurface(0, 0);
+        var state = BodyMorphState.get(player);
+        boolean changed = state.koboldSurface(0, 0);
         for (var shape : SHAPES.keySet()) {
             if (state.entries().values().stream().anyMatch(entry -> entry.shape().equals(shape))) {
                 state.clear(shape); changed = true;

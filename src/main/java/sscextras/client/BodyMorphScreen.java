@@ -20,6 +20,7 @@ import org.joml.Quaternionf;
 import sscextras.entities.player.bodymorph.*;
 import sscextras.items.morph.BodyMorphScroll;
 import sscextras.entities.kobold.KoboldAppearance;
+import sscextras.entities.kobold.KoboldMorph;
 
 /** Native SSC color-menu framing and native entity rendering; edits travel through the server. */
 public final class BodyMorphScreen extends Screen {
@@ -83,9 +84,11 @@ public final class BodyMorphScreen extends Screen {
         targetButton.setTooltip(Tooltip.of(text("select_help")));
         button(148, 17, 14, 14, Text.literal(">"), () -> cycleTarget(1));
         button(20, 220, 142, 14, text("reset_view"), () -> { rotation = 155; tilt = 0; zoom = 1; });
-        button(273, 17, 123, 16, text("target_" + morphTarget.name().toLowerCase(Locale.ROOT)).copy().append(" ▾"), () -> {
-            flush(); draggingSlider = null; chooseMorph = !chooseMorph; rebuild();
-        });
+        if (KoboldMorph.GROUP != null) {
+            button(273, 17, 123, 16, text("target_" + morphTarget.name().toLowerCase(Locale.ROOT)).copy().append(" ▾"), () -> {
+                flush(); draggingSlider = null; chooseMorph = !chooseMorph; rebuild();
+            });
+        }
         if (chooseMorph) {
             int y = 34;
             for (var option : BodyMorphEditor.Target.values()) {
@@ -184,7 +187,7 @@ public final class BodyMorphScreen extends Screen {
         // Replace the color controls with a matching dark panel; keep SSC's native left preview frame.
         context.fill(169, 14, 403, 237, 0xff151019);
         context.drawBorder(169, 14, 234, 223, 0xff8b7751);
-        context.drawTextWithShadow(textRenderer, text("morph_target"), 177, 21, 0xe4cc8b);
+        context.drawTextWithShadow(textRenderer, text(KoboldMorph.GROUP != null ? "morph_target" : "target_drake"), 177, 21, 0xe4cc8b);
         context.enableScissor((int)(left() + 20 * scale()), (int)(top() + 34 * scale()),
                 (int)(left() + 162 * scale()), (int)(top() + 215 * scale()));
         try { if (target() != null) drawPlayer(context, target()); }

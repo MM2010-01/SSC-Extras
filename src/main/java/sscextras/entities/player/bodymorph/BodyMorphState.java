@@ -76,24 +76,24 @@ public final class BodyMorphState {
         dirty = true; return true;
     }
     public int progress(Identifier part, Identifier shape) {
-        var entry = parts.get(part);
+        var entry = entry(part);
         return entry != null && entry.shape.equals(shape) ? entry.progress : 0;
     }
     public boolean accepts(Identifier part, Identifier shape) {
-        var entry = parts.get(part);
+        var entry = entry(part);
         return entry == null || entry.shape.equals(shape);
     }
     boolean put(Identifier part, Identifier shape, int progress) {
         return put(part, shape, progress, progress);
     }
     boolean put(Identifier part, Identifier shape, int progress, int growth) {
-        var before = parts.get(part);
+        var before = entry(part);
         return put(part, shape, progress, growth, before != null && before.independentGrowth);
     }
     boolean put(Identifier part, Identifier shape, int progress, int growth, boolean independentGrowth) {
         if (!accepts(part, shape)) return false;
         int amount = MathHelper.clamp(progress, 0, MAX_PROGRESS);
-        var before = parts.get(part);
+        var before = entry(part);
         if (amount == 0) {
             if (parts.remove(part) != null) { partSnapshot = null; dirty = true; clocks.remove(part); }
         } else {
@@ -109,7 +109,7 @@ public final class BodyMorphState {
         }
     }
     public void clear(Identifier shape) {
-        if (sscextras.entities.kobold.KoboldParts.SHAPE.equals(shape)) koboldInherited(0);
+        if (KoboldParts.SHAPE.equals(shape)) koboldInherited(0);
         partSnapshot = null;
         parts.entrySet().removeIf(e -> {
             if (!e.getValue().shape.equals(shape)) return false;
@@ -174,23 +174,8 @@ public final class BodyMorphState {
                 parts.put(part, new Entry(shape, progress, value.contains("Growth")
                         ? MathHelper.clamp(value.getInt("Growth"), 0, MAX_PROGRESS) : progress, value.getInt("Milestones"), value.getBoolean("IndependentGrowth")));
         }
-        if (snapshot.getInt("Version") < 4) {
-            var old = parts.get(BodyParts.BODY);
-            if (old != null && old.shape().equals(sscextras.entities.kobold.KoboldParts.SHAPE)) {
-                for (var site : sscextras.entities.kobold.KoboldParts.ALL.keySet()) {
-                    var existing = parts.putIfAbsent(site, old);
-                    if (existing != null && !old.shape().equals(existing.shape())) koboldInherited = old.progress();
-                }
-            }
-        }
-        // Earlier bodies took their pigment and eyes from the torso and skull.
-        if (snapshot.getInt("Version") < 5) {
-            koboldScales = KoboldParts.units(entry(BodyParts.BODY), koboldInherited);
-            koboldEyes = KoboldParts.units(entry(BodyParts.HEAD), koboldInherited);
-        } else {
-            koboldScales = MathHelper.clamp(snapshot.getInt("KoboldScales"), 0, MAX_PROGRESS);
-            koboldEyes = MathHelper.clamp(snapshot.getInt("KoboldEyes"), 0, MAX_PROGRESS);
-        }
+        koboldScales = MathHelper.clamp(snapshot.getInt("KoboldScales"), 0, MAX_PROGRESS);
+        koboldEyes = MathHelper.clamp(snapshot.getInt("KoboldEyes"), 0, MAX_PROGRESS);
         var surfaces = snapshot.getList("Appearance", NbtElement.COMPOUND_TYPE);
         for (int i = 0; i < surfaces.size(); i++) {
             var value = surfaces.getCompound(i); var part = Identifier.tryParse(value.getString("Part"));

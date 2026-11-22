@@ -18,9 +18,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 
 public final class KoboldEntity extends PathAwareEntity {
-    public static final EntityType<KoboldEntity> TYPE = Registry.register(Registries.ENTITY_TYPE, KoboldMorph.SHAPE,
-            FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, KoboldEntity::new)
-                    .dimensions(EntityDimensions.changing(.62f, 1.48f)).trackRangeBlocks(80).build());
+    public static EntityType<KoboldEntity> TYPE;
     private static final TrackedData<Integer> COLOR = DataTracker.registerData(KoboldEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> BUILD = DataTracker.registerData(KoboldEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private WarrenRole role = WarrenRole.RESIDENT;
@@ -33,6 +31,10 @@ public final class KoboldEntity extends PathAwareEntity {
         }
     }
     public static void register() {
+        if (true) return; // Unreleased.
+        TYPE = Registry.register(Registries.ENTITY_TYPE, KoboldMorph.SHAPE,
+                FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, KoboldEntity::new)
+                        .dimensions(EntityDimensions.changing(.62f, 1.48f)).trackRangeBlocks(80).build());
         FabricDefaultAttributeRegistry.register(TYPE, createMobAttributes().add(EntityAttributes.GENERIC_MOVEMENT_SPEED,.27));
         Registry.register(Registries.SCREEN_HANDLER, new net.minecraft.util.Identifier("ssc-extras", "kobold_conversation"),
                 KoboldConversation.TYPE);
