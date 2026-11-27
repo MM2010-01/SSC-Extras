@@ -1,5 +1,6 @@
 {
   "amount": 1,
+  "operation": "set",
   "order": 1001,
   "icon": "shape-shifter-curse:slot/extra_hand",
   "validators": [

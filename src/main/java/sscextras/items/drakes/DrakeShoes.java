@@ -79,6 +79,7 @@ public final class DrakeShoes {
         String group = AccessoryEquipment.backend() == null ? feet ? "feet" : "hand" : "";
         String slot = AccessoryEquipment.backend() == null ? feet ? "shoes" : "glove" : feet ? "feet" : "hands";
         var stacks = stacks(player, feet);
+        if (stacks.stream().anyMatch(stack -> stack.isOf(DrakeEquipment.SHOES))) return false;
         for (int index = 0; index < stacks.size(); index++) {
             if (!stacks.get(index).isEmpty()) continue;
             if (player.getWorld().isClient) return true;

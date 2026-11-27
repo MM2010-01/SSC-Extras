@@ -109,12 +109,21 @@ public final class BodyMorphState {
         }
     }
     public void clear(Identifier shape) {
-        if (KoboldParts.SHAPE.equals(shape)) koboldInherited(0);
-        partSnapshot = null;
-        parts.entrySet().removeIf(e -> {
-            if (!e.getValue().shape.equals(shape)) return false;
-            clocks.remove(e.getKey()); appearances.remove(e.getKey()); dirty = true; return true;
+        boolean removed = clearShapes(Collections.singleton(shape));
+        // An explicit Kobold reset also clears inherited progress when no saved sites remain.
+        if (!removed && KoboldParts.SHAPE.equals(shape)) koboldInherited(0);
+    }
+    boolean clearShapes(Set<Identifier> shapes) {
+        boolean changed = parts.entrySet().removeIf(entry -> {
+            var shape = entry.getValue().shape;
+            if (!shapes.contains(shape)) return false;
+            if (KoboldParts.SHAPE.equals(shape)) koboldInherited(0);
+            clocks.remove(entry.getKey());
+            appearances.remove(entry.getKey());
+            return true;
         });
+        if (changed) { partSnapshot = null; dirty = true; }
+        return changed;
     }
     int elapsed(Identifier part, Identifier source, MorphRate rate) {
         return elapsed(part, source, rate, 1);

@@ -34,7 +34,9 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import sscextras.events.rituals.RitualProgress;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import sscextras.compat.BondOfTheBeastCompat;
 import sscextras.events.drakes.DrakeCaptureGoal;
@@ -57,10 +59,10 @@ public final class MountMerchantEntity extends PillagerEntity {
     private static final int BUYER_INTERVAL = MountMarketVisitors.INTERVAL, BUYER_DEADLINE = MountMarketVisitors.DEADLINE;
     private BlockPos site;
     private DrakeStablePiece destination;
-    private final List<UUID> stock = new ArrayList<>();
-    private final List<UUID> inheritedStock = new ArrayList<>();
+    private final Set<UUID> stock = new LinkedHashSet<>();
+    private final Set<UUID> inheritedStock = new LinkedHashSet<>();
     private UUID seller, buyer;
-    private final List<UUID> waiting = new ArrayList<>();
+    private final Set<UUID> waiting = new LinkedHashSet<>();
     private final java.util.Map<UUID, Integer> escapes = new java.util.HashMap<>();
     private UUID runaway;
     private boolean captured;
@@ -74,18 +76,30 @@ public final class MountMerchantEntity extends PillagerEntity {
     }
     public List<Listing> listings() {
         var result = new ArrayList<Listing>();
-        for (var drake : stock()) result.add(new Listing(drake.getUuid(), drake.getId(), drake.getName(), MountMerchants.PRICE, false));
+        for (var drake : stock()) result.add(listing(drake));
         var player = seller();
-        for (var mount : readySellers()) if (!mount.getUuid().equals(seller))
-            result.add(new Listing(mount.getUuid(), mount.getId(), Text.literal(MountMerchantForms.name(mount)), quote(mount), true));
+        for (var mount : readySellers()) if (!mount.getUuid().equals(seller)) result.add(listing(mount));
         if (listed && player != null && player.isAlive() && !BondOfTheBeastCompat.hasOwner(player) && pen().contains(player.getPos()))
-            result.add(new Listing(player.getUuid(), player.getId(), Text.literal(MountMerchantForms.name(player)), quote(player), true));
+            result.add(listing(player));
         return result;
     }
+    private Listing listing(LivingEntity mount) {
+        if (mount instanceof ServerPlayerEntity player)
+            return new Listing(player.getUuid(), player.getId(), Text.literal(MountMerchantForms.name(player)), quote(player), true);
+        return new Listing(mount.getUuid(), mount.getId(), mount.getName(), MountMerchants.PRICE, false);
+    }
     public boolean purchasable(UUID id, PlayerEntity customer) {
-        if (isMerchandise(customer) || id.equals(customer.getUuid()) || buyer != null) return false;
-        if (readySellers().stream().anyMatch(player -> player.getUuid().equals(id))) return true;
-        return (seller == null || ready()) && stock().stream().anyMatch(drake -> id.equals(drake.getUuid()));
+        return purchasableMount(id, customer) != null;
+    }
+    private LivingEntity purchasableMount(UUID id, PlayerEntity customer) {
+        if (site == null || !(getWorld() instanceof ServerWorld world) || buyer != null
+                || id.equals(customer.getUuid()) || isMerchandise(customer)) return null;
+        var mount = world.getEntity(id);
+        if (mount instanceof ServerPlayerEntity player && (waiting.contains(id) || id.equals(seller) && ready())
+                && readySeller(player, pen())) return player;
+        if (mount instanceof StableDrakeEntity drake && stock.contains(id) && (seller == null || ready())
+                && availableStock(drake, pen().expand(2))) return drake;
+        return null;
     }
     public void registerSeller() { listed = true; DrakeOutpostOwnership.release(seller()); updateSigns(); }
     public BlockPos sign(int slot) { return MountMerchantSigns.position(site, slot); }
@@ -158,14 +172,15 @@ public final class MountMerchantEntity extends PillagerEntity {
         return seller != null && getWorld() instanceof ServerWorld world && world.getEntity(seller) instanceof ServerPlayerEntity player ? player : null;
     }
     public List<ServerPlayerEntity> readySellers() {
-        if (waiting.isEmpty() && !ready()) return List.of();
+        if (site == null || !(getWorld() instanceof ServerWorld world) || waiting.isEmpty() && !ready()) return List.of();
         var ids = new ArrayList<>(waiting);
         if (ready()) ids.add(seller);
-        var world = (ServerWorld)getWorld();
-        var bounds = site == null ? null : pen();
+        var bounds = pen();
         return ids.stream().map(world::getEntity).filter(entity -> entity instanceof ServerPlayerEntity)
-                .map(entity -> (ServerPlayerEntity)entity).filter(player -> player.isAlive() && DrakeMounts.ready(player)
-                        && !BondOfTheBeastCompat.hasOwner(player) && bounds.contains(player.getPos())).toList();
+                .map(entity -> (ServerPlayerEntity)entity).filter(player -> readySeller(player, bounds)).toList();
+    }
+    private static boolean readySeller(ServerPlayerEntity player, Box bounds) {
+        return player.isAlive() && DrakeMounts.ready(player) && !BondOfTheBeastCompat.hasOwner(player) && bounds.contains(player.getPos());
     }
     private void beginOffer(ServerPlayerEntity player, boolean pretend) {
         if (ready()) { waiting.add(seller); interrupt(); }
@@ -191,7 +206,7 @@ public final class MountMerchantEntity extends PillagerEntity {
     }
     boolean hasStock() { return firstStock() != null; }
     public void addStock(StableDrakeEntity drake) {
-        if (!stock.contains(drake.getUuid())) stock.add(drake.getUuid());
+        stock.add(drake.getUuid());
         inheritedStock.remove(drake.getUuid());
         drake.clearStableHome(); drake.setMerchant(getUuid(), tie());
         if (getWorld().getBlockState(tie()).isIn(net.minecraft.registry.tag.BlockTags.FENCES))
@@ -232,19 +247,19 @@ public final class MountMerchantEntity extends PillagerEntity {
         return first != null && buy(player, first.getUuid());
     }
     public boolean buy(ServerPlayerEntity player, UUID id) {
-        if (site == null || squaredDistanceTo(player) > 64 || !getVisibilityCache().canSee(player) || !purchasable(id, player)) return false;
-        var listing = listings().stream().filter(row -> row.id().equals(id)).findFirst().orElse(null);
-        if (listing == null) return false;
+        if (site == null || squaredDistanceTo(player) > 64 || !getVisibilityCache().canSee(player)) return false;
+        var target = purchasableMount(id, player);
+        if (target == null || id.equals(seller) && !listed) return false;
+        var listing = listing(target);
         int price = MountMerchantForms.customerPrice(listing.price(), player);
         if (emeralds(player) < price) return false;
-        if (listing.player()) {
-            var mount = ((ServerWorld)getWorld()).getEntity(id) instanceof ServerPlayerEntity target ? target : null;
-            if (mount == null || BondOfTheBeastCompat.hasOwner(mount) || !DrakeLeashing.attach(mount, player)) return false;
+        if (target instanceof ServerPlayerEntity mount) {
+            if (!DrakeLeashing.attach(mount, player)) return false;
             MountMarket.get(getServer()).sellTo(id, player.getUuid());
             BondOfTheBeastCompat.registerPurchasedPlayer(mount, player, listing.name().getString());
             say(mount, "sold"); removeSeller(id);
         } else {
-            var drake = (StableDrakeEntity)((ServerWorld)getWorld()).getEntity(id);
+            var drake = (StableDrakeEntity)target;
             drake.setMerchant(null, null); drake.setCustomer(player.getUuid()); drake.setTarget(null);
             drake.attachLeash(player, true); removeStock(drake);
         }
@@ -378,7 +393,7 @@ public final class MountMerchantEntity extends PillagerEntity {
     public void buyerFinished(UUID id) { if (id.equals(buyer)) { buyer = null; nextBuyer = BUYER_INTERVAL; buyerWait = 0; } }
     public void recoverSeller(ServerPlayerEntity player) {
         if (!player.isAlive() || !DrakeMounts.ready(player) || !pen().contains(player.getPos()) || MountMarket.playerOwned(player)) return;
-        if (!player.getUuid().equals(seller) && !waiting.contains(player.getUuid())) waiting.add(player.getUuid());
+        if (!player.getUuid().equals(seller)) waiting.add(player.getUuid());
         MountMarket.get(getServer()).offer(player, getUuid(), site, false);
         DrakeLeashing.attachPillager(player, LeashKnotEntity.getOrCreate(getWorld(), tie())); updateSigns();
     }
@@ -609,7 +624,7 @@ public final class MountMerchantEntity extends PillagerEntity {
         return ActionResult.success(getWorld().isClient);
     }
     private void vacateShop() {
-        MountMarket.get(getServer()).vacateMerchant(this, stock);
+        MountMarket.get(getServer()).vacateMerchant(this, List.copyOf(stock));
         cancelOffer();
         for (var id : waiting) {
             MountMarket.get(getServer()).release(id);

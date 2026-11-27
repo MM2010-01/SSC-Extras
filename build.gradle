@@ -43,6 +43,12 @@ tasks.withType(JavaCompile).configureEach { options.release = 17 }
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand version: project.version }
+    // Keep the disabled warren's authoring data out of vanilla command registries.
+    exclude 'data/ssc-extras/worldgen/structure/kobold_warren.json',
+            'data/ssc-extras/worldgen/structure_set/kobold_warrens.json*',
+            'data/ssc-extras/worldgen/template_pool/kobold_warren/**',
+            'data/ssc-extras/structures/kobold_warren/**',
+            'data/ssc-extras/tags/worldgen/biome/has_structure/kobold_warren.json'
 }
 
 sourceSets {

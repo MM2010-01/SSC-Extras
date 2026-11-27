@@ -10,7 +10,9 @@ import net.minecraft.screen.ScreenHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.UUID;
 import sscextras.entities.drakes.MountMerchantEntity;
 import sscextras.entities.drakes.MountMerchants;
 import sscextras.entities.drakes.MountMerchantForms;
@@ -66,11 +68,14 @@ public final class MountMerchantScreenHandler extends ScreenHandler {
         state.set(0, MountMerchantEntity.emeralds(customer)); state.set(1, merchant.canOffer(customer) ? 1 : 0);
         state.set(3, merchant.isMerchandise(customer) ? MERCHANDISE_DIALOGUE : MountMerchantForms.dialogue(customer));
         if (merchandise() || villageFaction()) state.set(2, 0);
-        var available = merchant.listings();
+        if (listings.isEmpty()) return;
+        var available = new HashMap<UUID, MountMerchantEntity.Listing>();
+        for (var row : merchant.listings()) available.put(row.id(), row);
         for (int i = 0; i < listings.size(); i++) {
-            var id = listings.get(i).id();
-            state.set(4 + i, available.stream().noneMatch(row -> row.id().equals(id)) ? 0 : merchant.purchasable(id, customer) ? 2 : 1);
-            int basePrice = available.stream().filter(row -> row.id().equals(id)).findFirst().map(MountMerchantEntity.Listing::price).orElse(listings.get(i).price());
+            var original = listings.get(i);
+            var current = available.get(original.id());
+            state.set(4 + i, current == null ? 0 : merchant.purchasable(original.id(), customer) ? 2 : 1);
+            int basePrice = current == null ? original.price() : current.price();
             state.set(4 + listings.size() + i, MountMerchantForms.customerPrice(basePrice, customer));
         }
     }

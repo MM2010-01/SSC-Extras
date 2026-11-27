@@ -6,6 +6,8 @@ import net.minecraft.util.Identifier;
 /** Stable sites and parent relationships. Groups are selectors, never additional saved anatomy. */
 public final class BodyParts {
     private static final Map<Identifier, BodyPart> DEFINITIONS = new LinkedHashMap<>();
+    private static final Map<Identifier, Identifier> CLAW_PAWS = new HashMap<>();
+    private static volatile List<BodyPart> definitionSnapshot;
     public static final Identifier BODY = id("body"), HEAD = id("head");
     public static final Identifier LEFT_ARM = id("left_arm"), RIGHT_ARM = id("right_arm");
     public static final Identifier LEFT_LEG = id("left_leg"), RIGHT_LEG = id("right_leg");
@@ -40,6 +42,7 @@ public final class BodyParts {
                 add(claw(paw, digit), site, BodyPart.Kind.CLAW, paw.getPath() + "_digit_" + digit);
             }
         }
+        definitionSnapshot = List.copyOf(DEFINITIONS.values());
     }
     private static void add(Identifier id, Identifier parent, BodyPart.Kind kind, String joint) {
         register(new BodyPart(id, parent, kind, new BodyPart.Attachment(joint)));
@@ -47,9 +50,16 @@ public final class BodyParts {
     public static void register(BodyPart part) {
         if (part.parent() != null && !DEFINITIONS.containsKey(part.parent())) throw new IllegalArgumentException("Unknown parent: " + part.parent());
         if (DEFINITIONS.putIfAbsent(part.id(), part) != null) throw new IllegalArgumentException("Duplicate body part: " + part.id());
+        if (part.kind() == BodyPart.Kind.CLAW) {
+            for (var paw : PAWS) {
+                if (contains(paw, part.id())) { CLAW_PAWS.put(part.id(), paw); break; }
+            }
+        }
+        if (definitionSnapshot != null) definitionSnapshot = List.copyOf(DEFINITIONS.values());
     }
     public static BodyPart get(Identifier id) { return DEFINITIONS.get(id); }
-    public static Collection<BodyPart> definitions() { return List.copyOf(DEFINITIONS.values()); }
+    public static Collection<BodyPart> definitions() { return definitionSnapshot; }
+    static Identifier clawPaw(Identifier site) { return CLAW_PAWS.get(site); }
     public static List<Identifier> descendants(Identifier root) {
         return DEFINITIONS.keySet().stream().filter(part -> contains(root, part)).toList();
     }

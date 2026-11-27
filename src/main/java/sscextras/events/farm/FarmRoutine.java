@@ -61,12 +61,18 @@ public final class FarmRoutine extends AssignedNpcEvent {
             var attached = ((CartTowing.State)worker).sscExtras$towedCart();
             if (attached != null && (attached.handLed() || attached != run.cart && !data.harvest.isEmpty())) return null;
             if (run.cart == null || attached != null && attached != run.cart) {
-                var state = FarmConversionState.get(run.world.getServer());
+                var available = new LinkedHashMap<UUID, CartEntity>();
+                for (var candidate : FarmStores.carts(run.world, data.binding.farm())) {
+                    if (attached == null ? !candidate.hitched() : candidate == attached)
+                        available.put(candidate.getUuid(), candidate);
+                }
+                if (available.isEmpty()) return null;
+                var workerId = worker.getUuid();
+                for (var entry : FarmConversionState.get(run.world.getServer()).labor.entrySet()) {
+                    if (!workerId.equals(entry.getKey())) available.remove(entry.getValue().cart);
+                }
                 var bay = FarmFields.cartPosition(run.world, data.binding.farm(), data.stall);
-                run.cart = FarmStores.carts(run.world, data.binding.farm()).stream()
-                        .filter(candidate -> attached == null ? !candidate.hitched() : candidate == attached)
-                        .filter(candidate -> state.labor.entrySet().stream().noneMatch(entry ->
-                                !entry.getKey().equals(worker.getUuid()) && candidate.getUuid().equals(entry.getValue().cart)))
+                run.cart = available.values().stream()
                         .min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(bay))).orElse(null);
                 if (run.cart == null) return null;
             }

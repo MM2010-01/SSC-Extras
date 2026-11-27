@@ -205,16 +205,17 @@ public final class MountBuyerEntity extends PillagerEntity {
         var participants = new ArrayList<UUID>(); participants.add(getUuid()); purchases.forEach(p -> participants.add(p.mount()));
         if (!DrakeOutpostOwnership.get(getServer()).assignments().acquire(run, participants)) { waitForPurchases(); return; }
         run.resume();
-        for (var member : List.copyOf(purchases)) {
+        for (int index = 0; index < purchases.size(); index++) {
+            var member = purchases.get(index);
             var entity = world.getEntity(member.mount());
             if (entity == null) { waitForPurchases(); return; }
-            if (!entity.isAlive()) { abandon(member); finishPurchase(member); return; }
+            if (!entity.isAlive()) { abandon(member); finishPurchase(index); return; }
             if (entity instanceof ServerPlayerEntity player) {
                 var entry = MountMarket.get(getServer()).seller(player.getUuid());
                 if (entry == null || !entry.keeper().equals(getUuid()) || !DrakeLeashing.eligible(player)) { depart(); return; }
-                if (purchases.indexOf(member) < collected && getVehicle() != player && DrakeLeashing.holder(player) != this
+                if (index < collected && getVehicle() != player && DrakeLeashing.holder(player) != this
                         && squaredDistanceTo(player) > 24 * 24) {
-                    abandon(member); finishPurchase(member); return;
+                    abandon(member); finishPurchase(index); return;
                 }
             }
         }
@@ -252,7 +253,7 @@ public final class MountBuyerEntity extends PillagerEntity {
                 drake.setStableHome(destination, purchase.stall());
                 DrakeOutpostOwnership.restoreSign(world, destination, destination.sign(purchase.stall()));
             }
-            finishPurchase(purchase);
+            finishPurchase(0);
             if (!holdsOpen(gate)) navigation.close(gate);
             return;
         }
@@ -414,10 +415,10 @@ public final class MountBuyerEntity extends PillagerEntity {
         if (!world.isChunkLoaded(column)) return null;
         return Vec3d.ofBottomCenter(world.getTopPosition(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, column));
     }
-    private void finishPurchase(Purchase purchase) {
-        int index = purchases.indexOf(purchase);
-        if (index >= 0 && index < collected) collected--;
-        purchases.remove(purchase); atDestinationGate = false;
+    private void finishPurchase(int index) {
+        var purchase = purchases.remove(index);
+        if (index < collected) collected--;
+        atDestinationGate = false;
         if (run != null) DrakeOutpostOwnership.get(getServer()).assignments().release(run, purchase.mount());
     }
     private void abandon(Purchase purchase) {

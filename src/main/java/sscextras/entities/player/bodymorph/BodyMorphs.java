@@ -173,11 +173,7 @@ public final class BodyMorphs {
     public static boolean cure(ServerPlayerEntity player) {
         var state = BodyMorphState.get(player);
         boolean changed = state.koboldSurface(0, 0);
-        for (var shape : SHAPES.keySet()) {
-            if (state.entries().values().stream().anyMatch(entry -> entry.shape().equals(shape))) {
-                state.clear(shape); changed = true;
-            }
-        }
+        changed |= state.clearShapes(SHAPES.keySet());
         if (changed) { state.sync(player); Announce.formChange(player, Text.translatable("message.ssc-extras.body_morph.cured")); }
         return changed;
     }

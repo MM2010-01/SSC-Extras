@@ -14,8 +14,15 @@ import sscextras.items.morph.Stretchers;
 public final class Claws {
     public static final Identifier SHAPE = BodyParts.id("clawthorn_claws");
     public static final AnatomyGrowthEffect GROWING = new AnatomyGrowthEffect(0xf4e8cc, Claws::growthTargets);
-    public static final List<Identifier> SITES = BodyParts.PAWS.stream()
-            .flatMap(paw -> java.util.stream.IntStream.range(0, 5).mapToObj(i -> BodyParts.claw(paw, i))).toList();
+    private static final Map<Identifier, List<Identifier>> SITES_BY_PAW = new LinkedHashMap<>();
+    private static final List<Identifier> FOOT_SITES;
+    public static final List<Identifier> SITES;
+    static {
+        for (var paw : BodyParts.PAWS) SITES_BY_PAW.put(paw,
+                java.util.stream.IntStream.range(0, 5).mapToObj(i -> BodyParts.claw(paw, i)).toList());
+        SITES = SITES_BY_PAW.values().stream().flatMap(List::stream).toList();
+        FOOT_SITES = BodyParts.FEET.stream().flatMap(foot -> SITES_BY_PAW.get(foot).stream()).toList();
+    }
     private Claws() { }
     public static void register() {
         BodyMorphs.registerShape(new MorphShape(SHAPE, Set.copyOf(SITES), Claws::supportsGrowth,
@@ -31,24 +38,29 @@ public final class Claws {
     }
     /** Cheap prefilter; resolved anatomy still decides whether each saved addition is visible. */
     public static boolean hasAdditions(PlayerEntity player) {
+        return hasAdditions(player, SITES);
+    }
+    private static boolean hasAdditions(PlayerEntity player, List<Identifier> sites) {
         if (!supportsGrowth(player)) return false;
         var state = BodyMorphState.get(player);
-        return SITES.stream().anyMatch(site -> {
+        return sites.stream().anyMatch(site -> {
             var entry = state.entry(site);
             return entry != null && SHAPE.equals(entry.shape()) && entry.growth() > 0;
         });
     }
     /** Visible added foot claws need open footwear; hand claws and dormant additions do not. */
     public static boolean hasFootAdditions(PlayerEntity player) {
-        if (!hasAdditions(player)) return false;
-        return BodyAnatomy.group(player, BodyParts.FEET).stream().anyMatch(view ->
+        if (!hasAdditions(player, FOOT_SITES)) return false;
+        var anatomy = BodyAnatomy.resolve(player);
+        return FOOT_SITES.stream().map(anatomy::get).anyMatch(view ->
                 view.present() && !view.inherited() && SHAPE.equals(view.shape()));
     }
     /** Average visible growth of the three added claws on this paw; native claws keep their powers. */
     private static float growth(Map<Identifier, BodyAnatomy.View> anatomy, Identifier paw) {
         float total = 0;
+        var sites = SITES_BY_PAW.get(paw);
         for (int digit = 0; digit < 3; digit++) {
-            var claw = anatomy.get(BodyParts.claw(paw, digit));
+            var claw = anatomy.get(sites.get(digit));
             if (claw.present() && !claw.inherited() && SHAPE.equals(claw.shape())) total += claw.growth();
         }
         return total / 3;
@@ -82,11 +94,11 @@ public final class Claws {
         if (!supportsGrowth(player)) return Map.of();
         var anatomy = BodyAnatomy.resolve(player);
         var targets = new LinkedHashMap<Identifier, Identifier>();
-        for (var paw : BodyParts.PAWS) {
-            boolean clawed = SITES.stream().anyMatch(site -> BodyParts.contains(paw, site) && anatomy.get(site).present()
-                    && (anatomy.get(site).inherited() || !SHAPE.equals(anatomy.get(site).shape())));
+        for (var sites : SITES_BY_PAW.values()) {
+            boolean clawed = sites.stream().map(anatomy::get).anyMatch(view -> view.present()
+                    && (view.inherited() || !SHAPE.equals(view.shape())));
             if (!clawed) for (int i = 0; i < 3; i++) {
-                var site = BodyParts.claw(paw, i);
+                var site = sites.get(i);
                 if (anatomy.get(site).growth() < 1) targets.put(site, SHAPE);
             }
         }

@@ -132,6 +132,7 @@ public final class DrakeEquipment {
         String group = AccessoryEquipment.backend() == null ? feet ? "feet" : item.group : "";
         String name = AccessoryEquipment.backend() == null ? feet ? "shoes" : item.slot : feet ? "feet" : item.curiosSlot();
         var stacks = feet ? DrakeShoes.stacks(player, true) : stacks(player, item);
+        if (item == CLAW_TIPS && stacks.stream().anyMatch(stack -> stack.isOf(CLAW_TIPS))) return false;
         for (int index = 0; index < stacks.size(); index++) {
             if (!stacks.get(index).isEmpty()) continue;
             var data = new AccessoryItem.SlotData(new net.minecraft.util.Identifier(
