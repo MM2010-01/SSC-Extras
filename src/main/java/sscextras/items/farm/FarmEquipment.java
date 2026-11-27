@@ -90,6 +90,7 @@ public final class FarmEquipment {
             }
             RuneboundGuardian.state(player).cuffPosition = null;
         }
+        sscextras.entities.guardian.GuardianCores.setFarmRelease(player, false);
         player.currentScreenHandler.sendContentUpdates(); return true;
     }
     public static boolean outside(PlayerEntity player, Binding binding, RegistryKey<World> world, Vec3d position) {

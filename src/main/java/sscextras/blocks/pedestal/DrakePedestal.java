@@ -116,8 +116,7 @@ public class DrakePedestal extends Block {
         if (hand != Hand.MAIN_HAND || !DrakeGolem.is(player)) return ActionResult.PASS;
         if (world.isClient) return ActionResult.SUCCESS;
         var body = DrakeGolemBody.get(player);
-        if (body != null && body.restOnPedestal(corner(pos, state))) return ActionResult.CONSUME;
-        player.sendMessage(Text.translatable("message.ssc-extras.drake_pedestal.blocked"), true);
+        if (body != null && body.restOnPedestal(corner(pos, state), true)) return ActionResult.CONSUME;
         return ActionResult.FAIL;
     }
     @Override public void appendTooltip(ItemStack stack, BlockView world, List<Text> tooltip, TooltipContext context) {

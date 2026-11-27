@@ -66,9 +66,10 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
     public void charge(double amount) { energy = MathHelper.clamp(energy + amount, 0, capacity()); }
     public boolean rechargeOnPedestal(long ticks) {
         var form = AbstractGolemForm.get(owner);
-        if (ticks <= 0 || owner.getWorld().isClient || !owner.isAlive() || owner.isCreative() || owner.isSpectator()
+        if (ticks <= 0 || !(owner instanceof ServerPlayerEntity player) || !owner.isAlive() || owner.isCreative() || owner.isSpectator()
                 || detached || owner.hasVehicle() || sscextras.items.statue.StatueCrates.packed(owner)
-                || form == null || form.golemStage() < 2 || !form.onPedestal(owner) || !form.resting(owner)) return false;
+                || form == null || form.golemStage() < 2 || energy >= capacity()
+                || !form.resting(owner) || !form.canRechargeHere(player)) return false;
         double before = energy;
         charge(ticks * GuardianEnergy.PEDESTAL_RECHARGE);
         return energy != before;

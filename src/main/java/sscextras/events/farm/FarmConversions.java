@@ -145,7 +145,7 @@ public final class FarmConversions {
         state.admissions.put(player.getUuid(), data); state.markDirty();
     }
     public static boolean deliveredToPedestal(ServerPlayerEntity player,FarmSite farm,BlockPos pedestal) {
-        if (FarmDiscipline.escaped(player) && sscextras.entities.golem.DrakeGolem.is(player))
+        if (sscextras.entities.golem.DrakeGolem.is(player) && !FarmDiscipline.registeredAt(player, farm))
             return FarmVolunteers.houseGolem(player, farm, pedestal, player.getInventory()::offerOrDrop);
         if (!FarmDiscipline.escaped(player) && FarmDiscipline.belongsElsewhere(player, farm)) return false;
         if(!FarmStalls.assign(player,farm,pedestal))return false;

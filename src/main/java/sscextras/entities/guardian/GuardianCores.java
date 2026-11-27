@@ -143,6 +143,14 @@ public final class GuardianCores {
         var id = RuneboundGuardian.state(player).coreId;
         return id == null || player.getServer() == null ? null : GuardianWorldState.get(player.getServer()).cores.get(id);
     }
+    /** Link paid freedom to the same identity that retains the worker's designation. */
+    public static void setFarmRelease(ServerPlayerEntity player, boolean released) {
+        var core = released ? create(player) : record(player);
+        if (core != null && core.releasedFromFarm != released) {
+            core.releasedFromFarm = released;
+            GuardianWorldState.get(player.getServer()).markDirty();
+        }
+    }
     public static boolean valid(MinecraftServer server, ItemStack stack) {
         var id = id(stack); if (id == null || server == null) return false;
         var record = GuardianWorldState.get(server).cores.get(id);

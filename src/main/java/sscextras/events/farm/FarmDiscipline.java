@@ -45,6 +45,12 @@ public final class FarmDiscipline {
         return home != null && (!home.world().equals(player.getWorld().getRegistryKey()) || !home.farm().equals(farm));
     }
 
+    public static boolean registeredAt(ServerPlayerEntity player, FarmSite farm) {
+        var home = registration(player);
+        return home != null && home.world().equals(player.getWorld().getRegistryKey())
+                && home.farm().equals(farm) && !escaped(player);
+    }
+
     /** Leaving the pursuit area, or losing a pursuing home Guardian outside the farm, ends local custody. */
     public static void checkDeparture(ServerPlayerEntity player, FarmSite lostBy) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator() || player.isDisconnected()) return;

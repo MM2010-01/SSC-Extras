@@ -73,6 +73,11 @@ public final class FarmVolunteers {
         if (DrakeGolem.is(player)) return FarmCommands.automatic(player);
         return DrakeFeralization.mindRestricted(player) && (EarthenDrake.stage(player) >= 0 || MoldedDrake.active(player));
     }
+    private static boolean awaitingIntake(ServerPlayerEntity player) {
+        if (!needsHandler(player)) return false;
+        var core = GuardianCores.record(player);
+        return core == null || !core.releasedFromFarm;
+    }
     public static void notice(ServerPlayerEntity player) {
         if (FarmDiscipline.escaped(player)) {
             var owners = DrakeOutpostOwnership.get(player.getServer()).assignments();
@@ -84,7 +89,7 @@ public final class FarmVolunteers {
                 FarmConversions.hint(player, "escapee_spotted");
             return;
         }
-        if (!needsHandler(player) || FarmEquipment.collar(player) != null
+        if (!awaitingIntake(player) || FarmEquipment.collar(player) != null
                 || FarmConversionState.get(player.getServer()).admissions.containsKey(player.getUuid())) return;
         var owners = DrakeOutpostOwnership.get(player.getServer()).assignments();
         if (owners.owner(player.getUuid()) != null) return;
@@ -94,7 +99,7 @@ public final class FarmVolunteers {
         if (farmer != null) takeIn(player, farmer);
     }
     static boolean takeIn(ServerPlayerEntity player, VillagerEntity farmer) {
-        if (!FarmMarket.inSight(player, farmer, SIGHT_RANGE) || !needsHandler(player) || !DrakeFeralization.canYieldToHandler(player)) return false;
+        if (!FarmMarket.inSight(player, farmer, SIGHT_RANGE) || !awaitingIntake(player) || !DrakeFeralization.canYieldToHandler(player)) return false;
         var offered = visitor(player);
         var account = FarmLabor.account(player);
         var claim = FarmStalls.claim(player);
@@ -184,10 +189,11 @@ public final class FarmVolunteers {
         var state = FarmConversionState.get(player.getServer());
         var old = state.admissions.get(player.getUuid());
         boolean escaped = old != null && old.escaped;
+        var priorClaim = FarmStalls.claim(player);
         if ((!escaped && FarmDiscipline.belongsElsewhere(player, farm)) || !GuardianEquipment.hasSlots(player)
                 || !FarmStalls.assign(player, farm, home)) return false;
         if (!FarmEquipment.fit(player, farm, escaped ? new FarmEquipment.Binding(old.world, old.farm) : null, displaced)) {
-            if (escaped) FarmStalls.release(player, new FarmEquipment.Binding(player.getWorld().getRegistryKey(), farm));
+            if (escaped || priorClaim == null) FarmStalls.release(player, new FarmEquipment.Binding(player.getWorld().getRegistryKey(), farm));
             return false;
         }
         if (escaped) {

@@ -54,6 +54,7 @@ public final class GuardianWorldState extends PersistentState {
         public String location = "body", name = "";
         public String previousMode = "survival";
         public boolean destroyed;
+        public boolean releasedFromFarm;
         public long lastSeen;
     }
     public static GuardianWorldState get(MinecraftServer server) {
@@ -107,6 +108,7 @@ public final class GuardianWorldState extends PersistentState {
             var core = new Core(); core.id = nbt.getUuid("Id"); core.owner = nbt.getUuid("Owner"); core.world = world(nbt);
             core.pos = BlockPos.fromLong(nbt.getLong("Pos")); core.location = nbt.getString("Location");
             core.destroyed = nbt.getBoolean("Destroyed"); core.name = nbt.getString("Name"); core.previousMode = nbt.getString("Mode");
+            core.releasedFromFarm = nbt.getBoolean("ReleasedFromFarm");
             if (nbt.containsUuid("Holder")) core.holder = nbt.getUuid("Holder");
             if (nbt.containsUuid("Rescuer")) core.rescuer = nbt.getUuid("Rescuer");
             if (nbt.containsUuid("RecoveryBody")) core.recoveryBody = nbt.getUuid("RecoveryBody");
@@ -144,6 +146,7 @@ public final class GuardianWorldState extends PersistentState {
             nbt.putString("World", core.world.getValue().toString()); nbt.putLong("Pos", core.pos.asLong());
             nbt.putString("Location", core.location); nbt.putString("Name", core.name); nbt.putString("Mode", core.previousMode);
             nbt.putBoolean("Destroyed", core.destroyed); if (core.holder != null) nbt.putUuid("Holder", core.holder);
+            if (core.releasedFromFarm) nbt.putBoolean("ReleasedFromFarm", true);
             if (core.rescuer != null) nbt.putUuid("Rescuer", core.rescuer);
             if (core.recoveryBody != null) nbt.putUuid("RecoveryBody", core.recoveryBody);
             nbt.putInt("RecoveryTicks", core.recoveryTicks); nbt.putInt("InsertionTicks", core.insertionTicks); cores.add(nbt);

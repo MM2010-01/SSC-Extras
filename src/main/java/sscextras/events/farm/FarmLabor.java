@@ -303,7 +303,11 @@ public final class FarmLabor {
         var admission = state.admissions.remove(player.getUuid()); if (admission != null && admission.run != null) admission.run.finish();
         if (!FarmEquipment.release(player, data.binding, FarmStorage.data(farmer)::take)) { state.markDirty(); return; }
         if (data.cart != null && player.getServerWorld().getEntity(data.cart) instanceof CartEntity cart && cart.hauler() == player) cart.unhitch(false);
+        var body = DrakeGolemBody.get(player);
+        if (body != null && body.resting()) body.toggleStatue();
+        sscextras.entities.guardian.GuardianCores.setFarmRelease(player, true);
         FarmStalls.release(player, data.binding);
+        FarmStalls.syncName(player);
         for (var guardian : player.getWorld().getEntitiesByClass(GuardianShellEntity.class, data.binding.farm().area().expand(32),
                 guard -> data.binding.farm().equals(guard.farm()))) guardian.clearOffender(player.getUuid());
         state.labor.remove(player.getUuid()); state.markDirty(); hint(player, "freedom");

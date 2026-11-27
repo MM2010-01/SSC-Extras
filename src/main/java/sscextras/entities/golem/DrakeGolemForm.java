@@ -15,6 +15,12 @@ public final class DrakeGolemForm extends StoneGolemForm {
     @Override public double reserveCapacity() { return DrakeGolemBody.ENERGY_CAPACITY; }
     @Override public boolean sunlightDrainsEnergy() { return false; }
     @Override public boolean onPedestal(net.minecraft.entity.player.PlayerEntity player) { return DrakePedestal.standing(player); }
+    @Override public boolean canRechargeHere(net.minecraft.server.network.ServerPlayerEntity player) {
+        if (!player.isOnGround()) return false;
+        var corner = DrakePedestal.beneath(player);
+        var body = DrakeGolemBody.get(player);
+        return corner != null && body != null && body.charging.allow(player, corner);
+    }
     @Override public boolean canPowerOn(net.minecraft.entity.player.PlayerEntity player) {
         var body = DrakeGolemBody.get(player); return body != null && body.canPowerOn();
     }

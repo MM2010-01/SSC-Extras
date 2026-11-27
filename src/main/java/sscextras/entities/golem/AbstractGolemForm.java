@@ -13,6 +13,8 @@ public abstract class AbstractGolemForm extends NormalForm {
     public int golemStage() { return -1; }
     public double reserveCapacity() { return 0; }
     public boolean onPedestal(PlayerEntity player) { return false; }
+    /** Validate this form's charging surface and any access rules before drawing power. */
+    public boolean canRechargeHere(ServerPlayerEntity player) { return onPedestal(player); }
     public boolean resting(PlayerEntity player) { return statue(player); }
     public boolean sunlightDrainsEnergy() { return true; }
     public boolean canPowerOn(PlayerEntity player) { return true; }

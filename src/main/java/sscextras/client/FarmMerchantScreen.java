@@ -72,8 +72,8 @@ public final class FarmMerchantScreen extends MerchantScreen<FarmMerchantScreenH
     }
     @Override protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
         super.drawForeground(context, mouseX, mouseY);
-        if (handler.page() == Page.WORK) dialogue(context, handler.greeting(), handler.workOffer());
-        else if (handler.page() == Page.CONFIRM_WORK) dialogue(context, handler.workOffer(), handler.workConsequence());
+        if (handler.page() == Page.WORK) dialogue(context, handler.workOffer());
+        else if (handler.page() == Page.CONFIRM_WORK) dialogue(context, handler.workConsequence());
         else if (handler.page() == Page.CONFIRM_TRIAL) dialogue(context, handler.text("trial_consequence"));
         else if (handler.page() == Page.UNAVAILABLE) dialogue(context, handler.text(
                 handler.visitor() == FarmVolunteers.Visitor.GUARDIAN ? "switch_unavailable" : "work_unavailable"));

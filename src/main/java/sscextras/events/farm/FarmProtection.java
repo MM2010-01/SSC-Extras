@@ -20,14 +20,13 @@ import sscextras.entities.player.bodymorph.MoldedDrake;
 import sscextras.entities.drakes.EarthenDrake;
 import sscextras.entities.guardian.GuardianShellEntity;
 import sscextras.structures.farm.FarmSite;
-import sscextras.items.farm.FarmEquipment;
 
 /** Farm offence attribution and capture admission. Native Guardian goals own the response. */
 public final class FarmProtection {
     private FarmProtection() { }
     public static boolean captureEligible(ServerPlayerEntity player) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return false;
-        if (sscextras.entities.golem.DrakeGolem.is(player)) return FarmEquipment.collar(player) != null || FarmDiscipline.escaped(player);
+        if (sscextras.entities.golem.DrakeGolem.is(player)) return true;
         if (EarthenDrake.stage(player) >= 0 || MoldedDrake.active(player)) return true;
         var progression = CreatureInstinct.progressionForm(player);
         if (progression != null && progression.getFormGroup() == EarthenDrake.GROUP) return true;
@@ -41,6 +40,41 @@ public final class FarmProtection {
     }
     public static boolean captureEligible(ServerPlayerEntity player, FarmSite farm) {
         return captureEligible(player) && (FarmDiscipline.escaped(player) || !FarmDiscipline.belongsElsewhere(player, farm));
+    }
+
+    /** One continuous draw from a slab is one theft attempt. Membership can change during a draw. */
+    public static final class ChargingAccess {
+        private ServerWorld world;
+        private BlockPos corner;
+        private FarmSite farm;
+        private int farmCount;
+        private long lastAttempt;
+        private boolean denied;
+
+        public boolean allow(ServerPlayerEntity player, BlockPos pos) {
+            if (player.isCreative() || player.isSpectator()) return true;
+            var currentWorld = player.getServerWorld();
+            long now = currentWorld.getTime();
+            int count = FarmConversionState.get(player.getServer()).plots.size();
+            if (world != currentWorld || !pos.equals(corner) || count != farmCount || now < lastAttempt || now - lastAttempt > 1) {
+                world = currentWorld;
+                corner = pos.toImmutable();
+                farmCount = count;
+                farm = FarmSite.containing(world, corner);
+                denied = false;
+            }
+            lastAttempt = now;
+            if (farm == null || FarmDiscipline.registeredAt(player, farm)) {
+                denied = false;
+                return true;
+            }
+            if (!denied) {
+                denied = true;
+                player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.drake_pedestal.power_theft"), false);
+                offence(world, player, corner);
+            }
+            return false;
+        }
     }
     /** A farmer who meets an escapee can raise the same local alarm as a Guardian who spots one. */
     static boolean reclaim(ServerPlayerEntity player, VillagerEntity farmer) {
@@ -123,7 +157,8 @@ public final class FarmProtection {
                         || MoldedDrake.active(p) && farm.contains(p.getBlockPos())
                         && !(p.currentScreenHandler instanceof sscextras.screen.FarmMerchantScreenHandler)
                         && !FarmConversionState.get(p.getServer()).admissions.containsKey(p.getUuid())) && captureEligible(p, farm)
-                    && (FarmDiscipline.escaped(p) || EarthenDrake.stage(p) >= 0 || MoldedDrake.active(p) || sscextras.entities.golem.DrakeGolem.is(p))
+                    && (FarmDiscipline.escaped(p) || EarthenDrake.stage(p) >= 0 || MoldedDrake.active(p)
+                        || sscextras.entities.golem.DrakeGolem.is(p) && FarmDiscipline.registeredAt(p, farm))
                     && !sscextras.entities.player.PlayerControl.active(p) && !p.hasVehicle() && !p.hasPassengers()
                     && !sscextras.events.drakes.DrakeLeashing.attached(p) && witness.seesFarmTarget(p))) {
             var guards = world.getEntitiesByClass(GuardianShellEntity.class, farm.area().expand(32),

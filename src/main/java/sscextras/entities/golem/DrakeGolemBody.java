@@ -9,6 +9,9 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.math.BlockPos;
+import sscextras.events.farm.FarmProtection;
 import sscextras.entities.player.AuthoredFormDimensions;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.RuneboundGuardian;
@@ -19,6 +22,7 @@ public final class DrakeGolemBody extends Power {
     public static final double ENERGY_CAPACITY = 100;
     public static final float WIDTH = 1.14f, HEIGHT = 1.97f, EYE_HEIGHT = 1.67f;
     private Double legacyEnergy;
+    final FarmProtection.ChargingAccess charging = new FarmProtection.ChargingAccess();
     private boolean weathered, runesOff, coreAbsent, manualStatue, pedestalRest, eyeless;
     public DrakeGolemBody(PowerType<?> type, LivingEntity entity) { super(type, entity); }
     public static DrakeGolemBody get(PlayerEntity player) {
@@ -69,11 +73,15 @@ public final class DrakeGolemBody extends Power {
         player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.golem." + (statue() ? "statue_on" : "statue_off")), true);
         return true;
     }
-    public boolean restOnPedestal(net.minecraft.util.math.BlockPos corner) {
-        if (!(entity instanceof net.minecraft.server.network.ServerPlayerEntity player) || !DrakeGolem.is(player)
-                || !canRest(player) || statue()) return false;
-        var position = DrakePedestal.restPosition(player, corner);
-        if (position == null) return false;
+    public boolean restOnPedestal(BlockPos corner) { return restOnPedestal(corner, false); }
+    public boolean restOnPedestal(BlockPos corner, boolean reportObstruction) {
+        if (!(entity instanceof ServerPlayerEntity player)) return false;
+        var position = DrakeGolem.is(player) && canRest(player) && !statue() ? DrakePedestal.restPosition(player, corner) : null;
+        if (position == null) {
+            if (reportObstruction) player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.drake_pedestal.blocked"), true);
+            return false;
+        }
+        if (!charging.allow(player, corner)) return false;
         float yaw = player.getWorld().getBlockState(corner).get(DrakePedestal.FACING).asRotation();
         DrakePedestal.align(player, position, yaw);
         player.networkHandler.requestTeleport(position.x, position.y, position.z, yaw, 0);
