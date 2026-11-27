@@ -89,18 +89,23 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
             if (!session.start()) { suspend(); return; }
         }
         if (!session.fitting.hold(pos, action, actionTicks, true)) { suspend(); return; }
+        if (PlayerMind.enabled(player) && PlayerMind.baseInt(player).compareTo(IntLevel.DUMB) <= 0) {
+            var head = HypnoGoggles.stacks(player);
+            for (int i = 0; i < head.size(); i++) {
+                if (head.get(i).isOf(HypnoGoggles.CURSED) && AccessoryEquipment.clear(player, AccessoryEquipment.slots(),
+                        HypnoGoggles.group(), HypnoGoggles.slot(), i, removed -> {})) {
+                    player.sendMessage(HypnoGoggles.hint(Text.translatable("message.ssc-extras.cursed_pedestal.program_complete")), false);
+                    break;
+                }
+            }
+        }
         session.attend();
         if (!session.fitting.extended()) return;
         if (action >= POTION && MoldedDrake.complete(player)) {
             if (SizePotion.changing(player)) return;
             var dose = SizePotion.towardHeight(player, DrakeGolemBody.HEIGHT);
             if (dose == null) {
-                // The experimental offer promises a Drone. The worn visor owns the actual INT loss.
-                if (volunteerTrial && PlayerMind.points(player) > 0) {
-                    if (!HypnoGoggles.stacks(player).stream().anyMatch(stack -> stack.isOf(HypnoGoggles.CURSED))
-                            && !HypnoGoggles.CURSED.forceFit(player)) release();
-                    return;
-                }
+                if (volunteerTrial && HypnoGoggles.stacks(player).stream().anyMatch(stack -> stack.isOf(HypnoGoggles.CURSED))) return;
                 var farm = session.farm;
                 var guide = caretaker;
                 hint(player, "released");

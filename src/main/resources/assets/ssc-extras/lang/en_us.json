@@ -105,11 +105,11 @@
   "message.ssc-extras.farm.shop_ask_work.dumb": "Me want work",
   "message.ssc-extras.farm.shop_volunteer": "Volunteer for farm work",
   "message.ssc-extras.farm.shop_volunteer.dumb": "Me work",
-  "message.ssc-extras.farm.shop_experiment": "Volunteer to be turned into a mindless drone",
+  "message.ssc-extras.farm.shop_experiment": "Volunteer to be turned into a dumb drake worker",
   "message.ssc-extras.farm.shop_experiment.dumb": "Make me a drone!",
   "message.ssc-extras.farm.shop_accept_work": "Sure. Lead the way.",
   "message.ssc-extras.farm.shop_accept_work.dumb": "Yes.",
-  "message.ssc-extras.farm.shop_work_original": "“We could use another Drake Golem for the farmwork. You can become a beast of burden to pull carts all day, everyday. We will start by molding your body into that of a drake. There's also a more aggressive autonomous technology that we gotten from a Merchant. One of our workers walked on it and got turned into a mindless work drone.”",
+  "message.ssc-extras.farm.shop_work_original": "“We could use another Drake Golem for the farmwork. You can become a beast of burden to pull carts all day, everyday. We will start by molding your body into that of a drake. There's also a more aggressive autonomous technology that we gotten from a Merchant. One of our workers walked on it and got turned into a dumb drake. Poor dude only drools everywhere now.”",
   "message.ssc-extras.farm.shop_work_original.dumb": "“We need drakes to pull carts. You can be a good drake. Or you can be a good drone for me?”",
   "message.ssc-extras.farm.shop_work_growing_drake": "“You’ve got some more transformation work to do. I’ll take you to our training pen. Once you are full Drake, we can begin the next step.”",
   "message.ssc-extras.farm.shop_work_growing_drake.dumb": "“Need more growing, come to the mud pen, it's comfy, and drakes like you love it.”",
@@ -129,7 +129,7 @@
   "message.ssc-extras.farm.shop_work_enrolled.dumb": "“Go find your handler.”",
   "message.ssc-extras.farm.shop_work_consequence": "“Once we begin, you will be transformed into one of our Drake Golems, which becomes our property. You’ll pulling carts and earn your upkeep. Will definitely make your life easier, no more thinking, just cart pulling. What do you say?”",
   "message.ssc-extras.farm.shop_work_consequence.dumb": "“You will get to be our good drake, work forever. You will love it. Do you want to be a good drake golem?”",
-  "message.ssc-extras.farm.shop_trial_consequence": "“The cursed pedestal will shape you into a drake with automatic procedure, but it’s a bit invasive. You won't remember a thing when your brain is pea-sized, and it will be even better when your program takes priority than your conscious. Do you want to be a complete worker drone?”",
+  "message.ssc-extras.farm.shop_trial_consequence": "“The cursed pedestal will shape you into a drake with automatic procedure, but it’s a bit invasive. You won't remember a thing when your brain is pea-sized, and you will be too dumb to any other work, except dumb labor, which you will feel happy and comfortable doing it. Do you want to be a dumb drake worker?”",
   "message.ssc-extras.farm.shop_trial_consequence.dumb": "“That pedestal makes you a drake, a good drake. No more thinking. You want it?”",
   "message.ssc-extras.farm.shop_work_unavailable": "“Sorry, we don't currently have space for you.”",
   "message.ssc-extras.farm.shop_work_unavailable.dumb": "“No room for another drake right now.”",
@@ -1413,5 +1413,6 @@
   "item.ssc-extras.warren.watch_armory": "Watchfire Shield",
   "container.ssc-extras.warren.lamp_depot": "Lamplighter’s Stores",
   "item.ssc-extras.warren.lamp_depot": "Night Watch Striker",
-  "message.ssc-extras.drake_pedestal.power_theft": "Charging here without farm registration counts as theft."
+  "message.ssc-extras.drake_pedestal.power_theft": "Charging here without farm registration counts as theft.",
+  "message.ssc-extras.cursed_pedestal.program_complete": "DUMBIFICATION PROGRAM COMPLETE: USER INTELLIGENCE LEVEL OPTIMAL FOR DUMB LABOR."
 }

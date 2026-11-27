@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.10.5'
 }
 
-version = '1.37.10'
+version = '1.37.12'
 group = 'sscextras'
 
 repositories {
