@@ -6,6 +6,10 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Text;
 import net.minecraft.world.World;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.math.BlockPos;
+import sscextras.structures.farm.FarmSite;
+import java.util.UUID;
 import net.onixary.shapeShifterCurseFabric.items.accessory.AccessoryItem;
 import sscextras.items.collar.CollarSlots;
 import java.util.List;
@@ -29,6 +33,18 @@ public final class GolemCoreItem extends AccessoryItem {
         var stack = new ItemStack(GuardianCores.CORE);
         stack.getOrCreateNbt().putString("FarmGuardianName", Text.Serializer.toJson(designation));
         return stack;
+    }
+    public record Post(FarmSite farm, BlockPos home, UUID body) { }
+    public static void markPost(ItemStack stack, FarmSite farm, net.minecraft.util.math.GlobalPos post, UUID body) {
+        var tag = stack.getOrCreateSubNbt("FarmPost");
+        tag.putString("World", post.getDimension().getValue().toString());
+        tag.putLong("Farm", farm.origin().asLong()); tag.putLong("Home", post.getPos().asLong()); tag.putUuid("Body", body);
+    }
+    public static Post post(ItemStack stack, ServerWorld world) {
+        var tag = stack.getSubNbt("FarmPost");
+        if (tag == null || !tag.containsUuid("Body") || !tag.contains("Farm") || !tag.contains("Home")
+                || !world.getRegistryKey().getValue().toString().equals(tag.getString("World")) || farmGuardianName(stack) == null) return null;
+        return new Post(new FarmSite(BlockPos.fromLong(tag.getLong("Farm"))), BlockPos.fromLong(tag.getLong("Home")), tag.getUuid("Body"));
     }
     public static Text farmGuardianName(ItemStack stack) {
         if (!stack.isOf(GuardianCores.CORE) || !stack.hasNbt() || !stack.getNbt().contains("FarmGuardianName")

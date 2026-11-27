@@ -29,6 +29,31 @@ public final class CarriedItemSearch {
 
     public void inventory(Inventory inventory) { inventory(inventory, 0); }
 
+    /** Read-only admission check for containers whose contents must stay with their carrier. */
+    public static boolean contains(ItemStack stack, Predicate<ItemStack> match, Function<ItemStack, Inventory> inventories) {
+        return contains(stack, match, inventories, Collections.newSetFromMap(new IdentityHashMap<>()), 0);
+    }
+    private static boolean contains(ItemStack stack, Predicate<ItemStack> match, Function<ItemStack, Inventory> inventories,
+                                    Set<Object> seen, int depth) {
+        if (stack.isEmpty() || depth >= 64 || !seen.add(stack)) return false;
+        if (match.test(stack)) return true;
+        var inv = inventories.apply(stack);
+        if (inv != null) {
+            for (int i = 0; i < inv.size(); i++) if (contains(inv.getStack(i), match, inventories, seen, depth+1)) return true;
+            return false;
+        }
+        var handler = ForgeItemHandlers.get(stack);
+        if (handler != null && seen.add(handler)) {
+            for (int i=0; i<ForgeItemHandlers.size(handler); i++)
+                if (contains(ForgeItemHandlers.stack(handler,i), match, inventories, seen, depth+1)) return true;
+        }
+        var tag = stack.getNbt(); if (tag == null) return false;
+        if (tag.contains("BlockEntityTag")) tag = tag.getCompound("BlockEntityTag");
+        for (var entry : tag.getList("Items", NbtElement.COMPOUND_TYPE))
+            if (contains(ItemStack.fromNbt((net.minecraft.nbt.NbtCompound)entry), match, inventories, seen, depth+1)) return true;
+        return false;
+    }
+
     private void inventory(Inventory inventory, int depth) {
         if (!visited.add(inventory)) return;
         for (int i = 0; i < inventory.size(); i++) {

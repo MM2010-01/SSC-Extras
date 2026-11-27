@@ -54,6 +54,32 @@ public final class GuardianOffering extends BlockEntity {
     public void releaseResident(UUID id) {
         if (id.equals(resident)) { resident = null; markDirty(); }
     }
+    /** A confirmed destroyed resident can be replaced only at its own vacant farm post. */
+    public boolean restoreFarmGuard(ServerWorld world, sscextras.items.golem.GolemCoreItem.Post post,
+            GuardianShellEntity spare, net.minecraft.item.ItemStack cube, sscextras.events.NpcEvent event) {
+        if (!pos.equals(post.home()) || !post.equals(sscextras.items.golem.GolemCoreItem.post(cube, world))
+                || !java.util.Arrays.asList(sscextras.structures.farm.DrakeFarmLayout.GUARDIAN_HOMES).contains(pos.subtract(post.farm().origin()))) return false;
+        var state = sscextras.events.farm.FarmConversionState.get(world.getServer());
+        var key = net.minecraft.util.math.GlobalPos.create(world.getRegistryKey(), pos);
+        if (!post.body().equals(state.brokenGuards.get(key)) || farm != null && !farm.equals(post.farm())) return false;
+        releaseResident(post.body());
+        if (!GuardianPedestal.vacant(world, pos, null, event)) return false;
+        var body = spare == null ? GuardianCores.SHELL.create(world) : spare;
+        if (body == null || body.drake() || body.resident() || body.formerOwner != null || !body.core.isEmpty() || body.work() != 0) return false;
+        var at = GuardianPedestal.position(pos);
+        if (!world.isSpaceEmpty(body, body.getDimensions(body.getPose()).getBoxAt(at))) return false;
+        if (spare == null) body.villageResident(pos, true, false);
+        body.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
+        if (spare == null && !world.spawnEntity(body)) return false;
+        body.serveFarmPost(post.farm(), pos);
+        if (!body.installFarmCore(cube)) {
+            if (spare == null) body.discard();
+            return false;
+        }
+        farm = post.farm(); resident = body.getUuid();
+        sscextras.events.farm.FarmPlots.tagResident(body, sscextras.events.farm.FarmPlots.layoutVersion(world, farm));
+        state.brokenGuards.remove(key); state.markDirty(); markDirty(); return true;
+    }
     private void spawnResident(ServerWorld server) {
         if (residentKind == 0 || !GuardianPedestal.intact(server, pos)) return;
         createResident(server, residentKind, residentWeathered);

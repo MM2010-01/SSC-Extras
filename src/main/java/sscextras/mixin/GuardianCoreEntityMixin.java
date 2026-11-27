@@ -16,6 +16,8 @@ public abstract class GuardianCoreEntityMixin {
         var item = (ItemEntity)(Object)this;
         if (item.getWorld().isClient || !item.getStack().hasNbt()) return;
         sscextras.items.inventory.TrackedItemLocations.observe(item.getStack(), item);
+        if (item.age % 20 == 0 && item.getStack().isOf(GuardianCores.CORE) && item.getStack().getSubNbt("FarmPost") != null)
+            sscextras.events.farm.FarmCoreRecovery.offeredGuard(item);
         if (item.getY() < item.getWorld().getBottomY() - 64) GuardianCores.destroyed(item.getStack(), item.getServer());
     }
     @Inject(method = "damage", at = @At("RETURN"))

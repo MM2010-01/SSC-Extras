@@ -4,6 +4,7 @@ import java.util.List;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.block.*;
 import net.minecraft.client.item.TooltipContext;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.*;
@@ -74,12 +75,14 @@ public class DrakePedestal extends Block {
         body.setYaw(yaw); body.prevYaw = yaw; body.setPitch(0); body.prevPitch = 0;
         body.bodyYaw = body.prevBodyYaw = body.headYaw = body.prevHeadYaw = yaw;
     }
-    public static BlockPos beneath(PlayerEntity player) {
-        var pos = BlockPos.ofFloored(player.getX(), player.getY() - .05, player.getZ());
-        var state = player.getWorld().getBlockState(pos);
+    public static BlockPos beneath(PlayerEntity player) { return beneath((Entity)player); }
+    public static BlockPos beneath(LivingEntity body) { return beneath((Entity)body); }
+    public static BlockPos beneath(Entity entity) {
+        var pos = BlockPos.ofFloored(entity.getX(), entity.getY() - .05, entity.getZ());
+        var state = entity.getWorld().getBlockState(pos);
         if (!isPedestal(state)) return null;
         var corner = corner(pos, state);
-        return Math.abs(player.getY() - corner.getY() - HEIGHT) < .05 && intact(player.getWorld(), corner) ? corner : null;
+        return Math.abs(entity.getY() - corner.getY() - HEIGHT) < .05 && intact(entity.getWorld(), corner) ? corner : null;
     }
     public static boolean standing(PlayerEntity player) { return player.isOnGround() && beneath(player) != null; }
     /** Space above the actual slab, independent of the forward-shifted resting origin. */

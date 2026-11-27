@@ -61,6 +61,7 @@ public final class GuardianShellEntity extends PathAwareEntity {
     public int weatherTicks;
     private BlockPos home;
     private sscextras.structures.farm.FarmSite farm;
+    private net.minecraft.registry.RegistryKey<World> farmWorld;
     private boolean sentry, placedStatue;
     boolean closingPen;
     private boolean depleted, recharging;
@@ -173,6 +174,9 @@ public final class GuardianShellEntity extends PathAwareEntity {
     public boolean sentry() { return sentry; }
     public boolean resident() { return home != null; }
     public sscextras.structures.farm.FarmSite farm() { return farm; }
+    public net.minecraft.util.math.GlobalPos farmPost() {
+        return farm == null || home == null ? null : net.minecraft.util.math.GlobalPos.create(farmWorld, home);
+    }
     public void closeTrainingPen() {
         closingPen = farm != null && !farm.closeWaitingGates(this);
     }
@@ -189,12 +193,15 @@ public final class GuardianShellEntity extends PathAwareEntity {
     public boolean canReachRepair(Vec3d target) { return squaredDistanceTo(target) < 1.44 || routes.reachable(target); }
     public double energyCapacity() { return farm == null ? GuardianEnergy.PERMANENT_CAPACITY : 1000; }
     public void farmDuty(sscextras.structures.farm.FarmSite site) {
-        farm = site; energy = energyCapacity();
-        getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(FARM_SIGHT_RANGE);
+        serveFarmPost(site, home); energy = energyCapacity();
         setCustomName(net.minecraft.text.Text.translatable("entity.ssc-extras.farm_guardian",
                 sscextras.entities.golem.GolemDesignations.suffix(getRandom())));
         if (core.isOf(GuardianCores.INACTIVE_CORE)) core = GolemCoreItem.farmGuardian(getName());
         syncAppearance();
+    }
+    public void serveFarmPost(sscextras.structures.farm.FarmSite site, BlockPos pedestal) {
+        farm = site; farmWorld = getWorld().getRegistryKey(); home = pedestal.toImmutable(); sentry = false; setAiDisabled(false);
+        getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(FARM_SIGHT_RANGE);
     }
     public boolean respondingTo(net.minecraft.entity.LivingEntity target) {
         return target.getUuid().equals(offender) && getWorld().getTime() <= alertUntil;
@@ -339,7 +346,9 @@ public final class GuardianShellEntity extends PathAwareEntity {
         if (!isAlive() || drake() || work() != 0 || core.isEmpty()) return false;
         // Existing farm residents have their serial on the body and an ordinary inactive cube.
         var removed = farm != null && core.isOf(GuardianCores.INACTIVE_CORE) ? GolemCoreItem.farmGuardian(getName()) : core;
-        if (GolemCoreItem.farmGuardianName(removed) == null || dropStack(removed, getHeight() * .5f) == null) return false;
+        if (GolemCoreItem.farmGuardianName(removed) == null) return false;
+        if (farm != null) GolemCoreItem.markPost(removed, farm, farmPost(), getUuid());
+        if (dropStack(removed, getHeight() * .5f) == null) return false;
         core = ItemStack.EMPTY;
         if (capture != null) capture.finish();
         clearCaptureAlert();
@@ -356,17 +365,9 @@ public final class GuardianShellEntity extends PathAwareEntity {
             var residentName = GolemCoreItem.farmGuardianName(held);
             if (residentName != null && drake()) return ActionResult.FAIL;
             if (!getWorld().isClient) {
-                if (residentName == null && !GuardianCores.valid(getServer(), held)) return ActionResult.FAIL;
+                if (residentName != null) return installFarmCore(held) ? ActionResult.CONSUME : ActionResult.FAIL;
+                if (!GuardianCores.valid(getServer(), held)) return ActionResult.FAIL;
                 core = held.split(1);
-                if (residentName != null) {
-                    if (!resident()) {
-                        home = GuardianPedestal.beneath(this);
-                        if (home == null) home = getBlockPos();
-                        setAiDisabled(false);
-                    }
-                    setCustomName(residentName);
-                    placedStatue = false;
-                }
                 syncAppearance();
                 GuardianCores.observe(core, this, "shell");
                 var owner = GuardianCores.owner(getServer(), core);
@@ -376,9 +377,26 @@ public final class GuardianShellEntity extends PathAwareEntity {
         }
         return super.interactMob(player, hand);
     }
+    public boolean installFarmCore(ItemStack stack) {
+        var name = GolemCoreItem.farmGuardianName(stack);
+        if (name == null || !isAlive() || drake() || !core.isEmpty() || work() != 0) return false;
+        core = stack.split(1);
+        if (!resident()) {
+            home = GuardianPedestal.beneath(this);
+            if (home == null) home = getBlockPos();
+            setAiDisabled(false);
+        }
+        setCustomName(name); placedStatue = false; syncAppearance(); return true;
+    }
     @Override public void onDeath(DamageSource source) {
         if (!getWorld().isClient) {
             if (capture != null) capture.finish();
+            sscextras.events.farm.FarmCoreRecovery.bodyBroken(this);
+            if (farm != null && !core.isEmpty() && GuardianCores.id(core) == null) {
+                if (core.isOf(GuardianCores.INACTIVE_CORE)) core = GolemCoreItem.farmGuardian(getName());
+                if (GolemCoreItem.farmGuardianName(core) != null)
+                    GolemCoreItem.markPost(core, farm, farmPost(), getUuid());
+            }
             releaseHome();
             for (int i = 0; i < inventory.size(); i++) dropStack(ItemStack.fromNbt(inventory.getCompound(i)));
             for (int i = 0; i < accessories.size(); i++) dropStack(ItemStack.fromNbt(accessories.getCompound(i).getCompound("Stack")));
@@ -405,7 +423,10 @@ public final class GuardianShellEntity extends PathAwareEntity {
         if (drake()) nbt.put("DrakeBody", dataTracker.get(DRAKE_BODY).copy());
         nbt.putInt("GuardianStage", stage()); nbt.putInt("Work", work()); nbt.putInt("Weather", weatherTicks); nbt.putDouble("Energy", energy);
         if (home != null) nbt.putLong("VillageHome", home.asLong());
-        if (farm != null) nbt.putLong("FarmOrigin", farm.origin().asLong());
+        if (farm != null) {
+            nbt.putLong("FarmOrigin", farm.origin().asLong());
+            nbt.putString("FarmPostWorld", farmWorld.getValue().toString());
+        }
         if (closingPen) nbt.putBoolean("ClosingTrainingPen", true);
         nbt.putBoolean("VillageSentry", sentry);
         nbt.putBoolean("VillageAwake", awake()); nbt.putBoolean("VillagePlacedStatue", placedStatue);
@@ -424,6 +445,8 @@ public final class GuardianShellEntity extends PathAwareEntity {
         weatherTicks = nbt.getInt("Weather"); energy = nbt.getDouble("Energy");
         home = nbt.contains("VillageHome") ? BlockPos.fromLong(nbt.getLong("VillageHome")) : null;
         farm = nbt.contains("FarmOrigin") && resident() ? new sscextras.structures.farm.FarmSite(BlockPos.fromLong(nbt.getLong("FarmOrigin"))) : null;
+        var dimension = nbt.contains("FarmPostWorld") ? net.minecraft.util.Identifier.tryParse(nbt.getString("FarmPostWorld")) : null;
+        farmWorld = dimension == null ? getWorld().getRegistryKey() : net.minecraft.registry.RegistryKey.of(net.minecraft.registry.RegistryKeys.WORLD, dimension);
         closingPen = farm != null && nbt.getBoolean("ClosingTrainingPen");
         if (farm != null) getAttributeInstance(EntityAttributes.GENERIC_FOLLOW_RANGE).setBaseValue(FARM_SIGHT_RANGE);
         if (resident()) energy = GuardianEnergy.clamp(energy, energyCapacity());

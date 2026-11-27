@@ -1438,5 +1438,15 @@
   "codex.form.ssc-extras.runebound_guardian_1.equip": "[符文守卫镣铐],[符文守卫项圈]",
   "codex.form.ssc-extras.runebound_guardian_2.equip": "[符文守卫镣铐],[符文守卫项圈],[小型符文电池],[大型符文电池]",
   "codex.form.ssc-extras.runebound_guardian_3.equip": "[傀儡核心],[符文守卫镣铐],[符文守卫项圈],[小型符文电池],[大型符文电池]",
-  "codex.form.ssc-extras.drake_golem_3.equip": "[傀儡核心],[农场魔像镣铐],[农场魔像项圈],[指令项圈],[小型符文电池],[大型符文电池],[下界合金爪套]"
+  "codex.form.ssc-extras.drake_golem_3.equip": "[傀儡核心],[农场魔像镣铐],[农场魔像项圈],[指令项圈],[小型符文电池],[大型符文电池],[下界合金爪套]",
+  "filled_map.ssc-extras.drake_farm": "地龙农场探险家地图",
+  "item.ssc-extras.drake_farm_ticket": "地龙农场通行票",
+  "tooltip.ssc-extras.drake_farm_ticket": "可传送至最近的地龙农场大门，限用一次。",
+  "message.ssc-extras.drake_farm_ticket.no_farm": "未找到地龙农场。",
+  "message.ssc-extras.drake_farm_ticket.unreachable": "你暂时无法抵达农场大门。",
+  "message.ssc-extras.farm.core_returned": "流浪商人把你的魔像核心送回了 %s 号栏位。",
+  "message.ssc-extras.farm.core_returned_handler": "流浪商人把你的魔像核心交给了你所在农场的一位农夫。",
+  "message.ssc-extras.farm.core_recovered": "照料员把你的魔像核心装回插槽。你又能感觉到自己的石爪了。",
+  "message.ssc-extras.farm.core_recovered.dumb": "咔哒，核心装好了。又能感觉到爪子了。",
+  "message.ssc-extras.farm.core_recovered.drone": "核心已就位。机体已重新连接。"
 }

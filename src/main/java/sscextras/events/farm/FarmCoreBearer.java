@@ -13,12 +13,20 @@ import sscextras.events.drakes.DrakeOutpostOwnership;
 import sscextras.structures.farm.FarmSite;
 
 /** The physical cube carried between extraction and insertion by either farm ritual. */
-final class FarmCoreBearer {
+public final class FarmCoreBearer {
     private FarmCoreBearer() { }
-    static void hold(VillagerEntity farmer, ItemStack cube) {
+    public static void hold(VillagerEntity farmer, ItemStack cube) {
         farmer.equipStack(EquipmentSlot.MAINHAND, cube);
         farmer.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
         GuardianCores.observe(cube, farmer, "entity");
+    }
+    /** Move the live dropped stack into an empty hand in a single server tick. */
+    public static boolean takeDrop(VillagerEntity farmer, ItemEntity item) {
+        if (!item.isAlive() || !item.getStack().isOf(GuardianCores.CORE)) return false;
+        VillagerWork.clearProp(farmer);
+        if (!farmer.getMainHandStack().isEmpty()) return false;
+        var cube = item.getStack();
+        item.setStack(ItemStack.EMPTY); item.discard(); hold(farmer, cube); return true;
     }
     static boolean ready(ServerPlayerEntity player, VillagerEntity farmer) {
         var id = RuneboundGuardian.state(player).coreId;
@@ -42,10 +50,6 @@ final class FarmCoreBearer {
         }
         if (!(holder instanceof ItemEntity item) || !record.id.equals(GuardianCores.id(item.getStack()))) return false;
         if (guide.squaredDistanceTo(item) > 4) { VillagerWork.walk(guide, item.getPos(), .8, true); return false; }
-        VillagerWork.clearProp(guide);
-        if (!guide.getMainHandStack().isEmpty()) return false;
-        var cube = item.getStack();
-        item.setStack(ItemStack.EMPTY); item.discard(); hold(guide, cube);
-        return true;
+        return takeDrop(guide, item);
     }
 }

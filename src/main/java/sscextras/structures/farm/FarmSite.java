@@ -2,10 +2,12 @@ package sscextras.structures.farm;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.structure.StructureStart;
 import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -15,24 +17,35 @@ import sscextras.events.drakes.DrakeOutpostOwnership;
 import sscextras.events.NpcEvent;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.events.farm.FarmConversions;
+import sscextras.events.farm.FarmConversionState;
 
 /** Coordinates of one authored farm. Entity/piece NBT owns persistence; this record owns no ticker. */
 public record FarmSite(BlockPos origin) {
     public FarmSite { origin = origin.toImmutable(); }
+    static Stream<FarmSite> registered(ServerWorld world) {
+        return FarmConversionState.get(world.getServer()).plots.keySet().stream()
+                .filter(site -> site.getDimension().equals(world.getRegistryKey()))
+                .map(site -> new FarmSite(site.getPos()));
+    }
+    static FarmSite fromStart(StructureStart start) {
+        if (start != null) for (var piece : start.getChildren())
+            if (piece instanceof DrakeFarmPiece tile) return tile.farm();
+        return null;
+    }
     /** Resolve placed farms from their saved land, and legacy generated farms from their native pieces. */
     public static FarmSite containing(ServerWorld world, BlockPos pos) {
-        for (var site : sscextras.events.farm.FarmConversionState.get(world.getServer()).plots.keySet()) {
-            if (!site.getDimension().equals(world.getRegistryKey())) continue;
-            var farm = new FarmSite(site.getPos());
-            if (farm.contains(pos)) return farm;
-        }
+        var registered = registered(world).filter(farm -> farm.contains(pos)).findFirst();
+        if (registered.isPresent()) return registered.get();
         for (var start : world.getStructureAccessor().getStructureStarts(new net.minecraft.util.math.ChunkPos(pos),
-                structure -> structure instanceof DrakeFarmStructure))
-            for (var piece : start.getChildren())
-                if (piece instanceof DrakeFarmPiece tile && tile.farm().contains(pos)) return tile.farm();
+                structure -> structure instanceof DrakeFarmStructure)) {
+            var farm = fromStart(start);
+            if (farm != null && farm.contains(pos)) return farm;
+        }
         return null;
     }
     public BlockPos at(BlockPos local) { return origin.add(local); }
+    /** Middle of the south perimeter opening between the two stone gateposts, facing north into the fields. */
+    public BlockPos frontGate() { return origin.add(10, 3, 173); }
     public BlockBox bounds() {
         return new BlockBox(origin.getX(), origin.getY(), origin.getZ(),
                 origin.getX() + DrakeFarmLayout.WIDTH - 1, origin.getY() + DrakeFarmLayout.HEIGHT - 1,

@@ -2,9 +2,7 @@ package sscextras.events.guardian;
 
 import net.minecraft.entity.*;
 import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtElement;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
@@ -12,9 +10,11 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WanderingTraderManager;
 import sscextras.mixin.GuardianSpawnerAccessor;
 import java.util.Comparator;
-import java.util.UUID;
-import java.util.function.Consumer;
+import sscextras.events.farm.FarmCoreBearer;
+import sscextras.events.farm.FarmCoreRecovery;
+import sscextras.blocks.pedestal.DrakePedestal;
 import sscextras.blocks.pedestal.GuardianPedestal;
+import sscextras.entities.golem.DrakeGolem;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.GuardianShellEntity;
 import sscextras.entities.guardian.RuneboundGuardian;
@@ -32,12 +32,15 @@ public final class GuardianRecovery {
         var core = GuardianCores.record(player);
         var world = core == null ? null : player.getServer().getWorld(core.world);
         return player.isAlive() && state.detached && state.ritualTicks == 0 && core != null && !core.destroyed
-                && world != null && !tradersSpawn(world);
+                && world != null && !tradersSpawn(world) && dropped(player, core) != null;
     }
 
     public static void giveUp(ServerPlayerEntity player) {
         if (!canGiveUp(player)) return;
-        editCore(player, stack -> stack.getOrCreateNbt().putBoolean("Abandoned", true));
+        var item = dropped(player, GuardianCores.record(player));
+        var abandoned = item.getStack().copy();
+        abandoned.getOrCreateNbt().putBoolean("Abandoned", true);
+        item.setStack(abandoned);
         player.sendMessage(Text.translatable("message.ssc-extras.guardian.give_up"), false);
         GuardianCores.record(player).destroyed = true;
         GuardianWorldState.get(player.getServer()).markDirty();
@@ -49,15 +52,40 @@ public final class GuardianRecovery {
         var state = RuneboundGuardian.state(player);
         if (core == null) return;
         var admission = sscextras.events.farm.FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
-        if (admission != null && admission.switchingCore()) { suspend(player); return; }
+        if (admission != null && (admission.switchingCore() || admission.ritual != null)) { suspend(player); return; }
         if (!player.isAlive() || core.destroyed || !state.detached || state.ritualTicks > 0 || binding != null && binding.ritualTicks > 0) {
             stop(player); return;
         }
-        if (core.recoveryRun == null) core.recoveryRun = new GuardianCoreRecoveryEvent(player, core);
-        core.recoveryRun.tick(binding);
+        var drop = dropped(player, core);
+        boolean giveUp = drop != null && !tradersSpawn((ServerWorld)drop.getWorld());
+        if (state.canGiveUp != giveUp) { state.canGiveUp = giveUp; state.sync(); }
+        var holderWorld = player.getServer().getWorld(core.world);
+        var holder = holderWorld == null || core.holder == null ? null : holderWorld.getEntity(core.holder);
+        var bearer = holder instanceof VillagerEntity farmer && farmer.isAlive() && farmer.getUuid().equals(core.rescuer)
+                && core.id.equals(GuardianCores.id(farmer.getMainHandStack())) ? farmer : null;
+        if (drop == null && bearer == null) {
+            if (holder == null && "entity".equals(core.location) && core.rescuer != null && core.rescuer.equals(core.holder)) {
+                // A saved handoff may be in an unloaded chunk. Recheck the real hand when the resident loads.
+                suspend(player); return;
+            }
+            if (core.recoveryRun != null || core.rescuer != null || core.traderTicks != 0 || FarmCoreRecovery.assigned(player)) {
+                core.traderTicks = 0; stop(player);
+            }
+            return;
+        }
+        var claim = FarmCoreRecovery.claim(player);
+        if (claim != null) {
+            if (core.recoveryRun != null) { core.recoveryRun.finish(); core.recoveryRun = null; }
+            FarmCoreRecovery.recover(player, core, claim, drop, bearer);
+        } else {
+            FarmCoreRecovery.suspend(player);
+            if (core.recoveryRun == null) core.recoveryRun = new GuardianCoreRecoveryEvent(player, core);
+            core.recoveryRun.tick(binding);
+        }
         GuardianWorldState.get(player.getServer()).markDirty();
     }
     public static void suspend(ServerPlayerEntity player) {
+        FarmCoreRecovery.suspend(player);
         var core = GuardianCores.record(player);
         if (core != null && core.recoveryRun != null) {
             core.recoveryRun.finish(); core.recoveryRun = null;
@@ -76,19 +104,23 @@ public final class GuardianRecovery {
 
     static boolean returnByTrader(ServerPlayerEntity player, GuardianWorldState.Village binding, GuardianCoreRecoveryEvent run) {
         var state = RuneboundGuardian.state(player);
-        boolean giveUp = canGiveUp(player);
-        if (state.canGiveUp != giveUp) { state.canGiveUp = giveUp; state.sync(); }
         var core = GuardianCores.record(player);
-        if (giveUp || binding == null || core.traderReturned) {
-            if (core.traderTicks != 0) { core.traderTicks = 0; GuardianWorldState.get(player.getServer()).markDirty(); }
-            return false;
+        var drop = dropped(player, core);
+        var personal = DrakeGolem.is(player) ? core.drakePedestal : null;
+        if ((personal == null && binding == null) || !traderDue(core, drop)) return false;
+        if (personal != null) {
+            var world = player.getServer().getWorld(personal.getDimension());
+            var home = personal.getPos();
+            if (world == null) return false;
+            world.getChunk(home);
+            if (!DrakePedestal.intact(world, home)) return false;
+            var slab = world.getBlockState(home);
+            if (drop.getWorld() == world && home.equals(DrakePedestal.beneath(drop))) {
+                core.traderReturned = true; core.traderTicks = 0;
+                return false;
+            }
+            return leaveOnPedestal(player, core, run, drop, world, DrakePedestal.position(home, slab));
         }
-        core.traderTicks = Math.min(300, core.traderTicks + 1);
-        GuardianWorldState.get(player.getServer()).markDirty();
-        if (core.traderTicks < 300) return false;
-        var sourceWorld = player.getServer().getWorld(core.world);
-        if (sourceWorld != null && core.holder != null && sourceWorld.getEntity(core.holder) instanceof VillagerEntity carrier
-                && !run.available(carrier)) return false;
         var world = player.getServer().getWorld(binding.world);
         if (world == null) return false;
         world.getChunk(binding.pedestal);
@@ -112,35 +144,27 @@ public final class GuardianRecovery {
                 if (!world.spawnEntity(bearer)) return false;
             }
             if (!run.worker(bearer)) { if (created) bearer.discard(); return false; }
-            var receiver = bearer;
-            if (!editCore(player, stack -> { receiver.equipStack(EquipmentSlot.MAINHAND, stack.copyWithCount(1)); stack.decrement(1); })) {
+            if (!FarmCoreBearer.takeDrop(bearer, drop)) {
                 run.resetWork(); if (created) bearer.discard();
                 return false;
             }
             core.recoveryTicks = 0;
             bearer.getNavigation().stop(); bearer.setVelocity(Vec3d.ZERO);
             bearer.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
-            bearer.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
-            GuardianCores.observe(bearer.getMainHandStack(), bearer, "entity");
             core.insertionTicks = 1;
             binding.rebuildTicks = 1;
             state.recoveryHintPending = true; state.traderRecoveryHint = true;
-        } else {
-            var delivered = new boolean[1];
-            editCore(player, stack -> {
-                var item = new ItemEntity(world, center.x, center.y + .25, center.z, stack.copyWithCount(1));
-                item.setVelocity(Vec3d.ZERO); item.setNeverDespawn(); item.setToDefaultPickupDelay();
-                if (world.spawnEntity(item)) {
-                    stack.decrement(1); GuardianCores.observe(item); delivered[0] = true;
-                }
-            });
-            if (!delivered[0]) return false;
-            run.resetWork();
-            player.sendMessage(Text.translatable("message.ssc-extras.guardian.trader_pedestal"), false);
-        }
-        core.traderReturned = true; core.traderTicks = 0;
-        state.recoveryBlackout = 25; state.canGiveUp = false; state.sync();
+        } else return leaveOnPedestal(player, core, run, drop, world, center);
+        returned(player, core);
         return true;
+    }
+
+    private static boolean leaveOnPedestal(ServerPlayerEntity player, GuardianWorldState.Core core, GuardianCoreRecoveryEvent run,
+                                          ItemEntity drop, ServerWorld world, Vec3d center) {
+        if (returnDrop(drop, world, center) == null) return false;
+        run.resetWork();
+        player.sendMessage(Text.translatable("message.ssc-extras.guardian.trader_pedestal"), false);
+        returned(player, core); return true;
     }
 
     static GuardianShellEntity waitingBody(ServerPlayerEntity player, GuardianWorldState.Village village, ServerWorld world, Vec3d center,
@@ -166,58 +190,38 @@ public final class GuardianRecovery {
         GuardianWorldState.get(player.getServer()).markDirty();
         return body;
     }
-    private static boolean editCore(ServerPlayerEntity player, Consumer<ItemStack> change) {
-        var core = GuardianCores.record(player);
+    public static boolean insertGesture(VillagerEntity bearer, Vec3d center, int ticks) {
+        bearer.getLookControl().lookAt(center.x, center.y + 1.4, center.z);
+        if (ticks == 20) {
+            bearer.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+            GuardianRitual.sound((ServerWorld)bearer.getWorld(), center, net.minecraft.sound.SoundEvents.BLOCK_BEACON_ACTIVATE, 1);
+        }
+        return ticks >= 40;
+    }
+    public static ItemEntity dropped(ServerPlayerEntity player, GuardianWorldState.Core core) {
+        if (!"item".equals(core.location) || core.holder == null) return null;
         var world = player.getServer().getWorld(core.world);
-        if (world == null) return false;
-        var holder = core.holder == null ? null : world.getEntity(core.holder);
-        if (holder instanceof ItemEntity item) {
-            var stack = item.getStack();
-            if (!editStack(stack, core.id, change, 0)) return false;
-            item.setStack(stack);
-            if (stack.isEmpty()) item.discard();
-            return true;
-        }
-        if (holder instanceof ServerPlayerEntity carrier) {
-            var cursor = carrier.currentScreenHandler.getCursorStack();
-            boolean changed = editStack(cursor, core.id, change, 0) || editInventory(carrier.getInventory(), core.id, change);
-            if (changed) carrier.currentScreenHandler.syncState();
-            return changed;
-        }
-        if (holder instanceof LivingEntity living) {
-            for (var slot : EquipmentSlot.values()) {
-                var stack = living.getEquippedStack(slot);
-                if (editStack(stack, core.id, change, 0)) { living.equipStack(slot, stack); return true; }
-            }
-        }
-        if (holder instanceof Inventory inventory && editInventory(inventory, core.id, change)) return true;
-        if (core.location.equals("block")) {
-            world.getChunk(core.pos);
-            if (world.getBlockEntity(core.pos) instanceof Inventory inventory) return editInventory(inventory, core.id, change);
-        }
-        return false;
+        return world != null && world.getEntity(core.holder) instanceof ItemEntity item && item.isAlive()
+                && core.id.equals(GuardianCores.id(item.getStack())) ? item : null;
     }
-
-    private static boolean editInventory(Inventory inventory, UUID id, Consumer<ItemStack> change) {
-        for (int i = 0; i < inventory.size(); i++) {
-            var stack = inventory.getStack(i);
-            if (editStack(stack, id, change, 0)) { inventory.setStack(i, stack); inventory.markDirty(); return true; }
+    public static boolean traderDue(GuardianWorldState.Core core, ItemEntity item) {
+        if (item == null || core.traderReturned || !tradersSpawn((ServerWorld)item.getWorld())) {
+            core.traderTicks = 0; return false;
         }
-        return false;
+        if (core.traderTicks < 300) return ++core.traderTicks == 300;
+        return item.age % 20 == 0;
     }
-
-    private static boolean editStack(ItemStack stack, UUID id, Consumer<ItemStack> change, int depth) {
-        if (stack.isEmpty() || depth > 16 || !stack.hasNbt()) return false;
-        if (id.equals(GuardianCores.id(stack))) { change.accept(stack); return true; }
-        var tag = stack.getNbt();
-        if (tag.contains("BlockEntityTag")) tag = tag.getCompound("BlockEntityTag");
-        var items = tag.getList("Items", NbtElement.COMPOUND_TYPE);
-        for (int i = 0; i < items.size() && depth < 16; i++) {
-            var entry = items.getCompound(i); var child = ItemStack.fromNbt(entry);
-            if (!editStack(child, id, change, depth + 1)) continue;
-            if (child.isEmpty()) items.remove(i); else child.writeNbt(entry);
-            return true;
-        }
-        return false;
+    public static ItemEntity returnDrop(ItemEntity source, ServerWorld world, Vec3d center) {
+        if (!source.isAlive() || GuardianCores.id(source.getStack()) == null) return null;
+        var delivered = new ItemEntity(world, center.x, center.y + .25, center.z, source.getStack().copy());
+        delivered.setVelocity(Vec3d.ZERO); delivered.setNeverDespawn(); delivered.setToDefaultPickupDelay();
+        if (world.getBlockCollisions(delivered, delivered.getBoundingBox()).iterator().hasNext() || !world.spawnEntity(delivered)) return null;
+        source.setStack(ItemStack.EMPTY); source.discard(); GuardianCores.observe(delivered);
+        return delivered;
+    }
+    public static void returned(ServerPlayerEntity player, GuardianWorldState.Core core) {
+        core.traderReturned = true; core.traderTicks = 0;
+        var state = RuneboundGuardian.state(player);
+        state.recoveryBlackout = 25; state.canGiveUp = false; state.sync();
     }
 }

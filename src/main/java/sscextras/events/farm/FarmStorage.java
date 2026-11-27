@@ -68,10 +68,13 @@ public final class FarmStorage {
     }
     public static void confiscate(ServerPlayerEntity player, VillagerEntity farmer) {
         var data = data(farmer);
-        sscextras.events.drakes.DrakeConfiscation.takeInitial(player,data::take);
+        java.util.function.Predicate<ItemStack> carriedCore = stack -> sscextras.items.inventory.CarriedItemSearch.contains(stack,
+                item -> item.isOf(sscextras.entities.guardian.GuardianCores.CORE),
+                item -> sscextras.events.drakes.DrakeConfiscation.carriedChest(player,item));
+        sscextras.events.drakes.DrakeConfiscation.takeInitial(player,data::take,carriedCore);
         for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.ARMOR) {
             var stack = player.getEquippedStack(slot);
-            if (stack.isEmpty()) continue;
+            if (stack.isEmpty() || carriedCore.test(stack)) continue;
             player.equipStack(slot, ItemStack.EMPTY); data.take(stack);
         }
         player.getInventory().markDirty(); player.currentScreenHandler.sendContentUpdates();
@@ -153,6 +156,13 @@ public final class FarmStorage {
     static boolean canCarryBody(VillagerEntity farmer) {
         var hand = farmer.getOffHandStack();
         return data(farmer).crateChest == null && (hand.isEmpty() || hand.isOf(StatueCrates.ITEM) && hand.getCount() == 1 && StatueCrates.id(hand) == null);
+    }
+    static boolean packBody(VillagerEntity farmer, sscextras.entities.guardian.GuardianShellEntity body) {
+        if (!canCarryBody(farmer)) return false;
+        if (farmer.getOffHandStack().isEmpty()) farmer.setStackInHand(net.minecraft.util.Hand.OFF_HAND, StatueCrates.ITEM.getDefaultStack());
+        if (!StatueCrates.packShell(farmer, body, net.minecraft.util.Hand.OFF_HAND)) return false;
+        farmer.swingHand(net.minecraft.util.Hand.OFF_HAND);
+        farmer.setEquipmentDropChance(EquipmentSlot.OFFHAND, 2); return true;
     }
     static boolean canStoreBody(VillagerEntity farmer) {
         if (!canCarryBody(farmer)) return false;

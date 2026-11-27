@@ -114,22 +114,40 @@ public final class StatueCrates {
                 || !world.isSpaceEmpty(null, box) || !world.getOtherEntities(null, box, e -> e instanceof LivingEntity && !e.isSpectator()).isEmpty())
             return fail(actor, "space");
         float facing = (float)(MathHelper.atan2(actor.getZ() - position.z, actor.getX() - position.x) * 180 / Math.PI) - 90;
-        if (o.player) {
-            o.world = world.getRegistryKey(); o.position = position; o.yaw = facing; o.holder = null; o.status = RELEASED; data.markDirty();
-            var player = world.getServer().getPlayerManager().getPlayer(o.entity);
-            if (player != null) finish(player, o);
-        } else {
-            for (var dimension : world.getServer().getWorlds()) if (dimension.getEntity(o.entity) != null) return fail(actor, "busy");
-            var entity = EntityType.loadEntityWithPassengers(o.body.copy(), world, e -> e);
-            if (!(entity instanceof LivingEntity body)) return fail(actor, "unsupported");
-            if (body instanceof GuardianShellEntity shell) shell.holdPlacedStatue();
-            body.refreshPositionAndAngles(position.x, position.y, position.z, facing, body.getPitch());
-            Petrification.state(body).face(facing);
-            if (!world.spawnEntity(body)) return fail(actor, "space");
-            data.remove(o);
-        }
+        if (!o.player) return releaseMob(world, o, context.getStack(), position, facing, actor);
+        o.world = world.getRegistryKey(); o.position = position; o.yaw = facing; o.holder = null; o.status = RELEASED; data.markDirty();
+        var player = world.getServer().getPlayerManager().getPlayer(o.entity);
+        if (player != null) finish(player, o);
         var tag = context.getStack().getNbt(); tag.remove("StatueCrate"); tag.remove("StatueName"); tag.remove("StatuePlayer");
         actor.getInventory().markDirty(); sound(world, position, false); return ActionResult.SUCCESS;
+    }
+    /** An NPC can unpack only the expected empty shell from its real crate onto a clear farm pedestal. */
+    public static boolean placeShell(net.minecraft.entity.passive.VillagerEntity farmer, UUID expected, BlockPos home) {
+        var world = (ServerWorld)farmer.getWorld(); var crate = farmer.getOffHandStack();
+        var o = StatueWorldState.get(world.getServer()).get(id(crate));
+        if (o == null || o.player || o.status != PACKED || !expected.equals(o.entity)
+                || !sscextras.blocks.pedestal.DrakePedestal.intact(world, home)) return false;
+        var slab = world.getBlockState(home);
+        var at = sscextras.blocks.pedestal.DrakePedestal.position(home, slab);
+        var box = new Box(at.x-o.width/2, at.y, at.z-o.width/2, at.x+o.width/2, at.y+o.height, at.z+o.width/2);
+        if (farmer.squaredDistanceTo(at) > 25 || !world.getWorldBorder().contains(box) || !world.isSpaceEmpty(null, box)
+                || !world.getEntitiesByClass(LivingEntity.class, box, e -> !e.isSpectator() && e.isAlive()).isEmpty()) return false;
+        return releaseMob(world, o, crate, at, slab.get(sscextras.blocks.pedestal.DrakePedestal.FACING).asRotation(), null).isAccepted();
+    }
+    private static ActionResult releaseMob(ServerWorld world, StatueWorldState.Occupant o, ItemStack crate, Vec3d position,
+                                           float facing, ServerPlayerEntity actor) {
+        for (var dimension : world.getServer().getWorlds()) if (dimension.getEntity(o.entity) != null)
+            return actor == null ? ActionResult.FAIL : fail(actor, "busy");
+        var entity = EntityType.loadEntityWithPassengers(o.body.copy(), world, e -> e);
+        if (!(entity instanceof LivingEntity body)) return actor == null ? ActionResult.FAIL : fail(actor, "unsupported");
+        if (body instanceof GuardianShellEntity shell) shell.holdPlacedStatue();
+        body.refreshPositionAndAngles(position.x, position.y, position.z, facing, body.getPitch());
+        Petrification.state(body).face(facing);
+        if (!world.spawnEntity(body)) return actor == null ? ActionResult.FAIL : fail(actor, "space");
+        StatueWorldState.get(world.getServer()).remove(o);
+        var tag = crate.getNbt(); tag.remove("StatueCrate"); tag.remove("StatueName"); tag.remove("StatuePlayer");
+        if (actor != null) actor.getInventory().markDirty();
+        sound(world, position, false); return ActionResult.SUCCESS;
     }
     public static void tick(ServerPlayerEntity player) {
         var state = Petrification.state(player); if (state.crateId == null) return;
@@ -189,7 +207,10 @@ public final class StatueCrates {
         NestedItemStacks.visit(stack, item -> id(item) != null, item -> {
             var data = StatueWorldState.get(server); var o = data.get(id(item));
             if (o == null || o.status != PACKED) return;
-            if (!o.player) { data.remove(o); return; }
+            if (!o.player) {
+                sscextras.events.farm.FarmCoreRecovery.packedBodyBroken(server, o);
+                data.remove(o); return;
+            }
             o.status = DESTROYED; data.markDirty();
             var player = server.getPlayerManager().getPlayer(o.entity); if (player != null) finish(player, o);
         }, 0);

@@ -18,13 +18,17 @@ public final class FarmResidentData {
     public FarmSite farm;
     public int room = -1;
     public BlockPos crateChest;
+    long retryTravelMapAt;
     FarmStorage.RoomDelivery delivery;
+    FarmCoreRecovery recovery;
+    java.util.UUID recoveryCore;
     public final List<ItemStack> cargo = new ArrayList<>();
     public final List<ItemStack> harvest = new ArrayList<>(), seeds = new ArrayList<>();
     public final FarmMaintenance.Work maintenance = new FarmMaintenance.Work();
     public final FarmResidentPatrol patrol = new FarmResidentPatrol();
     public void take(ItemStack stack) { if (!stack.isEmpty()) cargo.add(stack); }
     public void read(NbtCompound tag) {
+        recoveryCore = tag.containsUuid("RecoveryCore") ? tag.getUuid("RecoveryCore") : null;
         farm = tag.contains("Origin") ? new FarmSite(BlockPos.fromLong(tag.getLong("Origin"))) : null;
         room = tag.contains("Room") ? tag.getInt("Room") : -1;
         crateChest = tag.contains("CrateChest") ? BlockPos.fromLong(tag.getLong("CrateChest")) : null;
@@ -34,6 +38,7 @@ public final class FarmResidentData {
     }
     public NbtCompound write() {
         var tag = new NbtCompound();
+        if (recoveryCore != null) tag.putUuid("RecoveryCore", recoveryCore);
         if (farm != null) tag.putLong("Origin", farm.origin().asLong());
         tag.putInt("Room", room);
         if (crateChest != null) tag.putLong("CrateChest", crateChest.asLong());

@@ -335,11 +335,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
     private boolean crateGuardian() {
         if (!(player.getServerWorld().getEntity(data.body) instanceof GuardianShellEntity old)) return false;
         if ((farmer.squaredDistanceTo(old) > 9 || !farmer.canSee(old)) && !data.farm.approachTrainee(farmer, old, .85)) return false;
-        if (!FarmStorage.canCarryBody(farmer)) return false;
-        if (farmer.getOffHandStack().isEmpty()) farmer.setStackInHand(Hand.OFF_HAND, StatueCrates.ITEM.getDefaultStack());
-        if (!StatueCrates.packShell(farmer, old, Hand.OFF_HAND)) return false;
-        farmer.swingHand(Hand.OFF_HAND);
-        farmer.setEquipmentDropChance(net.minecraft.entity.EquipmentSlot.OFFHAND, 2);
+        if (!FarmStorage.packBody(farmer, old)) return false;
         FarmStorage.data(farmer).crateChest = FarmStorage.bedroom(farmer);
         data.body = null;
         dirty();

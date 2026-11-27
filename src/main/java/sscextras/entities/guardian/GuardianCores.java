@@ -146,6 +146,23 @@ public final class GuardianCores {
         var id = RuneboundGuardian.state(player).coreId;
         return id == null || player.getServer() == null ? null : GuardianWorldState.get(player.getServer()).cores.get(id);
     }
+    /** A successful personal rest sets the soul's delivery address. The native respawn belongs to the player. */
+    public static void rememberDrakePedestal(ServerPlayerEntity player, BlockPos corner) {
+        if (!DrakeGolem.is(player) || RuneboundGuardian.state(player).detached) return;
+        var world = player.getWorld().getRegistryKey();
+        var stall = sscextras.structures.farm.FarmStalls.claim(player);
+        if (stall != null && stall.world().equals(world) && stall.farm().contains(corner)) return;
+        var core = record(player);
+        if (core == null) {
+            initialize(player);
+            core = record(player);
+        }
+        var pedestal = net.minecraft.util.math.GlobalPos.create(world, corner.toImmutable());
+        if (!core.destroyed && !pedestal.equals(core.drakePedestal)) {
+            core.drakePedestal = pedestal;
+            GuardianWorldState.get(player.getServer()).markDirty();
+        }
+    }
     /** Link paid freedom to the same identity that retains the worker's designation. */
     public static void setFarmRelease(ServerPlayerEntity player, boolean released) {
         var core = released ? create(player) : record(player);
@@ -317,6 +334,12 @@ public final class GuardianCores {
                 update(record, player.getServerWorld(), "item", player.getBlockPos(), null);
             GuardianShellEntity shell = broken ? null : SHELL.create(player.getServerWorld());
             if (shell != null) shell.captureForm(player);
+            if (DrakeGolem.is(player) && sscextras.structures.farm.FarmStalls.claim(player) != null) {
+                sscextras.events.farm.FarmLabor.interrupt(player);
+                record.farmVessel = shell == null ? null : shell.getUuid();
+                record.farmVesselBroken = broken;
+                record.farmReplacement = false; record.farmCrate = null;
+            }
             var accessories = takeAccessories(player);
             if (broken) {
                 player.getInventory().dropAll();
@@ -381,6 +404,8 @@ public final class GuardianCores {
             state.energy = GuardianEnergy.clamp(shell.energy, state.capacity()); state.weatherTicks = shell.weatherTicks;
             state.canGiveUp = false;
             state.guardianName = record.name; state.ritualTicks = 0;
+            record.farmVessel = null; record.farmVesselBroken = false;
+            record.farmReplacement = false; record.farmCrate = null;
             player.changeGameMode(GameMode.byName(record.previousMode, GameMode.SURVIVAL));
             player.setHealth(Math.min(player.getMaxHealth(), Math.max(1, shell.getHealth()))); player.fallDistance = 0;
             update(record, player.getServerWorld(), "body", player.getBlockPos(), player.getUuid());
@@ -468,6 +493,10 @@ public final class GuardianCores {
         return player != null && !RuneboundGuardian.state(player).detached && core.id.equals(id(equipped(player)));
     }
     private static void update(GuardianWorldState.Core record, ServerWorld world, String location, BlockPos pos, UUID holder) {
+        if (location.equals("item") && (!record.location.equals(location) || !Objects.equals(record.holder, holder))) {
+            record.traderTicks = 0;
+            record.traderReturned = false;
+        }
         if (!record.world.equals(world.getRegistryKey()) || !record.pos.equals(pos) || !record.location.equals(location) || !Objects.equals(record.holder, holder)) {
             record.world = world.getRegistryKey(); record.pos = pos.toImmutable(); record.location = location; record.holder = holder;
             GuardianWorldState.get(world.getServer()).markDirty();

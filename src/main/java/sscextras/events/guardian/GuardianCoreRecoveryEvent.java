@@ -64,7 +64,9 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
     void resetWork() {
         releaseWorker();
         if (body != null) { releaseParticipant(body.getUuid()); body = null; }
-        core.rescuer = core.recoveryBody = null;
+        // Losing a work station releases the job. An existing pickup still belongs to the real bearer.
+        if (!"entity".equals(core.location) || !Objects.equals(core.holder, core.rescuer)) core.rescuer = null;
+        core.recoveryBody = null;
         core.recoveryTicks = core.insertionTicks = 0;
         var village = GuardianVillages.claim(player);
         if (village != null && village.ritualTicks == 0) village.rebuildTicks = village.recoveryTicks = 0;
@@ -88,7 +90,8 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
         Entity source = holder;
         var target = world.getEntitiesByClass(GuardianShellEntity.class, holder.getBoundingBox().expand(GuardianEquipment.RANGE),
                         shell -> shell.isAlive() && shell.stage() == 3 && shell.work() == 0 && shell.core.isEmpty()
-                                && shell.squaredDistanceTo(source) <= GuardianEquipment.RANGE * GuardianEquipment.RANGE && available(shell))
+                                && shell.squaredDistanceTo(source) <= GuardianEquipment.RANGE * GuardianEquipment.RANGE && available(shell)
+                                && !sscextras.structures.farm.FarmStalls.farmVessel(shell, player.getUuid()))
                 .stream().min(Comparator.comparingDouble(shell -> shell.squaredDistanceTo(source))).orElse(null);
         if (target == null) {
             if (village == null || !core.world.equals(village.world)
@@ -129,10 +132,7 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
             if (!worker(rescuer)) { if (created) rescuer.discard(); pause(); return; }
             if (!fallback && !walk(rescuer, item.getPos(), 1)) { pause(); return; }
             if (fallback && !recoveryCut(rescuer, center)) return;
-            rescuer.equipStack(EquipmentSlot.MAINHAND, item.getStack());
-            rescuer.setEquipmentDropChance(EquipmentSlot.MAINHAND, 2);
-            item.setStack(ItemStack.EMPTY); item.discard();
-            GuardianCores.observe(rescuer.getMainHandStack(), rescuer, "entity");
+            if (!sscextras.events.farm.FarmCoreBearer.takeDrop(rescuer, item)) { resetWork(); return; }
             holder = rescuer; core.insertionTicks = 1;
         }
         var bearer = (VillagerEntity)holder;
@@ -145,13 +145,8 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
             if (core.recoveryTicks >= 300 && GuardianRecovery.tradersSpawn(world)) recoveryCut(bearer, center);
             return;
         }
-        bearer.getLookControl().lookAt(center.x, center.y + 1.4, center.z);
-        core.insertionTicks++;
-        if (core.insertionTicks == 20) {
-            bearer.swingHand(Hand.MAIN_HAND);
-            sound(world, center, SoundEvents.BLOCK_BEACON_ACTIVATE, 1);
-        }
-        if (core.insertionTicks >= 40 && GuardianCores.occupy(player, target, bearer.getMainHandStack())) {
+        if (GuardianRecovery.insertGesture(bearer, center, ++core.insertionTicks)
+                && GuardianCores.occupy(player, target, bearer.getMainHandStack())) {
             bearer.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             player.sendMessage(Text.translatable("message.ssc-extras.guardian.rebuilt"), false);
         }

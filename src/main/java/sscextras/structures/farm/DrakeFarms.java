@@ -18,6 +18,7 @@ import sscextras.events.farm.FarmLabor;
 import sscextras.events.farm.FarmMarket;
 import sscextras.events.farm.FarmPlots;
 import sscextras.events.farm.FarmPresentation;
+import sscextras.items.farm.DrakeFarmTicket;
 
 public final class DrakeFarms {
     public static final StructurePieceType PIECE = Registry.register(Registries.STRUCTURE_PIECE, DrakeGolem.id("drake_farm"),
@@ -37,7 +38,7 @@ public final class DrakeFarms {
         });
         FabricDefaultAttributeRegistry.register(WORKER, DrakeWorkerEntity.attributes());
         sscextras.entities.player.PlayerNames.register(DrakeGolem.id("farm"),250,p->{var name=((FarmPresentation)p).sscExtras$farmName();return name.isBlank()?null:net.minecraft.text.Text.literal(name);});
-        FarmPlots.register(); FarmMarket.register();
+        FarmPlots.register(); FarmMarket.register(); DrakeFarmTicket.register();
         FarmCommands.register(); FarmLabor.register(); FarmConversions.register(); FarmStalls.register(); FarmMaintenance.register();
     }
 }

@@ -17,6 +17,7 @@ public final class FarmConversionState extends PersistentState {
     public final Map<UUID, Admission> admissions = new LinkedHashMap<>();
     public final Map<UUID, FarmStalls.Claim> stalls = new LinkedHashMap<>();
     public final Map<UUID, FarmLaborData> labor = new LinkedHashMap<>();
+    public final Map<net.minecraft.util.math.GlobalPos, UUID> brokenGuards = new HashMap<>();
     public final Map<net.minecraft.util.math.GlobalPos, Integer> farmCarts = new LinkedHashMap<>();
     public final Map<net.minecraft.util.math.GlobalPos, FarmPlots.Progress> plots = new LinkedHashMap<>();
     public static final class Admission {
@@ -84,6 +85,11 @@ public final class FarmConversionState extends PersistentState {
             if (world != null && entry.contains("Origin")) result.farmCarts.put(net.minecraft.util.math.GlobalPos.create(
                     RegistryKey.of(RegistryKeys.WORLD, world), BlockPos.fromLong(entry.getLong("Origin"))), entry.getInt("Spawned") & 127);
         }
+        for (var value : tag.getList("BrokenGuards", NbtElement.COMPOUND_TYPE)) {
+            var entry = (NbtCompound)value; var world = Identifier.tryParse(entry.getString("World"));
+            if (world != null && entry.contains("Post") && entry.containsUuid("Body")) result.brokenGuards.put(
+                    net.minecraft.util.math.GlobalPos.create(RegistryKey.of(RegistryKeys.WORLD, world), BlockPos.fromLong(entry.getLong("Post"))), entry.getUuid("Body"));
+        }
         for (var value : tag.getList("FarmPlots", NbtElement.COMPOUND_TYPE)) {
             var entry = (NbtCompound)value; var world = Identifier.tryParse(entry.getString("World"));
             if (world != null && entry.contains("Origin")) result.plots.put(net.minecraft.util.math.GlobalPos.create(
@@ -123,6 +129,10 @@ public final class FarmConversionState extends PersistentState {
             var entry = new NbtCompound(); entry.putString("World", site.getDimension().getValue().toString());
             entry.putLong("Origin", site.getPos().asLong()); entry.putInt("Spawned", flags); carts.add(entry);
         }); tag.put("FarmCarts", carts);
+        var guards = new NbtList(); brokenGuards.forEach((post, body) -> {
+            var entry = new NbtCompound(); entry.putString("World", post.getDimension().getValue().toString());
+            entry.putLong("Post", post.getPos().asLong()); entry.putUuid("Body", body); guards.add(entry);
+        }); tag.put("BrokenGuards", guards);
         var land = new NbtList(); plots.forEach((site, progress) -> {
             var entry = progress.write(); entry.putString("World", site.getDimension().getValue().toString());
             entry.putLong("Origin", site.getPos().asLong()); land.add(entry);

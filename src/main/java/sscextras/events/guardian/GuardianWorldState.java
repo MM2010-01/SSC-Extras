@@ -3,11 +3,13 @@ package sscextras.events.guardian;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.GlobalPos;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
 import sscextras.events.rituals.RitualProgress;
@@ -55,6 +57,11 @@ public final class GuardianWorldState extends PersistentState {
         public String previousMode = "survival";
         public boolean destroyed;
         public boolean releasedFromFarm;
+        public GlobalPos drakePedestal;
+        public UUID farmVessel;
+        public boolean farmVesselBroken;
+        public boolean farmReplacement;
+        public UUID farmCrate;
         public long lastSeen;
     }
     public static GuardianWorldState get(MinecraftServer server) {
@@ -109,6 +116,12 @@ public final class GuardianWorldState extends PersistentState {
             core.pos = BlockPos.fromLong(nbt.getLong("Pos")); core.location = nbt.getString("Location");
             core.destroyed = nbt.getBoolean("Destroyed"); core.name = nbt.getString("Name"); core.previousMode = nbt.getString("Mode");
             core.releasedFromFarm = nbt.getBoolean("ReleasedFromFarm");
+            if (nbt.contains("DrakePedestal", NbtElement.COMPOUND_TYPE))
+                core.drakePedestal = GlobalPos.CODEC.parse(NbtOps.INSTANCE, nbt.getCompound("DrakePedestal")).result().orElse(null);
+            if (nbt.containsUuid("FarmVessel")) core.farmVessel = nbt.getUuid("FarmVessel");
+            core.farmVesselBroken = nbt.getBoolean("FarmVesselBroken");
+            core.farmReplacement = nbt.getBoolean("FarmReplacement");
+            if (nbt.containsUuid("FarmCrate")) core.farmCrate = nbt.getUuid("FarmCrate");
             if (nbt.containsUuid("Holder")) core.holder = nbt.getUuid("Holder");
             if (nbt.containsUuid("Rescuer")) core.rescuer = nbt.getUuid("Rescuer");
             if (nbt.containsUuid("RecoveryBody")) core.recoveryBody = nbt.getUuid("RecoveryBody");
@@ -147,6 +160,12 @@ public final class GuardianWorldState extends PersistentState {
             nbt.putString("Location", core.location); nbt.putString("Name", core.name); nbt.putString("Mode", core.previousMode);
             nbt.putBoolean("Destroyed", core.destroyed); if (core.holder != null) nbt.putUuid("Holder", core.holder);
             if (core.releasedFromFarm) nbt.putBoolean("ReleasedFromFarm", true);
+            if (core.drakePedestal != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, core.drakePedestal).result()
+                    .ifPresent(pedestal -> nbt.put("DrakePedestal", pedestal));
+            if (core.farmVessel != null) nbt.putUuid("FarmVessel", core.farmVessel);
+            if (core.farmVesselBroken) nbt.putBoolean("FarmVesselBroken", true);
+            if (core.farmReplacement) nbt.putBoolean("FarmReplacement", true);
+            if (core.farmCrate != null) nbt.putUuid("FarmCrate", core.farmCrate);
             if (core.rescuer != null) nbt.putUuid("Rescuer", core.rescuer);
             if (core.recoveryBody != null) nbt.putUuid("RecoveryBody", core.recoveryBody);
             nbt.putInt("RecoveryTicks", core.recoveryTicks); nbt.putInt("InsertionTicks", core.insertionTicks); cores.add(nbt);

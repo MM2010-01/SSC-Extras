@@ -144,7 +144,10 @@ public final class VillagerWork {
         return safeStation(entity, desired, box -> true);
     }
     public static Vec3d safeStation(LivingEntity entity, Vec3d desired, java.util.function.Predicate<net.minecraft.util.math.Box> allowed) {
-        var world = entity.getWorld();
+        return safeStation(entity.getWorld(), entity, desired, allowed);
+    }
+    public static Vec3d safeStation(net.minecraft.world.World world, LivingEntity entity, Vec3d desired,
+            java.util.function.Predicate<net.minecraft.util.math.Box> allowed) {
         // Keep supported fractional surfaces, including the pedestal's .75-height top.
         var desiredBox = entity.getDimensions(entity.getPose()).getBoxAt(desired);
         var desiredFeet = BlockPos.ofFloored(desired);

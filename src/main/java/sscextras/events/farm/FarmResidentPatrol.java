@@ -55,10 +55,7 @@ public final class FarmResidentPatrol {
             for (var worker : workers) {
                 var account = FarmLabor.account(worker);
                 var home = FarmStalls.home(world, farm, account.stall);
-                var attendant = available.stream().min(Comparator
-                        .comparing((VillagerEntity other) -> FarmStorage.data(other).room != account.stall)
-                        .thenComparingDouble(other -> other.squaredDistanceTo(Vec3d.ofCenter(home)))
-                        .thenComparing(VillagerEntity::getUuid)).orElse(null);
+                var attendant = attendant(available, account.stall, Vec3d.ofCenter(home));
                 if (attendant == null) break;
                 if (attendant == farmer) {
                     var slab = world.getBlockState(home);
@@ -87,5 +84,9 @@ public final class FarmResidentPatrol {
     private void stop(VillagerEntity farmer) {
         if (destination != null) VillagerWork.stopWalking(farmer);
         destination = null;
+    }
+    static VillagerEntity attendant(java.util.List<VillagerEntity> available, int stall, Vec3d position) {
+        return available.stream().min(Comparator.comparing((VillagerEntity farmer) -> stall >= 0 && FarmStorage.data(farmer).room != stall)
+                .thenComparingDouble(farmer -> farmer.squaredDistanceTo(position)).thenComparing(VillagerEntity::getUuid)).orElse(null);
     }
 }

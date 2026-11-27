@@ -101,22 +101,40 @@ public final class FarmStalls {
     }
     public record Model(BlockPos home, GuardianShellEntity shell) { }
     public static Model spareModel(ServerPlayerEntity player, FarmSite farm, net.minecraft.entity.passive.VillagerEntity handler) {
+        return spareModel(player, farm, handler, null);
+    }
+    /** Recovery can borrow an unclaimed stock model without transferring its bay to the worker. */
+    public static Model spareModel(ServerPlayerEntity player, FarmSite farm, net.minecraft.entity.passive.VillagerEntity handler, NpcEvent recovery) {
         var world = player.getServerWorld();
         var claim = claim(player);
         for (int i = firstBay(world, farm); i < DrakeFarmLayout.WORKER_HOMES.length; i++) {
-            if (claim != null && claim.farm.equals(farm) && claim.world.equals(world.getRegistryKey()) && claim.stall != i) continue;
+            if (recovery == null && claim != null && claim.farm.equals(farm) && claim.world.equals(world.getRegistryKey()) && claim.stall != i) continue;
             var pos = home(world, farm, i);
             if (!world.isChunkLoaded(pos) || !DrakePedestal.intact(world, pos)) continue;
             var room = DrakePedestal.clearance(pos, world.getBlockState(pos));
             for (var shell : world.getEntitiesByClass(GuardianShellEntity.class, room, FarmStalls::emptyModel))
-                if (DrakeOutpostOwnership.get(player.getServer()).assignments().owner(shell.getUuid()) == null
-                        && clear(player, farm, pos, i, null, shell, handler)) return new Model(pos, shell);
+                if (shell.formerOwner == null && DrakeOutpostOwnership.get(player.getServer()).assignments().owner(shell.getUuid()) == null
+                        && clear(player, farm, pos, i, recovery, shell, handler)) return new Model(pos, shell);
         }
         return null;
     }
     public static boolean emptyModel(GuardianShellEntity shell) {
         return shell.isAlive() && shell.drake() && shell.statue() && shell.core.isEmpty() && !shell.resident()
                 && !shell.hasVehicle() && !shell.hasPassengers();
+    }
+    /** Village recovery leaves farm residents, registered workers' shells and farm stock in their owner's care. */
+    public static boolean farmVessel(GuardianShellEntity shell, UUID soul) {
+        if (shell.farm() != null) return true;
+        if (!shell.drake()) return false;
+        var world = (ServerWorld)shell.getWorld();
+        if (shell.formerOwner != null) return !shell.formerOwner.equals(soul)
+                && FarmConversionState.get(world.getServer()).stalls.containsKey(shell.formerOwner);
+        var slab = DrakePedestal.beneath(shell);
+        if (slab == null) return false;
+        var site = FarmSite.containing(world, slab);
+        if (site != null) for (int i = firstBay(world,site); i < DrakeFarmLayout.WORKER_HOMES.length; ++i)
+            if (home(world,site,i).equals(slab)) return true;
+        return false;
     }
     public static boolean vacant(ServerPlayerEntity player,FarmSite farm,BlockPos pos,NpcEvent event) {
         var world=player.getServerWorld();if(!world.isChunkLoaded(pos)||!DrakePedestal.intact(world,pos))return false;

@@ -192,6 +192,8 @@ public final class FarmConversions {
     public static void register() {
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             if (entity instanceof VillagerEntity villager) FarmStorage.stopDelivery(villager);
+            if (entity instanceof VillagerEntity villager && FarmStorage.data(villager).recovery != null)
+                FarmStorage.data(villager).recovery.finish();
         });
         ServerTickEvents.END_SERVER_TICK.register(FarmConversions::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {

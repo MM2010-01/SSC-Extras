@@ -1438,5 +1438,15 @@
   "codex.form.ssc-extras.runebound_guardian_1.equip": "[Runebound Guardian Cuffs], [Runebound Guardian Collar]",
   "codex.form.ssc-extras.runebound_guardian_2.equip": "[Runebound Guardian Cuffs], [Runebound Guardian Collar], [Small Rune Battery], [Large Rune Battery]",
   "codex.form.ssc-extras.runebound_guardian_3.equip": "[Golem Core], [Runebound Guardian Cuffs], [Runebound Guardian Collar], [Small Rune Battery], [Large Rune Battery]",
-  "codex.form.ssc-extras.drake_golem_3.equip": "[Golem Core], [Farm Golem Cuffs], [Farm Golem Collar], [Collar of Command], [Small Rune Battery], [Large Rune Battery], [Netherite Claw Tips]"
+  "codex.form.ssc-extras.drake_golem_3.equip": "[Golem Core], [Farm Golem Cuffs], [Farm Golem Collar], [Collar of Command], [Small Rune Battery], [Large Rune Battery], [Netherite Claw Tips]",
+  "filled_map.ssc-extras.drake_farm": "Drake Farm Explorer Map",
+  "item.ssc-extras.drake_farm_ticket": "Drake Farm Ticket",
+  "tooltip.ssc-extras.drake_farm_ticket": "One trip to the nearest Drake Farm's front gate.",
+  "message.ssc-extras.drake_farm_ticket.no_farm": "No Drake Farm could be found.",
+  "message.ssc-extras.drake_farm_ticket.unreachable": "You can't reach the farm gate right now.",
+  "message.ssc-extras.farm.core_returned": "A wandering trader has brought your Golem Core back to stall %s.",
+  "message.ssc-extras.farm.core_returned_handler": "A wandering trader hands your Golem Core to a farmer from your barn.",
+  "message.ssc-extras.farm.core_recovered": "Your handler seats your Golem Core in its socket. You feel your stone paws again.",
+  "message.ssc-extras.farm.core_recovered.dumb": "Core clicks in. Can feel paws again.",
+  "message.ssc-extras.farm.core_recovered.drone": "CORE SEATED. BODY RECONNECTED."
 }
