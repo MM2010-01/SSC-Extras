@@ -147,7 +147,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
                         || !FarmStores.roomAfterSorting(cart, field.produce(), field.seed(), data.starterSeedsGiven)) continue;
                 var work = field.workload(world, farm);
                 if (!work.ripe() && (work.empty() == 0 || !FarmMarket.canStock((ServerPlayerEntity)worker, farmer, data, cart, field.seed()))) continue;
-                seedTarget = FarmPlots.modern(world, farm) ? Math.max(FarmStores.SEED_RESERVE, work.empty()) : FarmStores.SEED_RESERVE;
+                seedTarget = Math.max(FarmStores.SEED_RESERVE, work.empty());
             }
             if (!reserve(assignments, List.of(id))) continue;
             reservedField = id;
@@ -311,7 +311,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
         cart.workOpen(true);
         if (++actionTicks % 10 == 0) farmer.swingHand(Hand.MAIN_HAND);
         if (actionTicks < 40) return;
-        int collected = FarmStores.collect(farmer, cart, data);
+        var collected = FarmStores.collect(farmer, cart, data);
         FarmLabor.wages(worker, data, collected);
         cart.workOpen(false); sound(SoundEvents.BLOCK_CHEST_CLOSE);
         if (automaticPlayer() && FarmLabor.workTime(world) && FarmLabor.energy(worker) > 35) {

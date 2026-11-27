@@ -225,7 +225,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
             for (var gate : FarmStalls.exitGates(player.getServerWorld(), pos)) VillagerWork.openGate(farmer, gate);
             farmer.getLookControl().lookAt(player);
             if (!praised && farmer.canSee(player)) {
-                player.sendMessage(FarmText.text(player, "pedestal_praise", farmer.getDisplayName()), false);
+                FarmText.say(player, farmer.hasCustomName() ? farmer.getDisplayName() : Text.translatable("entity.minecraft.villager.farmer"), "pedestal_praise");
                 praised = true;
                 markDirty();
             }

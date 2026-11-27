@@ -10,6 +10,7 @@ import sscextras.events.NpcSearch;
 public final class GuardianPursuit {
     static final int LOCATION_MEMORY = 30 * 20, SEARCH_TIME = 60 * 20;
     private final GuardianShellEntity guardian;
+    private final boolean collectingEscapee;
     private final NpcSearch.Waypoint waypoint = new NpcSearch.Waypoint();
     private Vec3d lastKnown;
     private long lastSeen;
@@ -17,6 +18,7 @@ public final class GuardianPursuit {
 
     GuardianPursuit(GuardianShellEntity guardian, LivingEntity target) {
         this.guardian = guardian;
+        collectingEscapee = target instanceof ServerPlayerEntity player && sscextras.events.farm.FarmDiscipline.escaped(player);
         lastKnown = target.getPos(); lastSeen = guardian.getWorld().getTime();
     }
     public static boolean detects(GuardianShellEntity guard, LivingEntity target) {
@@ -24,6 +26,11 @@ public final class GuardianPursuit {
                 <= GuardianShellEntity.FARM_SIGHT_RANGE * GuardianShellEntity.FARM_SIGHT_RANGE && guard.canSee(target);
     }
     boolean update(LivingEntity target) {
+        if (collectingEscapee && target instanceof ServerPlayerEntity player && !sscextras.events.farm.FarmDiscipline.escaped(player)) {
+            guardian.clearOffender(target.getUuid());
+            guardian.routes.stop(false);
+            return false;
+        }
         long now = guardian.getWorld().getTime();
         boolean seen = detects(guardian, target);
         if (seen) {
@@ -42,6 +49,8 @@ public final class GuardianPursuit {
     Vec3d lastKnown() { return lastKnown; }
     boolean hidden() { return hidden; }
     private void escaped(LivingEntity target) {
+        if (target instanceof ServerPlayerEntity player)
+            sscextras.events.farm.FarmDiscipline.checkDeparture(player, guardian.farm());
         hint(target, "pursuit_escaped"); guardian.clearOffender(target.getUuid()); guardian.routes.stop(false);
     }
     private static void hint(LivingEntity target, String key) {

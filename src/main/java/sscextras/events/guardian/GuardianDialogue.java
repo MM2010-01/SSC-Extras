@@ -65,8 +65,8 @@ public final class GuardianDialogue {
             GuardianRitual.walk(speaker, player.getPos(), .8); return;
         }
         String line = offer ? "service_offer" : "service_day_" + village.serviceHint;
-        player.sendMessage(Text.translatable("message.ssc-extras.guardian." + line,
-                SscExtrasConfig.guardianAwakeningService().days()).formatted(Formatting.GRAY), false);
+        sscextras.entities.drakes.DrakeDialogue.chat(player, Text.translatable("message.ssc-extras.guardian." + line,
+                SscExtrasConfig.guardianAwakeningService().days()));
         if (offer) village.serviceOffered = true;
         else village.serviceHintDay = -1;
         stop(player);

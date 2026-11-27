@@ -255,7 +255,7 @@ public final class MountMerchantEntity extends PillagerEntity {
         }
         ((DrakeStableNavigation)getNavigation()).open(gate()); updateSigns();
         player.getInventory().markDirty();
-        player.sendMessage(Text.translatable("message.ssc-extras.merchant.purchase", listing.name(), price), false); return true;
+        DrakeDialogue.chat(player, Text.translatable("message.ssc-extras.merchant.purchase", listing.name(), price)); return true;
     }
     private void recoverStock() {
         var world = (ServerWorld)getWorld();
@@ -338,7 +338,13 @@ public final class MountMerchantEntity extends PillagerEntity {
             case "enter", "captured_enter" -> "morph_enter";
             default -> message;
         };
-        player.sendMessage(Text.translatable("message.ssc-extras.merchant." + message, name, name), false);
+        var line = Text.translatable("message.ssc-extras.merchant." + message, name, name);
+        if (message.equals("interrupted")) { player.sendMessage(line, false); return; }
+        if (message.equals("pretend")) player.sendMessage(Text.translatable("message.ssc-extras.merchant.pretend_intro"), false);
+        // These same words also appear without a speaker label on the merchant's dialogue screen.
+        if (message.startsWith("offer.") || message.startsWith("greeting."))
+            line = Text.translatable("chat.ssc-extras.speaker", Text.translatable("entity.ssc-extras.mount_merchant"), line);
+        DrakeDialogue.chat(player, line);
     }
     public void sold(MountBuyerEntity buyer) {
         this.buyer = buyer.getUuid();

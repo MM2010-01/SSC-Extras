@@ -25,11 +25,11 @@ public final class FarmConversions {
     private FarmConversions() { }
     private static final Map<ServerPlayerEntity, Map<String, Long>> HINT_TIMES = new WeakHashMap<>();
     private static final Set<String> REPEATED_HINTS = Set.of("pursuit_lost", "pursuit_found", "pursuit_escaped",
-            "escape_spotted", "escape_marked", "farmhouse_spotted", "escort_wait");
+            "escape_spotted", "escape_marked", "escapee_spotted", "farmhouse_spotted", "escort_wait");
     /** A saved fitting, escort or chamber ritual takes precedence over spontaneous feral wandering. */
     public static boolean guiding(ServerPlayerEntity player) {
         var data = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
-        return data != null && (data.ritual != null || data.trainingStep == 0 || data.trainingStep == 1);
+        return data != null && !data.escaped && (data.ritual != null || data.trainingStep == 0 || data.trainingStep == 1);
     }
     /** Completed morphs bypass training; their existing preparation checkpoints remain intact. */
     public static boolean toChamber(ServerPlayerEntity player, FarmSite farm) {
@@ -39,14 +39,16 @@ public final class FarmConversions {
     public static boolean returnToPen(ServerPlayerEntity player, FarmSite farm) {
         if (sscextras.entities.golem.DrakeGolem.is(player) || sscextras.entities.petrification.Petrification.stone(player) || toChamber(player, farm)) return false;
         var data = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
-        if (data != null && farm.equals(data.farm) && data.world.equals(player.getWorld().getRegistryKey())
+        if (data != null && (data.escaped || farm.equals(data.farm) && data.world.equals(player.getWorld().getRegistryKey()))
                 && data.trainingStep == 0) return false;
         if (sscextras.entities.player.bodymorph.MoldedDrake.active(player)) return true;
-        return data != null && farm.equals(data.farm) && data.world.equals(player.getWorld().getRegistryKey())
+        return data != null && (data.escaped || farm.equals(data.farm) && data.world.equals(player.getWorld().getRegistryKey()))
                 && (data.trainingStep >= 1 || data.fittingAction == 8 || data.ritual != null);
     }
     public static boolean deliveredToPen(ServerPlayerEntity player, FarmSite farm) {
-        if (!returnToPen(player, farm) || !detained(player, farm)) return false;
+        if (!FarmDiscipline.escaped(player) && FarmDiscipline.belongsElsewhere(player, farm)
+                || !returnToPen(player, farm) || !detained(player, farm)) return false;
+        receiveTrainee(player, farm);
         delivered(player, farm);
         var state = FarmConversionState.get(player.getServer()); var data = state.admissions.get(player.getUuid());
         if (!farm.equals(data.farm) || !data.world.equals(player.getWorld().getRegistryKey())) return false;
@@ -54,8 +56,28 @@ public final class FarmConversions {
         data.trainingStep = 2; data.ritual = null; state.markDirty(); return true;
     }
     public static boolean deliveredToChamber(ServerPlayerEntity player, FarmSite farm) {
-        if (!toChamber(player, farm) || !FarmChamber.contains(player, farm) || !beginChamber(player, farm, null)) return false;
+        if (!FarmDiscipline.escaped(player) && FarmDiscipline.belongsElsewhere(player, farm)
+                || !toChamber(player, farm) || !FarmChamber.contains(player, farm)) return false;
+        if (FarmDiscipline.escaped(player)) {
+            if (!FarmChamber.tie(player, farm)) return false;
+            receiveTrainee(player, farm);
+        }
+        if (!beginChamber(player, farm, null)) return false;
+        if (FarmChamber.tied(player, farm)) return true;
         return FarmChamber.tie(player, farm);
+    }
+    /** Called on arrival at the receiving station. Body progress and completed preparation stay with the drake. */
+    private static void receiveTrainee(ServerPlayerEntity player, FarmSite farm) {
+        var state = FarmConversionState.get(player.getServer());
+        var data = state.admissions.get(player.getUuid());
+        if (data == null || !data.escaped) return;
+        data.world = player.getWorld().getRegistryKey();
+        data.farm = farm;
+        data.escaped = false;
+        data.collecting = false;
+        data.intakePedestal = null;
+        data.pedestalTrial = false;
+        state.markDirty();
     }
     /** Start at the player's actual location. Keep committed preparation and any existing chamber checkpoint. */
     public static boolean beginChamber(ServerPlayerEntity player, FarmSite farm, UUID caretaker) {
@@ -123,9 +145,13 @@ public final class FarmConversions {
         state.admissions.put(player.getUuid(), data); state.markDirty();
     }
     public static boolean deliveredToPedestal(ServerPlayerEntity player,FarmSite farm,BlockPos pedestal) {
+        if (FarmDiscipline.escaped(player) && sscextras.entities.golem.DrakeGolem.is(player))
+            return FarmVolunteers.houseGolem(player, farm, pedestal, player.getInventory()::offerOrDrop);
+        if (!FarmDiscipline.escaped(player) && FarmDiscipline.belongsElsewhere(player, farm)) return false;
         if(!FarmStalls.assign(player,farm,pedestal))return false;
         // The common delivery callback counts a golem's strike exactly once, after physical arrival.
         if(sscextras.entities.golem.DrakeGolem.is(player))return true;
+        receiveTrainee(player, farm);
         delivered(player,farm);var state=FarmConversionState.get(player.getServer());var data=state.admissions.get(player.getUuid());
         if(data==null)return false;
         if(data.run!=null){data.run.finish();data.run=null;}
@@ -139,7 +165,7 @@ public final class FarmConversions {
             if (last != null && now >= last && now - last < 60 * 20) return;
             times.put(line, now);
         }
-        player.sendMessage(FarmText.text(player, line), false);
+        FarmText.chat(player, line);
     }
     public static List<VillagerEntity> residents(ServerWorld world, FarmSite farm) {
         var result = new ArrayList<VillagerEntity>();
@@ -195,7 +221,10 @@ public final class FarmConversions {
     }
     public static void tick(MinecraftServer server) {
         for (var online : server.getPlayerManager().getPlayerList()) {
-            if (server.getTicks() % 20 == 0) FarmVolunteers.notice(online);
+            if (server.getTicks() % 20 == 0) {
+                FarmDiscipline.checkDeparture(online, null);
+                FarmVolunteers.notice(online);
+            }
             FarmStalls.syncName(online); FarmCommands.tick(online); FarmLabor.tick(online);
         }
         var state = FarmConversionState.get(server);
@@ -206,6 +235,7 @@ public final class FarmConversions {
                 if (data.run != null) { data.run.finish(); data.run = null; }
                 continue;
             }
+            if (data.escaped) continue;
             // Old pending fourth-offence eye rituals become collar fittings. Already sealed eyes stay body-owned.
             if (data.blinding && !data.service) {
                 if (data.run != null) data.run.finish();
@@ -213,6 +243,10 @@ public final class FarmConversions {
             }
             var farmCollar = data.blinding ? FarmEquipment.collar(player) : null;
             if (data.collecting && data.farm.contains(player.getBlockPos())) { data.collecting = false; state.markDirty(); }
+            if (data.ritual == null && (!data.farm.pursuitRange(player.getPos()) || !player.getWorld().getRegistryKey().equals(data.world))) {
+                FarmDiscipline.checkDeparture(player, null);
+                if (data.escaped) continue;
+            }
             boolean invalid = !player.isAlive() || player.isCreative() || !player.getWorld().getRegistryKey().equals(data.world)
                     || data.ritual == null && (player.isSpectator() && !data.switchingCore() || !data.farm.pursuitRange(player.getPos()))
                     || data.ritual == null && data.permanentDrake && sscextras.entities.drakes.EarthenDrake.stage(player) < 0

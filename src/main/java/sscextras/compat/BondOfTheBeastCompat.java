@@ -27,8 +27,8 @@ public final class BondOfTheBeastCompat {
             com.bondofthebeast.component.ModComponents.PLAYER_BOND.get(owner).addPetToRegistry(pet.getUuidAsString(), name);
             com.bondofthebeast.BondOfTheBeast.grantAdvancement(owner, "owner_story/tame_pet");
             com.bondofthebeast.BondOfTheBeast.grantAdvancement(pet, "pet_story/root");
-            owner.sendMessage(Text.translatable("message.ssc-extras.merchant.pet_registered", name), false);
-            pet.sendMessage(Text.translatable("message.ssc-extras.merchant.pet_owner", owner.getGameProfile().getName()), false);
+            sscextras.entities.drakes.DrakeDialogue.chat(owner, Text.translatable("message.ssc-extras.merchant.pet_registered", name));
+            sscextras.entities.drakes.DrakeDialogue.chat(pet, Text.translatable("message.ssc-extras.merchant.pet_owner", owner.getGameProfile().getName()));
         }
     }
 }

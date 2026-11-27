@@ -26,7 +26,7 @@ public final class FarmConversionState extends PersistentState {
         public UUID drakeModel;
         public boolean confiscated, activated, blinding, service;
         public boolean permanentDrake;
-        public boolean collecting, housingGolem;
+        public boolean collecting, housingGolem, escaped;
         public BlockPos intakePedestal;
         public boolean pedestalTrial;
         public long nextCatalyst;
@@ -57,6 +57,7 @@ public final class FarmConversionState extends PersistentState {
             data.permanentDrake = entry.getBoolean("PermanentDrake");
             data.collecting = entry.getBoolean("Collecting");
             data.housingGolem = entry.getBoolean("HousingGolem");
+            data.escaped = entry.getBoolean("Escaped");
             if (entry.contains("IntakePedestal", NbtElement.LONG_TYPE))
                 data.intakePedestal = BlockPos.fromLong(entry.getLong("IntakePedestal"));
             data.pedestalTrial = entry.getBoolean("PedestalTrial");
@@ -104,6 +105,7 @@ public final class FarmConversionState extends PersistentState {
             if (data.permanentDrake) entry.putBoolean("PermanentDrake", true);
             if (data.collecting) entry.putBoolean("Collecting", true);
             if (data.housingGolem) entry.putBoolean("HousingGolem", true);
+            if (data.escaped) entry.putBoolean("Escaped", true);
             if (data.intakePedestal != null) entry.putLong("IntakePedestal", data.intakePedestal.asLong());
             if (data.pedestalTrial) entry.putBoolean("PedestalTrial", true);
             entry.putLong("NextCatalyst", data.nextCatalyst);

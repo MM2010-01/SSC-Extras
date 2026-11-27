@@ -86,7 +86,7 @@ public final class FarmStalls {
                 DrakeOutpostOwnership.get(player.getServer()).queueSign(GlobalPos.create(old.world, sign(state, old)), "");
             }
             restoreSign(world, sign(world, farm, stall));
-            player.sendMessage(FarmText.text(player, "stall", designation, stall + 1), false);
+            FarmText.chat(player, "stall", designation, stall + 1);
             return true;
         }
         return false;

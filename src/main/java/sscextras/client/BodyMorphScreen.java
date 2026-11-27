@@ -81,7 +81,6 @@ public final class BodyMorphScreen extends Screen {
         paletteButton=null;
         button(20, 17, 14, 14, Text.literal("<"), () -> cycleTarget(-1));
         targetButton = button(35, 17, 112, 14, Text.empty(), () -> { if (client.player != null) request(client.player.getUuid(), BodyMorphScroll.SELECT, 0); });
-        targetButton.setTooltip(Tooltip.of(text("select_help")));
         button(148, 17, 14, 14, Text.literal(">"), () -> cycleTarget(1));
         button(20, 220, 142, 14, text("reset_view"), () -> { rotation = 155; tilt = 0; zoom = 1; });
         if (KoboldMorph.GROUP != null) {

@@ -27,7 +27,7 @@ public final class FarmProtection {
     private FarmProtection() { }
     public static boolean captureEligible(ServerPlayerEntity player) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return false;
-        if (sscextras.entities.golem.DrakeGolem.is(player)) return FarmEquipment.collar(player) != null;
+        if (sscextras.entities.golem.DrakeGolem.is(player)) return FarmEquipment.collar(player) != null || FarmDiscipline.escaped(player);
         if (EarthenDrake.stage(player) >= 0 || MoldedDrake.active(player)) return true;
         var progression = CreatureInstinct.progressionForm(player);
         if (progression != null && progression.getFormGroup() == EarthenDrake.GROUP) return true;
@@ -39,6 +39,27 @@ public final class FarmProtection {
                 && (form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE && !sscextras.entities.player.SscTransforms.transforming(player)
                     || CreatureInstinct.originalBody(form) && CreatureInstinct.canGain(player, EarthenDrake.CURSE));
     }
+    public static boolean captureEligible(ServerPlayerEntity player, FarmSite farm) {
+        return captureEligible(player) && (FarmDiscipline.escaped(player) || !FarmDiscipline.belongsElsewhere(player, farm));
+    }
+    /** A farmer who meets an escapee can raise the same local alarm as a Guardian who spots one. */
+    static boolean reclaim(ServerPlayerEntity player, VillagerEntity farmer) {
+        var farm = FarmStorage.data(farmer).farm;
+        if (!FarmDiscipline.escaped(player) || !captureEligible(player) || !farm.contains(player.getBlockPos())
+                || !farm.contains(farmer.getBlockPos()) || player.hasVehicle() || player.hasPassengers()
+                || sscextras.entities.player.PlayerControl.active(player) || sscextras.events.drakes.DrakeLeashing.attached(player)) return false;
+        if (sscextras.entities.golem.DrakeGolem.is(player) && farmer.squaredDistanceTo(player) <= 4
+                && sscextras.events.drakes.DrakeOutpostOwnership.get(player.getServer()).assignments().owner(player.getUuid()) == null) {
+            var bays = sscextras.structures.farm.FarmStalls.available(player, farm);
+            if (!bays.isEmpty() && FarmVolunteers.enrollGolem(player, farmer, bays.get(0))) {
+                FarmDiscipline.recaptured(player, farm);
+                clearAlert(player, farm);
+                return true;
+            }
+        }
+        return respond(player, player.getServerWorld().getEntitiesByClass(GuardianShellEntity.class, farm.area().expand(32),
+                guard -> guard.isAlive() && farm.equals(guard.farm()) && !guard.isTeammate(player)));
+    }
     public static void offence(ServerWorld world, Entity offender, BlockPos crime) {
         if (!(offender instanceof LivingEntity living) || !living.isAlive()
                 || living instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return;
@@ -47,9 +68,7 @@ public final class FarmProtection {
             FarmLabor.interrupt(player); FarmCommands.offence(player, crime);
         }
         var guardians = world.getEntitiesByClass(GuardianShellEntity.class, new Box(crime).expand(GuardianShellEntity.FARM_SIGHT_RANGE),
-                g -> g.isAlive() && g.farm() != null && g.farm().contains(crime)
-                        && !g.isTeammate(living) && (!(living instanceof ServerPlayerEntity player)
-                            || FarmEquipment.collar(player) == null || g.farm().equals(FarmEquipment.collar(player).farm())));
+                g -> g.isAlive() && g.farm() != null && g.farm().contains(crime) && !g.isTeammate(living));
         respond(living, guardians);
     }
     /** A witnessed escape belongs to its saved farm even after the player crosses its boundary. */
@@ -100,18 +119,19 @@ public final class FarmProtection {
         var farm = witness.farm();
         // Query the world's player list directly; Connector's spatial index can lag player moves/resizing.
         for (var player : world.getPlayers(
-                p -> (farm.insideFarmhouse(p.getPos()) || MoldedDrake.active(p) && farm.contains(p.getBlockPos())
+                p -> (farm.insideFarmhouse(p.getPos()) || FarmDiscipline.escaped(p) && farm.contains(p.getBlockPos())
+                        || MoldedDrake.active(p) && farm.contains(p.getBlockPos())
                         && !(p.currentScreenHandler instanceof sscextras.screen.FarmMerchantScreenHandler)
-                        && !FarmConversionState.get(p.getServer()).admissions.containsKey(p.getUuid())) && captureEligible(p)
-                    && (EarthenDrake.stage(p) >= 0 || MoldedDrake.active(p) || sscextras.entities.golem.DrakeGolem.is(p))
-                    && (FarmEquipment.collar(p) == null || farm.equals(FarmEquipment.collar(p).farm()))
+                        && !FarmConversionState.get(p.getServer()).admissions.containsKey(p.getUuid())) && captureEligible(p, farm)
+                    && (FarmDiscipline.escaped(p) || EarthenDrake.stage(p) >= 0 || MoldedDrake.active(p) || sscextras.entities.golem.DrakeGolem.is(p))
                     && !sscextras.entities.player.PlayerControl.active(p) && !p.hasVehicle() && !p.hasPassengers()
                     && !sscextras.events.drakes.DrakeLeashing.attached(p) && witness.seesFarmTarget(p))) {
             var guards = world.getEntitiesByClass(GuardianShellEntity.class, farm.area().expand(32),
                     g -> g.isAlive() && farm.equals(g.farm()));
             if (guards.stream().anyMatch(g -> g.respondingTo(player))) continue;
             FarmLabor.interrupt(player); FarmCommands.offence(player, player.getBlockPos());
-            if (respond(player, guards)) FarmConversions.hint(player, farm.insideFarmhouse(player.getPos()) ? "farmhouse_spotted" : "morph_spotted");
+            if (respond(player, guards)) FarmConversions.hint(player, FarmDiscipline.escaped(player) ? "escapee_spotted"
+                    : farm.insideFarmhouse(player.getPos()) ? "farmhouse_spotted" : "morph_spotted");
         }
     }
     public static void delivered(GuardianShellEntity guard, ServerPlayerEntity player) {

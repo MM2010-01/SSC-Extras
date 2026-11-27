@@ -44,7 +44,8 @@ final class GuardianVillageGoal extends Goal {
             guardian.farmMaintenance.stop();
             guardian.awake(true);
             var player = target instanceof ServerPlayerEntity serverPlayer ? serverPlayer : null;
-            boolean captureSuitable = player != null && (guardian.farm() == null || sscextras.events.farm.FarmProtection.captureEligible(player));
+            boolean captureSuitable = player != null && (guardian.farm() == null
+                    || sscextras.events.farm.FarmProtection.captureEligible(player, guardian.farm()));
             if (captureSuitable && world.getTime() >= guardian.recaptureAfter && captureCooldown == 0
                     && (guardian.farm() == null || guardian.squaredDistanceTo(target) <= 4 && GuardianPursuit.detects(guardian, target))) {
                 guardian.capture = GuardianCaptureEvent.start(guardian, player);

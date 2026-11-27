@@ -17,7 +17,7 @@ import sscextras.structures.farm.FarmSite;
 import sscextras.structures.farm.FarmFields;
 import sscextras.structures.farm.FarmMaintenance;
 
-/** Shared land belongs to a farm, not one player. Existing farms retain their six planted fields. */
+/** Shared purchase progress for each farm's fields. */
 public final class FarmPlots {
     public static final String LAYOUT_TAG = "ssc_extras_farm_incremental";
     public static final String LARGE_PLOTS_TAG = "ssc_extras_farm_large_plots";
@@ -40,7 +40,7 @@ public final class FarmPlots {
             return result;
         }
     }
-    public enum Purchase { BOUGHT, LEGACY, COMPLETE, STALE, BLOCKED, CANNOT_AFFORD }
+    public enum Purchase { BOUGHT, COMPLETE, STALE, BLOCKED, CANNOT_AFFORD }
     private FarmPlots() { }
     public static Progress progress(ServerWorld world, FarmSite farm) {
         return FarmConversionState.get(world.getServer()).plots.get(GlobalPos.create(world.getRegistryKey(), farm.origin()));
@@ -57,15 +57,19 @@ public final class FarmPlots {
         if (version >= 5) entity.addCommandTag(SIX_BLOCK_STALLS_TAG);
         if (version >= DrakeFarmLayout.CORELESS_STALL) entity.addCommandTag(CORELESS_STALL_TAG);
     }
-    /** Explicit new-layout registration only; loading an old site never clears or converts its land. */
-    public static void initialize(ServerWorld world, FarmSite farm) {
-        initialize(world, farm, DrakeFarmLayout.VERSION);
+    /** Registration and the farmer market share one record per farm, starting with its three initial plots. */
+    public static Progress initialize(ServerWorld world, FarmSite farm) {
+        return initialize(world, farm, DrakeFarmLayout.VERSION);
     }
-    public static void initialize(ServerWorld world, FarmSite farm, int version) {
-        if (version < 2) return;
+    public static Progress initialize(ServerWorld world, FarmSite farm, int version) {
+        if (version < 2) return null;
         var state = FarmConversionState.get(world.getServer());
-        var progress = new Progress(); progress.layoutVersion = Math.min(version, DrakeFarmLayout.VERSION);
-        if (state.plots.putIfAbsent(GlobalPos.create(world.getRegistryKey(), farm.origin()), progress) == null) state.markDirty();
+        return state.plots.computeIfAbsent(GlobalPos.create(world.getRegistryKey(), farm.origin()), key -> {
+            var progress = new Progress();
+            progress.layoutVersion = Math.min(version, DrakeFarmLayout.VERSION);
+            state.markDirty();
+            return progress;
+        });
     }
     public static int unlocked(ServerWorld world, FarmSite farm) {
         var progress = progress(world, farm); return progress == null ? FarmFields.FIELDS.size() : progress.unlocked;
@@ -85,8 +89,7 @@ public final class FarmPlots {
     /** Bounded server transaction. Refuse unloaded/occupied/altered land and charge only a complete change. */
     public static Purchase buy(LivingEntity payer, FarmSite farm, int expected, int reserve) {
         if (!(payer.getWorld() instanceof ServerWorld world)) return Purchase.BLOCKED;
-        var progress = progress(world, farm);
-        if (progress == null) return Purchase.LEGACY;
+        var progress = initialize(world, farm);
         if (expected != progress.unlocked) return Purchase.STALE;
         if (progress.unlocked >= TOTAL) return Purchase.COMPLETE;
         var field = FarmFields.plots(progress.layoutVersion).get(progress.unlocked);

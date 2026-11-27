@@ -74,11 +74,22 @@ public final class FarmVolunteers {
         return DrakeFeralization.mindRestricted(player) && (EarthenDrake.stage(player) >= 0 || MoldedDrake.active(player));
     }
     public static void notice(ServerPlayerEntity player) {
+        if (FarmDiscipline.escaped(player)) {
+            var owners = DrakeOutpostOwnership.get(player.getServer()).assignments();
+            if (owners.owner(player.getUuid()) != null) return;
+            var farmer = FarmMarket.nearby(player, SIGHT_RANGE, f -> FarmStorage.data(f).farm.contains(player.getBlockPos())
+                    && FarmStorage.data(f).farm.contains(f.getBlockPos()) && owners.owner(f.getUuid()) == null
+                    && VillagerWork.canCarryProp(f));
+            if (farmer != null && FarmProtection.reclaim(player, farmer) && FarmDiscipline.escaped(player))
+                FarmConversions.hint(player, "escapee_spotted");
+            return;
+        }
         if (!needsHandler(player) || FarmEquipment.collar(player) != null
                 || FarmConversionState.get(player.getServer()).admissions.containsKey(player.getUuid())) return;
         var owners = DrakeOutpostOwnership.get(player.getServer()).assignments();
         if (owners.owner(player.getUuid()) != null) return;
         var farmer = FarmMarket.nearby(player, SIGHT_RANGE, f -> owners.owner(f.getUuid()) == null
+                && !FarmDiscipline.belongsElsewhere(player, FarmStorage.data(f).farm)
                 && FarmStorage.data(f).farm.contains(f.getBlockPos()) && VillagerWork.canCarryProp(f));
         if (farmer != null) takeIn(player, farmer);
     }
@@ -164,9 +175,25 @@ public final class FarmVolunteers {
     }
     static boolean enrollGolem(ServerPlayerEntity player, VillagerEntity farmer, BlockPos home) {
         var farm = FarmStorage.data(farmer).farm;
-        if (!GuardianEquipment.hasSlots(player) || !FarmStalls.assign(player, farm, home)
-                || !FarmEquipment.fit(player, farm, FarmStorage.data(farmer)::take)) return false;
+        if (!houseGolem(player, farm, home, FarmStorage.data(farmer)::take)) return false;
         farmer.swingHand(net.minecraft.util.Hand.MAIN_HAND);
+        return true;
+    }
+    static boolean houseGolem(ServerPlayerEntity player, sscextras.structures.farm.FarmSite farm, BlockPos home,
+            java.util.function.Consumer<ItemStack> displaced) {
+        var state = FarmConversionState.get(player.getServer());
+        var old = state.admissions.get(player.getUuid());
+        boolean escaped = old != null && old.escaped;
+        if ((!escaped && FarmDiscipline.belongsElsewhere(player, farm)) || !GuardianEquipment.hasSlots(player)
+                || !FarmStalls.assign(player, farm, home)) return false;
+        if (!FarmEquipment.fit(player, farm, escaped ? new FarmEquipment.Binding(old.world, old.farm) : null, displaced)) {
+            if (escaped) FarmStalls.release(player, new FarmEquipment.Binding(player.getWorld().getRegistryKey(), farm));
+            return false;
+        }
+        if (escaped) {
+            state.admissions.remove(player.getUuid());
+            state.markDirty();
+        }
         FarmStalls.syncName(player);
         return true;
     }

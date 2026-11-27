@@ -1,6 +1,14 @@
 package sscextras.events.farm;
 
+import com.google.gson.JsonParser;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -15,7 +23,18 @@ import sscextras.entities.player.PlayerMind;
 /** Recipient-specific farm language. Never stores a perceived name or changes an item's identity. */
 public final class FarmText {
     public enum Voice { NORMAL, DUMB, DRONE }
+    private static final String PREFIX = "message.ssc-extras.farm.";
+    private static final Set<String> LINES = loadLines();
     private FarmText() { }
+
+    /** A voice only receives lines written for it. The packaged catalog is also available on dedicated servers. */
+    private static Set<String> loadLines() {
+        try (var reader = new InputStreamReader(Objects.requireNonNull(FarmText.class.getResourceAsStream(
+                "/assets/ssc-extras/lang/en_us.json")), StandardCharsets.UTF_8)) {
+            return JsonParser.parseReader(reader).getAsJsonObject().keySet().stream()
+                    .filter(key -> key.startsWith(PREFIX)).collect(Collectors.toUnmodifiableSet());
+        } catch (IOException error) { throw new UncheckedIOException(error); }
+    }
 
     public static Voice voice(PlayerEntity player) {
         if (player.isCreative() || player.isSpectator() || FarmCommands.clarity(player)) return Voice.NORMAL;
@@ -27,22 +46,42 @@ public final class FarmText {
     public static MutableText text(PlayerEntity player, String key, Object... args) {
         var voice = voice(player);
         if (voice == Voice.DRONE && key.startsWith("shop_")) voice = Voice.NORMAL;
-        var spoken = args.clone();
-        if (voice == Voice.DRONE) for (int i = 0; i < spoken.length; i++) {
-            // Crop arguments remain localized. Do not resolve a client's language on the server.
-            if (spoken[i] instanceof Text text && text.getContent() instanceof TranslatableTextContent translated
-                    && switch (translated.getKey()) {
-                        case "item.minecraft.wheat_seeds", "item.minecraft.carrot", "item.minecraft.potato" -> true;
-                        default -> false;
-                    }) spoken[i] = Text.translatable(translated.getKey() + ".ssc_extras_drone");
-            else if (spoken[i] instanceof String value) spoken[i] = value.toUpperCase(Locale.ROOT);
+        String translation = PREFIX + key + (voice == Voice.NORMAL ? "" : "." + voice.name().toLowerCase(Locale.ROOT));
+        if (!LINES.contains(translation)) return Text.empty();
+        if (voice == Voice.DRONE) {
+            args = args.clone();
+            for (int i = 0; i < args.length; i++)
+                if (args[i] instanceof String value) args[i] = value.toUpperCase(Locale.ROOT);
         }
-        return readable(Text.translatable("message.ssc-extras.farm." + key
-                        + (voice == Voice.NORMAL ? "" : "." + voice.name().toLowerCase(Locale.ROOT)), spoken));
+        return readable(Text.translatable(translation, args));
     }
 
     static MutableText readable(MutableText text) {
         return text.styled(style -> style.withInsertion("ssc-extras:mental_hint"));
+    }
+
+    /** Commands heard as Drone readouts are already localized for that mind; only actual speakers get a name. */
+    public static void chat(PlayerEntity player, String key, Object... args) {
+        var line = text(player, key, args);
+        if (!(line.getContent() instanceof TranslatableTextContent)) return;
+        boolean spoken = switch (key) {
+            case "fitting_smart", "fitting_simple", "fitting_visor_blocked", "fitting_potion",
+                    "stall", "command_warning", "report_to_cart", "plot_assignment",
+                    "return_with_harvest", "return_to_pedestal", "purpose", "already_requested",
+                    "cannot_afford", "market_nearby", "command_bought", "blinding_bought", "freedom" -> voice(player) != Voice.DRONE;
+            case "discipline_warning" -> voice(player) == Voice.DUMB;
+            default -> false;
+        };
+        if (spoken) sendSpoken(player, Text.translatable("entity.minecraft.villager.farmer"), line);
+        else player.sendMessage(line, false);
+    }
+    public static void say(PlayerEntity player, Text speaker, String key, Object... args) {
+        var line = text(player, key, args);
+        if (line.getContent() instanceof TranslatableTextContent) sendSpoken(player, speaker, line);
+    }
+    private static void sendSpoken(PlayerEntity player, Text speaker, Text line) {
+        sscextras.entities.drakes.DrakeDialogue.chat(player,
+                readable(Text.translatable("chat.ssc-extras.speaker", speaker, line)));
     }
 
     /** Clarity releases body control. The Drone's underlying mind still recognizes its tools and supplies. */

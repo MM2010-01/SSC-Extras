@@ -13,6 +13,7 @@ import sscextras.config.FarmWorkConfig;
 import sscextras.events.farm.FarmLabor;
 import sscextras.events.farm.FarmMarket;
 import sscextras.events.farm.FarmPlots;
+import sscextras.events.farm.FarmProduce;
 import sscextras.events.farm.FarmStorage;
 import sscextras.events.farm.FarmText;
 import sscextras.events.farm.FarmVolunteers;
@@ -44,7 +45,12 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
     public int price(int row) { return value(8 + ROWS + row); }
     public boolean sold(int row) { return value(8 + row) == 1; }
     public boolean canBuy(int row) { return value(8 + row) == 2 && (row == PRODUCE || emeralds() >= price(row)); }
-    public int priority(int row) { return !canBuy(row) ? 3 : row == PRODUCE ? 0 : row == UPKEEP ? 1 : 2; }
+    public int priority(int row) {
+        if (row == PRODUCE && canBuy(row)) return 0;
+        if (row == UPKEEP && canBuy(row)) return 1;
+        if (service(row) && canBuy(row)) return 2;
+        return canBuy(row) ? 3 : 4;
+    }
     public Text buyLabel(int row) { return text(sold(row) ? "sold" : row == PRODUCE ? "redeem" : "buy"); }
     public Page page() { return Page.values()[dialogue.get(0)]; }
     private void page(Page next) { dialogue.set(0, next.ordinal()); }
@@ -81,20 +87,21 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
         if (visitor != visitor() && (page() == Page.CONFIRM_WORK || page() == Page.CONFIRM_TRIAL)) page(Page.WORK);
         dialogue.set(1, visitor.ordinal());
         dialogue.set(2, FarmVolunteers.faction(player).ordinal());
-        var progress = FarmPlots.progress(player.getServerWorld(), FarmStorage.data(farmer).farm);
+        var progress = FarmPlots.initialize(player.getServerWorld(), FarmStorage.data(farmer).farm);
         var data = FarmLabor.account(player); boolean account = FarmLabor.accountEligible(player);
-        value(0, player.getInventory().count(Items.EMERALD)); value(1, progress == null ? 0 : progress.unlocked);
+        value(0, player.getInventory().count(Items.EMERALD)); value(1, progress.unlocked);
         value(2, account ? data.goodDays : 0); value(3, FarmWorkConfig.workDays()); value(4, FarmWorkConfig.electricity()); value(5, account ? 1 : 0);
-        value(7, FarmMarket.redeemableProduce(player));
+        var sale = FarmProduce.sale(player.getInventory());
+        value(7, sale.count());
         for (int row = 0; row < ROWS; row++) {
             int available, price;
             if (row < FarmPlots.TOTAL) {
-                available = progress == null || row != Math.min(FarmPlots.TOTAL - 1, progress.unlocked) ? 0
+                available = row != Math.min(FarmPlots.TOTAL - 1, progress.unlocked) ? 0
                         : progress.unlocked < FarmPlots.TOTAL ? 2 : 1;
-                price = progress == null ? 0 : FarmPlots.price(progress);
-            } else if (row < FarmPlots.TOTAL + 3) { available = progress == null ? 0 : 2; price = FarmPlotConfig.seeds(); }
+                price = FarmPlots.price(progress);
+            } else if (row < FarmPlots.TOTAL + 3) { available = 2; price = FarmPlotConfig.seeds(); }
             else if (row == UPKEEP) { available = !account ? 0 : FarmLabor.upkeepDue(player, data) ? 2 : 1; price = FarmWorkConfig.electricity(); }
-            else if (row == PRODUCE) { available = value(7) > 0 ? 2 : 0; price = value(7) / FarmWorkConfig.producePerEmerald(); }
+            else if (row == PRODUCE) { available = sale.credits() > 0 ? 2 : 0; price = sale.credits(); }
             else {
                 String choice = SERVICES[row - FarmPlots.TOTAL - 3];
                 available = !account ? 0 : FarmLabor.canRedeem(player, farmer, choice) ? 2 : 1;
@@ -105,7 +112,8 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
     }
     @Override public void sendContentUpdates() { refresh(); super.sendContentUpdates(); }
     @Override public boolean onButtonClick(PlayerEntity actor, int id) {
-        if (actor != customer || !(actor instanceof ServerPlayerEntity player) || farmer == null || !canUse(actor)) return false;
+        if (actor != customer || !(actor instanceof ServerPlayerEntity player) || actor.currentScreenHandler != this
+                || farmer == null || farmer.getCustomer() != actor || !canUse(actor)) return false;
         refresh();
         if (id == ASK_WORK && page() == Page.SHOP && selected() < 0) { page(Page.WORK); return true; }
         if (page() != Page.SHOP) {

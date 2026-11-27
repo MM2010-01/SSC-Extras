@@ -43,7 +43,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     public static GuardianCaptureEvent start(GuardianShellEntity guardian, ServerPlayerEntity player) {
         if (!guardian.powered() || guardian.core.isEmpty() || guardian.recharging() || guardian.energy < 20
                 || !PlayerControl.available(player) || PlayerControl.active(player)
-                || (guardian.farm() == null ? !GuardianEquipment.hasSlots(player) : !sscextras.events.farm.FarmProtection.captureEligible(player))) return null;
+                || (guardian.farm() == null ? !GuardianEquipment.hasSlots(player) : !sscextras.events.farm.FarmProtection.captureEligible(player, guardian.farm()))) return null;
         var world = player.getServerWorld();
         var candidates = guardian.farm() == null ? GuardianPedestal.nearby(world, guardian.home(), 128)
                 : sscextras.events.farm.FarmConversions.toChamber(player, guardian.farm())
@@ -66,7 +66,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         if (!guardian.isAlive() || guardian.isRemoved() || !player.isAlive() || player.isCreative() || player.isSpectator()
                 || player.isDisconnected() || guardian.getWorld() != world || player.getWorld() != world || ++ticks > (farmDelivery ? 3600 : 1200)
                 || !owns(player.getUuid()) || !owns(guardian.getUuid()) || !destinationAvailable()
-                || farmDelivery && (!sscextras.events.farm.FarmProtection.captureEligible(player)
+                || farmDelivery && (!sscextras.events.farm.FarmProtection.captureEligible(player, guardian.farm())
                     || !guardian.farm().pursuitRange(player.getPos()))) {
             finish(); return;
         }
@@ -79,7 +79,9 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             control = PlayerControl.tryStart(player, GuardianVillageMobs.STRUGGLE, () -> new Hold(), 0);
             if (control == null) { finish(); return; }
             guardian.grabbing(true);
-            player.sendMessage(Text.translatable(farmDelivery ? chamberDelivery ? "message.ssc-extras.farm.captured_chamber" : penDelivery ? "message.ssc-extras.farm.captured_pen" : "message.ssc-extras.farm.captured" : "message.ssc-extras.guardian.captured"), false);
+            if (farmDelivery) sscextras.events.farm.FarmConversions.hint(player,
+                    chamberDelivery ? "captured_chamber" : penDelivery ? "captured_pen" : "captured");
+            else sscextras.entities.drakes.DrakeDialogue.chat(player, Text.translatable("message.ssc-extras.guardian.captured"));
         }
         if (!control.active()) { finish(); return; }
         Vec3d center = destination();
@@ -95,7 +97,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             if (chamberDelivery && !sscextras.events.farm.FarmConversions.deliveredToChamber(player, guardian.farm())) { finish(); return; }
             if (chamberDelivery) sscextras.structures.farm.FarmChamber.gates(world, guardian.farm(), false);
             sscextras.events.farm.FarmProtection.delivered(guardian, player);
-            player.sendMessage(Text.translatable(chamberDelivery ? "message.ssc-extras.farm.delivered_chamber" : penDelivery ? "message.ssc-extras.farm.delivered_pen" : "message.ssc-extras.farm.delivered"), false);
+            sscextras.events.farm.FarmConversions.hint(player, chamberDelivery ? "delivered_chamber" : penDelivery ? "delivered_pen" : "delivered");
             finish(); return;
         }
         sscextras.events.rituals.RitualView.begin(player, this);
@@ -172,7 +174,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
                     .findFirst().orElse(null);
             if (worker != null) {
                 worker.wakeUp(); worker.addCommandTag("ssc_extras_guardian_worker");
-                player.sendMessage(Text.translatable("message.ssc-extras.guardian.capture_fitting"), false);
+                sscextras.entities.drakes.DrakeDialogue.chat(player, Text.translatable("message.ssc-extras.guardian.capture_fitting"));
             }
         }
         if (worker == null) return false;

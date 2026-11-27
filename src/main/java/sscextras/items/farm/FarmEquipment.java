@@ -67,17 +67,33 @@ public final class FarmEquipment {
         return stack;
     }
     public static boolean fit(ServerPlayerEntity player, FarmSite farm, Consumer<ItemStack> displaced) {
+        return fit(player, farm, null, displaced);
+    }
+    /** Keep the same physical command collar, offence count and enchantments when a farm takes custody. */
+    public static boolean fit(ServerPlayerEntity player, FarmSite farm, Binding previous, Consumer<ItemStack> displaced) {
         if (!sscextras.entities.golem.DrakeGolem.is(player) || !GuardianEquipment.hasSlots(player)) return false;
         var binding = new Binding(player.getWorld().getRegistryKey(), farm);
+        var fitted = new java.util.ArrayList<ItemStack>();
         for (var location : GuardianEquipment.LOCATIONS) {
             boolean collar = location.equals("necklace");
             var template = stack(collar, binding);
-            if (AccessoryEquipment.forceEquip(player, GuardianEquipment.group(location), GuardianEquipment.slot(location),
-                    template, worn -> worn.isOf(template.getItem()) && binding.equals(binding(worn)), displaced) == null) return false;
+            var result = AccessoryEquipment.forceEquip(player, GuardianEquipment.group(location), GuardianEquipment.slot(location),
+                    template, worn -> worn.isOf(template.getItem()) && (binding.equals(binding(worn))
+                            || previous != null && previous.equals(binding(worn))), displaced);
+            if (result == null) return false;
+            fitted.add(result.stack());
+        }
+        if (previous != null) {
+            var tag = stack(true, binding).getNbt().getCompound("FarmBinding");
+            for (var worn : fitted) {
+                if (previous.equals(binding(worn))) worn.getOrCreateNbt().put("FarmBinding", tag.copy());
+            }
+            RuneboundGuardian.state(player).cuffPosition = null;
         }
         player.currentScreenHandler.sendContentUpdates(); return true;
     }
     public static boolean outside(PlayerEntity player, Binding binding, RegistryKey<World> world, Vec3d position) {
+        if (player instanceof ServerPlayerEntity server && sscextras.events.farm.FarmDiscipline.escapedFrom(server, binding)) return false;
         var bounds = binding.farm.bounds();
         var body = player.getBoundingBox().offset(position.subtract(player.getPos()));
         return !binding.world.equals(world) || body.minX < bounds.getMinX() || body.maxX > bounds.getMaxX() + 1

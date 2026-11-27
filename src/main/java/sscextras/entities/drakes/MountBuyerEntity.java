@@ -147,7 +147,7 @@ public final class MountBuyerEntity extends PillagerEntity {
     private void dialogue(String line, Object... arguments) {
         var text = net.minecraft.text.Text.translatable("message.ssc-extras.merchant.buyer." + line, arguments);
         for (var player : ((ServerWorld)getWorld()).getPlayers(player -> squaredDistanceTo(player) < 48 * 48))
-            player.sendMessage(text, false);
+            DrakeDialogue.chat(player, text);
     }
     private void visitCounter(MountMerchantEntity merchant) {
         var to = merchant.customerPosition();

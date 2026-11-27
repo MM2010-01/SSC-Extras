@@ -22,6 +22,64 @@ public final class FarmDiscipline {
     private FarmDiscipline() { }
     public static void clear(ServerPlayerEntity player) { ESCAPES.remove(player); }
 
+    public static boolean escaped(ServerPlayerEntity player) {
+        var admission = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        return admission != null && admission.escaped;
+    }
+
+    public static boolean escapedFrom(ServerPlayerEntity player, FarmEquipment.Binding binding) {
+        var admission = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        return admission != null && admission.escaped && binding.world().equals(admission.world) && binding.farm().equals(admission.farm);
+    }
+
+    /** A stall or an unfinished admission also identifies trainees who do not wear a farm collar yet. */
+    private static FarmEquipment.Binding registration(ServerPlayerEntity player) {
+        var admission = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        if (admission != null) return new FarmEquipment.Binding(admission.world, admission.farm);
+        var claim = FarmStalls.claim(player);
+        return claim == null ? FarmEquipment.collar(player) : new FarmEquipment.Binding(claim.world(), claim.farm());
+    }
+
+    public static boolean belongsElsewhere(ServerPlayerEntity player, FarmSite farm) {
+        var home = registration(player);
+        return home != null && (!home.world().equals(player.getWorld().getRegistryKey()) || !home.farm().equals(farm));
+    }
+
+    /** Leaving the pursuit area, or losing a pursuing home Guardian outside the farm, ends local custody. */
+    public static void checkDeparture(ServerPlayerEntity player, FarmSite lostBy) {
+        if (!player.isAlive() || player.isCreative() || player.isSpectator() || player.isDisconnected()) return;
+        var state = FarmConversionState.get(player.getServer());
+        var data = state.admissions.get(player.getUuid());
+        if (data != null && (data.escaped || data.ritual != null || data.drakeModel != null || data.housingGolem || data.collecting)) return;
+        var home = registration(player);
+        if (home == null || lostBy != null && !lostBy.equals(home.farm())) return;
+        boolean local = home.world().equals(player.getWorld().getRegistryKey());
+        if (local && (lostBy == null ? home.farm().pursuitRange(player.getPos()) : home.farm().contains(player.getBlockPos()))) return;
+        if (forced(player)) return;
+        var account = FarmLabor.account(player);
+        if (account != null && account.freedomPaid) return;
+        if (data == null) {
+            data = new FarmConversionState.Admission();
+            data.world = home.world();
+            data.farm = home.farm();
+            state.admissions.put(player.getUuid(), data);
+        }
+        if (data.run != null) { data.run.finish(); data.run = null; }
+        data.escaped = true;
+        data.intakePedestal = null;
+        data.caretaker = null;
+        data.attendants.clear();
+        FarmLabor.interrupt(player);
+        FarmCommands.stop(player);
+        var cart = ((sscextras.entities.cart.CartTowing.State)player).sscExtras$towedCart();
+        if (cart != null && account != null && cart.getUuid().equals(account.cart)) cart.unhitch(false);
+        FarmStalls.release(player, home);
+        FarmStalls.syncName(player);
+        clear(player);
+        state.markDirty();
+        FarmConversions.hint(player, "escaped_farm");
+    }
+
     /** Suspend preparation outside its current station; the existing admission keeps all committed progress. */
     static boolean trainingEscape(ServerPlayerEntity player, FarmConversionState.Admission admission) {
         var claim = FarmStalls.claim(player);
@@ -60,7 +118,9 @@ public final class FarmDiscipline {
     /** The physical farm collar carries its own disciplinary history across body transfers. */
     public static void recaptured(ServerPlayerEntity player, FarmSite farm) {
         ESCAPES.remove(player);
-        offence(player, farm);
+        int count = offence(player, farm);
+        if (count > 0 && count < sscextras.config.FarmWorkConfig.offences() - 1)
+            FarmConversions.hint(player, "discipline_warning");
     }
     /** Shared strike transaction for one completed recapture or one unpaid daily bill. Never seals eyes. */
     public static int offence(ServerPlayerEntity player, FarmSite farm) {
@@ -72,9 +132,10 @@ public final class FarmDiscipline {
         int count = Math.min(limit, Math.max(0, collar.getOrCreateNbt().getInt("FarmOffences")) + 1);
         collar.getOrCreateNbt().putInt("FarmOffences", count);
         player.currentScreenHandler.sendContentUpdates();
-        FarmConversions.hint(player, count >= limit ? "command_due"
-                : count == limit - 1 ? "command_warning" : "discipline_warning");
-        if (count >= limit) FarmCommands.request(player);
+        if (FarmEquipment.command(collar) || collar.getOrCreateNbt().getBoolean("FarmCommandRequested")) return count;
+        if (count >= limit) {
+            if (FarmCommands.request(player)) FarmConversions.hint(player, "command_due");
+        } else if (count == limit - 1) FarmConversions.hint(player, "command_warning");
         return count;
     }
     /** Called only for real movement packets. Five seconds of witnessed outward attempts mark one incident. */

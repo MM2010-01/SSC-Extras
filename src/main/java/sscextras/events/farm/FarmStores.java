@@ -18,7 +18,7 @@ import sscextras.structures.farm.FarmFields;
 /** Real barn inventories and one-shot farm equipment. No recurring crop, seed or cart replenishment. */
 public final class FarmStores {
     public static final int SEED_RESERVE = 64;
-    private static final List<Item> SEEDS = List.of(Items.WHEAT_SEEDS, Items.CARROT, Items.POTATO);
+    private static final List<Item> SEEDS = List.of(Items.WHEAT_SEEDS, Items.BEETROOT_SEEDS, Items.CARROT, Items.POTATO);
     private static final List<BlockPos> BINS = List.of(new BlockPos(35,3,40), new BlockPos(36,3,40), new BlockPos(37,3,40),
             new BlockPos(32,3,43), new BlockPos(33,3,43), new BlockPos(32,3,34), new BlockPos(34,3,34), new BlockPos(36,3,34),
             new BlockPos(114,3,43), new BlockPos(115,3,43));
@@ -52,18 +52,21 @@ public final class FarmStores {
                 && (cart.getCommandTags().contains(cartTag(farm)) || FarmFields.stable(farm, cart.getPos())));
     }
     /** Retain actual planting stock, transfer the remainder once, and credit only recorded mechanical output. */
-    public static int collect(VillagerEntity farmer, CartEntity cart, FarmLaborData work) {
-        if (farmer.squaredDistanceTo(cart) > 36 || !FarmFields.stable(work.binding.farm(), cart.getPos())) return 0;
-        var kept = new HashMap<Item, Integer>(); int credited = 0;
+    public static FarmProduce collect(VillagerEntity farmer, CartEntity cart, FarmLaborData work) {
+        if (farmer.squaredDistanceTo(cart) > 36 || !FarmFields.stable(work.binding.farm(), cart.getPos())) return FarmProduce.EMPTY;
+        var kept = new HashMap<Item, Integer>(); var credited = FarmProduce.EMPTY;
         for (int slot = 0; slot < cart.size(); slot++) {
             var stack = cart.getStack(slot); if (stack.isEmpty()) continue;
-            if (!SEEDS.contains(stack.getItem()) && !stack.isOf(Items.WHEAT) && !stack.isOf(Items.POISONOUS_POTATO)) continue;
+            if (!SEEDS.contains(stack.getItem()) && FarmProduce.units(stack.getItem()) == 0 && !stack.isOf(Items.POISONOUS_POTATO)) continue;
             int reserve = SEEDS.contains(stack.getItem()) ? Math.min(stack.getCount(), Math.max(0, SEED_RESERVE - kept.getOrDefault(stack.getItem(), 0))) : 0;
             kept.merge(stack.getItem(), reserve, Integer::sum);
             var moved = cart.removeStack(slot, stack.getCount() - reserve); if (moved.isEmpty()) continue;
             FarmStorage.data(farmer).harvest.add(moved);
             var id = Registries.ITEM.getId(moved.getItem()); int earned = Math.min(work.harvest.getOrDefault(id, 0), moved.getCount());
-            credited += earned; if (earned > 0) work.harvest.computeIfPresent(id, (item, count) -> count <= earned ? null : count - earned);
+            if (earned > 0) {
+                credited = credited.add(moved.getItem(), earned);
+                work.harvest.computeIfPresent(id, (item, count) -> count <= earned ? null : count - earned);
+            }
         }
         depositHarvest(farmer, work.binding.farm());
         cart.markDirty(); farmer.swingHand(Hand.MAIN_HAND); return credited;

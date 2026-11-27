@@ -6,7 +6,7 @@ public final class FarmWorkConfig {
     private static int freedom = 500, blinding = 200, command = 200;
     private FarmWorkConfig() { }
     static void load(CommentedProperties config) {
-        producePerEmerald = value(config, "farmProducePerEmerald", 32, 1, "Harvested produce delivered per emerald; planting reserves and seed-only items do not earn wages.");
+        producePerEmerald = value(config, "farmProducePerEmerald", 32, 1, "Wheat or beetroot per emerald. Three carrots or potatoes have the value of one wheat. Mixed deliveries count.");
         electricity = value(config, "farmElectricityEmeralds", 10, 0, "Daily electricity charge for a loaded farm worker. An unpaid bill adds one offence; charging continues.");
         offences = value(config, "farmCommandCollarOffences", 4, 1, "Total farm offences that require a Collar of Command, including unpaid daily bills.");
         workDays = value(config, "farmBlindingPaidDays", 10, 1, "Days with a paid electricity bill before the eye-sealing ritual; harvesting and pedestal return are not required.");
