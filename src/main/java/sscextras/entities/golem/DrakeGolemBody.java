@@ -87,7 +87,9 @@ public final class DrakeGolemBody extends Power {
         player.networkHandler.requestTeleport(position.x, position.y, position.z, yaw, 0);
         player.setSprinting(false);
         manualStatue(player, true, true);
-        player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.drake_pedestal.rest"), true);
+        boolean alone = player.getServer().getCurrentPlayerCount() == 1 && sscextras.entities.guardian.GuardianSleep.canSkipDay(player);
+        player.sendMessage(sscextras.entities.player.Announce.readable(net.minecraft.text.Text.translatable(
+                "message.ssc-extras.drake_pedestal." + (alone ? "rest_alone" : "rest"))), true);
         return true;
     }
     public boolean corePresent() {

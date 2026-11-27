@@ -19,7 +19,7 @@ public final class FarmMerchantScreen extends MerchantScreen<FarmMerchantScreenH
     @Override protected int rowPrice(int row) { return handler.price(row); }
     @Override protected int balance() { return handler.emeralds(); }
     @Override protected Text buyLabel(int row) { return handler.buyLabel(row); }
-    @Override protected String pricePrefix(int row) { return row == FarmMerchantScreenHandler.PRODUCE ? "+" : ""; }
+    @Override protected String pricePrefix(int row) { return row == FarmMerchantScreenHandler.PRODUCE || row == FarmMerchantScreenHandler.WAGES ? "+" : ""; }
     @Override protected int priority(int row) { return handler.priority(row); }
     @Override protected Text buyLabel() { return handler.text("buy"); }
     @Override protected Text emptyLabel() { return handler.text("empty"); }
@@ -60,7 +60,10 @@ public final class FarmMerchantScreen extends MerchantScreen<FarmMerchantScreenH
         confirm.visible = service || page == Page.CONFIRM_WORK || page == Page.CONFIRM_TRIAL;
         confirm.active = !service || handler.canBuy(handler.selected());
         back.visible = !browsing();
-        close.visible = askWork.visible = browsing();
+        close.visible = browsing();
+        askWork.visible = close.visible && handler.visitor() != FarmVolunteers.Visitor.ENROLLED;
+        close.setX(askWork.visible ? askWork.getX() + askWork.getWidth() + 4 : askWork.getX());
+        close.setWidth(askWork.visible ? askWork.getWidth() : backgroundWidth - 36);
         volunteer.visible = page == Page.WORK && handler.visitor().canVolunteer();
         trial.visible = page == Page.WORK && handler.visitor() == FarmVolunteers.Visitor.ORIGINAL;
         volunteer.setY(trial.visible ? trial.getY() - 25 : back.getY() - 28);
@@ -68,7 +71,10 @@ public final class FarmMerchantScreen extends MerchantScreen<FarmMerchantScreenH
     @Override protected void handledScreenTick() { super.handledScreenTick(); updateButtons(); }
     @Override protected void drawPreview(DrawContext context, int row, int top) {
         var matrices = context.getMatrices(); matrices.push(); matrices.translate(x + 36, top + (rowHeight - 32) / 2f, 0); matrices.scale(2, 2, 1);
-        context.drawItem(handler.icon(row), 0, 0); matrices.pop();
+        if (row == FarmMerchantScreenHandler.BLINDING)
+            context.drawSprite(0, 0, 0, 16, 16, client.getStatusEffectSpriteManager().getSprite(net.minecraft.entity.effect.StatusEffects.BLINDNESS));
+        else context.drawItem(handler.icon(row), 0, 0);
+        matrices.pop();
     }
     @Override protected void drawForeground(DrawContext context, int mouseX, int mouseY) {
         super.drawForeground(context, mouseX, mouseY);

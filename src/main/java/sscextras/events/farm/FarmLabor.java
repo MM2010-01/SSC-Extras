@@ -47,6 +47,7 @@ public final class FarmLabor {
                 data.feeDay = old.feeDay; data.paidDay = old.paidDay;
                 data.commandRequested = old.commandRequested; data.blindingRequested = old.blindingRequested;
                 data.starterSeedsGiven = old.starterSeedsGiven;
+                data.unclaimedWages = old.unclaimedWages;
             }
             data.field = Math.floorMod(stall, FarmPlots.unlocked((ServerWorld)worker.getWorld(), binding.farm()));
             state.labor.put(worker.getUuid(), data); state.markDirty();
@@ -88,7 +89,7 @@ public final class FarmLabor {
             if (data.commandRequested && (FarmEquipment.command(player) || FarmCommands.request(player))) {
                 data.commandRequested = false; dirty(player);
             }
-            if (state.admissions.containsKey(player.getUuid()) || FarmCommands.ritualActive(player) || FarmCommands.clarity(player)) {
+            if (state.admissions.containsKey(player.getUuid()) || FarmCommands.ritualActive(player)) {
                 interrupt(worker); return;
             }
         } else if (worker instanceof DrakeWorkerEntity nativeWorker) {
@@ -105,8 +106,14 @@ public final class FarmLabor {
         if (worker instanceof ServerPlayerEntity player && (PlayerControl.active(player) || player.hasPassengers())) return;
         boolean service = data.commandRequested || data.blindingRequested;
         boolean automaticPlayer = worker instanceof ServerPlayerEntity player && FarmCommands.automatic(player);
-        boolean continuing = automaticPlayer && data.phase == FarmLaborData.Phase.READY && !resting(worker) && data.shiftDay == day(world);
-        boolean duty = workTime(world) && (energy(worker) >= 85 || continuing && energy(worker) > 35);
+        boolean manual = worker instanceof ServerPlayerEntity && !automaticPlayer;
+        if (!service && manual && resting(worker)) return;
+        boolean manualWork = manual && (((CartTowing.State)worker).sscExtras$towedCart() != null
+                || FarmFields.nearPlot(world, data.binding.farm(), worker.getPos()) != null);
+        boolean duty = worker instanceof ServerPlayerEntity ? workTime(world) && !needsCharge(worker) || manualWork
+                : workTime(world) && energy(worker) >= 85;
+        if (manual && (data.phase == FarmLaborData.Phase.PARK || data.phase == FarmLaborData.Phase.REST) && !resting(worker))
+            data.phase = FarmLaborData.Phase.READY;
         if (data.phase == FarmLaborData.Phase.REST && data.shiftDay < day(world)) {
             data.phase = FarmLaborData.Phase.READY; data.waypoint = 0;
             data.unproductiveFields = 0; data.workedThisPass = false;
@@ -120,9 +127,10 @@ public final class FarmLabor {
             data.phase = FarmLaborData.Phase.PARK;
         }
         var candidates = FarmConversions.residents(world, data.binding.farm());
-        candidates.sort(Comparator.comparingDouble(farmer -> farmer.squaredDistanceTo(worker)));
+        candidates.sort(Comparator.comparing((VillagerEntity farmer) -> manualWork && farmer.isSleeping())
+                .thenComparingDouble(farmer -> farmer.squaredDistanceTo(worker)));
         for (var farmer : candidates) {
-            if (farmer.isSleeping() && !service || farmer.getTarget() != null
+            if (farmer.isSleeping() && !service && !manualWork || farmer.getTarget() != null || farmer.getCustomer() != null
                     || DrakeOutpostOwnership.get(world.getServer()).assignments().owner(farmer.getUuid()) != null) continue;
             var run = FarmRoutine.start(worker, farmer, data);
             if (run != null) { data.run = run; break; }
@@ -135,6 +143,9 @@ public final class FarmLabor {
     }
     public static double energy(LivingEntity worker) {
         return worker instanceof DrakeWorkerEntity nativeWorker ? nativeWorker.energy() : RuneboundGuardian.state((ServerPlayerEntity)worker).energy;
+    }
+    static boolean needsCharge(LivingEntity worker) {
+        return worker instanceof ServerPlayerEntity player ? RuneboundGuardian.state(player).fraction() < .20 : energy(worker) <= 35;
     }
     public static boolean eyeless(LivingEntity worker) {
         return worker instanceof DrakeWorkerEntity nativeWorker ? nativeWorker.eyeless() : DrakeGolemBody.get((ServerPlayerEntity)worker).eyeless();
@@ -158,15 +169,27 @@ public final class FarmLabor {
                 || !cart.getUuid().equals(data.cart) || !FarmCommands.automatic(player)) return null;
         return FarmFields.field(player.getServerWorld(), data.binding.farm(), data.field).seed();
     }
-    public static boolean authorizedHarvest(ServerPlayerEntity player, BlockPos crop) {
-        var cart = CartFarming.activeCart(player, crop); var data = account(player);
-        return cart != null && data != null && cart.getUuid().equals(data.cart) && data.binding.equals(FarmEquipment.collar(player))
-                && FarmFields.at(player.getServerWorld(), data.binding.farm(), crop) != null;
+    public static boolean authorizedHarvest(ServerPlayerEntity player, BlockPos pos, net.minecraft.block.BlockState broken) {
+        if (!(broken.getBlock() instanceof net.minecraft.block.CropBlock crop) || !crop.isMature(broken)) return false;
+        var binding = FarmEquipment.collar(player);
+        if (binding == null || !DrakeGolem.is(player) || !binding.world().equals(player.getWorld().getRegistryKey())
+                || FarmDiscipline.escaped(player) || FarmFields.at(player.getServerWorld(), binding.farm(), pos) == null) return false;
+        var implement = CartFarming.activeCart(player, pos);
+        return !FarmCommands.automatic(player) || implement != null && implement.hauler() == player;
     }
     private static void harvested(CartEntity cart, BlockPos crop, List<ItemStack> gained) {
         var worker = cart.hauler(); var data = worker == null ? null : account(worker);
-        if (data == null || !cart.getUuid().equals(data.cart) || cart.handLed() || !data.binding.world().equals(cart.getWorld().getRegistryKey())) return;
+        if (data == null || cart.handLed() || !data.binding.world().equals(cart.getWorld().getRegistryKey())) return;
         var field = FarmFields.at((ServerWorld)cart.getWorld(), data.binding.farm(), crop); if (field == null) return;
+        if (!cart.getUuid().equals(data.cart)) {
+            if (!(worker instanceof ServerPlayerEntity player) || !accountEligible(player) || autonomous(player)
+                    || !data.harvest.isEmpty() || FarmConversionState.get(player.getServer()).labor.values().stream()
+                            .anyMatch(other -> cart.getUuid().equals(other.cart))) return;
+            interrupt(player);
+            data.cart = cart.getUuid(); data.phase = FarmLaborData.Phase.WORK; data.nextAttempt = 0;
+            cart.addCommandTag(FarmStores.cartTag(data.binding.farm()));
+        }
+        data.departed = true;
         for (var stack : gained) if (FarmProduce.units(stack.getItem()) > 0) {
             var item = Registries.ITEM.getId(stack.getItem());
             data.harvest.merge(item, stack.getCount(), (old, count) -> Math.min(1000000, old + count));
@@ -174,6 +197,22 @@ public final class FarmLabor {
         dirty(worker);
     }
     public static void wages(LivingEntity worker, FarmLaborData data, FarmProduce produce) {
+        settle(worker, data, produce, false);
+    }
+    static void collectCart(LivingEntity worker, VillagerEntity farmer, CartEntity cart, FarmLaborData data) {
+        boolean manual = !autonomous(worker);
+        settle(worker, data, FarmStores.collect(farmer, cart, data), manual);
+        if (!manual) claimWages(worker, data);
+    }
+    static void handInAtBay(ServerPlayerEntity player, VillagerEntity farmer) {
+        var data = account(player);
+        if (!accountEligible(player) || data.cart == null || data.harvest.isEmpty() || autonomous(player)) return;
+        var world = player.getServerWorld();
+        if (world.getEntity(data.cart) instanceof CartEntity cart && (!cart.hitched() || cart.hauler() == player)
+                && FarmFields.atBay(world, data.binding.farm(), data.stall, cart.getPos())
+                && player.squaredDistanceTo(cart) <= 100) collectCart(player, farmer, cart, data);
+    }
+    private static void settle(LivingEntity worker, FarmLaborData data, FarmProduce produce, boolean saveForCollection) {
         if (produce.count() == 0) return;
         long today = day((ServerWorld)worker.getWorld());
         if (data.deliveryDay != today) { data.deliveryDay = today; data.delivered = 0; }
@@ -181,9 +220,23 @@ public final class FarmLabor {
         long units = (long)data.remainder + produce.units();
         int earned = (int)(units / FarmProduce.unitsPerEmerald());
         data.remainder = (int)(units % FarmProduce.unitsPerEmerald());
-        credit(worker, data, earned);
-        if (earned > 0) hint(worker, "wages", produce.count(), earned);
+        if (saveForCollection) {
+            data.unclaimedWages = (int)Math.min(Integer.MAX_VALUE, (long)data.unclaimedWages + earned);
+            if (earned > 0) hint(worker, "wages_ready", earned);
+        } else {
+            credit(worker, data, earned);
+            if (earned > 0) hint(worker, "wages", produce.count(), earned);
+        }
         dirty(worker);
+    }
+    static int claimWages(LivingEntity worker, FarmLaborData data) {
+        int earned = data.unclaimedWages;
+        if (earned > 0) {
+            data.unclaimedWages = 0;
+            dirty(worker);
+            credit(worker, data, earned);
+        }
+        return earned;
     }
     /** Shared payout into the native player inventory or the worker's existing account. */
     public static void credit(LivingEntity worker, FarmLaborData data, int earned) {
@@ -232,7 +285,7 @@ public final class FarmLabor {
     }
     public static void returned(LivingEntity worker, FarmLaborData data) {
         data.returnedDay = day((ServerWorld)worker.getWorld());
-        if (data.deliveryDay == data.returnedDay && data.delivered > 0) bill(worker, data);
+        if (autonomous(worker) && data.deliveryDay == data.returnedDay && data.delivered > 0) bill(worker, data);
         goodDay(worker, data); dirty(worker);
     }
     private static void goodDay(LivingEntity worker, FarmLaborData data) {
@@ -302,6 +355,7 @@ public final class FarmLabor {
         interrupt(player); FarmCommands.stop(player); var state = FarmConversionState.get(player.getServer());
         var admission = state.admissions.remove(player.getUuid()); if (admission != null && admission.run != null) admission.run.finish();
         if (!FarmEquipment.release(player, data.binding, FarmStorage.data(farmer)::take)) { state.markDirty(); return; }
+        claimWages(player, data);
         if (data.cart != null && player.getServerWorld().getEntity(data.cart) instanceof CartEntity cart && cart.hauler() == player) cart.unhitch(false);
         var body = DrakeGolemBody.get(player);
         if (body != null && body.resting()) body.toggleStatue();

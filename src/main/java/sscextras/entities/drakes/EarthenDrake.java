@@ -142,9 +142,10 @@ public final class EarthenDrake {
 
     /** A temporary native tool lets normal mining speed, harvest levels and loot rules apply. */
     public static ItemStack clawTool(PlayerEntity player, BlockState block) {
-        int stage = traitStage(player);
-        if (stage < 0 || player.isSpectator() || DrakeShoes.restricted(player)
-                || !sscextras.items.inventory.EmptySlot.bareMainHand(player)) return ItemStack.EMPTY;
+        if (player.isSpectator() || !sscextras.items.inventory.EmptySlot.bareMainHand(player)) return ItemStack.EMPTY;
+        boolean tipped = !DrakeEquipment.equipped(player, DrakeEquipment.CLAW_TIPS).isEmpty();
+        int stage = tipped ? 3 : traitStage(player);
+        if (stage < 0 || DrakeShoes.restricted(player)) return ItemStack.EMPTY;
         Item tool;
         if (block.isIn(BlockTags.PICKAXE_MINEABLE)) {
             tool = stage == 0 ? Items.WOODEN_PICKAXE : stage == 1 ? Items.STONE_PICKAXE : stage == 2 ? Items.IRON_PICKAXE : Items.DIAMOND_PICKAXE;
@@ -157,7 +158,7 @@ public final class EarthenDrake {
         } else if (block.isOf(Blocks.COBWEB) && stage >= 2) {
             tool = stage == 2 ? Items.IRON_SWORD : Items.DIAMOND_SWORD;
         } else return ItemStack.EMPTY;
-        if (stage == 3 && !DrakeEquipment.equipped(player, DrakeEquipment.CLAW_TIPS).isEmpty()) {
+        if (tipped) {
             Item upgraded = tool == Items.DIAMOND_PICKAXE ? Items.NETHERITE_PICKAXE
                     : tool == Items.DIAMOND_SHOVEL ? Items.NETHERITE_SHOVEL
                     : tool == Items.DIAMOND_AXE ? Items.NETHERITE_AXE

@@ -22,6 +22,11 @@ public enum TrainingSetKind {
     private final List<Piece> pieces;
     TrainingSetKind(Piece... pieces) { this.pieces = List.of(pieces); }
     public List<Piece> pieces() { return pieces; }
+    public static boolean trainingPiece(ItemStack stack) {
+        if (!(stack.getItem() instanceof AbstractMoldItem)) return false;
+        for (var kind : values()) for (var piece : kind.pieces) if (stack.isOf(piece.item())) return true;
+        return false;
+    }
     public DefaultedList<ItemStack> createStacks() {
         var stacks = DefaultedList.ofSize(pieces.size(), ItemStack.EMPTY);
         for (int i = 0; i < pieces.size(); i++) stacks.set(i, pieces.get(i).item.getDefaultStack());

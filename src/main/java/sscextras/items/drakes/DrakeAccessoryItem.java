@@ -19,6 +19,7 @@ import java.util.List;
 import sscextras.entities.drakes.DrakeMounts;
 import sscextras.entities.drakes.DrakeRiding;
 import sscextras.entities.drakes.EarthenDrake;
+import sscextras.entities.player.bodymorph.MoldedDrake;
 
 public class DrakeAccessoryItem extends AccessoryItem {
     public final String group, slot, description;
@@ -47,13 +48,17 @@ public class DrakeAccessoryItem extends AccessoryItem {
         };
     }
 
+    boolean fitsForm(PlayerEntity player) {
+        return !permanentOnly || EarthenDrake.traitStage(player) == 3 || MoldedDrake.complete(player);
+    }
+
     @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData data) {
         return entity instanceof PlayerEntity player && CollarSlots.isActive(data)
                 && (data.slot().getPath().equals(sscextras.items.collar.AccessoryEquipment.isFlatSlot(data) ? curiosSlot() : group + "/" + slot)
                     || this == DrakeEquipment.CLAW_TIPS && data.slot().getPath().equals(
                             sscextras.items.collar.AccessoryEquipment.isFlatSlot(data) ? "feet" : "feet/shoes"))
                 && (!stack.isOf(Items.SADDLE) || DrakeMounts.drake(player) || DrakeRiding.quadruped(player))
-                && (!permanentOnly || EarthenDrake.traitStage(player) == 3);
+                && fitsForm(player);
     }
 
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData data) {

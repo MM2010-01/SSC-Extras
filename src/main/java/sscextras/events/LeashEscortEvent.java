@@ -68,7 +68,7 @@ public final class LeashEscortEvent extends NpcEvent {
     }
     private boolean move(Vec3d waypoint, double speed, boolean direct, boolean close) {
         if (!valid()) { finish(); return false; }
-        DrakeLeashing.approachEscort(target, reservationOwner, close);
+        DrakeLeashing.approachEscort(target, reservationOwner, close && waypoint != null && guide.squaredDistanceTo(waypoint) <= 9);
         var recovery = DrakeLeashing.recoveryDestination(target, guide);
         boolean nextRecovery = recovery != null;
         if (nextRecovery != recovering) { nextPath = 0; recovering = nextRecovery; }

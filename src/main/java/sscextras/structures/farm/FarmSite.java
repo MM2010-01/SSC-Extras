@@ -61,6 +61,11 @@ public record FarmSite(BlockPos origin) {
         return List.of(at(new BlockPos(99,3,36)), at(new BlockPos(100,3,36)), at(new BlockPos(101,3,36)));
     }
     public Vec3d waitingApproach() { return Vec3d.ofBottomCenter(at(new BlockPos(100,3,38))); }
+    public boolean closeWaitingGates(net.minecraft.entity.mob.MobEntity handler) {
+        boolean closed = true;
+        for (var gate : waitingGates()) closed &= sscextras.events.VillagerWork.closeGate(handler, gate);
+        return closed;
+    }
     /** Approach a trainee through the real south gate before feeding or attaching an escort lead. */
     public boolean approachTrainee(net.minecraft.entity.passive.VillagerEntity farmer, LivingEntity trainee, double speed) {
         FarmMaintenance.correctEntrance((ServerWorld)farmer.getWorld(), this);
@@ -85,6 +90,8 @@ public record FarmSite(BlockPos origin) {
             sscextras.events.VillagerWork.walk(farmer, inside, speed, sscextras.events.VillagerWork.Recovery.NONE);
             return false;
         }
+        if (FarmConversions.detained(trainee, this) && FarmConversions.detained(farmer, this))
+            closeWaitingGates(farmer);
         if (farmer.squaredDistanceTo(trainee) <= 4 && farmer.canSee(trainee)) {
             farmer.getNavigation().stop(); farmer.getLookControl().lookAt(trainee); return true;
         }

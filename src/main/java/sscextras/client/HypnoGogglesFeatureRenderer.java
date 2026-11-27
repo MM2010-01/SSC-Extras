@@ -14,7 +14,7 @@ public final class HypnoGogglesFeatureRenderer extends FeatureRenderer<AbstractC
     @Override public void render(MatrixStack matrices, VertexConsumerProvider buffers, int light, AbstractClientPlayerEntity player,
             float limbAngle, float limbDistance, float delta, float age, float yaw, float pitch) {
         var model = getContextModel();
-        if (!model.head.visible || player.isInvisible() || player.isSpectator()) return;
+        if (!model.head.visible || player.isInvisible() || player.isSpectator() || DrakeCameraControl.firstPersonDrake(player)) return;
         var stack = HypnoGoggles.worn(player, true);
         if (stack.isEmpty()) return;
         matrices.push();

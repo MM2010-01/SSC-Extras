@@ -49,6 +49,17 @@ public final class PawPads {
         return entity instanceof StableDrakeEntity || entity instanceof DrakeWorkerEntity
                 || entity instanceof PlayerEntity player && (EarthenDrake.traitStage(player) >= 0 || MoldedDrake.active(player));
     }
+    /** One roll per grounded native footstep. The plant keeps its own light, age and growth rules. */
+    public static void till(net.minecraft.server.network.ServerPlayerEntity player, net.minecraft.util.math.BlockPos soil) {
+        var world = player.getServerWorld();
+        if (!player.isOnGround() || player.isSpectator() || player.hasVehicle() || player.getAbilities().flying
+                || !(world.getBlockState(soil).getBlock() instanceof net.minecraft.block.FarmlandBlock)
+                || EarthenDrake.traitStage(player) != 3 && !MoldedDrake.complete(player)) return;
+        var pos = soil.up();
+        var plant = world.getBlockState(pos);
+        if (plant.getBlock() instanceof net.minecraft.block.PlantBlock && plant.hasRandomTicks() && world.random.nextInt(5) == 0)
+            plant.randomTick(world, pos, world.random);
+    }
     public static boolean grow(PlayerEntity player) {
         return GROWING.start(player);
     }

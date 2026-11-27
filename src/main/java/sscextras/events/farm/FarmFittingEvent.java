@@ -40,8 +40,6 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
     private BlockPos pen;
     private boolean penGatesOpen, admissionEnded, leavingPen, atIntake;
     static final int GOGGLES = 9; // Saved actions 7 and 8 are the potion and settling hold.
-    private static final LeashEscortEvent.Template FARM_WALK = new LeashEscortEvent.Template(
-            3, LeashEscortEvent.Template.STANDARD.pathInterval(), LeashEscortEvent.Template.STANDARD.timeout());
     private static final int SETTLING_TICKS=20*20;
     public FarmFittingEvent(ServerPlayerEntity player,FarmConversionState.Admission data){this.player=player;this.data=data;}
     boolean admissionEnded(){return admissionEnded;}
@@ -59,6 +57,9 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         return true;
     }
     public void tick(){
+        if (data.intakePedestal == null && data.drakeModel == null && !data.housingGolem
+                && FarmConversions.toChamber(player, data.farm)
+                && FarmConversions.beginChamber(player, data.farm, data.caretaker)) return;
         var world=player.getServerWorld();
         var claim=FarmStalls.claim(player);
         var home=data.intakePedestal;
@@ -365,7 +366,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         if (escort == null) {
             if(!data.farm.approachTrainee(farmer,player,.8)) return false;
             if (!DrakeLeashing.attachEscort(player,farmer,this)) return false;
-            escort=LeashEscortEvent.start(farmer,player,target,FARM_WALK,this);
+            escort=LeashEscortEvent.start(farmer,player,target,this);
             if(escort==null){releaseHold();return false;}
             FarmConversions.hint(player,"escort_leashed");
         }
@@ -383,7 +384,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
             if (FarmConversions.detained(player, data.farm) && arrivalMeal.offerClawthorn(player, farmer, data)) return;
             arrivalMeal.cancel();
             if (!VillagerWork.walk(farmer,data.farm.waitingApproach(),.8,VillagerWork.Recovery.NONE)) return;
-            for (var gate:data.farm.waitingGates()) if (!VillagerWork.closeGate(farmer,gate)) return;
+            if (!data.farm.closeWaitingGates(farmer)) return;
             data.trainingStep=2;FarmConversions.hint(player,"mud_training");dirty();finish();return;
         }
         var world=player.getServerWorld();

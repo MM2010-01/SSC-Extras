@@ -55,10 +55,12 @@ public final class FarmStores {
     public static FarmProduce collect(VillagerEntity farmer, CartEntity cart, FarmLaborData work) {
         if (farmer.squaredDistanceTo(cart) > 36 || !FarmFields.stable(work.binding.farm(), cart.getPos())) return FarmProduce.EMPTY;
         var kept = new HashMap<Item, Integer>(); var credited = FarmProduce.EMPTY;
+        int wheatReserve = work.starterSeedsGiven ? FarmFields.field((ServerWorld)cart.getWorld(), work.binding.farm(), 0).plantingSpaces() : SEED_RESERVE;
         for (int slot = 0; slot < cart.size(); slot++) {
             var stack = cart.getStack(slot); if (stack.isEmpty()) continue;
             if (!SEEDS.contains(stack.getItem()) && FarmProduce.units(stack.getItem()) == 0 && !stack.isOf(Items.POISONOUS_POTATO)) continue;
-            int reserve = SEEDS.contains(stack.getItem()) ? Math.min(stack.getCount(), Math.max(0, SEED_RESERVE - kept.getOrDefault(stack.getItem(), 0))) : 0;
+            int limit = stack.isOf(Items.WHEAT_SEEDS) ? wheatReserve : SEED_RESERVE;
+            int reserve = SEEDS.contains(stack.getItem()) ? Math.min(stack.getCount(), Math.max(0, limit - kept.getOrDefault(stack.getItem(), 0))) : 0;
             kept.merge(stack.getItem(), reserve, Integer::sum);
             var moved = cart.removeStack(slot, stack.getCount() - reserve); if (moved.isEmpty()) continue;
             FarmStorage.data(farmer).harvest.add(moved);

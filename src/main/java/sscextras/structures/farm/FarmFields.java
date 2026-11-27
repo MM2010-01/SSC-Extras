@@ -144,6 +144,20 @@ public final class FarmFields {
         var local = crop.subtract(farm.origin());
         return plots(world, farm).subList(0, FarmPlots.unlocked(world, farm)).stream().filter(field -> field.contains(local)).findFirst().orElse(null);
     }
+    /** Include the turning lane so a supervisor keeps watching from outside the crops. */
+    public static Field nearPlot(ServerWorld world, FarmSite farm, Vec3d worker) {
+        var local = worker.subtract(Vec3d.of(farm.origin()));
+        double nearest = 49;
+        Field result = null;
+        for (var field : plots(world, farm).subList(0, FarmPlots.unlocked(world, farm))) {
+            double dx = Math.max(0, Math.max(field.x0 - local.x, local.x - field.x1 - 1));
+            double dz = Math.max(0, Math.max(field.z0 - local.z, local.z - field.z1 - 1));
+            double distance = dx * dx + dz * dz;
+            if (distance < nearest) { result = field; nearest = distance; }
+            if (distance == 0) break;
+        }
+        return result;
+    }
     public static BlockPos cartPark(ServerWorld world, FarmSite farm, int slot) {
         return FarmPlots.layoutVersion(world, farm) >= 4 ? FarmStalls.home(world, farm, slot).add(0, 0, 8)
                 : farm.at(new BlockPos(44 + 6 * slot, 3, 42));
@@ -155,6 +169,11 @@ public final class FarmFields {
     }
     public static Vec3d hitchPoint(ServerWorld world, FarmSite farm, int slot) {
         return cartPosition(world, farm, slot).add(0, 0, FarmPlots.layoutVersion(world, farm) >= 4 ? -4.15 : 4.15);
+    }
+    /** A manual turn-in includes the approach immediately in front of the worker's own cart bay. */
+    public static boolean atBay(ServerWorld world, FarmSite farm, int slot, Vec3d cart) {
+        var offset = cart.subtract(cartPosition(world, farm, slot));
+        return stable(farm, cart) && Math.abs(offset.x) <= 3 && Math.abs(offset.y) < 3 && offset.z >= -4 && offset.z <= 12;
     }
     public static boolean stable(FarmSite farm, Vec3d position) {
         var at = position.subtract(Vec3d.of(farm.origin()));

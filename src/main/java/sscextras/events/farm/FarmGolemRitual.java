@@ -10,7 +10,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.*;
-import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import sscextras.events.drakes.DrakeOutpostOwnership;
 import sscextras.events.*;
 import sscextras.entities.golem.*;
@@ -34,7 +33,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
             RitualStage.afterAndWhen("drain", 20, r -> FarmChamber.clear(r.world, r.data.farm), r -> true),
             RitualStage.afterAndWhen("extract", 100, r -> Petrification.stone(r.player)
                     && FarmChamber.clear(r.world, r.data.farm), FarmGolemRitual::extract),
-            RitualStage.afterAndWhen("carve", 240, r -> r.body() != null, r -> { r.body().work(0); return true; }),
+            RitualStage.afterAndWhen("carve", 240, r -> r.coreReady(), FarmGolemRitual::finishCarving),
             RitualStage.afterAndWhen("activate", 60, r -> r.data.activated || r.coreReady(), FarmGolemRitual::activate),
             RitualStage.afterAndWhen("release", 40, r -> true, r -> {
                 if (!FarmStalls.assign(r.player, r.data.farm)) FarmConversions.hint(r.player, "awaiting_stall");
@@ -48,7 +47,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     private final FarmMeal meal = new FarmMeal();
     private sscextras.events.LeashEscortEvent escort;
     private String announced = "";
-    private boolean failed, leftPen;
+    private boolean failed, leftPen, trainingSetCollected;
     private int entranceStep, preparationTicks;
     private BlockPos departurePedestal;
 
@@ -59,7 +58,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         if (status() == Status.FINISHED) return;
         String phase = stages.current().id();
         boolean assigned = assignWorkers();
-        boolean ready = assigned && FarmChamber.intact(world, data.farm);
+        boolean ready = (assigned || phase.equals("escort") && !workers.isEmpty()) && FarmChamber.intact(world, data.farm);
         if (ready) {
             resume();
             if (!phase.equals(announced)) {
@@ -67,17 +66,19 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 if (!phase.equals("escort") || !atChamber()) FarmConversions.hint(player, phase);
             }
             if (phase.equals("escort")) {
-                boolean gathered = leverStations();
+                boolean gathered = assigned && leverStations();
                 ready = guide() && gathered && station(workers.get(0), FarmChamber.GUIDE);
             }
             else {
                 RitualView.begin(player, this);
                 holdBody();
-                if ((phase.equals("drain") || phase.equals("extract")) && !Petrification.stone(player)) {
+                if ((phase.equals("drain") || phase.equals("extract") || phase.equals("carve") && data.body == null)
+                        && !Petrification.stone(player)) {
                     data.ritual = new RitualProgress(); FarmConversionState.get(player.getServer()).markDirty();
                     finish(); return;
                 }
-                if ((phase.equals("carve") || phase.equals("activate") && !data.activated) && body() == null) ready = false;
+                if (phase.equals("carve") && data.body != null && body() == null
+                        || phase.equals("activate") && !data.activated && body() == null) ready = false;
                 if (ready) ready = present(phase);
             }
         }
@@ -91,8 +92,11 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     boolean assignWorkers() {
         var table = DrakeOutpostOwnership.get(player.getServer()).assignments();
         var chamber = GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER));
-        if (!owns(chamber) && stages.current().id().equals("escort") && !FarmChamber.available(player, data.farm, this)) return false;
-        if (!reserve(table, List.of(player.getUuid(), chamber))) return false;
+        if (!owns(chamber) && stages.current().id().equals("escort") && !FarmChamber.available(player, data.farm, this)
+                || !reserve(table, List.of(player.getUuid(), chamber))) {
+            workers.clear();
+            return false;
+        }
         if (workers.size() == 3 && workers.stream().allMatch(v -> v.isAlive() && !v.isRemoved()
                 && v.getCustomer() == null && owns(v.getUuid()))) return true;
         var candidates = FarmConversions.residents(world, data.farm);
@@ -135,7 +139,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 stopEscort();
                 if (!FarmChamber.tie(player, data.farm)) return false;
             }
-            if (!data.confiscated) {
+            if (!data.confiscated || !trainingSetCollected) {
                 if (entranceStep==0 && guide.squaredDistanceTo(FarmChamber.aisle(data.farm))<4) entranceStep=2;
                 if (entranceStep<2) {
                     var approach=entranceStep==0?FarmChamber.entrance(data.farm):FarmChamber.aisle(data.farm);
@@ -146,11 +150,13 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                     return false;
                 }
                 if (!data.farm.approachTrainee(guide, player, .85)) { preparationTicks=0; return false; }
-                if (++preparationTicks < 40) return false;
-                FarmStorage.confiscate(player, guide); data.confiscated=true;
-                FarmConversions.hint(player, "confiscated");
+                if (!data.confiscated) {
+                    if (++preparationTicks < 40) return false;
+                    FarmStorage.confiscate(player, guide); data.confiscated=true;
+                    FarmConversions.hint(player, "confiscated");
+                }
+                if (!collectTrainingSet(guide)) return false;
             }
-            if (!FarmTrainingEvent.removeTrainingSet(player, guide)) return false;
             return meal.sizeForGolem(player, guide, data);
         }
         meal.cancel();
@@ -168,6 +174,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 }
             }
             if (!data.farm.approachTrainee(guide, player, .85)) return false;
+            if (!collectTrainingSet(guide)) return false;
             if (FarmChamber.tied(player, data.farm)) {
                 // A size change can put part of the tethered drake across the chamber edge.
                 // Take its lead back in hand and guide its whole body inside again.
@@ -208,7 +215,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 if (!escort.move(open?outside.add(0,0,2):inside,.85,false)) failed=true;
                 return false;
             }
-            for(var gate:data.farm.waitingGates()) if (!VillagerWork.closeGate(guide,gate)) {
+            if (!data.farm.closeWaitingGates(guide)) {
                 if (!escort.move(outside,.85,false)) failed=true;
                 return false;
             }
@@ -225,6 +232,11 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 : escort.move(route.get(entranceStep),.85,false);
         if (!moving) failed=true;
         return false;
+    }
+
+    private boolean collectTrainingSet(VillagerEntity guide) {
+        if (!trainingSetCollected) trainingSetCollected = FarmTrainingEvent.removeTrainingSet(player, guide);
+        return trainingSetCollected;
     }
 
     private boolean arrive() {
@@ -291,7 +303,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 if (data.ritual.elapsed() % 12 == 0) carver.swingHand(Hand.MAIN_HAND);
             }
             if (data.ritual.elapsed() % 12 == 0) {
-                world.playSound(null, body().getBlockPos(), net.minecraft.sound.SoundEvents.ENTITY_VILLAGER_WORK_MASON,
+                world.playSound(null, BlockPos.ofFloored(center), net.minecraft.sound.SoundEvents.ENTITY_VILLAGER_WORK_MASON,
                         net.minecraft.sound.SoundCategory.NEUTRAL, .7f, .85f);
                 world.spawnParticles(ParticleTypes.ENCHANT, center.x, center.y + 1, center.z, 8, .7,.6,.7,.1);
             }
@@ -299,16 +311,20 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         return true;
     }
     private boolean extract() {
-        if (data.body != null) return body() != null;
-        float facing = Petrification.state(player).bodyYaw;
         FarmChamber.untie(player, data.farm);
-        // Carving begins with the approved stone rig. The real player form changes before its vessel is captured.
-        TransformManager.immediatelyTransform(player, DrakeGolem.FORM);
-        DrakeGolemBody.get(player).appearance(false, false, false);
-        var bearer = workers.get(0);
-        var vessel = GuardianCores.sealForRitual(player, facing, core -> FarmCoreBearer.hold(bearer, core));
+        if (GuardianCores.record(player) != null) return recoverCore();
+        return GuardianCores.sealPetrifiedDrake(player, core -> FarmCoreBearer.hold(workers.get(0), core));
+    }
+    private boolean finishCarving() {
+        if (data.body != null) {
+            var existing = body();
+            if (existing == null) return false;
+            existing.work(0);
+            return true;
+        }
+        var vessel = GuardianCores.finishCarvedBody(player, workers.get(0).getMainHandStack());
         if (vessel == null) { failed = true; return false; }
-        data.body = vessel.getUuid(); vessel.work(100); vessel.energy = DrakeGolemBody.ENERGY_CAPACITY;
+        data.body = vessel.getUuid(); vessel.energy = DrakeGolemBody.ENERGY_CAPACITY;
         vessel.setHealth(vessel.getMaxHealth()); return true;
     }
     private GuardianShellEntity body() {

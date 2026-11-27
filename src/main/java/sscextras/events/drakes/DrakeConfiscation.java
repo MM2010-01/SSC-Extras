@@ -112,6 +112,16 @@ public final class DrakeConfiscation {
                 && !(sscextras.entities.player.bodymorph.MoldedDrake.active(player) && (stack.getItem() instanceof sscextras.items.morph.AbstractMoldItem
                     || stack.isOf(sscextras.items.morph.Clawthorn.ITEM) || stack.isOf(Items.SADDLE)))
                 && !(keepCatalysts && stack.isOf(RegCustomItem.CATALYST)) : contraband(stack) != null);
+        takeCarried(player, take, stack -> {
+            var kind = contraband(stack); if (kind != null) found.add(kind);
+            destination.accept(stack);
+        });
+        return found;
+    }
+
+    /** Move selected physical stacks through their owning inventory, accessory or container. */
+    public static void takeCarried(ServerPlayerEntity player, Predicate<ItemStack> take,
+                                   java.util.function.Consumer<ItemStack> collect) {
         // Let an open modded bag commit its menu edits before searching its backing item.
         if (player.currentScreenHandler != player.playerScreenHandler) {
             var held = player.currentScreenHandler.getCursorStack();
@@ -119,10 +129,6 @@ public final class DrakeConfiscation {
             player.closeHandledScreen();
             player.currentScreenHandler.setCursorStack(held);
         }
-        java.util.function.Consumer<ItemStack> collect = stack -> {
-            var kind = contraband(stack); if (kind != null) found.add(kind);
-            destination.accept(stack);
-        };
         var search = new CarriedItemSearch(player, take, collect, stack ->
                 !stack.isOf(DrakeEquipment.RIDERS_CHEST) ? null : stack == RiderChestInventory.equipped(player)
                         ? RiderChestInventory.get(player) : new RiderChestInventory(player, stack));
@@ -144,7 +150,6 @@ public final class DrakeConfiscation {
         }
         search.playerStorage();
         inventory.markDirty(); player.currentScreenHandler.sendContentUpdates();
-        return found;
     }
 
     private record Dose(ItemStack stack, java.util.function.Consumer<ItemStack> replace) { }

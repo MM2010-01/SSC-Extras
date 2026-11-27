@@ -128,6 +128,10 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
         if (drakeBody != null) drakeBody.migrateEnergy();
         if (stage < 2) sunlightTicks = 0;
         if (stage < 0 && lastStage < 0 && coreId == null && !detached && !flightGranted && !replacedHunger) return;
+        if (stage < 0 && coreId != null && sscextras.events.farm.FarmConversions.carvingStatue(player)) {
+            GuardianCores.tick(player);
+            return;
+        }
         if (stage != lastStage || !java.util.Objects.equals(formId, lastForm)) {
             GuardianVillages.stopRepair(player);
             GuardianDialogue.stop(player);

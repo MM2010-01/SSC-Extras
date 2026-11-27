@@ -1,4 +1,6 @@
 package sscextras.mixin;
+
+import sscextras.events.farm.FarmPresentation;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.data.*;
 import org.spongepowered.asm.mixin.*;
@@ -25,7 +27,8 @@ public abstract class FarmPlayerMixin implements sscextras.events.farm.FarmPrese
             sscExtras$previousFitting=sscExtras$currentFitting;
     }
     @Unique private static boolean sscExtras$newFittingFrame(int before,int after){
-        return (before&255)==0||(after&255)==0||(before&0x1000ff00)!=(after&0x1000ff00)
+        boolean collar = (after >>> 8 & 255) == FarmPresentation.COMMAND_COLLAR;
+        return !collar && ((before&255)==0||(after&255)==0)||(before&0x1000ff00)!=(after&0x1000ff00)
                 ||(after&255)<(before&255)||(after>>>16&4095)<(before>>>16&4095);
     }
     @Unique private float sscExtras$fittingFrame(float delta,int shift,int mask){

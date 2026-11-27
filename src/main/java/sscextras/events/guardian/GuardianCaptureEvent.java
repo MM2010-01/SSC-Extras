@@ -22,6 +22,7 @@ import sscextras.items.guardian.GuardianEquipment;
 
 /** Transient, exclusive capture. An interruption releases control; only completed equipment/binding persists. */
 public final class GuardianCaptureEvent extends AssignedNpcEvent {
+    public interface Passenger { void sscExtras$guardianCarried(boolean carried); }
     public static final int PEDESTAL_HOLD_TICKS = 100;
     private final GuardianShellEntity guardian;
     private final ServerPlayerEntity player;
@@ -32,6 +33,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     private VillagerEntity worker;
     private int ticks, fittingTicks, heldTicks, entranceStep;
     private boolean arrived;
+    private Vec3d lastClearPosition;
     private long lastStruggle = Long.MIN_VALUE;
 
     private GuardianCaptureEvent(GuardianShellEntity guardian, ServerPlayerEntity player, BlockPos pedestal) {
@@ -78,6 +80,8 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             if (guardian.squaredDistanceTo(player) > 4 || !guardian.canSee(player)) return;
             control = PlayerControl.tryStart(player, GuardianVillageMobs.STRUGGLE, () -> new Hold(), 0);
             if (control == null) { finish(); return; }
+            lastClearPosition = player.getPos();
+            ((Passenger)player).sscExtras$guardianCarried(true);
             guardian.grabbing(true);
             if (farmDelivery) sscextras.events.farm.FarmConversions.hint(player,
                     chamberDelivery ? "captured_chamber" : penDelivery ? "captured_pen" : "captured");
@@ -94,6 +98,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             if(sscextras.blocks.pedestal.DrakePedestal.isPedestal(world.getBlockState(pedestal))
                     &&!sscextras.events.farm.FarmConversions.deliveredToPedestal(player,guardian.farm(),pedestal)){finish();return;}
             if (penDelivery && !sscextras.events.farm.FarmConversions.deliveredToPen(player, guardian.farm())) { finish(); return; }
+            if (penDelivery) guardian.closeTrainingPen();
             if (chamberDelivery && !sscextras.events.farm.FarmConversions.deliveredToChamber(player, guardian.farm())) { finish(); return; }
             if (chamberDelivery) sscextras.structures.farm.FarmChamber.gates(world, guardian.farm(), false);
             sscextras.events.farm.FarmProtection.delivered(guardian, player);
@@ -129,14 +134,10 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         // by the carried body's actual reach; the carrier's feet remain farther away.
         if ((chamberDelivery ? player.squaredDistanceTo(center) > 9 : guardian.squaredDistanceTo(center) > 2.25)
                 || !world.isSpaceEmpty(player, player.getBoundingBox().offset(center.subtract(player.getPos())))) return false;
-        if (chamberDelivery) {
-            if (entranceStep<2) return false;
-            var placement = player.getBoundingBox().offset(0,center.y-player.getY(),0);
-            if (!world.isSpaceEmpty(player, player.getBoundingBox().stretch(0,center.y-player.getY(),0))
-                    || !world.isSpaceEmpty(player,placement.stretch(center.x-player.getX(),0,center.z-player.getZ()))) return false;
-        }
+        if (chamberDelivery && entranceStep < 2) return false;
         arrived = true; guardian.routes.stop(false);
         player.setVelocity(Vec3d.ZERO); player.fallDistance = 0; player.setPosition(center);
+        ((Passenger)player).sscExtras$guardianCarried(false);
         PlayerControl.syncPosition(player);
         guardian.getLookControl().lookAt(player, 30, 30);
         return true;
@@ -194,6 +195,17 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     }
     @Override protected void releaseParticipants() {
         sscextras.events.rituals.RitualView.end(player, this);
+        if (control != null && !arrived) {
+            if (player.isAlive() && player.getWorld() == world && !world.isSpaceEmpty(player, player.getBoundingBox())) {
+                var clear = sscextras.events.VillagerWork.safeStation(player, guardian.getPos());
+                if (clear == null && lastClearPosition != null)
+                    clear = sscextras.events.VillagerWork.safeStation(player, lastClearPosition);
+                if (clear == null && lastClearPosition != null && world.isSpaceEmpty(player,
+                        player.getDimensions(player.getPose()).getBoxAt(lastClearPosition))) clear = lastClearPosition;
+                if (clear != null) player.setPosition(clear);
+            }
+            ((Passenger)player).sscExtras$guardianCarried(false);
+        }
         guardian.finishCapture(this, !farmDelivery || control != null, world);
         if (worker != null && owns(worker.getUuid())) GuardianRitual.releaseWorker(worker);
         if (!farmDelivery && world.getBlockEntity(pedestal) instanceof GuardianOffering offering) offering.cancelFlight(player.getUuid());
@@ -212,24 +224,9 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             double radians = Math.toRadians(guardian.bodyYaw);
             Vec3d destination = arrived ? GuardianCaptureEvent.this.destination()
                     : guardian.getPos().add(-Math.sin(radians) * 1.05, .85, Math.cos(radians) * 1.05);
-            if (!arrived) {
-                Vec3d safe = null;
-                for (double lift = 0; lift <= 1.5; lift += .25) {
-                    var candidate = destination.add(0, lift, 0);
-                    // Clear the step vertically before moving forward; never drop a captive just for meeting a stair/base.
-                    double height = Math.max(player.getY(), candidate.y);
-                    var raised = player.getBoundingBox().offset(0, height - player.getY(), 0);
-                    if (world.isSpaceEmpty(player, player.getBoundingBox().stretch(0, height - player.getY(), 0))
-                            && world.isSpaceEmpty(player, raised.stretch(candidate.x - player.getX(), 0, candidate.z - player.getZ()))
-                            && world.isSpaceEmpty(player, player.getBoundingBox().offset(candidate.subtract(player.getPos())))) { safe = candidate; break; }
-                }
-                if (safe == null) {
-                    guardian.routes.stop(false);
-                    guardian.routes.moveTo(guardian.getPos().add(0, 1, 0), .8, true);
-                    player.setVelocity(Vec3d.ZERO); player.fallDistance = 0; return;
-                }
-                destination = safe;
-            } else if (!world.isSpaceEmpty(player, player.getBoundingBox().offset(destination.subtract(player.getPos())))) { finish(); return; }
+            if (world.isSpaceEmpty(player, player.getBoundingBox().offset(destination.subtract(player.getPos()))))
+                lastClearPosition = destination;
+            else if (arrived) { finish(); return; }
             player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
             player.setPosition(destination);
         }

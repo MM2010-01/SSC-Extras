@@ -25,8 +25,21 @@ public final class GolemCoreItem extends AccessoryItem {
     }
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData slot) { return true; }
     public static boolean abandoned(ItemStack stack) { return stack.hasNbt() && stack.getNbt().getBoolean("Abandoned"); }
+    public static ItemStack farmGuardian(Text designation) {
+        var stack = new ItemStack(GuardianCores.CORE);
+        stack.getOrCreateNbt().putString("FarmGuardianName", Text.Serializer.toJson(designation));
+        return stack;
+    }
+    public static Text farmGuardianName(ItemStack stack) {
+        if (!stack.isOf(GuardianCores.CORE) || !stack.hasNbt() || !stack.getNbt().contains("FarmGuardianName")
+                || GuardianCores.id(stack) != null || abandoned(stack)) return null;
+        try { return Text.Serializer.fromJson(stack.getNbt().getString("FarmGuardianName")); }
+        catch (com.google.gson.JsonParseException invalidName) { return null; }
+    }
     @Override public Text getName(ItemStack stack) {
         if (abandoned(stack)) return Text.translatable("item.ssc-extras.abandoned_golem_core");
+        var resident = farmGuardianName(stack);
+        if (resident != null) return Text.translatable("item.ssc-extras.farm_guardian_core", resident);
         return stack.hasNbt() && stack.getNbt().contains("GuardianName")
                 ? Text.translatable("item.ssc-extras.named_golem_core", stack.getNbt().getString("GuardianName")) : super.getName(stack);
     }

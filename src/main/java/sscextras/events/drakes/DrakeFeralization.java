@@ -163,6 +163,8 @@ public final class DrakeFeralization {
     }
 
     public static ActionResult useBlock(PlayerEntity player, net.minecraft.util.math.BlockPos pos) {
+        if (sscextras.blocks.pedestal.DrakePedestal.familiar(player, pos))
+            return controlled(player) ? ActionResult.FAIL : ActionResult.PASS;
         if (!blocksRestricted(player)) return PlayerMind.allow(player, MentalContext.block(MentalContext.Action.INTERACT, player.getWorld(), pos)) ? ActionResult.PASS : ActionResult.FAIL;
         if (!controlled(player) && player.getWorld().getBlockState(pos).isOf(Blocks.HAY_BLOCK)) {
             if (player instanceof ServerPlayerEntity serverPlayer) DrakeHaySleep.sleep(serverPlayer, pos);

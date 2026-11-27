@@ -121,6 +121,8 @@ public final class FarmCommands {
         }
         private boolean fit(){
             if(!FarmEquipment.fitCommand(player,binding))return false;
+            player.getWorld().playSound(null, player.getBlockPos(), net.minecraft.sound.SoundEvents.ITEM_ARMOR_EQUIP_CHAIN,
+                    net.minecraft.sound.SoundCategory.PLAYERS, .8f, 1);
             collar.getOrCreateNbt().remove("FarmCommandRequested");
             FarmConversions.hint(player,"command_fitted");return true;
         }
@@ -128,13 +130,18 @@ public final class FarmCommands {
             if(collar(player)!=collar||!binding.equals(FarmEquipment.collar(player))){finish();return;}
             if(farmer!=null&&(!farmer.isAlive()||farmer.isRemoved()||farmer.getWorld()!=player.getWorld())){finish();return;}
             if(farmer==null){
-                for(var candidate:FarmConversions.residents(player.getServerWorld(),binding.farm()))
-                    if(candidate.getMainHandStack().isEmpty()&&reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),List.of(player.getUuid(),candidate.getUuid()))){farmer=candidate;break;}
+                var candidates = FarmConversions.residents(player.getServerWorld(), binding.farm());
+                candidates.sort(Comparator.comparingDouble(player::squaredDistanceTo));
+                for(var candidate:candidates)
+                    if(VillagerWork.canCarryProp(candidate)&&reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),List.of(player.getUuid(),candidate.getUuid()))){
+                        farmer=candidate; farmer.wakeUp(); farmer.addCommandTag("ssc_extras_guardian_worker"); break;
+                    }
                 if(farmer==null)return;
             }
             boolean ready=farmer.squaredDistanceTo(player)<6.25&&farmer.canSee(player);
             if(!ready){VillagerWork.walk(farmer,player.getPos(),.8,true);releaseControl();return;}
             farmer.getNavigation().stop();farmer.getLookControl().lookAt(player);
+            if (FarmLabor.resting(player)) sscextras.entities.golem.DrakeGolemBody.get(player).toggleStatue();
             if(control==null||!control.active())control=PlayerControl.tryStart(player,DrakeGolem.id("farm_command_ritual"),()->new PlayerBrain(){
                 public net.minecraft.world.World world(){return player.getWorld();}
                 public net.minecraft.util.math.Vec3d movement(){return net.minecraft.util.math.Vec3d.ZERO;}
@@ -143,12 +150,19 @@ public final class FarmCommands {
                 public void stop(){}
             },0);
             if(control==null)return;
-            resume();RitualView.begin(player,this);VillagerWork.prop(farmer,GuardianEquipment.COLLAR);
+            resume();RitualView.begin(player,this);
+            if (progress.stage().equals("fit_command")) {
+                VillagerWork.clearProp(farmer);
+                FarmPresentation.fitting(player, 0, FarmPresentation.COMMAND_COLLAR, progress.elapsed(), false);
+            } else VillagerWork.prop(farmer, FarmEquipment.stack(true, binding));
             if(progress.elapsed()%20==0)farmer.swingHand(Hand.MAIN_HAND);
             var result=stages.tick(this,1,true);collar.getOrCreateNbt().put("FarmCommandRitual",progress.write());
             if(result==RitualStageRunner.Result.COMPLETE){collar.getOrCreateNbt().remove("FarmCommandRitual");finish();}
         }
-        private void releaseControl(){if(control!=null&&control.active())control.close();control=null;RitualView.end(player,this);}
+        private void releaseControl(){
+            if (FarmPresentation.action(player) == FarmPresentation.COMMAND_COLLAR) ((FarmPresentation)player).sscExtras$fitting(0);
+            if(control!=null&&control.active())control.close();control=null;RitualView.end(player,this);
+        }
         @Override protected void releaseParticipants(){releaseControl();if(farmer!=null&&owns(farmer.getUuid()))VillagerWork.releaseWorker(farmer);}
     }
 }

@@ -25,11 +25,11 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
     FarmTrainingEvent(ServerPlayerEntity player, FarmConversionState.Admission admission) {
         this.player = player; this.admission = admission;
     }
-    static boolean ready(ServerPlayerEntity player) {
-        return EarthenDrake.stage(player) >= 2 || MoldedDrake.complete(player)
-                && (player.hasStatusEffect(Claws.GROWING) || !Claws.GROWING.canGrow(player));
-    }
     void tick() {
+        if (FarmConversions.chamberReady(player, admission)) {
+            FarmConversions.beginChamber(player, admission.farm, admission.caretaker);
+            return;
+        }
         if (farmer == null || !farmer.isAlive() || farmer.isRemoved() || farmer.getWorld() != player.getWorld()) {
             if (farmer != null) { meal.cancel(); VillagerWork.releaseWorker(farmer); releaseParticipant(farmer.getUuid()); }
             farmer = null; actionTicks = 0; destination = null;
@@ -59,15 +59,6 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
             farmer.swingHand(Hand.MAIN_HAND); FarmConversions.hint(player, "confiscated");
             FarmConversionState.get(player.getServer()).markDirty();
         }
-        if (ready(player) && (!admission.permanentDrake || drakeStage == 3)) {
-            if (!meal.sizeForGolem(player, farmer, admission)) return;
-            // Finished molds leave the body before chamber entry, through the same verified removal API.
-            if (!closeEnough()) return;
-            if (!removeTrainingSet(player, farmer)) return;
-            if (storeCargo()) return;
-            admission.ritual = new sscextras.events.rituals.RitualProgress();
-            FarmConversionState.get(player.getServer()).markDirty(); finish(); return;
-        }
         if (storeCargo()) return;
         if (!closeEnough() || sscextras.entities.player.SscTransforms.transforming(player) || player.isUsingItem()) {
             actionTicks = 0; meal.cancel(); return;
@@ -92,8 +83,13 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         return admission.farm.approachTrainee(farmer, player, .8);
     }
     static boolean removeTrainingSet(ServerPlayerEntity player, VillagerEntity farmer) {
-        for (var piece : TrainingSetKind.DRAKE.pieces()) for (var worn : piece.item().equipped(player))
-            if (worn.location().equals(piece.location()) && !piece.item().release(player, worn, FarmStorage.data(farmer)::take)) return false;
+        var cargo = FarmStorage.data(farmer);
+        for (var kind : TrainingSetKind.values()) for (var piece : kind.pieces()) {
+            for (var worn : piece.item().equipped(player))
+                if (worn.location().equals(piece.location()) && !piece.item().release(player, worn, cargo::take)) return false;
+        }
+        // Finished molds unlatch into the trainee's inventory before the guide arrives.
+        sscextras.events.drakes.DrakeConfiscation.takeCarried(player, TrainingSetKind::trainingPiece, cargo::take);
         return true;
     }
     private boolean storeCargo() {
@@ -105,13 +101,14 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         }
         // Close the same pen entrance after a feeding/cargo trip has crossed it.
         if (!FarmConversions.detained(farmer,admission.farm) && FarmConversions.detained(player,admission.farm))
-            for (var gate:admission.farm.waitingGates()) VillagerWork.closeGate(farmer,gate);
+            admission.farm.closeWaitingGates(farmer);
         if (!VillagerWork.walk(farmer, destination.stand(), .85, true)) return true;
         FarmStorage.deliver(farmer, destination); destination = null;
         // Try another chest next tick after a partial delivery; empty cargo ends the delivery.
         return !FarmStorage.data(farmer).cargo.isEmpty();
     }
     @Override protected void releaseParticipants() {
+        meal.cancel();
         if (farmer != null && owns(farmer.getUuid())) VillagerWork.releaseWorker(farmer);
     }
 }

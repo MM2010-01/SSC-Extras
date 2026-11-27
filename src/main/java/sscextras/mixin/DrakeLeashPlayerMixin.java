@@ -33,13 +33,19 @@ public abstract class DrakeLeashPlayerMixin extends LivingEntity implements Drak
     }
 
     @Unique private static final TrackedData<Integer> SSC_EXTRAS_LEASH = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    @Unique private static final TrackedData<Float> SSC_EXTRAS_ESCORT_SLACK = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.FLOAT);
     @Unique private final DrakeLeashing.Leash sscExtras$leash = new DrakeLeashing.Leash();
     public DrakeLeashing.Leash sscExtras$leash() { return sscExtras$leash; }
     public int sscExtras$leashHolderId() { return ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_LEASH); }
     public void sscExtras$leashHolderId(int id) { ((PlayerEntity)(Object)this).getDataTracker().set(SSC_EXTRAS_LEASH, id); }
+    public float sscExtras$escortSlack() { return getDataTracker().get(SSC_EXTRAS_ESCORT_SLACK); }
+    public void sscExtras$escortSlack(float blocks) { getDataTracker().set(SSC_EXTRAS_ESCORT_SLACK, blocks); }
 
     @Inject(method = "initDataTracker", at = @At("TAIL"))
-    private void sscExtras$initLeash(CallbackInfo ci) { ((PlayerEntity)(Object)this).getDataTracker().startTracking(SSC_EXTRAS_LEASH, 0); }
+    private void sscExtras$initLeash(CallbackInfo ci) {
+        getDataTracker().startTracking(SSC_EXTRAS_LEASH, 0);
+        getDataTracker().startTracking(SSC_EXTRAS_ESCORT_SLACK, 0f);
+    }
     @Inject(method = "tick", at = @At("TAIL"))
     private void sscExtras$tickLeash(CallbackInfo ci) { sscExtras$leash.tick((PlayerEntity)(Object)this); }
     @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))

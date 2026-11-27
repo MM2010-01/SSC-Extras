@@ -38,6 +38,13 @@ public final class VillagerWork {
     public static boolean walk(VillagerEntity villager, Vec3d target, double speed, Recovery recovery) {
         villager.addCommandTag("ssc_extras_guardian_worker");
         villager.setAiDisabled(false);
+        return navigate(villager, target, speed, recovery);
+    }
+    /** Idle movement uses the same native route without acquiring an event's worker tag. */
+    public static void wander(VillagerEntity villager, Vec3d target, double speed) {
+        navigate(villager, target, speed, Recovery.NONE);
+    }
+    private static boolean navigate(VillagerEntity villager, Vec3d target, double speed, Recovery recovery) {
         if (villager.isSleeping()) villager.wakeUp();
         if (villager.squaredDistanceTo(target) < 1.44) {
             villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager); return true;
@@ -89,17 +96,17 @@ public final class VillagerWork {
     /** An assigned handler opens a specific nearby stall gate before a wide body starts navigating. */
     public static boolean openGate(VillagerEntity villager, BlockPos gate) { return gate(villager,gate,true); }
     /** Close only after both guide and follower have cleared the doorway. */
-    public static boolean closeGate(VillagerEntity villager, BlockPos gate) { return gate(villager,gate,false); }
-    private static boolean gate(VillagerEntity villager, BlockPos gate, boolean open) {
-        if (!(villager.getWorld() instanceof ServerWorld world) || !world.isChunkLoaded(gate)
-                || villager.squaredDistanceTo(Vec3d.ofCenter(gate)) > 9) return false;
+    public static boolean closeGate(net.minecraft.entity.mob.MobEntity handler, BlockPos gate) { return gate(handler,gate,false); }
+    private static boolean gate(net.minecraft.entity.mob.MobEntity handler, BlockPos gate, boolean open) {
+        if (!(handler.getWorld() instanceof ServerWorld world) || !world.isChunkLoaded(gate)) return false;
         var state=world.getBlockState(gate);
         if (!(state.getBlock() instanceof net.minecraft.block.FenceGateBlock)) return true;
         if (state.get(net.minecraft.block.FenceGateBlock.OPEN)==open) return true;
+        if (handler.squaredDistanceTo(Vec3d.ofCenter(gate)) > 9) return false;
         var doorway=new net.minecraft.util.math.Box(gate).stretch(0,1,0).expand(.1);
         if (!open && (!world.getEntitiesByClass(LivingEntity.class,doorway,e->e.isAlive()&&!e.isSpectator()).isEmpty()
                 || world.getPlayers(p->p.isAlive()&&!p.isSpectator()&&p.getBoundingBox().intersects(doorway)).size()>0)) return false;
-        villager.getLookControl().lookAt(Vec3d.ofCenter(gate)); villager.swingHand(Hand.MAIN_HAND);
+        handler.getLookControl().lookAt(Vec3d.ofCenter(gate)); handler.swingHand(Hand.MAIN_HAND);
         world.setBlockState(gate,state.with(net.minecraft.block.FenceGateBlock.OPEN,open),3);
         world.playSound(null,gate,open?SoundEvents.BLOCK_FENCE_GATE_OPEN:SoundEvents.BLOCK_FENCE_GATE_CLOSE,SoundCategory.BLOCKS,.7f,1);
         return true;
@@ -126,9 +133,12 @@ public final class VillagerWork {
         if (held.hasNbt() && held.getNbt().getBoolean("GuardianProp")) villager.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     }
     public static void releaseWorker(VillagerEntity villager) {
-        clearProp(villager);villager.setAiDisabled(false);villager.getNavigation().stop();villager.setMovementSpeed(0);
+        clearProp(villager);villager.setAiDisabled(false);stopWalking(villager);
         villager.removeScoreboardTag("ssc_extras_guardian_worker");
-        villager.removeScoreboardTag("ssc_extras_guardian_repair"); ROUTES.remove(villager);
+        villager.removeScoreboardTag("ssc_extras_guardian_repair");
+    }
+    public static void stopWalking(VillagerEntity villager) {
+        villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager);
     }
     public static Vec3d safeStation(LivingEntity entity, Vec3d desired) {
         return safeStation(entity, desired, box -> true);

@@ -16,7 +16,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import sscextras.entities.guardian.*;
 
 @Mixin(PlayerEntity.class)
-public abstract class GuardianPlayerMixin {
+public abstract class GuardianPlayerMixin implements sscextras.events.guardian.GuardianCaptureEvent.Passenger {
+    @org.spongepowered.asm.mixin.Unique
+    private static final net.minecraft.entity.data.TrackedData<Boolean> SSC_EXTRAS_CARRIED =
+            net.minecraft.entity.data.DataTracker.registerData(PlayerEntity.class, net.minecraft.entity.data.TrackedDataHandlerRegistry.BOOLEAN);
+
+    @Inject(method = "initDataTracker", at = @At("TAIL"))
+    private void sscExtras$initCarry(CallbackInfo ci) {
+        ((PlayerEntity)(Object)this).getDataTracker().startTracking(SSC_EXTRAS_CARRIED, false);
+    }
+    public void sscExtras$guardianCarried(boolean carried) {
+        var player = (PlayerEntity)(Object)this;
+        player.getDataTracker().set(SSC_EXTRAS_CARRIED, carried);
+        player.noClip = carried || player.isSpectator();
+    }
+    // Vanilla assigns noClip from the first spectator check each tick on both sides.
+    @com.llamalad7.mixinextras.injector.ModifyExpressionValue(method = "tick", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/player/PlayerEntity;isSpectator()Z", ordinal = 0))
+    private boolean sscExtras$carryCollision(boolean spectator) {
+        return spectator || ((PlayerEntity)(Object)this).getDataTracker().get(SSC_EXTRAS_CARRIED);
+    }
     @Inject(method = "addExhaustion", at = @At("HEAD"), cancellable = true)
     private void sscExtras$noFoodExhaustion(float amount, CallbackInfo ci) {
         if (sscextras.entities.golem.AbstractGolemForm.usesEnergy((PlayerEntity)(Object)this)) ci.cancel();

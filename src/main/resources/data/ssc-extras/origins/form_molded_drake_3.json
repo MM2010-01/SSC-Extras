@@ -1,5 +1,8 @@
 {
-  "powers": [],
+  "powers": [
+    "ssc-extras:drake/netherite_claws",
+    "ssc-extras:drake/netherite_paws"
+  ],
   "icon": { "item": "ssc-extras:draconic_neck_stretcher" },
   "unchoosable": true,
   "order": 0,

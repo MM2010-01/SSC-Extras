@@ -161,6 +161,7 @@
     "DietItemMixin",
     "DietCakeMixin",
     "FarmTramplingMixin",
+    "DrakeFarmlandStepMixin",
     "FarmPlayerMixin"
   ],
   "client": [

@@ -1,5 +1,6 @@
 package sscextras.events.farm;
 public interface FarmPresentation {
+    int COMMAND_COLLAR = 10;
     String sscExtras$farmName();
     void sscExtras$farmName(String value);
     int sscExtras$fitting();

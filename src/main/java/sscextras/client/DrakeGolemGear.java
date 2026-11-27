@@ -14,12 +14,16 @@ public final class DrakeGolemGear {
 
     public void render(DrakeGolemPlayerModel model, AbstractClientPlayerEntity player,
             MatrixStack matrices, VertexConsumerProvider buffers, int light) {
-        render(model, DrakeGearVisuals.of(player), matrices, buffers, light);
+        render(model, DrakeGearVisuals.of(player), matrices, buffers, light, !DrakeCameraControl.firstPersonBody(player));
     }
 
     public void render(DrakeGolemPlayerModel model, DrakeGearVisuals visible,
             MatrixStack matrices, VertexConsumerProvider buffers, int light) {
-        if (visible.reins()) {
+        render(model, visible, matrices, buffers, light, true);
+    }
+    private void render(DrakeGolemPlayerModel model, DrakeGearVisuals visible,
+            MatrixStack matrices, VertexConsumerProvider buffers, int light, boolean showHead) {
+        if (showHead && visible.reins()) {
             matrices.push(); model.transform(matrices, "bipedHead");
             matrices.translate(0, 17.95 / 16, -2.5 / 16); matrices.scale(1.56f, -1.4f, -1.72f);
             gear.render("bipedHead", matrices, buffers, light, true, false, false, false, false,

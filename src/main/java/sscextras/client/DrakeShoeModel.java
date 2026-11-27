@@ -23,6 +23,7 @@ public final class DrakeShoeModel {
     private static final Identifier TEXTURE = EarthenDrake.id("textures/entity/iron_drake_shoes.png");
     private static final DrakeShoeModel TRAINED = new DrakeShoeModel(-1, false, true);
     private final Map<String, ModelPart> parts = new HashMap<>();
+    private final Map<String, ModelPart> tips = new HashMap<>();
     private final java.util.List<Vector3f> supportCorners = new java.util.ArrayList<>();
     private final Map<String, Vector3f> grips = new HashMap<>();
     private final Map<String, Integer> paws = new HashMap<>();
@@ -91,12 +92,19 @@ public final class DrakeShoeModel {
                     .cuboid(x - width / 2 - .08f, bandY, z - .08f, width + .16f, bandHeight, .16f)
                     .cuboid(x - width / 2 - .08f, bandY, z + depth - .08f, width + .16f, bandHeight, .16f);
             data.getRoot().addChild(bone, iron, ModelTransform.NONE);
+            if (stage < 0 || stage == 3 && !hand)
+                data.getRoot().addChild(bone + "_tips", DrakeGearModel.clawTips(x,
+                        trained ? -1.42f : y + .2f, trained ? 2.85f : z + depth - 1.2f,
+                        width / 2.85f, toeHeight / 1.25f, toeLength / 1.65f), ModelTransform.NONE);
             grips.put(bone, new Vector3f(x / 16, (y + height * .75f) / 16, (z + depth / 2) / 16));
             paws.put(bone, (hand ? 0 : 2) + (side < 0 ? 0 : 1));
             names.add(bone);
         }
         var model = TexturedModelData.of(data, 64, 64).createModel();
-        for (var child : names) parts.put(child, model.getChild(child));
+        for (var child : names) {
+            parts.put(child, model.getChild(child));
+            if (model.hasChild(child + "_tips")) tips.put(child, model.getChild(child + "_tips"));
+        }
         if (trained) parts.get("bipedLeftArm").forEachCuboid(new MatrixStack(), (entry, path, index, cube) -> {
             for (float x : new float[]{cube.minX, cube.maxX})
                 for (float y : new float[]{cube.minY, cube.maxY})
@@ -149,29 +157,40 @@ public final class DrakeShoeModel {
     }
 
     public void render(String bone, MatrixStack matrices, VertexConsumerProvider buffers, int light, boolean hands, boolean feet) {
+        render(bone, matrices, buffers, light, hands, feet, false);
+    }
+
+    public void render(String bone, MatrixStack matrices, VertexConsumerProvider buffers, int light,
+                       boolean handShoes, boolean footShoes, boolean footTips) {
         if (bone.equals("right_front_paw")) bone = "@left@_front_paw";
         if (bone.equals("right_hind_paw")) bone = "@left@_hind_paw";
         boolean hand = bone.endsWith("Arm") || bone.endsWith("front_paw");
-        var part = parts.get(bone);
-        if (part != null && (hand ? hands : feet))
-            part.render(matrices, buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE)), light, OverlayTexture.DEFAULT_UV);
+        boolean shoe = hand ? handShoes : footShoes;
+        if (!shoe && (hand || !footTips)) return;
+        drawPart(bone, !shoe, matrices, buffers, light);
     }
 
-    public void renderOriginalLimb(ModelPart limb, boolean left, boolean hand, boolean slim,
+    private void drawPart(String bone, boolean clawTips, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        var part = (clawTips ? tips : parts).get(bone);
+        if (part != null) part.render(matrices, buffers.getBuffer(RenderLayer.getEntityCutoutNoCull(
+                clawTips ? DrakeGearModel.TEXTURE : TEXTURE)), light, OverlayTexture.DEFAULT_UV);
+    }
+
+    public void renderOriginalLimb(ModelPart limb, boolean left, boolean hand, boolean slim, boolean clawTips,
             MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         matrices.push();
         limb.rotate(matrices);
         if (((sscextras.client.bodymorph.BodyMorphModels.Surface)(Object)limb).sscExtras$reshaped()) {
             TrainerLimbModel.joint(limb, "paw").rotate(matrices);
             matrices.scale(1, -1, -1);
-            TRAINED.render("bipedLeftArm", matrices, buffers, light, true, false);
+            TRAINED.drawPart("bipedLeftArm", clawTips, matrices, buffers, light);
             matrices.pop();
             return;
         }
         matrices.scale(1, -1, -1);
         matrices.translate((left ? -1 : 1) * (hand ? 5 : 1.9f) / 16,
                 -(hand ? slim ? 21.5f : 22 : 12) / 16, 0);
-        render("biped" + (left ? "Left" : "Right") + (hand ? "Arm" : "Leg"), matrices, buffers, light, hand, !hand);
+        drawPart("biped" + (left ? "Left" : "Right") + (hand ? "Arm" : "Leg"), clawTips, matrices, buffers, light);
         matrices.pop();
     }
 

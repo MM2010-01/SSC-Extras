@@ -27,7 +27,8 @@ public final class GuardianVillageMobs {
     public static void register() {
         PlayerBlockBreakEvents.AFTER.register((world, player, pos, state, entity) -> {
             if (player instanceof ServerPlayerEntity server) {
-                sscextras.events.farm.FarmProtection.offence(server.getServerWorld(), server, pos);
+                if (!sscextras.events.farm.FarmLabor.authorizedHarvest(server, pos, state))
+                    sscextras.events.farm.FarmProtection.offence(server.getServerWorld(), server, pos);
                 if (housing(server.getServerWorld(), pos, state)) witnessed(server, Vec3d.ofCenter(pos));
             }
         });

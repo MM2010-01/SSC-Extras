@@ -2,13 +2,13 @@ package sscextras.config;
 
 /** Farm economy and progression policy, loaded with the existing server properties. */
 public final class FarmWorkConfig {
-    private static int producePerEmerald = 32, electricity = 10, offences = 4, workDays = 10;
+    private static int producePerEmerald = 32, electricity = 10, offences = 3, workDays = 10;
     private static int freedom = 500, blinding = 200, command = 200;
     private FarmWorkConfig() { }
     static void load(CommentedProperties config) {
         producePerEmerald = value(config, "farmProducePerEmerald", 32, 1, "Wheat or beetroot per emerald. Three carrots or potatoes have the value of one wheat. Mixed deliveries count.");
         electricity = value(config, "farmElectricityEmeralds", 10, 0, "Daily electricity charge for a loaded farm worker. An unpaid bill adds one offence; charging continues.");
-        offences = value(config, "farmCommandCollarOffences", 4, 1, "Total farm offences that require a Collar of Command, including unpaid daily bills.");
+        offences = value(config, "farmCommandCollarOffences", 3, 1, "Total farm offences that require a Collar of Command, including unpaid daily bills.");
         workDays = value(config, "farmBlindingPaidDays", 10, 1, "Days with a paid electricity bill before the eye-sealing ritual; harvesting and pedestal return are not required.");
         freedom = value(config, "farmFreedomEmeralds", 500, 0, "Emerald cost to remove farm restraints and obligations. Body and sealed eyes remain unchanged.");
         blinding = value(config, "farmEarlyBlindingEmeralds", 200, 0, "Emerald cost to request eye sealing before completing the paid-day requirement.");

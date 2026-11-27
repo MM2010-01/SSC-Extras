@@ -112,11 +112,8 @@ public final class DrakeGearModel {
         root.addChild("chests", boxes, ModelTransform.NONE);
         root.addChild("chest_metal", locks, ModelTransform.NONE);
         for (boolean left : new boolean[]{true, false}) {
-            var claws = ModelPartBuilder.create().uv(32, 0);
             float center = left ? 4.565f : -4.565f;
-            claws.cuboid(center - 1.15f, .7f, 4.2f, 2.3f, .55f, 1.3f);
-            for (int i = 0; i < 3; i++) claws.cuboid(center - 1.08f + i * .75f, .11f, 5.15f, .66f, .65f, 1.65f);
-            root.addChild(left ? "left_claws" : "right_claws", claws, ModelTransform.NONE);
+            root.addChild(left ? "left_claws" : "right_claws", clawTips(center, .11f, 5.15f, 1, 1, 1), ModelTransform.NONE);
         }
         root.addChild("body_saddle", ModelPartBuilder.create().uv(0, 16)
                 .cuboid(-4, -.4f, -3.5f, 8, .5f, 7)
@@ -143,6 +140,15 @@ public final class DrakeGearModel {
         bodySaddle = model.getChild("body_saddle"); bodyBuckle = model.getChild("body_buckle");
         bodyGirth = model.getChild("body_girth");
         bodyPadding = model.getChild("body_padding");
+    }
+
+    static ModelPartBuilder clawTips(float center, float y, float z, float width, float height, float depth) {
+        var tips = ModelPartBuilder.create().uv(32, 0);
+        tips.cuboid(center - 1.15f * width, y + .59f * height, z - .95f * depth,
+                2.3f * width, .55f * height, 1.3f * depth);
+        for (int i = 0; i < 3; i++) tips.cuboid(center + (i * .75f - 1.08f) * width,
+                y, z, .66f * width, .65f * height, 1.65f * depth);
+        return tips;
     }
 
     /** Horizontal seat at the back surface, scaled by the owning rig's actual torso bounds. */

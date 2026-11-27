@@ -75,30 +75,23 @@ public final class FarmMarket {
             starterSeeds(player, farmer);
             return 0;
         }
+        FarmLabor.handInAtBay(player, farmer);
         var opened = player.openHandledScreen(sscextras.screen.DialogueScreenFactory.of(FarmText.text(player, "shop_title"),
                 (syncId, inventory, customer) -> new FarmMerchantScreenHandler(syncId, inventory, farmer)));
         if (opened.isEmpty() || !(player.currentScreenHandler instanceof FarmMerchantScreenHandler)) return 0;
         farmer.setCustomer(player); farmer.getNavigation().stop(); starterSeeds(player, farmer); return 1;
     }
-    /** One plot per enrollment. Automatic workers receive the whole gift in their assigned cart. */
+    /** The farmer loads one plot's worth of seed into the assigned implement once per enrollment. */
     public static int starterSeeds(ServerPlayerEntity player, VillagerEntity farmer) {
         var data = FarmLabor.account(player);
         if (data == null || data.starterSeedsGiven || !FarmLabor.accountEligible(player)) return 0;
         int count = FarmFields.field(player.getServerWorld(), data.binding.farm(), 0).plantingSpaces();
-        if (FarmCommands.automatic(player)) {
-            if (data.cart == null || !canServe(player, farmer)
-                    || !(player.getServerWorld().getEntity(data.cart) instanceof CartEntity cart)
-                    || !cart.isAlive() || farmer.squaredDistanceTo(cart) > 36) return 0;
-            var seeds = new ItemStack(Items.WHEAT_SEEDS, count);
-            if (!InventoryStorage.space(cart, seeds, count)) return 0;
-            InventoryStorage.insert(cart, seeds);
-        } else {
-            if (!valid(player, farmer)) return 0;
-            int limit = Items.WHEAT_SEEDS.getMaxCount();
-            for (int left = count; left > 0; left -= limit)
-                player.getInventory().offerOrDrop(new ItemStack(Items.WHEAT_SEEDS, Math.min(limit, left)));
-            player.playerScreenHandler.syncState();
-        }
+        if (data.cart == null || !canServe(player, farmer)
+                || !(player.getServerWorld().getEntity(data.cart) instanceof CartEntity cart)
+                || !cart.kind().plants() || !cart.isAlive() || farmer.squaredDistanceTo(cart) > 36) return 0;
+        var seeds = new ItemStack(Items.WHEAT_SEEDS, count);
+        if (!InventoryStorage.space(cart, seeds, count)) return 0;
+        InventoryStorage.insert(cart, seeds);
         data.starterSeedsGiven = true;
         FarmLabor.dirty(player); hint(player, "starter", count); sound(farmer); return count;
     }
@@ -106,6 +99,12 @@ public final class FarmMarket {
         if (!FarmLabor.accountEligible(player) || !valid(player, farmer)
                 || !FarmLabor.payUpkeep(player, FarmLabor.account(player))) return 0;
         player.playerScreenHandler.syncState(); sound(farmer); return 1;
+    }
+    public static int claimWages(ServerPlayerEntity player, VillagerEntity farmer) {
+        if (!FarmLabor.accountEligible(player) || !valid(player, farmer)) return 0;
+        int earned = FarmLabor.claimWages(player, FarmLabor.account(player));
+        if (earned > 0) sound(farmer);
+        return earned;
     }
     public static int redeemProduce(ServerPlayerEntity player, VillagerEntity farmer) {
         if (!valid(player, farmer)) return 0;

@@ -7,9 +7,11 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.mob.PillagerEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import sscextras.entities.drakes.*;
+import sscextras.entities.player.bodymorph.MoldedDrake;
 import sscextras.events.drakes.DrakeSoulbinding;
 
 public final class DrakeCameraControl {
@@ -22,16 +24,26 @@ public final class DrakeCameraControl {
     private static boolean heldFirstPerson;
     private static float freeYaw, freePitch, headYaw, headPitch;
     private static int mouseGrace;
+    private static boolean renderingWorld;
 
     private DrakeCameraControl() { }
 
     public static void register() {
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.START.register(context -> renderingWorld = true);
+        net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.END.register(context -> renderingWorld = false);
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(sscextras.events.rituals.RitualView.CHANNEL,
                 (client, handler, buffer, sender) -> {
                     boolean active = buffer.readBoolean(); client.execute(() -> externalRitual = active);
                 });
         ClientTickEvents.START_CLIENT_TICK.register(DrakeCameraControl::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { externalRitual = false; restore(client); });
+    }
+    public static boolean firstPersonBody(Entity entity) {
+        var client = MinecraftClient.getInstance();
+        return renderingWorld && entity == client.getCameraEntity() && client.options.getPerspective().isFirstPerson();
+    }
+    public static boolean firstPersonDrake(PlayerEntity player) {
+        return firstPersonBody(player) && (EarthenDrake.traitStage(player) >= 0 || MoldedDrake.active(player));
     }
 
     private static void restore(MinecraftClient client) {

@@ -24,6 +24,7 @@ public final class FarmLaborData {
     public long deliveryDay = Long.MIN_VALUE, delivered, returnedDay = Long.MIN_VALUE, goodDay = Long.MIN_VALUE;
     public boolean commandRequested, blindingRequested, freedomPaid, nativeCommand, nativeEyeless, departed, starterSeedsGiven;
     int unproductiveFields;
+    public int unclaimedWages;
     boolean workedThisPass;
     public final Map<Identifier, Integer> harvest = new LinkedHashMap<>();
     FarmRoutine run;
@@ -41,6 +42,7 @@ public final class FarmLaborData {
         tag.putBoolean("Departed", departed);
         tag.putInt("UnproductiveFields", unproductiveFields); tag.putBoolean("WorkedThisPass", workedThisPass);
         tag.putBoolean("StarterSeedsGiven", starterSeedsGiven);
+        tag.putInt("UnclaimedWages", unclaimedWages);
         tag.putLong("DeliveryDay", deliveryDay); tag.putLong("Delivered", delivered); tag.putLong("ReturnedDay", returnedDay); tag.putLong("GoodDay", goodDay);
         tag.putBoolean("CommandRequested", commandRequested); tag.putBoolean("BlindingRequested", blindingRequested); tag.putBoolean("FreedomPaid", freedomPaid);
         var output = new NbtCompound(); harvest.forEach((item, count) -> output.putInt(item.toString(), count)); tag.put("Harvest", output);
@@ -63,6 +65,7 @@ public final class FarmLaborData {
         data.departed = tag.getBoolean("Departed");
         data.unproductiveFields = tag.getInt("UnproductiveFields"); data.workedThisPass = tag.getBoolean("WorkedThisPass");
         data.starterSeedsGiven = tag.getBoolean("StarterSeedsGiven");
+        data.unclaimedWages = Math.max(0, tag.getInt("UnclaimedWages"));
         data.deliveryDay = day(tag, "DeliveryDay"); data.delivered = Math.max(0, tag.getLong("Delivered"));
         data.returnedDay = day(tag, "ReturnedDay"); data.goodDay = day(tag, "GoodDay");
         data.commandRequested = tag.getBoolean("CommandRequested"); data.blindingRequested = tag.getBoolean("BlindingRequested"); data.freedomPaid = tag.getBoolean("FreedomPaid");

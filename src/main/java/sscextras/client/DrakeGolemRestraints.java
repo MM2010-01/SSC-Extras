@@ -50,9 +50,19 @@ public final class DrakeGolemRestraints {
         if ((equipment & 1) != 0) render(model,fits.get((left?"left":"right")+"_forearm"),matrices,buffers,light);
     }
     private void render(DrakeGolemPlayerModel model, Fit fit, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        render(model, fit, matrices, buffers, light, 1, 1);
+    }
+    public void fitCollar(DrakeGolemPlayerModel model, float ticks, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        float slide = FarmFittingPose.fittingSlide(ticks * .6f);
+        render(model, fits.get("neck"), matrices, buffers, light, slide, FarmFittingPose.fittingClosure(slide));
+    }
+    private void render(DrakeGolemPlayerModel model, Fit fit, MatrixStack matrices, VertexConsumerProvider buffers, int light,
+            float slide, float closure) {
         matrices.push(); model.transform(matrices,fit.joint);
+        matrices.translate(0, -.12f * (1 - slide), -.85f * (1 - slide));
         matrices.translate(fit.center.x,fit.center.y,fit.center.z); matrices.multiply(fit.rotation);
-        matrices.scale(fit.xScale,1,fit.zScale); matrices.translate(0,-.045,0);
+        float opening = 1 + .65f * (1 - closure);
+        matrices.scale(fit.xScale * opening,1,fit.zScale * opening); matrices.translate(0,-.045,0);
         GuardianAdornmentMesh.render(fit.mesh,matrices,buffers,light); matrices.pop();
     }
 }

@@ -94,6 +94,31 @@ public final class GuardianSleep {
             return Math.floorDiv(world.getTimeOfDay(), 24000) * 24000 + 13000;
         return vanillaTarget;
     }
+    public static boolean canSkipDay(PlayerEntity player) {
+        var body = DrakeGolemBody.get(player);
+        return body != null && body.resting() && player.isAlive() && !player.isSpectator()
+                && !player.hasVehicle() && !player.hasPassengers() && player.getWorld().getDimension().natural()
+                && player.getWorld().getGameRules().getBoolean(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE)
+                && DrakePedestal.beneath(player) != null;
+    }
+    public static boolean nextDay(ServerPlayerEntity player, long expectedDay) {
+        var world = player.getServerWorld();
+        long day = Math.floorDiv(world.getTimeOfDay(), 24000);
+        if (day != expectedDay || !canSkipDay(player) || player.isDisconnected()
+                || player.getServer().getCurrentPlayerCount() != 1 || !player.getServer().getPlayerManager().getPlayerList().contains(player)
+                || sscextras.events.farm.FarmCommands.ritualActive(player)) return false;
+        var form = sscextras.entities.golem.AbstractGolemForm.get(player);
+        if (form == null || !form.canRechargeHere(player)) return false;
+        if (sscextras.events.farm.FarmLabor.accountEligible(player))
+            sscextras.events.farm.FarmLabor.bill(player, sscextras.events.farm.FarmLabor.account(player));
+        long morning = (day + 1) * 24000;
+        skipped(world, morning);
+        world.setTimeOfDay(morning);
+        if (world.isRaining() && world.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_WEATHER_CYCLE))
+            world.setWeather(0, 0, false, false);
+        if (player.isSleeping()) player.wakeUp();
+        return true;
+    }
     public static void skipped(ServerWorld world, long target) {
         long amount = Math.max(0, target - world.getTimeOfDay());
         for (var player : world.getPlayers()) {

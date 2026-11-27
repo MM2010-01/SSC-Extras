@@ -18,7 +18,7 @@ public final class HypnoGogglesFormLayer extends GeoRenderLayer<FormAnimatable> 
     @Override public void renderForBone(MatrixStack matrices, FormAnimatable form, GeoBone bone, RenderLayer layer,
             VertexConsumerProvider buffers, VertexConsumer vertices, float delta, int light, int overlay) {
         if (!renderer.realModel.Hidden_Head || !bone.getName().equals("bipedHead") || bone.isHidden() || light == 0x7ffffffe
-                || form.e == null || form.e.isInvisible() || form.e.isSpectator()) return;
+                || form.e == null || form.e.isInvisible() || form.e.isSpectator() || DrakeCameraControl.firstPersonDrake(form.e)) return;
         var stack = HypnoGoggles.worn(form.e, true);
         if (stack.isEmpty()) return;
         var fit = fits.computeIfAbsent(bone, HypnoGogglesFormLayer::skull);

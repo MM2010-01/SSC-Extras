@@ -23,7 +23,8 @@ public final class DrakeGearFeatureRenderer extends FeatureRenderer<AbstractClie
             return;
         }
         boolean reins = DrakeEquipment.visible(player, DrakeEquipment.REINS), saddle = DrakeEquipment.visible(player, DrakeEquipment.SADDLE);
-        if (!reins && !saddle) return;
+        boolean chest = DrakeEquipment.visible(player, DrakeEquipment.RIDERS_CHEST);
+        if (!reins && !saddle && !chest) return;
         matrices.push();
         getContextModel().head.rotate(matrices);
         matrices.scale(1, -1, -1);
@@ -43,6 +44,10 @@ public final class DrakeGearFeatureRenderer extends FeatureRenderer<AbstractClie
         matrices.translate(0, -1.5, 0);
         gear.render("bipedBody", matrices, buffers, light, false, saddle, false, false,
                 DrakeEquipment.saddle(player).isOf(net.minecraft.item.Items.SADDLE));
+        if (chest) {
+            matrices.translate(0, .5, 0);
+            gear.render("bipedBody", matrices, buffers, light, false, false, true, false);
+        }
         matrices.pop();
     }
 

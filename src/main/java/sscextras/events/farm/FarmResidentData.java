@@ -22,6 +22,7 @@ public final class FarmResidentData {
     public final List<ItemStack> cargo = new ArrayList<>();
     public final List<ItemStack> harvest = new ArrayList<>(), seeds = new ArrayList<>();
     public final FarmMaintenance.Work maintenance = new FarmMaintenance.Work();
+    public final FarmResidentPatrol patrol = new FarmResidentPatrol();
     public void take(ItemStack stack) { if (!stack.isEmpty()) cargo.add(stack); }
     public void read(NbtCompound tag) {
         farm = tag.contains("Origin") ? new FarmSite(BlockPos.fromLong(tag.getLong("Origin"))) : null;

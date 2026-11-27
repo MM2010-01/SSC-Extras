@@ -51,6 +51,7 @@ public final class DrakeShoes {
 
     public static ActionResult useBlock(PlayerEntity player, BlockPos pos) {
         if (!restricted(player)) return ActionResult.PASS;
+        if (sscextras.blocks.pedestal.DrakePedestal.familiar(player, pos) && !DrakeSoulbinding.restrained(player)) return ActionResult.PASS;
         if (!DrakeSoulbinding.restrained(player) && player.getWorld().getBlockState(pos).isOf(Blocks.HAY_BLOCK)) {
             if (player instanceof ServerPlayerEntity serverPlayer) DrakeHaySleep.sleep(serverPlayer, pos);
             return ActionResult.SUCCESS;

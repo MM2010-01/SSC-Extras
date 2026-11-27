@@ -31,6 +31,12 @@ public final class FarmConversions {
         var data = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
         return data != null && !data.escaped && (data.ritual != null || data.trainingStep == 0 || data.trainingStep == 1);
     }
+    /** During carving the petrified player is still the visible body of the soul in the guide's hand. */
+    public static boolean carvingStatue(ServerPlayerEntity player) {
+        var data = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        return data != null && !data.blinding && data.body == null && data.ritual != null
+                && sscextras.entities.guardian.GuardianCores.record(player) != null;
+    }
     /** Completed morphs bypass training; their existing preparation checkpoints remain intact. */
     public static boolean toChamber(ServerPlayerEntity player, FarmSite farm) {
         return sscextras.entities.player.bodymorph.MoldedDrake.complete(player) && !sscextras.entities.petrification.Petrification.stone(player);
@@ -81,9 +87,9 @@ public final class FarmConversions {
     }
     /** Start at the player's actual location. Keep committed preparation and any existing chamber checkpoint. */
     public static boolean beginChamber(ServerPlayerEntity player, FarmSite farm, UUID caretaker) {
-        if (!chamberReady(player, farm)) return false;
         var state = FarmConversionState.get(player.getServer());
         var data = state.admissions.get(player.getUuid());
+        if (!chamberReady(player, data)) return false;
         if (data != null && (data.blinding || !farm.equals(data.farm) || !data.world.equals(player.getWorld().getRegistryKey()))) return false;
         if (data == null) {
             delivered(player, farm);
@@ -92,6 +98,7 @@ public final class FarmConversions {
         }
         if (data.ritual == null) {
             if (data.run != null) data.run.finish();
+            sscextras.events.drakes.DrakeFeralization.yieldToHandler(player);
             if (caretaker != null) data.caretaker = caretaker;
             data.trainingStep = 2;
             data.ritual = new RitualProgress();
@@ -113,16 +120,16 @@ public final class FarmConversions {
                 || player.hasVehicle() || player.hasPassengers()
                 || sscextras.events.drakes.DrakeLeashing.attached(player) && !FarmChamber.tied(player, farm)
                 || sscextras.entities.player.PlayerControl.active(player) || sscextras.entities.player.SscTransforms.transforming(player)) return "busy";
-        if (!chamberReady(player, farm)) return "farm_drake_required";
+        if (!chamberReady(player, data)) return "farm_drake_required";
         if (!FarmChamber.available(player, farm, null)
                 || residents(world, farm).stream().filter(v -> table.owner(v.getUuid()) == null
                     && FarmGolemRitual.handAvailable(v, player)).limit(3).count() < 3) return "farm_unavailable";
         return beginChamber(player, farm, null) ? null : "busy";
     }
-    private static boolean chamberReady(ServerPlayerEntity player, FarmSite farm) {
-        var data = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
-        return toChamber(player, farm) || sscextras.entities.drakes.EarthenDrake.stage(player) >= (data != null && data.permanentDrake ? 3 : 2)
-                && !sscextras.entities.petrification.Petrification.stone(player);
+    static boolean chamberReady(ServerPlayerEntity player, FarmConversionState.Admission data) {
+        return !sscextras.entities.petrification.Petrification.stone(player)
+                && (sscextras.entities.player.bodymorph.MoldedDrake.complete(player)
+                    || sscextras.entities.drakes.EarthenDrake.stage(player) >= (data != null && data.permanentDrake ? 3 : 2));
     }
     /** A purchased/earned eye seal uses the same saved ritual at the worker's current farm station. */
     public static boolean requestBlinding(ServerPlayerEntity player, FarmSite farm) {
@@ -256,6 +263,7 @@ public final class FarmConversions {
                         || !data.world.equals(farmCollar.world()) || !data.farm.equals(farmCollar.farm()));
             if (invalid) {
                 if (data.run != null) data.run.finish();
+                if (carvingStatue(player)) sscextras.entities.guardian.GuardianCores.revert(player);
                 FarmDiscipline.clear(player);
                 iterator.remove(); state.markDirty(); continue;
             }

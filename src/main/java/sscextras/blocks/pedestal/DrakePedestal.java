@@ -49,6 +49,9 @@ public class DrakePedestal extends Block {
     public static BlockPos corner(BlockPos pos, BlockState state) { return FOOTPRINT.corner(pos, state); }
     public static BlockPos part(BlockPos corner, BlockState state, int part) { return FOOTPRINT.part(corner, state, part); }
     public static boolean isPedestal(BlockState state) { return state.getBlock() instanceof DrakePedestal; }
+    public static boolean familiar(PlayerEntity player, BlockPos pos) {
+        return isPedestal(player.getWorld().getBlockState(pos)) && DrakeGolem.is(player);
+    }
     public static boolean intact(World world, BlockPos corner) {
         var state = world.getBlockState(corner);
         return isPedestal(state) && state.get(PART) == 0 && FOOTPRINT.intact(world, corner, state);

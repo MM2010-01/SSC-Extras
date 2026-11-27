@@ -109,12 +109,12 @@ public final class GuardianPedestal extends BlockWithEntity {
             }
         return result;
     }
-    public static BlockPos beneath(PlayerEntity player) {
-        var pos = BlockPos.ofFloored(player.getX(), player.getY() - .05, player.getZ());
-        var state = player.getWorld().getBlockState(pos);
+    public static BlockPos beneath(net.minecraft.entity.LivingEntity body) {
+        var pos = BlockPos.ofFloored(body.getX(), body.getY() - .05, body.getZ());
+        var state = body.getWorld().getBlockState(pos);
         if (!state.isOf(BLOCK)) return null;
         var corner = corner(pos, state);
-        return intact(player.getWorld(), corner) && Math.abs(player.getY() - (corner.getY() + .75)) < .15 ? corner : null;
+        return intact(body.getWorld(), corner) && Math.abs(body.getY() - (corner.getY() + .75)) < .15 ? corner : null;
     }
     public static boolean standing(PlayerEntity player) { return player.isOnGround() && beneath(player) != null; }
     @Override public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context) {

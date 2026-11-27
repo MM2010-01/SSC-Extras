@@ -98,7 +98,6 @@ public final class FarmProtection {
         if (!(offender instanceof LivingEntity living) || !living.isAlive()
                 || living instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return;
         if (living instanceof ServerPlayerEntity player) {
-            if (FarmLabor.authorizedHarvest(player, crime)) return;
             FarmLabor.interrupt(player); FarmCommands.offence(player, crime);
         }
         var guardians = world.getEntitiesByClass(GuardianShellEntity.class, new Box(crime).expand(GuardianShellEntity.FARM_SIGHT_RANGE),
@@ -108,6 +107,11 @@ public final class FarmProtection {
     /** A witnessed escape belongs to its saved farm even after the player crosses its boundary. */
     public static boolean escape(ServerPlayerEntity player, FarmSite farm) {
         if (!captureEligible(player) || !farm.pursuitRange(player.getPos())) return false;
+        return offence(player, farm);
+    }
+    /** Theft from a resident and witnessed escapes belong to that farm, even on the pursuit route. */
+    public static boolean offence(ServerPlayerEntity player, FarmSite farm) {
+        if (!player.isAlive() || player.isCreative() || player.isSpectator()) return false;
         FarmLabor.interrupt(player); FarmCommands.offence(player, farm.origin());
         var guards = player.getServerWorld().getEntitiesByClass(GuardianShellEntity.class,
                 farm.area().expand(32), g -> g.isAlive() && farm.equals(g.farm()) && !g.isTeammate(player));
@@ -154,7 +158,7 @@ public final class FarmProtection {
         // Query the world's player list directly; Connector's spatial index can lag player moves/resizing.
         for (var player : world.getPlayers(
                 p -> (farm.insideFarmhouse(p.getPos()) || FarmDiscipline.escaped(p) && farm.contains(p.getBlockPos())
-                        || MoldedDrake.active(p) && farm.contains(p.getBlockPos())
+                        || MoldedDrake.active(p) && !FarmDiscipline.registeredAt(p, farm) && farm.contains(p.getBlockPos())
                         && !(p.currentScreenHandler instanceof sscextras.screen.FarmMerchantScreenHandler)
                         && !FarmConversionState.get(p.getServer()).admissions.containsKey(p.getUuid())) && captureEligible(p, farm)
                     && (FarmDiscipline.escaped(p) || EarthenDrake.stage(p) >= 0 || MoldedDrake.active(p)

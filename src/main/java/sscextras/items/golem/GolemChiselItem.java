@@ -17,21 +17,26 @@ import sscextras.entities.golem.AbstractGolemForm;
 import sscextras.entities.petrification.StatueBodies;
 import sscextras.entities.guardian.GuardianCombat;
 import sscextras.entities.guardian.GuardianCores;
+import sscextras.entities.guardian.GuardianShellEntity;
 
 /** A player-operated tool; the shared core manager still owns the soul and body. */
 public final class GolemChiselItem extends Item {
     public GolemChiselItem() { super(new Settings().maxCount(1)); }
 
     public ActionResult use(PlayerEntity actor, Entity target, Hand hand) {
-        if (!actor.getStackInHand(hand).isOf(this) || !(target instanceof PlayerEntity golem)
-                || actor == golem || !AbstractGolemForm.hasCore(golem)) return ActionResult.PASS;
+        if (!actor.getStackInHand(hand).isOf(this) || actor == target) return ActionResult.PASS;
+        if (!(target instanceof GuardianShellEntity shell && !shell.drake() && shell.work() == 0)
+                && !(target instanceof PlayerEntity golem && AbstractGolemForm.hasCore(golem))) return ActionResult.PASS;
         if (actor.isSpectator() || !actor.isAlive() || !GuardianCombat.canUse(actor, actor.getStackInHand(hand))
                 || StatueBodies.locked(actor) || actor.getWorld() != target.getWorld()
                 || actor.squaredDistanceTo(target) > 36 || !actor.canSee(target)) return ActionResult.FAIL;
         if (actor.getWorld().isClient) return ActionResult.SUCCESS;
-        if (!(golem instanceof ServerPlayerEntity player) || !GuardianCores.extract(player)) return ActionResult.FAIL;
+        if (target instanceof GuardianShellEntity resident) {
+            if (!(actor instanceof ServerPlayerEntity user) || !resident.chiselResidentCore(user)) return ActionResult.FAIL;
+        } else if (target instanceof ServerPlayerEntity player && GuardianCores.extract(player)) {
+            player.sendMessage(Text.translatable("message.ssc-extras.golem_chisel.removed"), false);
+        } else return ActionResult.FAIL;
         actor.getWorld().playSound(null, target.getBlockPos(), SoundEvents.BLOCK_STONE_BREAK, SoundCategory.PLAYERS, 1, 1.2f);
-        player.sendMessage(Text.translatable("message.ssc-extras.golem_chisel.removed"), false);
         return ActionResult.SUCCESS;
     }
 

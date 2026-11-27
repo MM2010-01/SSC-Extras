@@ -63,6 +63,17 @@ final class GuardianVillageGoal extends Goal {
         }
         guardian.offender = null;
         guardian.pursuit = null;
+        if (guardian.closingPen && !guardian.recharging()) {
+            guardian.closeTrainingPen();
+            if (guardian.closingPen) {
+                guardian.awake(true);
+                var farm = guardian.farm();
+                var station = farm.waitingApproach();
+                if (guardian.getZ() < farm.waitingGates().get(1).getZ() + .5) station = station.add(0, 0, -4);
+                if (routeCooldown == 0) { guardian.routes.moveTo(station, .9, false); routeCooldown = 10; }
+                return;
+            }
+        }
         if (guardian.farmMaintenance.tick(guardian, guardian.farm())) { guardian.awake(true); return; }
         boolean returnHome = guardian.sentry() || world.isDay() || guardian.recharging() || (guardian.farm() != null
                 ? !guardian.farm().area().expand(8).contains(guardian.getPos())

@@ -30,6 +30,9 @@ import net.minecraft.world.GameMode;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.items.drakes.DrakeEquipment;
 import sscextras.entities.golem.AbstractGolemForm;
+import sscextras.entities.golem.DrakeGolem;
+import sscextras.entities.golem.DrakeGolemBody;
+import sscextras.entities.petrification.Petrification;
 import java.util.*;
 import java.util.function.Consumer;
 import sscextras.items.golem.GolemChiselItem;
@@ -182,12 +185,15 @@ public final class GuardianCores {
         player.currentScreenHandler.sendContentUpdates(); return true;
     }
     public static GuardianWorldState.Core create(ServerPlayerEntity player) {
+        return create(player, sscextras.entities.golem.DrakeGolem.is(player) ? "Drake #" : "Guardian #");
+    }
+    private static GuardianWorldState.Core create(ServerPlayerEntity player, String prefix) {
         var current = record(player); if (current != null && !current.destroyed) return current;
         var data = GuardianWorldState.get(player.getServer()); var record = new GuardianWorldState.Core();
         record.id = UUID.randomUUID(); record.owner = player.getUuid(); record.holder = player.getUuid();
         record.world = player.getWorld().getRegistryKey(); record.pos = player.getBlockPos(); record.previousMode = player.interactionManager.getGameMode().getName();
         var farmClaim=sscextras.structures.farm.FarmStalls.claim(player);
-        record.name = farmClaim!=null?farmClaim.designation():(sscextras.entities.golem.DrakeGolem.is(player) ? "Drake #" : "Guardian #") + sscextras.entities.golem.GolemDesignations.suffix(player.getRandom());
+        record.name = farmClaim!=null?farmClaim.designation():prefix + sscextras.entities.golem.GolemDesignations.suffix(player.getRandom());
         data.cores.put(record.id, record); data.markDirty(); RuneboundGuardian.state(player).coreId = record.id; return record;
     }
     public static void initialize(ServerPlayerEntity player) {
@@ -274,6 +280,26 @@ public final class GuardianCores {
     public static GuardianShellEntity sealForRitual(ServerPlayerEntity player, float facing, Consumer<ItemStack> bearer) {
         java.util.Objects.requireNonNull(bearer);
         return detach(player, false, facing, bearer);
+    }
+    /** Seal the soul while the actual petrified drake still supplies the statue being carved. */
+    public static boolean sealPetrifiedDrake(ServerPlayerEntity player, Consumer<ItemStack> bearer) {
+        Objects.requireNonNull(bearer);
+        if (!Petrification.stone(player) || record(player) != null
+                || RuneboundGuardian.state(player).detached) return false;
+        var record = create(player, "Drake #");
+        bearer.accept(stack(record));
+        RuneboundGuardian.state(player).sync();
+        return true;
+    }
+    /** Transfer inventory and body once the carving is finished. The bearer already holds the physical soul. */
+    public static GuardianShellEntity finishCarvedBody(ServerPlayerEntity player, ItemStack sealedCore) {
+        var record = record(player);
+        if (!Petrification.stone(player) || RuneboundGuardian.state(player).detached || TRANSFERRING.contains(player.getUuid())
+                || record == null || record.destroyed || !record.id.equals(id(sealedCore)) || record.location.equals("body")) return null;
+        float facing = Petrification.state(player).bodyYaw;
+        net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager.immediatelyTransform(player, DrakeGolem.FORM);
+        DrakeGolemBody.get(player).appearance(false, false, false);
+        return detach(player, false, facing, null);
     }
     private static GuardianShellEntity detach(ServerPlayerEntity player, boolean broken, float facing, Consumer<ItemStack> bearer) {
         var state = RuneboundGuardian.state(player);

@@ -112,7 +112,12 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
     public RiggedMesh mesh() { return mesh; }
     public void renderEquipment(AbstractClientPlayerEntity wearer, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         gear.render(this, wearer, matrices, buffers, light);
-        restraints.render(this, sscextras.items.guardian.GuardianEquipment.visuals(wearer), matrices, buffers, light);
+        int pieces = sscextras.items.guardian.GuardianEquipment.visuals(wearer);
+        boolean fitting = sscextras.events.farm.FarmPresentation.action(wearer) == sscextras.events.farm.FarmPresentation.COMMAND_COLLAR;
+        boolean hideNeck = DrakeCameraControl.firstPersonBody(wearer);
+        restraints.render(this, fitting || hideNeck ? pieces & ~4 : pieces, matrices, buffers, light);
+        if (fitting && !hideNeck)
+            restraints.fitCollar(this, sscextras.events.farm.FarmPresentation.actionTicks(wearer, delta), matrices, buffers, light);
     }
     public ModelPart joint(String name) { return joints.get(name); }
     @Override public Map<String, ModelPart> poseJoints() { return java.util.Collections.unmodifiableMap(joints); }
@@ -202,8 +207,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         var state=DrakeGolemBody.get(player);
         boolean weathered=state!=null && state.weathered(), active=state==null || state.runesOn();
         boolean core=state==null || state.corePresent();
-        var client=MinecraftClient.getInstance();
-        boolean hideHead=arm==null && player==client.getCameraEntity() && client.options.getPerspective().isFirstPerson() && client.currentScreen==null;
+        boolean hideHead=arm==null && DrakeCameraControl.firstPersonBody(player);
         renderGeometry(matrices,buffers,light,overlay,red,green,blue,alpha,arm,weathered,active,core,hideHead,
                 sscextras.entities.player.bodymorph.BodyMorphState.get(player),state!=null && state.eyeless());
     }

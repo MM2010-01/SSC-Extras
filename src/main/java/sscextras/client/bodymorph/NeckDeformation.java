@@ -34,9 +34,7 @@ public final class NeckDeformation implements BodyMorphDeformation {
         return Stretchers.NECK.equipped(player).stream().anyMatch(worn -> Stretchers.NECK.visible(player, worn));
     }
     private static boolean firstPersonHead(PlayerEntity player) {
-        var client = net.minecraft.client.MinecraftClient.getInstance();
-        return player == client.getCameraEntity() && client.options.getPerspective().isFirstPerson()
-                && client.currentScreen == null;
+        return sscextras.client.DrakeCameraControl.firstPersonBody(player);
     }
     public static boolean usesBraceRig(PlayerEntityModel<?> model, PlayerEntity player) {
         return Stretchers.originalBody(player) && model.body.hasChild(PREFIX + 0);

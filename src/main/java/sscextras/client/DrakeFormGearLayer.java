@@ -20,7 +20,7 @@ public final class DrakeFormGearLayer extends GeoRenderLayer<FormAnimatable> {
     private int stage = -1;
     private boolean nativeSaddle;
     private boolean reins, saddle, chest, claws, vanillaSaddle, blinkers, blinkersClosed;
-    private boolean handShoes, footShoes;
+    private boolean handShoes, footShoes, footClaws;
     public DrakeFormGearLayer(FormRenderer renderer) { super(renderer); form=renderer; }
 
     @Override public void preRender(MatrixStack matrices, FormAnimatable animatable, BakedGeoModel model, RenderLayer renderType,
@@ -38,13 +38,14 @@ public final class DrakeFormGearLayer extends GeoRenderLayer<FormAnimatable> {
             gear = new DrakeGearModel[]{new DrakeGearModel(0), new DrakeGearModel(1), new DrakeGearModel(2), new DrakeGearModel(3)};
             shoes = new DrakeShoeModel[]{new DrakeShoeModel(0), new DrakeShoeModel(1), new DrakeShoeModel(2), new DrakeShoeModel(3)};
         }
-        reins = DrakeEquipment.visible(player, DrakeEquipment.REINS);
+        reins = !DrakeCameraControl.firstPersonBody(player) && DrakeEquipment.visible(player, DrakeEquipment.REINS);
         blinkers = DrakeEquipment.visible(player, DrakeEquipment.BLINDING_REIN);
         blinkersClosed = blinkers && BlindingRein.closed(DrakeEquipment.equipped(player, DrakeEquipment.BLINDING_REIN));
         saddle = DrakeEquipment.visible(player, DrakeEquipment.SADDLE);
         vanillaSaddle = DrakeEquipment.saddle(player).isOf(net.minecraft.item.Items.SADDLE);
         chest = stage == 3 && DrakeEquipment.visible(player, DrakeEquipment.RIDERS_CHEST);
         claws = stage == 3 && DrakeEquipment.visible(player, DrakeEquipment.CLAW_TIPS);
+        footClaws = stage == 3 && DrakeEquipment.footClawsVisible(player);
         // Reshaped early-stage limbs are drawn on the actual player paw joints.
         handShoes = DrakeShoes.visible(player, false) && !TrainerLimbModel.active(player, true);
         footShoes = DrakeShoes.visible(player, true) && !TrainerLimbModel.active(player, false);
@@ -58,7 +59,7 @@ public final class DrakeFormGearLayer extends GeoRenderLayer<FormAnimatable> {
         } else if (stage >= 0) {
             shoes[stage].captureGrip(animatable.e, bone.getName(), matrices);
             gear[stage].render(bone.getName(), matrices, buffers, light, reins, saddle, chest, claws, vanillaSaddle, blinkers, blinkersClosed);
-            shoes[stage].render(bone.getName(), matrices, buffers, light, handShoes, footShoes);
+            shoes[stage].render(bone.getName(), matrices, buffers, light, handShoes, footShoes, footClaws);
             // GeckoLib may retain the shared fallback buffer for the next body bone.
             buffers.getBuffer(renderType);
         }
