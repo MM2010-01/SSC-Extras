@@ -1,5 +1,6 @@
 package sscextras.entities.player.bodymorph;
 
+import sscextras.entities.player.Announce;
 import java.util.*;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.entity.player.PlayerEntity;
@@ -165,8 +166,7 @@ public final class BodyMorphs {
             var hint = milestone.shapeArgument() ? Text.translatable(milestone.messageKey(),
                     Text.translatable("shape." + shape.getNamespace() + "." + shape.getPath()))
                     : Text.translatable(milestone.messageKey());
-            player.sendMessage(hint.formatted(net.minecraft.util.Formatting.LIGHT_PURPLE)
-                    .styled(style -> style.withInsertion("ssc-extras:mental_hint")), false);
+            Announce.formChangeIgnoreInt(player, hint);
         }
     }
     /** Powerful inhibitor only. Unregistered saved shapes are retained until their provider returns. */
@@ -178,7 +178,7 @@ public final class BodyMorphs {
                 state.clear(shape); changed = true;
             }
         }
-        if (changed) { state.sync(player); player.sendMessage(Text.translatable("message.ssc-extras.body_morph.cured"), false); }
+        if (changed) { state.sync(player); Announce.formChange(player, Text.translatable("message.ssc-extras.body_morph.cured")); }
         return changed;
     }
 }

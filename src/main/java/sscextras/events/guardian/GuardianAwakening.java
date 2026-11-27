@@ -1,5 +1,6 @@
 package sscextras.events.guardian;
 
+import sscextras.entities.player.Announce;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.util.Hand;
@@ -37,7 +38,7 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
             RitualStage.afterAndWhen("encasing", ENCASED - SOUL_SEALED, r -> true, GuardianAwakening::beginCarving),
             RitualStage.afterAndWhen("carving", SCULPTED - ENCASED, r -> r.village.stoneCast.finished(), GuardianAwakening::returnSoul),
             RitualStage.afterAndWhen("release", COMPLETE - SCULPTED, r -> true, r -> {
-                r.player.sendMessage(Text.translatable("message.ssc-extras.guardian.ritual_complete", r.state().guardianName), false);
+                Announce.formChange(r.player, Text.translatable("message.ssc-extras.guardian.ritual_complete", r.state().guardianName));
                 return true;
             }));
 
@@ -167,7 +168,7 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
     }
     private boolean beginSoul() {
         prop(villagers.get(0), GuardianCores.INACTIVE_CORE);
-        player.sendMessage(Text.translatable("message.ssc-extras.guardian.ritual_soul"), false);
+        Announce.formChange(player, Text.translatable("message.ssc-extras.guardian.ritual_soul"));
         return true;
     }
     private boolean sealSoul() {
@@ -180,13 +181,13 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
         if (body == null) { failed = true; return false; }
         body.work(1); village.body = body.getUuid();
         sound(world, center, SoundEvents.BLOCK_BEACON_ACTIVATE, 1);
-        player.sendMessage(Text.translatable("message.ssc-extras.guardian.ritual_stone"), false);
+        Announce.formChange(player, Text.translatable("message.ssc-extras.guardian.ritual_stone"));
         return true;
     }
     private boolean beginCarving() {
         if (!village.stoneCast.harden(world, village.pedestal, shell())) return false;
         shell().stage(3); shell().work(100);
-        player.sendMessage(Text.translatable("message.ssc-extras.guardian.ritual_carving"), false);
+        Announce.formChange(player, Text.translatable("message.ssc-extras.guardian.ritual_carving"));
         return true;
     }
     @Override protected void releaseParticipants() {
@@ -201,7 +202,7 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
         }
         bearer.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         state().ritualTicks = SCULPTED;
-        player.sendMessage(Text.translatable("message.ssc-extras.guardian.ritual_commands", state().guardianName), false);
+        Announce.formChange(player, Text.translatable("message.ssc-extras.guardian.ritual_commands", state().guardianName));
         return true;
     }
 }

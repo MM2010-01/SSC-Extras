@@ -1,5 +1,6 @@
 package sscextras.events.guardian;
 
+import sscextras.entities.player.Announce;
 import net.minecraft.block.DoorBlock;
 import net.minecraft.entity.*;
 import net.minecraft.entity.passive.VillagerEntity;
@@ -93,7 +94,7 @@ public final class GuardianRitual {
         var state = RuneboundGuardian.state(player); state.ritualTicks = 1; state.sync();
         if (player.isSleeping()) player.wakeUp();
         player.closeHandledScreen();
-        player.sendMessage(Text.translatable("message.ssc-extras.guardian.ritual_begin"), false);
+        Announce.formChange(player, Text.translatable("message.ssc-extras.guardian.ritual_begin"));
         GuardianWorldState.get(player.getServer()).markDirty();
         return true;
     }

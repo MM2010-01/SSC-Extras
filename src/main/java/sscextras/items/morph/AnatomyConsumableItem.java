@@ -1,5 +1,6 @@
 package sscextras.items.morph;
 
+import sscextras.entities.player.Announce;
 import java.util.*;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.LivingEntity;
@@ -90,7 +91,7 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
         target.getWorld().playSound(null, target.getBlockPos(), grown ? SoundEvents.ENTITY_GENERIC_EAT : SoundEvents.ITEM_DYE_USE,
                 target.getSoundCategory(), .7f, 1);
         String hint = grown ? "grown" + (growthStage > 0 ? "." + growthStage : "") : dyed ? "dyed" : "cleared";
-        target.sendMessage(Text.translatable("message.ssc-extras." + name + "." + hint), true);
+        Announce.status(target, Text.translatable("message.ssc-extras." + name + "." + hint));
         return true;
     }
     private int consumeGrowth(ServerPlayerEntity target) {
@@ -112,7 +113,7 @@ public abstract class AnatomyConsumableItem extends Item implements DyeableItem 
         BodyMorphState.get(target).sync(target);
         target.getWorld().playSound(null, target.getBlockPos(), SoundEvents.ENTITY_GENERIC_EAT,
                 target.getSoundCategory(), .7f, 1);
-        target.sendMessage(Text.translatable("message.ssc-extras." + name + ".grown" + (stage > 0 ? "." + stage : "")), true);
+        Announce.status(target, Text.translatable("message.ssc-extras." + name + ".grown" + (stage > 0 ? "." + stage : "")));
         return true;
     }
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {

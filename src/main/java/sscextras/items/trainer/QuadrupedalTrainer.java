@@ -1,5 +1,6 @@
 package sscextras.items.trainer;
 
+import sscextras.entities.player.Announce;
 import java.util.List;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -234,7 +235,7 @@ public final class QuadrupedalTrainer {
                     && state.standingTicks >= standingDelay(player) && quad >= .9f && quad < 1)
                 hint = "standing_effort";
             if (hint != null && player.getRandom().nextFloat() < .1f)
-                player.sendMessage(Text.translatable("message.ssc-extras.trainer." + hint), false);
+                Announce.formChange(player, Text.translatable("message.ssc-extras.trainer." + hint));
         }
         var formBeforeSync = FormUtils.getPlayerForm(player);
         state.sync(player, worn);
@@ -356,7 +357,7 @@ public final class QuadrupedalTrainer {
             for (int i = 0; i < thresholds.length; i++) if (previous < thresholds[i] && current >= thresholds[i]
                     && (state.milestones & (1 << i)) == 0) {
                 state.milestones |= 1 << i;
-                player.sendMessage(Text.translatable("message.ssc-extras.trainer." + keys[i]), false);
+                Announce.formChange(player, Text.translatable("message.ssc-extras.trainer." + keys[i]));
             }
         }
         if(previous<MAX_PROGRESS&&current==MAX_PROGRESS&&fullSet(player)&&(state.milestones&8)==0) {
@@ -364,7 +365,7 @@ public final class QuadrupedalTrainer {
             // must stay equipped, including after ritual or native quadrupedal changes.
             state.milestones|=8;
             if(release(player)>0) {
-                player.sendMessage(Text.translatable("message.ssc-extras.trainer.released"),false);
+                Announce.formChange(player, Text.translatable("message.ssc-extras.trainer.released"));
                 player.getWorld().playSound(null,player.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN,player.getSoundCategory(),.8f,.7f);
             }
         }
@@ -411,6 +412,6 @@ public final class QuadrupedalTrainer {
         state.quad(0, 0);
         state.resetActivity(); state.resetGait(); state.recoveryTicks = 0;
         refresh(player);
-        player.sendMessage(Text.translatable("message.ssc-extras.trainer.cured"), false);
+        Announce.formChange(player, Text.translatable("message.ssc-extras.trainer.cured"));
     }
 }

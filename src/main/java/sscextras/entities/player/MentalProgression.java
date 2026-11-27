@@ -42,12 +42,10 @@ public final class MentalProgression {
         int direction = Integer.compare(after.ordinal(), before.ordinal());
         for (int index = before.ordinal(); index != after.ordinal();) {
             index += direction;
-            Text hint = direction > 0 ? SentientCatalyst.hint(index)
-                    : sscextras.items.goggles.HypnoGoggles.fallingHint(player,
+            if (direction > 0) Announce.notice(player, SentientCatalyst.hint(index));
+            else Announce.formChangeIgnoreInt(player, sscextras.items.goggles.HypnoGoggles.fallingHint(player,
                         Text.translatable("message.ssc-extras.int.falling." + (index == 0 && sscextras.entities.golem.DrakeGolem.is(player)
-                                ? "drone" : IntLevel.fromOrdinal(index).id())))
-                        .copy().formatted(Formatting.LIGHT_PURPLE).styled(style -> style.withInsertion("ssc-extras:mental_hint"));
-            player.sendMessage(hint, false);
+                                ? "drone" : IntLevel.fromOrdinal(index).id()))));
         }
     }
 

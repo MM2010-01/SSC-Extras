@@ -1,5 +1,6 @@
 package sscextras.items.morph;
 
+import sscextras.entities.player.Announce;
 import java.util.*;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.LivingEntity;
@@ -137,7 +138,7 @@ public abstract class AbstractMoldItem extends AccessoryItem {
             player.getInventory().markDirty(); player.currentScreenHandler.sendContentUpdates();
             player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.BLOCK_IRON_TRAPDOOR_CLOSE,
                     player.getSoundCategory(), .7f, .7f);
-            player.sendMessage(Text.translatable("message.ssc-extras.body_morph.fitted", getName()), false);
+            Announce.formChange(player, Text.translatable("message.ssc-extras.body_morph.fitted", getName()));
             return true;
         }
         if (!automatic) player.sendMessage(Text.translatable("message.ssc-extras.body_morph.cannot_fit"), false);

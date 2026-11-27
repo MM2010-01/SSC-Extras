@@ -1,5 +1,6 @@
 package sscextras.items.goggles;
 
+import sscextras.entities.player.Announce;
 import java.util.List;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -97,11 +98,11 @@ public final class HypnoGoggles extends AccessoryItem {
         stack.getOrCreateNbt().putBoolean(COMPLETE, true);
         stack.getOrCreateNbt().remove(TICKS);
         CleansedEquipment.binding(stack, false);
-        player.sendMessage(hint(Text.translatable("message.ssc-extras.goggles.complete")), false);
+        Announce.formChangeIgnoreInt(player, Text.translatable("message.ssc-extras.goggles.complete"));
         return true;
     }
     public static Text hint(Text text) {
-        return text.copy().formatted(Formatting.LIGHT_PURPLE).styled(style -> style.withInsertion("ssc-extras:mental_hint"));
+        return Announce.readable(text.copy().formatted(Formatting.LIGHT_PURPLE));
     }
     /** Wrap the original decline hint so every source retains the native tier narrative. */
     public static Text fallingHint(PlayerEntity player, Text original) {
@@ -159,7 +160,7 @@ public final class HypnoGoggles extends AccessoryItem {
         onEquip(fit.stack(), player, slotData(fit.index()));
         player.getInventory().markDirty(); player.currentScreenHandler.sendContentUpdates();
         player.getWorld().playSound(null, player.getBlockPos(), SoundEvents.ITEM_ARMOR_EQUIP_IRON, player.getSoundCategory(), .6f, 1.2f);
-        if (automatic) player.sendMessage(hint(Text.translatable("message.ssc-extras.goggles.auto_equipped")), false);
+        if (automatic) Announce.formChangeIgnoreInt(player, Text.translatable("message.ssc-extras.goggles.auto_equipped"));
         return true;
     }
     /** Device/NPC fitting keeps a matching headset and returns displaced gear intact, protecting Morphscale. */
@@ -193,7 +194,7 @@ public final class HypnoGoggles extends AccessoryItem {
         if (!(player instanceof ServerPlayerEntity server)) return TypedActionResult.fail(stack);
         if (player.isSneaking()) {
             cycle(stack);
-            server.sendMessage(hint(Text.translatable("message.ssc-extras.goggles.preset", preset(stack).text())), true);
+            Announce.status(server, hint(Text.translatable("message.ssc-extras.goggles.preset", preset(stack).text())));
             server.currentScreenHandler.sendContentUpdates();
             return TypedActionResult.consume(stack);
         }

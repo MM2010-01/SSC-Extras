@@ -36,6 +36,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
     private VillagerEntity farmer;
     private PedestalFitting fitting;
     private LeashEscortEvent escort;
+    private final FarmMeal arrivalMeal = new FarmMeal();
     private BlockPos pen;
     private boolean penGatesOpen, admissionEnded, leavingPen, atIntake;
     static final int GOGGLES = 9; // Saved actions 7 and 8 are the potion and settling hold.
@@ -141,6 +142,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         if (data.fittingTicks >= 60) {
             boolean fitted = HypnoGoggles.NORMAL.forceFit(player, HypnoGoggles.Preset.SIMPLE, FarmStorage.data(farmer)::take);
             FarmConversions.hint(player, fitted ? "fitting_simple" : "fitting_visor_blocked");
+            if (fitted) FarmConversions.hint(player, "fitting_visor_fastened");
             data.fittingAction = 7;
             data.fittingTicks = 0;
         }
@@ -153,7 +155,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
             PlayerConsumption.chew(player,potion,++data.fittingTicks);
             if(data.fittingTicks%20==0)farmer.swingHand(Hand.MAIN_HAND);
             if(data.fittingTicks>=60){
-                FarmMeal.serve(player,farmer,potion,data);
+                FarmMeal.serve(player,farmer,potion,data,"feed_morphable");
                 data.fittingAction=8;data.fittingTicks=0;VillagerWork.clearProp(farmer);
                 FarmConversions.hint(player,"fitting_warmth");
             }
@@ -173,6 +175,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
     }
     private boolean worker(){
         if(farmer!=null&&(!farmer.isAlive()||farmer.isRemoved()||farmer.getWorld()!=player.getWorld()||farmer.getCustomer()!=null)){
+            arrivalMeal.cancel();
             releaseHold();
             VillagerWork.releaseWorker(farmer);releaseParticipant(farmer.getUuid());farmer=null;
         }
@@ -377,6 +380,8 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         if (leavingPen || FarmConversions.detained(player,data.farm)
                 && player.getBoundingBox().maxZ < data.farm.waitingGates().get(1).getZ()-.1) {
             if (!leavingPen) { releaseHold(); leavingPen=true; }
+            if (FarmConversions.detained(player, data.farm) && arrivalMeal.offerClawthorn(player, farmer, data)) return;
+            arrivalMeal.cancel();
             if (!VillagerWork.walk(farmer,data.farm.waitingApproach(),.8,VillagerWork.Recovery.NONE)) return;
             for (var gate:data.farm.waitingGates()) if (!VillagerWork.closeGate(farmer,gate)) return;
             data.trainingStep=2;FarmConversions.hint(player,"mud_training");dirty();finish();return;
@@ -405,5 +410,5 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         if(fitting!=null)fitting.close();fitting=null;
         if(escort!=null)escort.finish();escort=null;
     }
-    @Override protected void releaseParticipants(){releaseHold();if(farmer!=null&&owns(farmer.getUuid()))VillagerWork.releaseWorker(farmer);}
+    @Override protected void releaseParticipants(){arrivalMeal.cancel();releaseHold();if(farmer!=null&&owns(farmer.getUuid()))VillagerWork.releaseWorker(farmer);}
 }

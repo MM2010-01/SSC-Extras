@@ -1,9 +1,9 @@
 package sscextras.events.guardian;
 
+import sscextras.entities.player.Announce;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import java.util.Comparator;
 import sscextras.config.SscExtrasConfig;
@@ -23,7 +23,7 @@ public final class GuardianDialogue {
             stop(player); return;
         }
         if (!state.stageTwoHintShown) {
-            player.sendMessage(Text.translatable("message.ssc-extras.guardian.stage_two_hint").formatted(Formatting.LIGHT_PURPLE), false);
+            Announce.formChange(player, Text.translatable("message.ssc-extras.guardian.stage_two_hint"));
             state.stageTwoHintShown = true;
         }
         if (village == null) return;

@@ -1,5 +1,6 @@
 package sscextras.entities.drakes;
 
+import sscextras.entities.player.Announce;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.goal.LookAtEntityGoal;
@@ -343,8 +344,8 @@ public final class MountMerchantEntity extends PillagerEntity {
         if (message.equals("pretend")) player.sendMessage(Text.translatable("message.ssc-extras.merchant.pretend_intro"), false);
         // These same words also appear without a speaker label on the merchant's dialogue screen.
         if (message.startsWith("offer.") || message.startsWith("greeting."))
-            line = Text.translatable("chat.ssc-extras.speaker", Text.translatable("entity.ssc-extras.mount_merchant"), line);
-        DrakeDialogue.chat(player, line);
+            Announce.dialogue(player, Text.translatable("entity.ssc-extras.mount_merchant"), line);
+        else DrakeDialogue.chat(player, line);
     }
     public void sold(MountBuyerEntity buyer) {
         this.buyer = buyer.getUuid();

@@ -1,5 +1,6 @@
 package sscextras.events.drakes;
 
+import sscextras.entities.player.Announce;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.block.Blocks;
 import net.minecraft.entity.LivingEntity;
@@ -15,7 +16,6 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
@@ -672,6 +672,6 @@ public final class DrakeSoulbinding {
     }
 
     static void hint(PlayerEntity player, String key, Object... args) {
-        player.sendMessage(Text.translatable("message.ssc-extras.drake." + key, args).formatted(Formatting.LIGHT_PURPLE), false);
+        Announce.formChange(player, Text.translatable("message.ssc-extras.drake." + key, args));
     }
 }

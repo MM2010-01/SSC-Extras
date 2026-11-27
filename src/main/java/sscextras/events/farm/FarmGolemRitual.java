@@ -168,6 +168,12 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 }
             }
             if (!data.farm.approachTrainee(guide, player, .85)) return false;
+            if (FarmChamber.tied(player, data.farm)) {
+                // A size change can put part of the tethered drake across the chamber edge.
+                // Take its lead back in hand and guide its whole body inside again.
+                FarmChamber.untie(player, data.farm);
+                entranceStep = 0;
+            }
             if (!sscextras.events.drakes.DrakeLeashing.attachEscort(player,guide,this)) return false;
             escort=sscextras.events.LeashEscortEvent.start(guide,player,FarmChamber.center(data.farm),this);
             if (escort==null) { sscextras.events.drakes.DrakeLeashing.detachEscort(player,this);return false; }

@@ -94,7 +94,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
             for (int i = 0; i < head.size(); i++) {
                 if (head.get(i).isOf(HypnoGoggles.CURSED) && AccessoryEquipment.clear(player, AccessoryEquipment.slots(),
                         HypnoGoggles.group(), HypnoGoggles.slot(), i, removed -> {})) {
-                    player.sendMessage(HypnoGoggles.hint(Text.translatable("message.ssc-extras.cursed_pedestal.program_complete")), false);
+                    Announce.formChangeIgnoreInt(player, Text.translatable("message.ssc-extras.cursed_pedestal.program_complete"));
                     break;
                 }
             }
@@ -163,7 +163,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
     private void advance() { action++; actionTicks = 0; markDirty(); }
     private void sound(SoundEvent sound, float pitch) { world.playSound(null, pos, sound, SoundCategory.BLOCKS, .7f, pitch); }
     private static void hint(ServerPlayerEntity player, String key) {
-        player.sendMessage(Text.translatable("message.ssc-extras.cursed_pedestal." + key), false);
+        Announce.formChange(player, Text.translatable("message.ssc-extras.cursed_pedestal." + key));
     }
     private void suspend() { if (session != null) session.finish(); session = null; }
     public void release() { suspend(); captive = caretaker = null; praised = volunteerTrial = false; action = actionTicks = 0; markDirty(); }
@@ -230,7 +230,9 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
             for (var gate : FarmStalls.exitGates(player.getServerWorld(), pos)) VillagerWork.openGate(farmer, gate);
             farmer.getLookControl().lookAt(player);
             if (!praised && farmer.canSee(player)) {
+                FarmText.chat(player, "pedestal_crouch");
                 FarmText.chat(player, "pedestal_praise");
+                FarmText.chat(player, "pedestal_tail_wag");
                 praised = true;
                 markDirty();
             }

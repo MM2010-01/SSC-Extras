@@ -1,5 +1,6 @@
 package sscextras.events.farm;
 
+import sscextras.entities.player.Announce;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.entity.player.PlayerEntity;
@@ -43,7 +44,7 @@ public enum FarmItemReading {
         this.detailKey = detail == null ? null : "tooltip.ssc-extras.drone." + detail;
     }
 
-    public Text nameText() { return FarmText.readable(Text.translatable(nameKey)); }
+    public Text nameText() { return Announce.readable(Text.translatable(nameKey)); }
 
     public List<Text> tooltip(ItemStack stack) {
         var lines = new ArrayList<Text>(2);
@@ -51,7 +52,7 @@ public enum FarmItemReading {
         if (detailKey != null) {
             var detail = stack.getItem() instanceof RuneBatteryItem battery
                     ? Text.translatable(detailKey, battery.energy()) : Text.translatable(detailKey);
-            lines.add(FarmText.readable(detail.formatted(Formatting.GRAY)));
+            lines.add(Announce.readable(detail.formatted(Formatting.GRAY)));
         }
         return lines;
     }

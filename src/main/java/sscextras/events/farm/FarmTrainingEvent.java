@@ -9,7 +9,6 @@ import sscextras.entities.player.bodymorph.*;
 import sscextras.entities.drakes.*;
 import sscextras.events.*;
 import sscextras.items.trainer.*;
-import sscextras.items.morph.Clawthorn;
 import sscextras.blocks.pedestal.PedestalFitting;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import sscextras.events.drakes.DrakeOutpostOwnership;
@@ -44,6 +43,14 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
         }
         resume();
         farmer.addCommandTag("ssc_extras_guardian_worker"); farmer.wakeUp();
+        int drakeStage = EarthenDrake.stage(player);
+        if (drakeStage < 0) {
+            if (meal.offerClawthorn(player, farmer, admission)) return;
+            if (!player.hasStatusEffect(MorphTraining.MORPHABLE)) {
+                meal.offer(player, farmer, admission, MorphTraining.potion(Items.POTION), "feed_morphable");
+                return;
+            }
+        }
         if (destination != null && storeCargo()) return;
         if (!admission.confiscated) {
             if (!closeEnough()) { actionTicks = 0; return; }
@@ -52,7 +59,6 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
             farmer.swingHand(Hand.MAIN_HAND); FarmConversions.hint(player, "confiscated");
             FarmConversionState.get(player.getServer()).markDirty();
         }
-        int drakeStage = EarthenDrake.stage(player);
         if (ready(player) && (!admission.permanentDrake || drakeStage == 3)) {
             if (!meal.sizeForGolem(player, farmer, admission)) return;
             // Finished molds leave the body before chamber entry, through the same verified removal API.
@@ -77,21 +83,10 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
                 FarmConversions.hint(player, "molds");
             VillagerWork.clearProp(farmer); return;
         }
-        if (meal.idle() || meal.sizing()) {
-            ItemStack serving;
-            if (drakeStage >= 0) {
-                if (player.getWorld().getTime() < admission.nextCatalyst) { meal.cancel(); return; }
-                serving = new ItemStack(drakeStage == 2 ? RegCustomItem.POWERFUL_CATALYST : RegCustomItem.CATALYST);
-            } else if (!player.hasStatusEffect(MorphTraining.MORPHABLE)
-                    || player.getStatusEffect(MorphTraining.MORPHABLE).getDuration() <= 80) serving = MorphTraining.potion(Items.POTION);
-            else if (Claws.GROWING.canGrow(player) && !player.hasStatusEffect(Claws.GROWING)) serving = Clawthorn.ITEM.getDefaultStack();
-            else if (MoldedDrake.active(player)) {
-                meal.sizeForGolem(player, farmer, admission);
-                return;
-            } else { meal.cancel(); VillagerWork.clearProp(farmer); return; }
-            meal.start(farmer, serving);
-        }
-        meal.tick(player, farmer, admission);
+        if (drakeStage >= 0 && player.getWorld().getTime() >= admission.nextCatalyst)
+            meal.offer(player, farmer, admission, new ItemStack(drakeStage == 2 ? RegCustomItem.POWERFUL_CATALYST : RegCustomItem.CATALYST), null);
+        else if (drakeStage < 0 && MoldedDrake.active(player)) meal.sizeForGolem(player, farmer, admission);
+        else meal.cancel();
     }
     private boolean closeEnough() {
         return admission.farm.approachTrainee(farmer, player, .8);

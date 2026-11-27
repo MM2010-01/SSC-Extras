@@ -1,5 +1,6 @@
 package sscextras.items.farm;
 
+import sscextras.entities.player.Announce;
 import java.util.function.Consumer;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -115,6 +116,6 @@ public final class FarmEquipment {
         }
         player.stopRiding(); player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
         player.teleport(world, destination.x, destination.y, destination.z, player.getYaw(), player.getPitch());
-        player.sendMessage(FarmText.text(player, "boundary"), true);
+        Announce.status(player, FarmText.text(player, "boundary"));
     }
 }
