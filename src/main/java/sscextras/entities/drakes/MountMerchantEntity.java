@@ -1,5 +1,6 @@
 package sscextras.entities.drakes;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import sscextras.entities.player.Announce;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -49,10 +50,11 @@ import sscextras.screen.MountMerchantScreenHandler;
 import sscextras.items.drakes.DrakeAccessoryItem;
 import sscextras.items.drakes.DrakeEquipment;
 import sscextras.structures.drakes.DrakeStablePiece;
+import sscextras.structures.drakes.MountMerchantMaintenance;
 
 public final class MountMerchantEntity extends PillagerEntity {
     public static final double MOVE_SPEED = 1.2;
-    private static final int VILLAGE_AGGRO_TICKS = 24000;
+    private static final int VILLAGE_AGGRO_TICKS = TICKS_PER_IN_GAME_DAY;
     private final java.util.Map<UUID, Long> villageAggressors = new java.util.HashMap<>();
     private record ShopDamage(int count, long lastBroken, boolean attacking) { }
     private final java.util.Map<UUID, ShopDamage> shopDamage = new java.util.HashMap<>();
@@ -102,7 +104,7 @@ public final class MountMerchantEntity extends PillagerEntity {
         return null;
     }
     public void registerSeller() { listed = true; DrakeOutpostOwnership.release(seller()); updateSigns(); }
-    public BlockPos sign(int slot) { return MountMerchantSigns.position(site, slot); }
+    public BlockPos sign(int slot) { return MountMerchantMaintenance.sign(site, slot); }
     public void updateSigns() {
         if (!(getWorld() instanceof ServerWorld world) || site == null) return;
         signs.update(world, site, listings());
@@ -140,7 +142,7 @@ public final class MountMerchantEntity extends PillagerEntity {
     public boolean refreshDestination(UUID mount, int requiredStalls) {
         if (!(getWorld() instanceof ServerWorld world) || site == null) return false;
         java.util.function.Predicate<DrakeStablePiece> available = stable -> MountBuyerEntity.hasFreeStalls(world, stable, mount, requiredStalls);
-        var nearest = DrakeCaptureGoal.findStable(world, site, 384, available);
+        var nearest = DrakeCaptureGoal.findStable(world, site, MountMerchants.STABLE_RANGE, available);
         boolean currentAvailable = destination != null && (destination == nearest || available.test(destination));
         if (nearest != null && (!currentAvailable || nearest.getBoundingBox().getCenter().getSquaredDistance(site)
                 < destination.getBoundingBox().getCenter().getSquaredDistance(site))) destination = nearest;
@@ -156,14 +158,14 @@ public final class MountMerchantEntity extends PillagerEntity {
                 || !getWorld().getEntitiesByClass(StableDrakeEntity.class, pen(), drake -> drake.isAlive() && drake.merchant() == null
                         && (drake.customer() != null || drake.getHoldingEntity() instanceof MountBuyerEntity)).isEmpty());
     }
-    public BlockPos gate() { return site.add(8, 1, 3); }
+    public BlockPos gate() { return MountMerchantMaintenance.gate(site); }
     public Vec3d counter() { return Vec3d.ofBottomCenter(site.add(3, 1, 1)); }
     public Vec3d customerPosition() { return Vec3d.ofBottomCenter(site.add(3, 1, -1)); }
     public boolean atCounter() { return squaredDistanceTo(counter()) < 1; }
-    public BlockPos tie() { return site.add(6, 1, 7); }
+    public BlockPos tie() { return MountMerchantMaintenance.tie(site); }
     public Vec3d inside() { return Vec3d.ofBottomCenter(site.add(8, 1, 8)).add(.5, 0, 0); }
     public Box pen() { return pen(site); }
-    public static Box pen(BlockPos site) { return new Box(site.add(0, 1, 3), site.add(13, 5, 11)).contract(.625, 0, .625); }
+    public static Box pen(BlockPos site) { return MountMerchantMaintenance.pen(site); }
     public UUID sellerId() { return seller; }
     public boolean ready() { return seller != null && conversion.finished(); }
     public boolean capturedSeller() { return captured; }
@@ -303,7 +305,7 @@ public final class MountMerchantEntity extends PillagerEntity {
         if (site == null || !isAlive() || isRemoved() || !player.isAlive() || player.getWorld() != getWorld()) return;
         long now = getWorld().getTime();
         var previous = shopDamage.get(player.getUuid());
-        int count = previous == null || now - previous.lastBroken() >= 24000 ? 1 : (int)Math.min(Integer.MAX_VALUE, (long)previous.count() + 1);
+        int count = previous == null || now - previous.lastBroken() >= TICKS_PER_IN_GAME_DAY ? 1 : (int)Math.min(Integer.MAX_VALUE, (long)previous.count() + 1);
         shopDamage.put(player.getUuid(), new ShopDamage(count, now, false));
         getLookControl().lookAt(player, 30, 30);
         if (MountMerchantForms.familiar(player)) {
@@ -334,12 +336,12 @@ public final class MountMerchantEntity extends PillagerEntity {
     private boolean shopAggressor(LivingEntity target) {
         if (!(target instanceof PlayerEntity player) || MountMerchantForms.familiar(player)) return false;
         var damage = shopDamage.get(player.getUuid());
-        return damage != null && damage.attacking() && getWorld().getTime() - damage.lastBroken() < 24000;
+        return damage != null && damage.attacking() && getWorld().getTime() - damage.lastBroken() < TICKS_PER_IN_GAME_DAY;
     }
     private void expireShopDamage() {
         long now = getWorld().getTime();
         shopDamage.entrySet().removeIf(entry -> {
-            if (now - entry.getValue().lastBroken() < 24000) return false;
+            if (now - entry.getValue().lastBroken() < TICKS_PER_IN_GAME_DAY) return false;
             if (entry.getValue().attacking() && getTarget() != null && entry.getKey().equals(getTarget().getUuid())
                     && !villageAggressor(getTarget()) && getTarget() != getAttacker()) setTarget(null);
             return true;
@@ -519,7 +521,7 @@ public final class MountMerchantEntity extends PillagerEntity {
         if (!getWorld().isClient && age % 20 == 0) expireShopDamage();
         super.mobTick();
         if (!(getWorld() instanceof ServerWorld world) || site == null) return;
-        if (!stocked && world.isRegionLoaded(site, site.add(12, 6, 10))) { recoverStock(); restock(); stocked = true; }
+        if (!stocked && world.isRegionLoaded(site, MountMerchantMaintenance.farCorner(site))) { recoverStock(); restock(); stocked = true; }
         if (age % 40 == 0) { recoverStock(); updateSigns(); }
         if (DrakeFaction.fighting(this)) {
             interrupt();
@@ -591,7 +593,7 @@ public final class MountMerchantEntity extends PillagerEntity {
     }
     private void restock() {
         var world = (ServerWorld)getWorld();
-        if (hasStock() || !world.isRegionLoaded(site, site.add(12, 6, 10))
+        if (hasStock() || !world.isRegionLoaded(site, MountMerchantMaintenance.farCorner(site))
                 || stocked && world.getPlayers().stream().anyMatch(player -> player.squaredDistanceTo(counter()) <= 64 * 64)) return;
         // Missing UUIDs may be unloaded, so only retire stock known to be dead or sold.
         stock.removeIf(id -> world.getEntity(id) instanceof StableDrakeEntity drake

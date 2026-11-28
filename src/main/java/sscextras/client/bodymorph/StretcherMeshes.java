@@ -6,6 +6,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Vector3f;
 import sscextras.client.RiggedMesh;
+import static sscextras.entities.player.bodymorph.BodyMorphState.MAX_PROGRESS;
 
 /** Saved growth anchors shared by the snout/tail skin and their fitted equipment. Client resources only. */
 public final class StretcherMeshes {
@@ -28,9 +29,11 @@ public final class StretcherMeshes {
     private StretcherMeshes() { }
     public static void clear() { SOURCES.clear(); }
     public static Frame at(String kind,float progress) {
-        int units=MathHelper.clamp(Math.round(progress*24000),0,24000);
+        int units = MathHelper.clamp(Math.round(progress * MAX_PROGRESS), 0, MAX_PROGRESS);
         var sources=SOURCES.computeIfAbsent(kind,StretcherMeshes::load);
-        int first=Math.min(3,units/6000);float mix=(units-first*6000)/6000f;
+        int scaled = units * (sources.length - 1);
+        int first = Math.min(sources.length - 2, scaled / MAX_PROGRESS);
+        float mix = (scaled - first * MAX_PROGRESS) / (float)MAX_PROGRESS;
         return new Frame(sources[first],sources[first+1],mix);
     }
     private static RiggedMesh[] load(String kind) {
@@ -38,7 +41,7 @@ public final class StretcherMeshes {
         var stages=new RiggedMesh[5];
         try {
             for(int i=0;i<stages.length;i++)stages[i]=RiggedMesh.load(
-                    new Identifier("ssc-extras",String.format(Locale.ROOT,"models/body_morph/%s_%03d.json",kind,i*25)),
+                    new Identifier("ssc-extras",String.format(Locale.ROOT,"models/body_morph/%s_%03d.json",kind,i*100/(stages.length-1))),
                     new Identifier("ssc-extras","textures/entity/body_morph/"));
         } catch(IOException error) { throw new IllegalStateException("Cannot load approved "+kind+" growth meshes",error); }
         for(int i=1;i<stages.length;i++) {

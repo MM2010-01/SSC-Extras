@@ -66,7 +66,7 @@ public final class FarmCoreRecovery extends AssignedNpcEvent {
         var jobs = DrakeOutpostOwnership.get(world.getServer()).assignments();
         workers.removeIf(v -> jobs.owner(v.getUuid()) != null || v.isAiDisabled() || v.getTarget() != null
                 || v.hasVehicle() || !v.getMainHandStack().isEmpty() || !FarmStorage.canCarryBody(v)
-                || v.getCommandTags().contains("ssc_extras_guardian_worker"));
+                || VillagerWork.isWorker(v));
         return FarmResidentPatrol.attendant(workers, stall, near);
     }
     private boolean start() {
@@ -74,7 +74,7 @@ public final class FarmCoreRecovery extends AssignedNpcEvent {
         var duty = player == null ? GuardianPedestal.reservation(world, post.home()) : player.getUuid();
         if (!reserve(jobs, List.of(identity, duty, farmer.getUuid()))) return false;
         FarmStorage.data(farmer).recovery = this; farmer.wakeUp();
-        farmer.addCommandTag("ssc_extras_guardian_worker"); resume(); return true;
+        VillagerWork.markWorker(farmer); resume(); return true;
     }
     public static void recover(ServerPlayerEntity player, GuardianWorldState.Core core, FarmStalls.Claim stall, ItemEntity drop, VillagerEntity bearer) {
         var world = player.getServer().getWorld(stall.world());

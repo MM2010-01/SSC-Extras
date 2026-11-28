@@ -1,11 +1,12 @@
 package sscextras.events.rituals;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
 /** Shared timing math; the existing claim owners retain eligibility, clocks and persistence. */
 public record RitualService(int ticks) {
-    public static final int DAY_TICKS = 24000;
+    public static final int DAY_TICKS = TICKS_PER_IN_GAME_DAY;
     public static final int DEFAULT_TICKS = 10 * DAY_TICKS;
     public static final int MAX_DAYS = Integer.MAX_VALUE / DAY_TICKS;
 

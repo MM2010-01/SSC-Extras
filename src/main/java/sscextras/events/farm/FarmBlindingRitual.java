@@ -99,11 +99,10 @@ public final class FarmBlindingRitual extends AbstractRitual<FarmBlindingRitual>
         var candidates = FarmConversions.residents(world, data.farm);
         candidates.sort(Comparator.comparingDouble(v -> v.squaredDistanceTo(player)));
         for (var candidate : candidates) {
-            var held = candidate.getMainHandStack();
-            if (!held.isEmpty() && !(held.hasNbt() && held.getNbt().getBoolean("GuardianProp"))) continue;
+            if (!VillagerWork.canCarryProp(candidate)) continue;
             if (reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(), List.of(player.getUuid(), candidate.getUuid()))) {
                 farmer = candidate; data.caretaker = farmer.getUuid();
-                farmer.addCommandTag("ssc_extras_guardian_worker"); farmer.wakeUp(); return true;
+                VillagerWork.markWorker(farmer); farmer.wakeUp(); return true;
             }
         }
         return false;

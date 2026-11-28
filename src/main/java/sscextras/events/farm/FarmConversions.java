@@ -151,7 +151,28 @@ public final class FarmConversions {
         }
         state.admissions.put(player.getUuid(), data); state.markDirty();
     }
+    static boolean powerTheft(ServerPlayerEntity player, FarmSite farm, BlockPos dock) {
+        var state = FarmConversionState.get(player.getServer());
+        if (state.admissions.containsKey(player.getUuid()) || FarmDiscipline.belongsElsewhere(player, farm)) return false;
+        var data = new FarmConversionState.Admission();
+        data.world = player.getWorld().getRegistryKey();
+        data.farm = farm;
+        data.housing = FarmConversionState.Housing.POWER_THEFT;
+        data.trainingStep = 0;
+        var available = FarmStalls.available(player, farm);
+        data.intakePedestal = available.contains(dock) ? dock : available.stream().findFirst().orElse(null);
+        state.admissions.put(player.getUuid(), data);
+        state.markDirty();
+        return true;
+    }
     public static boolean deliveredToPedestal(ServerPlayerEntity player,FarmSite farm,BlockPos pedestal) {
+        var pending = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        if (pending != null && pending.housing == FarmConversionState.Housing.POWER_THEFT
+                && pending.farm.equals(farm) && pending.world.equals(player.getWorld().getRegistryKey())) {
+            pending.intakePedestal = pedestal;
+            FarmConversionState.get(player.getServer()).markDirty();
+            return true; // The farmer fits this worker after the Guardian releases its hold.
+        }
         if (sscextras.entities.golem.DrakeGolem.is(player) && !FarmDiscipline.registeredAt(player, farm))
             return FarmVolunteers.houseGolem(player, farm, pedestal, player.getInventory()::offerOrDrop);
         if (!FarmDiscipline.escaped(player) && FarmDiscipline.belongsElsewhere(player, farm)) return false;
@@ -259,7 +280,8 @@ public final class FarmConversions {
             boolean invalid = !player.isAlive() || player.isCreative() || !player.getWorld().getRegistryKey().equals(data.world)
                     || data.ritual == null && (player.isSpectator() && !data.switchingCore() || !data.farm.pursuitRange(player.getPos()))
                     || data.ritual == null && data.permanentDrake && sscextras.entities.drakes.EarthenDrake.stage(player) < 0
-                    || data.intakePedestal != null && !data.collecting && !data.farm.contains(player.getBlockPos())
+                    || data.intakePedestal != null && !data.collecting && data.housing != FarmConversionState.Housing.POWER_THEFT
+                        && !data.farm.contains(player.getBlockPos())
                     || data.blinding && (player.isSpectator() || !sscextras.entities.golem.DrakeGolem.is(player)
                         || !(data.service ? data.farm.contains(player.getBlockPos()) : detained(player, data.farm)) || farmCollar == null
                         || !data.world.equals(farmCollar.world()) || !data.farm.equals(farmCollar.farm()));
@@ -270,7 +292,7 @@ public final class FarmConversions {
                 iterator.remove(); state.markDirty(); continue;
             }
             if (data.run != null && data.run.status() == NpcEvent.Status.FINISHED) data.run = null;
-            if (data.ritual == null && !data.collecting && FarmDiscipline.trainingEscape(player, data)) continue;
+            if (data.ritual == null && data.housing == FarmConversionState.Housing.NONE && !data.collecting && FarmDiscipline.trainingEscape(player, data)) continue;
             if (data.ritual != null && data.ritual.finished()) {
                 if (data.run != null) data.run.finish();
                 if (data.activated && (server.getTicks() % 100 != 0 || !FarmStalls.assign(player, data.farm))) continue;

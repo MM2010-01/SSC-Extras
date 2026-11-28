@@ -19,19 +19,20 @@ public abstract class GuardianTeleportMixin {
     }
     @Inject(method = "teleport(Lnet/minecraft/server/world/ServerWorld;DDDFF)V", at = @At("HEAD"), cancellable = true)
     private void sscExtras$cuffsTeleport(ServerWorld world, double x, double y, double z, float yaw, float pitch, CallbackInfo ci) {
-        if (GuardianEquipment.outside((ServerPlayerEntity)(Object)this, world.getRegistryKey(), new Vec3d(x, y, z))) ci.cancel();
+        if (GuardianEquipment.blocksMovement((ServerPlayerEntity)(Object)this, world.getRegistryKey(), new Vec3d(x, y, z))) ci.cancel();
     }
     @Inject(method = "teleport(Lnet/minecraft/server/world/ServerWorld;DDDLjava/util/Set;FF)Z", at = @At("HEAD"), cancellable = true)
     private void sscExtras$cuffsCommandTeleport(ServerWorld world, double x, double y, double z,
             java.util.Set<net.minecraft.network.packet.s2c.play.PositionFlag> flags, float yaw, float pitch, CallbackInfoReturnable<Boolean> cir) {
-        if (GuardianEquipment.outside((ServerPlayerEntity)(Object)this, world.getRegistryKey(), new Vec3d(x, y, z))) cir.setReturnValue(false);
+        if (GuardianEquipment.blocksMovement((ServerPlayerEntity)(Object)this, world.getRegistryKey(), new Vec3d(x, y, z))) cir.setReturnValue(false);
     }
     @Inject(method = "moveToWorld", at = @At("HEAD"), cancellable = true)
     private void sscExtras$cuffsPortal(ServerWorld world, CallbackInfoReturnable<Entity> cir) {
         var player = (ServerPlayerEntity)(Object)this;
-        if (GuardianEquipment.outside(player, world.getRegistryKey(), player.getPos())) {
+        if (GuardianEquipment.blocksMovement(player, world.getRegistryKey(), player.getPos())) {
             var state = sscextras.entities.guardian.RuneboundGuardian.state(player);
-            if (state.cuffPortalHintAge == Integer.MIN_VALUE || player.age - state.cuffPortalHintAge >= 100) {
+            if (sscextras.items.farm.FarmEquipment.cuffs(player) == null
+                    && (state.cuffPortalHintAge == Integer.MIN_VALUE || player.age - state.cuffPortalHintAge >= 100)) {
                 state.cuffPortalHintAge = player.age;
                 player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.guardian.cuffs_dimension"), true);
             }

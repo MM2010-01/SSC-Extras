@@ -42,7 +42,7 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
             if (farmer == null) return;
         }
         resume();
-        farmer.addCommandTag("ssc_extras_guardian_worker"); farmer.wakeUp();
+        VillagerWork.markWorker(farmer); farmer.wakeUp();
         int drakeStage = EarthenDrake.stage(player);
         if (drakeStage < 0) {
             if (meal.offerClawthorn(player, farmer, admission)) return;

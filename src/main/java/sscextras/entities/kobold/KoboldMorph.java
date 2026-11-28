@@ -38,7 +38,7 @@ public final class KoboldMorph {
         return active(form) || original(form);
     }
     public static boolean original(IForm form) {
-        return GROUP != null && (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE);
+        return GROUP != null && SscForms.isOriginal(form);
     }
     public static int units(BodyMorphState state, Identifier site) {
         return KoboldParts.units(state.entry(site), state.koboldInherited());

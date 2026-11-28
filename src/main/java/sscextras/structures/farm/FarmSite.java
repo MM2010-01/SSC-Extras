@@ -53,6 +53,11 @@ public record FarmSite(BlockPos origin) {
     }
     public Box area() { return Box.from(bounds()); }
     public boolean contains(BlockPos pos) { return bounds().contains(pos); }
+    /** The service strip north of the shared rear wall of the stable and pen, in all authored layouts. */
+    public boolean behindStalls(int x, int z) {
+        int localX = x - origin.getX(), localZ = z - origin.getZ();
+        return localX >= 40 && localX <= 108 && localZ >= 0 && localZ < 18;
+    }
     public boolean pursuitRange(Vec3d pos) { return area().expand(32).contains(pos); }
     public boolean insideFarmhouse(Vec3d position) {
         for (var room : DrakeFarmLayout.FARMHOUSE_INTERIORS) if (room.offset(origin).contains(position)) return true;

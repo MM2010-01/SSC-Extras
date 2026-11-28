@@ -1,5 +1,6 @@
 package sscextras.entities.player.bodymorph;
 
+import sscextras.entities.player.SscForms;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -64,7 +65,7 @@ public final class MoldedDrake {
                     BodyMorphState.MAX_PROGRESS);
             QuadrupedalTrainer.setProgress(serverPlayer, QuadrupedalTrainer.HANDS | QuadrupedalTrainer.FEET,
                     BodyMorphState.MAX_PROGRESS, true);
-        } else if (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE) {
+        } else if (SscForms.isOriginal(form)) {
             // Clear anatomy first so gait synchronization cannot restore the completed stage.
             BodyMorphs.cure(serverPlayer);
             QuadrupedalTrainer.cure(serverPlayer);
@@ -74,7 +75,7 @@ public final class MoldedDrake {
     public static void finish(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity serverPlayer) || serverPlayer.networkHandler == null) return;
         var form = FormUtils.getPlayerForm(player);
-        if (form != RegPlayerForms.ORIGINAL_SHIFTER && form != RegPlayerForms.ORIGINAL_BEFORE_ENABLE && !active(player)) return;
+        if (!SscForms.isOriginal(form) && !active(player)) return;
         int minimum = minimumProgress(player);
         IForm next = minimum == BodyMorphState.MAX_PROGRESS ? FORM : minimum > 0 ? MORPH
                 : active(player) ? RegPlayerForms.ORIGINAL_SHIFTER : form;

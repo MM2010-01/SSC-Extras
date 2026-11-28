@@ -1,5 +1,6 @@
 package sscextras.entities.guardian;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import net.minecraft.advancement.criterion.Criteria;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.mob.HostileEntity;
@@ -71,7 +72,7 @@ public final class GuardianSleep {
         var state = RuneboundGuardian.state(player);
         var drake = DrakeGolemBody.get(player);
         if (drake == null || !drake.resting()) state.drakeSleepDay = Long.MIN_VALUE;
-        long day = Math.floorDiv(player.getWorld().getTimeOfDay(), 24000);
+        long day = Math.floorDiv(player.getWorld().getTimeOfDay(), TICKS_PER_IN_GAME_DAY);
         if (drake != null && drake.resting() && !player.isSleeping() && player.isAlive() && !player.isSpectator()
                 && !player.hasVehicle() && !player.hasPassengers() && player.getWorld().getDimension().natural()
                 && !player.getWorld().isDay() && player.isOnGround() && state.drakeSleepDay != day) {
@@ -91,7 +92,7 @@ public final class GuardianSleep {
     }
     public static long skipTarget(ServerWorld world, long vanillaTarget) {
         if (world.isDay() && world.getPlayers().stream().anyMatch(GuardianSleep::daytime))
-            return Math.floorDiv(world.getTimeOfDay(), 24000) * 24000 + 13000;
+            return Math.floorDiv(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY) * TICKS_PER_IN_GAME_DAY + 13000;
         return vanillaTarget;
     }
     public static boolean canSkipDay(PlayerEntity player) {
@@ -103,7 +104,7 @@ public final class GuardianSleep {
     }
     public static boolean nextDay(ServerPlayerEntity player, long expectedDay) {
         var world = player.getServerWorld();
-        long day = Math.floorDiv(world.getTimeOfDay(), 24000);
+        long day = Math.floorDiv(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY);
         if (day != expectedDay || !canSkipDay(player) || player.isDisconnected()
                 || player.getServer().getCurrentPlayerCount() != 1 || !player.getServer().getPlayerManager().getPlayerList().contains(player)
                 || sscextras.events.farm.FarmCommands.ritualActive(player)) return false;
@@ -111,7 +112,7 @@ public final class GuardianSleep {
         if (form == null || !form.canRechargeHere(player)) return false;
         if (sscextras.events.farm.FarmLabor.accountEligible(player))
             sscextras.events.farm.FarmLabor.bill(player, sscextras.events.farm.FarmLabor.account(player));
-        long morning = (day + 1) * 24000;
+        long morning = (day + 1) * TICKS_PER_IN_GAME_DAY;
         skipped(world, morning);
         world.setTimeOfDay(morning);
         if (world.isRaining() && world.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_WEATHER_CYCLE))

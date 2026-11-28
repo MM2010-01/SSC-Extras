@@ -1,10 +1,10 @@
 package sscextras.events.farm;
 
+import sscextras.entities.player.SscForms;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.BlockPos;
-import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.blocks.pedestal.CursedPedestalBlockEntity;
 import sscextras.blocks.pedestal.DrakePedestal;
@@ -39,7 +39,7 @@ public final class FarmVolunteers {
         OTHER, ORIGINAL, GROWING_DRAKE, PERMANENT_DRAKE, MISSING_MOLDS, FITTED_MORPH, COMPLETE_MORPH, GOLEM, ENROLLED, GUARDIAN;
 
         public boolean canVolunteer() {
-            return this != OTHER && this != GOLEM && this != ENROLLED;
+            return this != OTHER && this != ENROLLED;
         }
     }
     public enum Faction { VISITOR, VILLAGE, ILLAGER }
@@ -47,7 +47,8 @@ public final class FarmVolunteers {
 
     public static Visitor visitor(ServerPlayerEntity player) {
         if (FarmConversionState.get(player.getServer()).admissions.containsKey(player.getUuid())
-                || FarmEquipment.collar(player) != null) return Visitor.ENROLLED;
+                || FarmEquipment.collar(player) != null
+                || DrakeGolem.is(player) && FarmStalls.claim(player) != null) return Visitor.ENROLLED;
         if (DrakeGolem.is(player)) return Visitor.GOLEM;
         if (RuneboundGuardian.stage(player) == 3 && GuardianCores.canExtract(player)) return Visitor.GUARDIAN;
         if (MoldedDrake.complete(player)) return Visitor.COMPLETE_MORPH;
@@ -56,7 +57,7 @@ public final class FarmVolunteers {
         int stage = EarthenDrake.stage(player);
         if (stage >= 0) return stage == 3 ? Visitor.PERMANENT_DRAKE : Visitor.GROWING_DRAKE;
         var form = FormUtils.getPlayerForm(player);
-        return form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE || form == RegPlayerForms.ORIGINAL_SHIFTER
+        return SscForms.isOriginal(form)
                 ? Visitor.ORIGINAL : Visitor.OTHER;
     }
     public static Faction faction(ServerPlayerEntity player) {
@@ -139,7 +140,7 @@ public final class FarmVolunteers {
         if (offered == Visitor.GOLEM) {
             var places = FarmStalls.available(player, farm);
             if (places.isEmpty() || !GuardianEquipment.hasSlots(player)) return false;
-            data.housingGolem = true;
+            data.housing = wandering ? FarmConversionState.Housing.STRAY : FarmConversionState.Housing.VOLUNTEER;
             data.intakePedestal = places.get(0);
         } else if (offered == Visitor.GUARDIAN) {
             if (!FarmStorage.canStoreBody(farmer)) return false;
@@ -172,7 +173,7 @@ public final class FarmVolunteers {
         state.markDirty();
         FarmProtection.clearAlert(player, farm);
         player.closeHandledScreen();
-        if (data.housingGolem && !outside && farmer.squaredDistanceTo(player) <= 4) {
+        if (data.housing == FarmConversionState.Housing.STRAY && !outside && farmer.squaredDistanceTo(player) <= 4) {
             fitting.tick();
             if (fitting.admissionEnded()) state.admissions.remove(player.getUuid());
         }

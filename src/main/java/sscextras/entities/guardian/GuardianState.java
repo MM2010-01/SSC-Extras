@@ -49,6 +49,7 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
     public Vec3d previousPosition;
     public Vec3d cuffPosition;
     public int cuffPortalHintAge = Integer.MIN_VALUE;
+    public long lastFarmBoundaryHint = Integer.MIN_VALUE;
     public int soulboundStage = -2;
     public GuardianProtectBrain brain;
     public GuardianEscort escort;

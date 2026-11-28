@@ -1,5 +1,7 @@
 package sscextras.events.guardian;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
+import sscextras.events.VillagerWork;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -150,7 +152,7 @@ public final class GuardianVillages {
                 updateService(player, claim);
                 if (claim.readyDay >= 0 && claim.serviceTicks >= SscExtrasConfig.guardianAwakeningService().ticks()
                         && claim.eligible && player.getWorld().isDay()
-                        && Math.floorDiv(player.getWorld().getTimeOfDay(), 24000) >= claim.readyDay)
+                        && Math.floorDiv(player.getWorld().getTimeOfDay(), TICKS_PER_IN_GAME_DAY) >= claim.readyDay)
                     GuardianRitual.start(player, claim);
                 GuardianWorldState.get(player.getServer()).markDirty();
             }
@@ -208,11 +210,11 @@ public final class GuardianVillages {
             long reachedAt = previous >= service.threshold(hint * 10) ? now
                     : now - Math.max(0, elapsed - (service.threshold(hint * 10) - previous));
             village.serviceHint = hint;
-            village.serviceHintDay = Math.floorDiv(reachedAt, 24000);
+            village.serviceHintDay = Math.floorDiv(reachedAt, TICKS_PER_IN_GAME_DAY);
         }
         if (village.serviceTicks >= service.ticks() && village.readyDay < 0) {
             long completedAt = needed == 0 ? now : now - Math.max(0, elapsed - needed);
-            village.readyDay = Math.floorDiv(completedAt, 24000) + 1;
+            village.readyDay = Math.floorDiv(completedAt, TICKS_PER_IN_GAME_DAY) + 1;
         }
     }
     public static void stopRepair(ServerPlayerEntity player) {
@@ -228,7 +230,7 @@ public final class GuardianVillages {
     }
     public static void register() {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity,world)->{
-            if(entity instanceof VillagerEntity villager && villager.getCommandTags().contains("ssc_extras_guardian_worker"))
+            if(entity instanceof VillagerEntity villager && VillagerWork.isWorker(villager))
                 GuardianRitual.releaseWorker(villager);
         });
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {

@@ -36,8 +36,9 @@ public final class ClawDeformation implements BodyMorphDeformation {
     private static void vanilla(ModelPart root, AbstractClientPlayerEntity player, int index, Map<Identifier, BodyAnatomy.View> anatomy,
             MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         if (covered(player, index)) return;
-        for (int digit = 0; digit < 3; digit++) {
-            var view = anatomy.get(BodyParts.claw(BodyParts.PAWS.get(index), digit));
+        var sites = Claws.growthSites(BodyParts.PAWS.get(index));
+        for (int digit = 0; digit < sites.size(); digit++) {
+            var view = anatomy.get(sites.get(digit));
             if (!added(view)) continue;
             matrices.push(); root.rotate(matrices);
             attach(root, player, index, digit, matrices);
@@ -65,8 +66,9 @@ public final class ClawDeformation implements BodyMorphDeformation {
         if (anatomy.isEmpty() || covered(player, index) || NativeBodySurfaces.ownsLimb(player, BodyParts.PAWS.get(index))) return lowest;
         var matrices = new MatrixStack(); root.rotate(matrices);
         var point = new org.joml.Vector3f();
-        for (int digit = 0; digit < 3; digit++) {
-            var view = anatomy.get(BodyParts.claw(BodyParts.PAWS.get(index), digit));
+        var sites = Claws.growthSites(BodyParts.PAWS.get(index));
+        for (int digit = 0; digit < sites.size(); digit++) {
+            var view = anatomy.get(sites.get(digit));
             if (!added(view)) continue;
             claw();
             matrices.push(); attach(root, player, index, digit, matrices);
@@ -79,7 +81,7 @@ public final class ClawDeformation implements BodyMorphDeformation {
         }
         return lowest;
     }
-    public static boolean added(BodyAnatomy.View view) { return view != null && view.present() && !view.inherited() && view.shape().equals(Claws.SHAPE); }
+    public static boolean added(BodyAnatomy.View view) { return Claws.added(view); }
     private static boolean covered(PlayerEntity player, int index) {
         if (index < 2) return false;
         var boots = player.getEquippedStack(EquipmentSlot.FEET);

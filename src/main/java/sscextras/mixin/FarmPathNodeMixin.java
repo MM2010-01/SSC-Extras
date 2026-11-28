@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Retain native paths beside thin panels, but reject edges through their actual collision. */
+/** Use the farm's public aisles and respect the actual collision of thin panels. */
 @Mixin(LandPathNodeMaker.class)
 public abstract class FarmPathNodeMixin extends PathNodeMaker {
     @Shadow protected abstract double getFeetY(BlockPos pos);
@@ -30,7 +30,7 @@ public abstract class FarmPathNodeMixin extends PathNodeMaker {
     }
 
     private boolean sscExtras$panelClear(PathNode from, PathNode next) {
-        if (!(entity instanceof VillagerEntity) || !entity.getCommandTags().contains("ssc_extras_farm_farmer")) return true;
+        if (!(entity instanceof VillagerEntity farmer) || !entity.getCommandTags().contains("ssc_extras_farm_farmer")) return true;
         // The native nodes already determine valid steps and openable doors. Only the
         // vertical trapdoor shapes need this edge check; blocking their entire cell
         // also blocks the farmhouse's usable upstairs corridor alongside the panels.
@@ -45,6 +45,9 @@ public abstract class FarmPathNodeMixin extends PathNodeMaker {
             for (var shape : state.getCollisionShape(cachedWorld,pos).getBoundingBoxes())
                 if (shape.offset(pos).intersects(swept)) return false;
         }
+        var farm = sscextras.events.farm.FarmStorage.data(farmer).farm;
+        if (farm != null && next.penalty >= 0 && farm.behindStalls(next.x, next.z))
+            next.penalty = Math.max(next.penalty, 8);
         return true;
     }
 }

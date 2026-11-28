@@ -35,6 +35,9 @@ public final class FarmEquipment {
         return null;
     }
     public static Binding collar(PlayerEntity player) { return binding(GuardianEquipment.equipped(player, "necklace")); }
+    public static boolean fitted(PlayerEntity player, Binding farm) {
+        return GuardianEquipment.LOCATIONS.stream().allMatch(slot -> farm.equals(binding(GuardianEquipment.equipped(player, slot))));
+    }
     public static boolean command(PlayerEntity player) {
         return command(GuardianEquipment.equipped(player, "necklace"));
     }
@@ -116,6 +119,13 @@ public final class FarmEquipment {
         }
         player.stopRiding(); player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
         player.teleport(world, destination.x, destination.y, destination.z, player.getYaw(), player.getPitch());
+        boundaryHint(player);
+    }
+    public static void boundaryHint(ServerPlayerEntity player) {
+        var state = RuneboundGuardian.state(player);
+        long now = player.age;
+        if (now >= state.lastFarmBoundaryHint && now - state.lastFarmBoundaryHint < 20) return;
+        state.lastFarmBoundaryHint = now;
         Announce.status(player, FarmText.text(player, "boundary"));
     }
 }

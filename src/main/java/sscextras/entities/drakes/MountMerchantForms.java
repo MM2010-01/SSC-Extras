@@ -1,5 +1,6 @@
 package sscextras.entities.drakes;
 
+import sscextras.entities.player.SscForms;
 import net.minecraft.entity.player.PlayerEntity;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.PlayerFormBodyType;
@@ -25,7 +26,7 @@ public final class MountMerchantForms {
     }
     public static boolean convertible(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
-        return DrakeMounts.drake(player) || form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE;
+        return DrakeMounts.drake(player) || SscForms.isOriginal(form);
     }
     public static int dialogue(PlayerEntity player) {
         if (villageFaction(player)) return VILLAGE_DIALOGUE;

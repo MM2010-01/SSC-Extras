@@ -53,6 +53,9 @@ public final class FarmStores {
     }
     /** Retain actual planting stock, transfer the remainder once, and credit only recorded mechanical output. */
     public static FarmProduce collect(VillagerEntity farmer, CartEntity cart, FarmLaborData work) {
+        return collect(farmer, cart, work, false);
+    }
+    static FarmProduce collect(VillagerEntity farmer, CartEntity cart, FarmLaborData work, boolean manual) {
         if (farmer.squaredDistanceTo(cart) > 36 || !FarmFields.stable(work.binding.farm(), cart.getPos())) return FarmProduce.EMPTY;
         var kept = new HashMap<Item, Integer>(); var credited = FarmProduce.EMPTY;
         int wheatReserve = work.starterSeedsGiven ? FarmFields.field((ServerWorld)cart.getWorld(), work.binding.farm(), 0).plantingSpaces() : SEED_RESERVE;
@@ -62,13 +65,14 @@ public final class FarmStores {
             int limit = stack.isOf(Items.WHEAT_SEEDS) ? wheatReserve : SEED_RESERVE;
             int reserve = SEEDS.contains(stack.getItem()) ? Math.min(stack.getCount(), Math.max(0, limit - kept.getOrDefault(stack.getItem(), 0))) : 0;
             kept.merge(stack.getItem(), reserve, Integer::sum);
-            var moved = cart.removeStack(slot, stack.getCount() - reserve); if (moved.isEmpty()) continue;
+            int take = stack.getCount() - reserve;
+            // Manual workers can sell their other produce directly in the shop.
+            if (manual && FarmProduce.units(stack.getItem()) > 0)
+                take = Math.min(take, work.harvest.getOrDefault(Registries.ITEM.getId(stack.getItem()), 0));
+            if (take == 0) continue;
+            var moved = cart.removeStack(slot, take);
             FarmStorage.data(farmer).harvest.add(moved);
-            var id = Registries.ITEM.getId(moved.getItem()); int earned = Math.min(work.harvest.getOrDefault(id, 0), moved.getCount());
-            if (earned > 0) {
-                credited = credited.add(moved.getItem(), earned);
-                work.harvest.computeIfPresent(id, (item, count) -> count <= earned ? null : count - earned);
-            }
+            credited = credited.add(moved.getItem(), work.takeHarvest(moved));
         }
         depositHarvest(farmer, work.binding.farm());
         cart.markDirty(); farmer.swingHand(Hand.MAIN_HAND); return credited;

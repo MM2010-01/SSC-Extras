@@ -1,5 +1,6 @@
 package sscextras.events.farm;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import java.util.*;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.entity.LivingEntity;
@@ -28,12 +29,30 @@ import sscextras.structures.farm.FarmStalls;
 public final class FarmLabor {
     public static final Identifier CONTROL = FarmCommands.CONTROL;
     private FarmLabor() { }
-    public static long day(ServerWorld world) { return Math.floorDiv(world.getTimeOfDay(), 24000); }
+    public static long day(ServerWorld world) { return Math.floorDiv(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY); }
     public static boolean workTime(net.minecraft.world.World world) {
-        long clock = Math.floorMod(world.getTimeOfDay(), 24000); return clock >= 1000 && clock < 11000;
+        long clock = Math.floorMod(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY); return clock >= 1000 && clock < 11000;
     }
     public static FarmLaborData account(LivingEntity worker) {
         return worker.getWorld() instanceof ServerWorld world ? FarmConversionState.get(world.getServer()).labor.get(worker.getUuid()) : null;
+    }
+    static java.util.stream.Stream<UUID> otherCartAssignments(LivingEntity worker) {
+        return FarmConversionState.get(worker.getServer()).labor.entrySet().stream()
+                .filter(entry -> !worker.getUuid().equals(entry.getKey()))
+                .map(entry -> entry.getValue().cart).filter(Objects::nonNull);
+    }
+    /** A returning worker's saved bay identifies their account even if a restraint was lost. */
+    static void meetFarmer(ServerPlayerEntity player, VillagerEntity farmer) {
+        if (!DrakeGolem.is(player) || player.isCreative() || player.isSpectator() || RuneboundGuardian.state(player).detached
+                || FarmConversionState.get(player.getServer()).admissions.containsKey(player.getUuid())) return;
+        var existing = account(player);
+        if (existing != null && existing.freedomPaid) return;
+        var claim = FarmStalls.claim(player);
+        var binding = new FarmEquipment.Binding(player.getWorld().getRegistryKey(), FarmStorage.data(farmer).farm);
+        if (claim == null || !claim.world().equals(binding.world()) || !claim.farm().equals(binding.farm())) return;
+        if (!FarmEquipment.fitted(player, binding))
+            FarmEquipment.fit(player, binding.farm(), FarmStorage.data(farmer)::take);
+        enroll(player, binding, claim.stall());
     }
     private static FarmLaborData enroll(LivingEntity worker, FarmEquipment.Binding binding, int stall) {
         var state = FarmConversionState.get(worker.getServer()); var data = state.labor.get(worker.getUuid());
@@ -84,7 +103,7 @@ public final class FarmLabor {
         var world = (ServerWorld)worker.getWorld(); var state = FarmConversionState.get(world.getServer());
         if (!worker.isAlive() || worker.isRemoved() || worker.hasVehicle()) { interrupt(worker); return; }
         if (worker.age % 200 == 0) FarmStores.provision(world, data.binding.farm());
-        if (Math.floorMod(world.getTimeOfDay(), 24000) >= 12000) bill(worker, data);
+        if (Math.floorMod(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY) >= 12000) bill(worker, data);
         if (worker instanceof ServerPlayerEntity player) {
             if (data.commandRequested && (FarmEquipment.command(player) || FarmCommands.request(player))) {
                 data.commandRequested = false; dirty(player);
@@ -183,8 +202,7 @@ public final class FarmLabor {
         var field = FarmFields.at((ServerWorld)cart.getWorld(), data.binding.farm(), crop); if (field == null) return;
         if (!cart.getUuid().equals(data.cart)) {
             if (!(worker instanceof ServerPlayerEntity player) || !accountEligible(player) || autonomous(player)
-                    || !data.harvest.isEmpty() || FarmConversionState.get(player.getServer()).labor.values().stream()
-                            .anyMatch(other -> cart.getUuid().equals(other.cart))) return;
+                    || !data.harvest.isEmpty() || otherCartAssignments(player).anyMatch(cart.getUuid()::equals)) return;
             interrupt(player);
             data.cart = cart.getUuid(); data.phase = FarmLaborData.Phase.WORK; data.nextAttempt = 0;
             cart.addCommandTag(FarmStores.cartTag(data.binding.farm()));
@@ -201,7 +219,7 @@ public final class FarmLabor {
     }
     static void collectCart(LivingEntity worker, VillagerEntity farmer, CartEntity cart, FarmLaborData data) {
         boolean manual = !autonomous(worker);
-        settle(worker, data, FarmStores.collect(farmer, cart, data), manual);
+        settle(worker, data, FarmStores.collect(farmer, cart, data, manual), manual);
         if (!manual) claimWages(worker, data);
     }
     static void handInAtBay(ServerPlayerEntity player, VillagerEntity farmer) {
@@ -306,8 +324,11 @@ public final class FarmLabor {
     }
     public static boolean accountEligible(ServerPlayerEntity player) {
         var data = account(player);
-        return data != null && DrakeGolem.is(player) && player.isAlive() && !player.isSpectator() && !player.isCreative() && !FarmDiscipline.escaped(player)
-                && data.binding.equals(FarmEquipment.collar(player)) && data.binding.world().equals(player.getWorld().getRegistryKey());
+        var claim = FarmStalls.claim(player);
+        return data != null && DrakeGolem.is(player) && player.isAlive() && !player.isSpectator() && !player.isCreative()
+                && !FarmDiscipline.escaped(player) && data.binding.world().equals(player.getWorld().getRegistryKey())
+                && (data.binding.equals(FarmEquipment.collar(player))
+                    || claim != null && claim.farm().equals(data.binding.farm()) && claim.world().equals(data.binding.world()));
     }
     private static boolean requested(ServerPlayerEntity player, FarmLaborData data, String choice) {
         return choice.equals("command") && (FarmEquipment.command(player) || data.commandRequested

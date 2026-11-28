@@ -16,12 +16,14 @@ import sscextras.structures.farm.FarmStalls;
 public final class FarmResidentPatrol {
     private Vec3d destination;
     private long reconsider;
+    private Vec3d dayStop;
+    private long dayStopUntil;
 
     public boolean tick(VillagerEntity farmer, FarmSite farm) {
         if (farm == null || !(farmer.getWorld() instanceof ServerWorld world)) return false;
         var jobs = DrakeOutpostOwnership.get(world.getServer()).assignments();
-        if (jobs.owner(farmer.getUuid()) != null || farmer.getCommandTags().contains("ssc_extras_guardian_worker")) {
-            destination = null; reconsider = 0; // The assigned event now owns navigation and cleanup.
+        if (jobs.owner(farmer.getUuid()) != null || VillagerWork.isWorker(farmer)) {
+            destination = null; dayStop = null; reconsider = 0; // The assigned event now owns navigation and cleanup.
             return false;
         }
         if (farmer.getCustomer() != null || farmer.isBaby() || !farmer.isAlive() || farmer.isAiDisabled()
@@ -40,7 +42,7 @@ public final class FarmResidentPatrol {
         return true;
     }
 
-    private static Vec3d choose(VillagerEntity farmer, ServerWorld world, FarmSite farm) {
+    private Vec3d choose(VillagerEntity farmer, ServerWorld world, FarmSite farm) {
         var random = farmer.getRandom();
         var assignments = DrakeOutpostOwnership.get(world.getServer()).assignments();
         var workers = world.getPlayers(player -> {
@@ -59,7 +61,7 @@ public final class FarmResidentPatrol {
                 if (attendant == null) break;
                 if (attendant == farmer) {
                     var slab = world.getBlockState(home);
-                    var at = Vec3d.ofBottomCenter(home).add(random.nextBetween(-2, 2), 0, random.nextBetween(3, 5));
+                    var at = Vec3d.ofBottomCenter(home).add(0, 0, random.nextBetween(4, 10));
                     return VillagerWork.safeStation(farmer, at, box -> !DrakePedestal.isPedestal(slab)
                             || !DrakePedestal.clearance(home, slab).intersects(box));
                 }
@@ -75,15 +77,29 @@ public final class FarmResidentPatrol {
                     .map(pos -> pos.getPos()).orElseGet(() -> farm.at(DrakeFarmLayout.LEGACY_BEDS[FarmStorage.room(farmer)]));
             return farmer.squaredDistanceTo(Vec3d.ofCenter(bed)) < 16 ? null : Vec3d.ofBottomCenter(bed);
         }
-        // The lane across the stall entrances is used by the full width of returning carts.
-        // The barn aisle and its entrance keep idle residents beside the stalls and out of that lane.
-        return VillagerWork.safeStation(farmer, FarmFields.point(farm,
-                random.nextBetween(21, 27) + .5, random.nextBetween(14, 39) + .5));
+        if (dayStop == null || farmer.squaredDistanceTo(dayStop) < 2.25 || world.getTime() >= dayStopUntil) {
+            var target = switch (random.nextInt(3)) {
+                case 0 -> FarmFields.point(farm, random.nextBetween(21, 27) + .5, random.nextBetween(15, 38) + .5);
+                case 1 -> {
+                    var home = FarmStalls.home(world, farm, random.nextInt(DrakeFarmLayout.WORKER_HOMES.length));
+                    // The south-facing bay and its apron end before the cart lane.
+                    yield Vec3d.ofBottomCenter(home.south(random.nextBetween(5, 17)));
+                }
+                default -> {
+                    var field = FarmFields.field(world, farm, random.nextInt(FarmPlots.unlocked(world, farm)));
+                    yield FarmFields.point(farm, field.accessLane(), random.nextBetween(field.z0(), field.z1()) + .5);
+                }
+            };
+            dayStop = VillagerWork.safeStation(farmer, target);
+            dayStopUntil = world.getTime() + 1200;
+        }
+        return dayStop;
     }
 
     private void stop(VillagerEntity farmer) {
         if (destination != null) VillagerWork.stopWalking(farmer);
         destination = null;
+        dayStop = null;
     }
     static VillagerEntity attendant(java.util.List<VillagerEntity> available, int stall, Vec3d position) {
         return available.stream().min(Comparator.comparing((VillagerEntity farmer) -> stall >= 0 && FarmStorage.data(farmer).room != stall)

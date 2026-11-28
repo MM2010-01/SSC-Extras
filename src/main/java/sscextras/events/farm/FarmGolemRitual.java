@@ -120,7 +120,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 }
             }
             if (actor == null) return false;
-            actor.addCommandTag("ssc_extras_guardian_worker"); actor.wakeUp(); workers.add(actor);
+            VillagerWork.markWorker(actor); actor.wakeUp(); workers.add(actor);
         }
         return true;
     }

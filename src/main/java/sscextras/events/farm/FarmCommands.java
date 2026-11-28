@@ -134,7 +134,7 @@ public final class FarmCommands {
                 candidates.sort(Comparator.comparingDouble(player::squaredDistanceTo));
                 for(var candidate:candidates)
                     if(VillagerWork.canCarryProp(candidate)&&reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),List.of(player.getUuid(),candidate.getUuid()))){
-                        farmer=candidate; farmer.wakeUp(); farmer.addCommandTag("ssc_extras_guardian_worker"); break;
+                        farmer=candidate; farmer.wakeUp(); VillagerWork.markWorker(farmer); break;
                     }
                 if(farmer==null)return;
             }

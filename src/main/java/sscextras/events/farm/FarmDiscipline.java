@@ -56,7 +56,7 @@ public final class FarmDiscipline {
         if (!player.isAlive() || player.isCreative() || player.isSpectator() || player.isDisconnected()) return;
         var state = FarmConversionState.get(player.getServer());
         var data = state.admissions.get(player.getUuid());
-        if (data != null && (data.escaped || data.ritual != null || data.drakeModel != null || data.housingGolem || data.collecting)) return;
+        if (data != null && (data.escaped || data.ritual != null || data.drakeModel != null || data.housing != FarmConversionState.Housing.NONE || data.collecting)) return;
         var home = registration(player);
         if (home == null || lostBy != null && !lostBy.equals(home.farm())) return;
         boolean local = home.world().equals(player.getWorld().getRegistryKey());

@@ -1,5 +1,6 @@
 package sscextras.events.guardian;
 
+import sscextras.events.VillagerWork;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.Items;
 import net.minecraft.particle.ParticleTypes;
@@ -37,7 +38,7 @@ public final class GuardianRepairEvent extends AssignedNpcEvent {
                 var event = new GuardianRepairEvent(player, worker);
                 if (event.reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(), List.of(player.getUuid(), worker.getUuid()))) {
                     state.repair = event;
-                    worker.addCommandTag("ssc_extras_guardian_repair"); worker.addCommandTag("ssc_extras_guardian_worker");
+                    VillagerWork.markRepairWorker(worker);
                     GuardianRitual.prop(worker, Items.COBBLESTONE);
                 }
             }

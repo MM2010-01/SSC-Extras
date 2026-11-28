@@ -1,5 +1,6 @@
 package sscextras.events.guardian;
 
+import sscextras.events.VillagerWork;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
@@ -53,7 +54,7 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
         if (worker != null && worker != next) releaseWorker();
         if (!Objects.equals(core.rescuer, next.getUuid())) core.insertionTicks = 1;
         worker = next; core.rescuer = next.getUuid();
-        worker.addCommandTag("ssc_extras_guardian_worker");
+        VillagerWork.markWorker(worker);
         return true;
     }
     private void releaseWorker() {

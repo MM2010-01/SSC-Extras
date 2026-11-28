@@ -50,8 +50,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
     }
     public static FarmRoutine start(LivingEntity worker, VillagerEntity farmer, FarmLaborData data) {
         var run = new FarmRoutine(worker, farmer, data);
-        var held = farmer.getMainHandStack();
-        if (!held.isEmpty() && !(held.hasNbt() && held.getNbt().getBoolean("GuardianProp"))) return null;
+        if (!VillagerWork.canCarryProp(farmer)) return null;
         if (data.cart != null) {
             if (run.world.getEntity(data.cart) instanceof CartEntity found) run.cart = found;
             else if (!data.commandRequested && !data.blindingRequested) return null;
@@ -67,10 +66,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
                         available.put(candidate.getUuid(), candidate);
                 }
                 if (available.isEmpty()) return null;
-                var workerId = worker.getUuid();
-                for (var entry : FarmConversionState.get(run.world.getServer()).labor.entrySet()) {
-                    if (!workerId.equals(entry.getKey())) available.remove(entry.getValue().cart);
-                }
+                FarmLabor.otherCartAssignments(worker).forEach(available::remove);
                 var bay = FarmFields.cartPosition(run.world, data.binding.farm(), data.stall);
                 run.cart = available.values().stream()
                         .min(Comparator.comparingDouble(candidate -> candidate.squaredDistanceTo(bay))).orElse(null);
@@ -86,7 +82,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
         }
         if (!run.reserve(DrakeOutpostOwnership.get(run.world.getServer()).assignments(), participants)) return null;
         if (run.cart != null) { data.cart = run.cart.getUuid(); run.cart.addCommandTag(FarmStores.cartTag(data.binding.farm())); }
-        farmer.wakeUp(); farmer.addCommandTag("ssc_extras_guardian_worker"); run.resume(); FarmLabor.dirty(worker); return run;
+        farmer.wakeUp(); VillagerWork.markWorker(farmer); run.resume(); FarmLabor.dirty(worker); return run;
     }
     public void tick() {
         if (status() == Status.FINISHED) return;

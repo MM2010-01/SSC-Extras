@@ -1,5 +1,6 @@
 package sscextras.events.drakes;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -73,7 +74,7 @@ public final class DrakeConfiscation {
 
     static void tick(ServerPlayerEntity player, DrakeOutpostOwnership.Claim claim) {
         var state = claim.confiscation;
-        long day = Math.floorDiv(player.getWorld().getTimeOfDay(), 24000);
+        long day = Math.floorDiv(player.getWorld().getTimeOfDay(), TICKS_PER_IN_GAME_DAY);
         if (state.lastDay == Long.MIN_VALUE) { state.lastDay = day; dirty(player); return; }
         // One roll on a newly observed day; no catch-up queue or rerolls after time moves backward.
         if (day <= state.lastDay) return;
@@ -87,7 +88,7 @@ public final class DrakeConfiscation {
     static void goodService(DrakeOutpostOwnership.Claim claim, int before, int after) {
         var state = claim.confiscation;
         state.misbehaved |= claim.tryingToEscape;
-        int days = after / 24000 - before / 24000;
+        int days = after / TICKS_PER_IN_GAME_DAY - before / TICKS_PER_IN_GAME_DAY;
         if (days <= 0) return;
         if (!claim.tryingToEscape) state.adjust(-Math.max(0, days - (state.misbehaved ? 1 : 0)));
         state.misbehaved = claim.tryingToEscape;

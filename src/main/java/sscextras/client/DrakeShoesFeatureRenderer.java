@@ -1,5 +1,6 @@
 package sscextras.client;
 
+import sscextras.entities.player.SscForms;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -7,7 +8,6 @@ import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
-import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import sscextras.entities.player.bodymorph.MoldedDrake;
 import sscextras.items.drakes.DrakeEquipment;
 import sscextras.items.drakes.DrakeShoes;
@@ -20,7 +20,7 @@ public final class DrakeShoesFeatureRenderer extends FeatureRenderer<AbstractCli
     private static boolean original(net.minecraft.entity.player.PlayerEntity player) {
         if (player.isInvisible() || player.isSpectator()) return false;
         var form = net.onixary.shapeShifterCurseFabric.player_form.utils.PlayerFormComponent.COMPONENT.get(player).nowForm;
-        return form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE;
+        return SscForms.isOriginal(form);
     }
 
     static boolean supported(net.minecraft.entity.player.PlayerEntity player, boolean hand) {

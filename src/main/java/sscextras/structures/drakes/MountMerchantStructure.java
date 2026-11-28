@@ -16,7 +16,7 @@ public final class MountMerchantStructure extends Structure {
     public static final Codec<MountMerchantStructure> CODEC = createCodec(MountMerchantStructure::new);
     public MountMerchantStructure(Config config) { super(config); }
     public net.minecraft.structure.StructureStart commandStart(net.minecraft.server.world.ServerWorld world, BlockPos pos) {
-        var stable = DrakeCaptureGoal.findStable(world, pos, 384);
+        var stable = DrakeCaptureGoal.findStable(world, pos, MountMerchants.STABLE_RANGE);
         return new net.minecraft.structure.StructureStart(this, new ChunkPos(pos), 0,
                 new net.minecraft.structure.StructurePiecesList(java.util.List.of(new MountMerchantPiece(pos, stable))));
     }
@@ -35,9 +35,10 @@ public final class MountMerchantStructure extends Structure {
                         context.noiseConfig(), context.structureTemplateManager(), context.seed(), sourceChunk, 0, context.world(), source.getValidBiomes()::contains);
                 for (var piece : start.getChildren()) if (piece instanceof DrakeStablePiece stable) {
                     int x = context.chunkPos().getStartX() + 2, z = context.chunkPos().getStartZ() + 2;
-                    int y = height(context, x + 6, z + 5);
+                    var last = MountMerchantMaintenance.LAST_BLOCK;
+                    int y = height(context, x + last.getX() / 2, z + last.getZ() / 2);
                     if (y <= context.chunkGenerator().getSeaLevel()) return Optional.empty();
-                    for (int dx : new int[]{0, 12}) for (int dz : new int[]{0, 10})
+                    for (int dx : new int[]{0, last.getX()}) for (int dz : new int[]{0, last.getZ()})
                         if (Math.abs(height(context, x + dx, z + dz) - y) > 3) return Optional.empty();
                     var pos = new BlockPos(x, y, z);
                     return Optional.of(new StructurePosition(pos, collector -> collector.addPiece(new MountMerchantPiece(pos, stable))));

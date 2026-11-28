@@ -5,11 +5,16 @@ import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.IFormGroup;
 import net.onixary.shapeShifterCurseFabric.player_form.ISubForm;
 import net.onixary.shapeShifterCurseFabric.player_form.NormalForm;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 
 /** Native form queries at the boundary of Extras' existing zero-based stage contracts. */
 public final class SscForms {
     private SscForms() { }
+    /** The two native Original identities, before and after the curse is enabled. */
+    public static boolean isOriginal(IForm form) {
+        return form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE || form == RegPlayerForms.ORIGINAL_SHIFTER;
+    }
 
     /** Select an anatomy-driven identity while retaining SSC's transition hooks and form history. */
     public static void selectAnatomy(PlayerEntity player, IForm form) {

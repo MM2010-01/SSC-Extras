@@ -1,5 +1,6 @@
 package sscextras.events.drakes;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.entity.LivingEntity;
@@ -71,7 +72,7 @@ public final class DrakeCaptureGoal extends Goal {
     }
 
     public static boolean recallTime(net.minecraft.world.World world) {
-        return Math.floorMod(world.getTimeOfDay(), 24000) >= 12000;
+        return Math.floorMod(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY) >= 12000;
     }
 
     private boolean wants(PlayerEntity player) {

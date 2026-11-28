@@ -8,6 +8,7 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.world.ServerWorld;
+import sscextras.structures.drakes.MountMerchantMaintenance;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.GlobalPos;
@@ -55,8 +56,9 @@ public final class MountMarket extends PersistentState {
         var entries = vacancies.entrySet().iterator();
         while (entries.hasNext()) {
             var entry = entries.next(); var site = entry.getKey().getPos(); var vacancy = entry.getValue();
+            var far = MountMerchantMaintenance.farCorner(site);
             if (!entry.getKey().getDimension().equals(world.getRegistryKey()) || !world.shouldTick(site)
-                    || !world.shouldTick(site.add(12, 0, 10)) || !world.isRegionLoaded(site, site.add(12, 6, 10))) continue;
+                    || !world.shouldTick(far.withY(site.getY())) || !world.isRegionLoaded(site, far)) continue;
             if (!world.getEntitiesByClass(MountMerchantEntity.class, new net.minecraft.util.math.Box(site).expand(64),
                     merchant -> merchant.isAlive() && site.equals(merchant.site())).isEmpty()) {
                 entries.remove(); markDirty(); continue;

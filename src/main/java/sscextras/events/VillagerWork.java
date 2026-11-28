@@ -19,6 +19,9 @@ import java.util.*;
 public final class VillagerWork {
     public enum Recovery { NONE, NEARBY, DISTANT }
     private static final int STUCK_TICKS = 5 * 20;
+    private static final String WORKER_TAG = "ssc_extras_guardian_worker";
+    private static final String REPAIR_TAG = "ssc_extras_guardian_repair";
+    private static final String PROP_KEY = "GuardianProp";
     private static final Map<VillagerEntity, Route> ROUTES = new WeakHashMap<>();
     private static final class Route {
         final Vec3d target;
@@ -28,6 +31,9 @@ public final class VillagerWork {
         Route(Vec3d target, double remaining) { this.target = target; this.remaining = remaining; }
     }
     private VillagerWork() { }
+    public static void markWorker(VillagerEntity villager) { villager.addCommandTag(WORKER_TAG); }
+    public static void markRepairWorker(VillagerEntity villager) { villager.addCommandTag(REPAIR_TAG); markWorker(villager); }
+    public static boolean isWorker(VillagerEntity villager) { return villager.getCommandTags().contains(WORKER_TAG); }
     public static boolean walk(VillagerEntity villager, Vec3d target, double speed) {
         return walk(villager, target, speed, false);
     }
@@ -36,7 +42,7 @@ public final class VillagerWork {
     }
     /** NONE leaves steps/jumps to native navigation and never relocates a stuck worker. */
     public static boolean walk(VillagerEntity villager, Vec3d target, double speed, Recovery recovery) {
-        villager.addCommandTag("ssc_extras_guardian_worker");
+        markWorker(villager);
         villager.setAiDisabled(false);
         return navigate(villager, target, speed, recovery);
     }
@@ -113,29 +119,28 @@ public final class VillagerWork {
     }
     public static boolean canCarryProp(VillagerEntity villager) {
         var held = villager.getMainHandStack();
-        return held.isEmpty() || held.hasNbt() && held.getNbt().getBoolean("GuardianProp");
+        return held.isEmpty() || isProp(held);
     }
+    private static boolean isProp(ItemStack held) { return held.hasNbt() && held.getNbt().getBoolean(PROP_KEY); }
     public static void prop(VillagerEntity villager, Item item) {
-        if (villager.getMainHandStack().isOf(item)) return;
-        if (!canCarryProp(villager)) return;
-        var stack = new ItemStack(item); stack.getOrCreateNbt().putBoolean("GuardianProp", true);
-        villager.equipStack(EquipmentSlot.MAINHAND, stack); villager.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
+        if (!villager.getMainHandStack().isOf(item)) prop(villager, new ItemStack(item));
     }
     public static void prop(VillagerEntity villager, ItemStack display) {
+        if (display.isEmpty()) { clearProp(villager); return; }
         var held = villager.getMainHandStack();
         if (!canCarryProp(villager)) return;
-        var stack = display.copyWithCount(1); stack.getOrCreateNbt().putBoolean("GuardianProp", true);
+        var stack = display.copyWithCount(1); stack.getOrCreateNbt().putBoolean(PROP_KEY, true);
         if (ItemStack.areEqual(held, stack)) return;
         villager.equipStack(EquipmentSlot.MAINHAND, stack); villager.setEquipmentDropChance(EquipmentSlot.MAINHAND, 0);
     }
     public static void clearProp(VillagerEntity villager) {
         var held = villager.getMainHandStack();
-        if (held.hasNbt() && held.getNbt().getBoolean("GuardianProp")) villager.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        if (isProp(held)) villager.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     }
     public static void releaseWorker(VillagerEntity villager) {
         clearProp(villager);villager.setAiDisabled(false);stopWalking(villager);
-        villager.removeScoreboardTag("ssc_extras_guardian_worker");
-        villager.removeScoreboardTag("ssc_extras_guardian_repair");
+        villager.removeScoreboardTag(WORKER_TAG);
+        villager.removeScoreboardTag(REPAIR_TAG);
     }
     public static void stopWalking(VillagerEntity villager) {
         villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager);

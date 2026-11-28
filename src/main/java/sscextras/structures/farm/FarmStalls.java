@@ -147,7 +147,7 @@ public final class FarmStalls {
         var state=FarmConversionState.get(player.getServer());
         for (var entry : state.admissions.entrySet()) {
             var pending = entry.getValue();
-            if ((pending.drakeModel != null || pending.housingGolem) && pos.equals(pending.intakePedestal) && farm.equals(pending.farm)
+            if ((pending.drakeModel != null || pending.housing != FarmConversionState.Housing.NONE) && pos.equals(pending.intakePedestal) && farm.equals(pending.farm)
                     && world.getRegistryKey().equals(pending.world) && !entry.getKey().equals(player.getUuid())) return false;
         }
         for(var entry:state.stalls.entrySet()){

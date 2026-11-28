@@ -1,5 +1,6 @@
 package sscextras.events.guardian;
 
+import sscextras.events.VillagerWork;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -174,7 +175,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
                     .filter(v -> reserve(DrakeOutpostOwnership.get(world.getServer()).assignments(), List.of(v.getUuid())))
                     .findFirst().orElse(null);
             if (worker != null) {
-                worker.wakeUp(); worker.addCommandTag("ssc_extras_guardian_worker");
+                worker.wakeUp(); VillagerWork.markWorker(worker);
                 sscextras.entities.drakes.DrakeDialogue.chat(player, Text.translatable("message.ssc-extras.guardian.capture_fitting"));
             }
         }

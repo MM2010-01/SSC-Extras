@@ -18,6 +18,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.items.collar.AccessoryEquipment;
 import sscextras.entities.drakes.EarthenDrake;
 import sscextras.entities.player.PlayerStance;
+import sscextras.entities.player.bodymorph.MorphProgression.Milestone;
 import sscextras.entities.player.training.TrainerMorphs;
 import sscextras.entities.player.training.TrainerState;
 
@@ -27,6 +28,11 @@ public final class QuadrupedalTrainer {
     private static final Identifier STANCE = id("quadrupedal_trainer");
     private static final java.util.Set<net.minecraft.item.Item> NECK_SUPPORTS = new java.util.HashSet<>();
     private static final int[] LOCATIONS = {HANDS, FEET, NECK};
+    private static final List<Milestone> MILESTONES = List.of(
+            new Milestone(MAX_PROGRESS / 20, 0, "message.ssc-extras.trainer.first_change", false),
+            new Milestone(MAX_PROGRESS / 2, 1, "message.ssc-extras.trainer.halfway", false),
+            new Milestone(MAX_PROGRESS, 2, "message.ssc-extras.trainer.complete", false));
+    private static final int RELEASED = 1 << 3;
     private record Equipment(List<ItemStack> hands, List<ItemStack> feet, List<ItemStack> neck) {
         List<ItemStack> stacks(int location) { return location == HANDS ? hands : location == FEET ? feet : neck; }
         ItemStack equipped(int location) {
@@ -352,18 +358,15 @@ public final class QuadrupedalTrainer {
         state.morph(create);
         int current = state.quad();
         if (molds) {
-            int[] thresholds = {1200, 12000, MAX_PROGRESS};
-            String[] keys = {"first_change", "halfway", "complete"};
-            for (int i = 0; i < thresholds.length; i++) if (previous < thresholds[i] && current >= thresholds[i]
-                    && (state.milestones & (1 << i)) == 0) {
-                state.milestones |= 1 << i;
-                Announce.formChange(player, Text.translatable("message.ssc-extras.trainer." + keys[i]));
+            for (var milestone : MILESTONES) if (milestone.crossed(previous, current) && (state.milestones & milestone.mask()) == 0) {
+                state.milestones |= milestone.mask();
+                Announce.formChange(player, Text.translatable(milestone.messageKey()));
             }
         }
-        if(previous<MAX_PROGRESS&&current==MAX_PROGRESS&&fullSet(player)&&(state.milestones&8)==0) {
+        if (previous < MAX_PROGRESS && current == MAX_PROGRESS && fullSet(player) && (state.milestones & RELEASED) == 0) {
             // Only the completion crossing releases a course. Voluntary re-equipping
             // must stay equipped, including after ritual or native quadrupedal changes.
-            state.milestones|=8;
+            state.milestones |= RELEASED;
             if(release(player)>0) {
                 Announce.formChange(player, Text.translatable("message.ssc-extras.trainer.released"));
                 player.getWorld().playSound(null,player.getBlockPos(),net.minecraft.sound.SoundEvents.BLOCK_IRON_TRAPDOOR_OPEN,player.getSoundCategory(),.8f,.7f);
@@ -375,13 +378,7 @@ public final class QuadrupedalTrainer {
         var state = TrainerState.get(player); int worn = equipment(player);
         amount = net.minecraft.util.math.MathHelper.clamp(amount, -MAX_PROGRESS, MAX_PROGRESS);
         advance(player, amount, (worn & (HANDS | FEET)) != 0);
-        if (amount < 0) {
-            if (state.quad() < MAX_PROGRESS) state.milestones &= ~12;
-            if (state.quad() < 12000) state.milestones &= ~2;
-            if (state.quad() < 1200) state.milestones &= ~1;
-        }
-        state.resetActivity(); state.resetGait(); state.recoveryTicks = 0;
-        refresh(player);
+        finishEdit(player, state, amount < 0);
     }
     /** Absolute operator edit of gait contributions, optionally creating their linked molded limbs. */
     public static void setProgress(ServerPlayerEntity player, int locations, int units, boolean anatomy) {
@@ -391,10 +388,19 @@ public final class QuadrupedalTrainer {
         applyTraining(player, (locations & HANDS) != 0 ? units : state.handsQuad,
                 (locations & FEET) != 0 ? units : state.feetQuad,
                 equipment(player) | (anatomy ? locations : 0), anatomy);
-        if (state.quad() < previous) {
-            if (state.quad() < MAX_PROGRESS) state.milestones &= ~12;
-            if (state.quad() < 12000) state.milestones &= ~2;
-            if (state.quad() < 1200) state.milestones &= ~1;
+        finishEdit(player, state, state.quad() < previous);
+    }
+    /** Reconstruct only delivered progress hints when loading saves that predate their bit field. */
+    public static int reachedMilestones(int progress) {
+        int bits = 0;
+        for (var milestone : MILESTONES) if (progress >= milestone.threshold()) bits |= milestone.mask();
+        return bits;
+    }
+    private static void finishEdit(ServerPlayerEntity player, TrainerState state, boolean lowered) {
+        if (lowered) {
+            int progress = state.quad();
+            for (var milestone : MILESTONES) if (progress < milestone.threshold()) state.milestones &= ~milestone.mask();
+            if (progress < MAX_PROGRESS) state.milestones &= ~RELEASED;
         }
         state.resetActivity(); state.resetGait(); state.recoveryTicks = 0;
         refresh(player);

@@ -151,7 +151,8 @@ public final class GuardianCores {
         if (!DrakeGolem.is(player) || RuneboundGuardian.state(player).detached) return;
         var world = player.getWorld().getRegistryKey();
         var stall = sscextras.structures.farm.FarmStalls.claim(player);
-        if (stall != null && stall.world().equals(world) && stall.farm().contains(corner)) return;
+        if (stall != null && stall.world().equals(world) && stall.farm().contains(corner)
+                || sscextras.structures.farm.FarmSite.containing(player.getServerWorld(), corner) != null) return;
         var core = record(player);
         if (core == null) {
             initialize(player);

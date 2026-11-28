@@ -7,6 +7,7 @@ import net.minecraft.util.Identifier;
 public final class BodyParts {
     private static final Map<Identifier, BodyPart> DEFINITIONS = new LinkedHashMap<>();
     private static final Map<Identifier, Identifier> CLAW_PAWS = new HashMap<>();
+    private static final Map<Identifier, List<Identifier>> BUILTIN_CLAWS = new HashMap<>();
     private static volatile List<BodyPart> definitionSnapshot;
     public static final Identifier BODY = id("body"), HEAD = id("head");
     public static final Identifier LEFT_ARM = id("left_arm"), RIGHT_ARM = id("right_arm");
@@ -35,12 +36,16 @@ public final class BodyParts {
         }
         for (var paw : PAWS) {
             add(pads(paw), paw, BodyPart.Kind.PAD, paw.getPath());
+            var claws = new ArrayList<Identifier>();
             // Providers may register additional digits. A body's actual count comes from its provider.
             for (int digit = 0; digit < 5; digit++) {
                 var site = digit(paw, digit);
                 add(site, paw, BodyPart.Kind.DIGIT, paw.getPath() + "_digit_" + digit);
-                add(claw(paw, digit), site, BodyPart.Kind.CLAW, paw.getPath() + "_digit_" + digit);
+                var claw = claw(paw, digit);
+                add(claw, site, BodyPart.Kind.CLAW, paw.getPath() + "_digit_" + digit);
+                claws.add(claw);
             }
+            BUILTIN_CLAWS.put(paw, List.copyOf(claws));
         }
         definitionSnapshot = List.copyOf(DEFINITIONS.values());
     }
@@ -60,6 +65,7 @@ public final class BodyParts {
     public static BodyPart get(Identifier id) { return DEFINITIONS.get(id); }
     public static Collection<BodyPart> definitions() { return definitionSnapshot; }
     static Identifier clawPaw(Identifier site) { return CLAW_PAWS.get(site); }
+    static List<Identifier> builtinClaws(Identifier paw) { return BUILTIN_CLAWS.getOrDefault(paw, List.of()); }
     public static List<Identifier> descendants(Identifier root) {
         return DEFINITIONS.keySet().stream().filter(part -> contains(root, part)).toList();
     }

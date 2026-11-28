@@ -20,6 +20,7 @@ public final class FarmConversionState extends PersistentState {
     public final Map<net.minecraft.util.math.GlobalPos, UUID> brokenGuards = new HashMap<>();
     public final Map<net.minecraft.util.math.GlobalPos, Integer> farmCarts = new LinkedHashMap<>();
     public final Map<net.minecraft.util.math.GlobalPos, FarmPlots.Progress> plots = new LinkedHashMap<>();
+    public enum Housing { NONE, STRAY, VOLUNTEER, POWER_THEFT }
     public static final class Admission {
         public RegistryKey<World> world = World.OVERWORLD;
         public FarmSite farm;
@@ -27,7 +28,8 @@ public final class FarmConversionState extends PersistentState {
         public UUID drakeModel;
         public boolean confiscated, activated, blinding, service;
         public boolean permanentDrake;
-        public boolean collecting, housingGolem, escaped;
+        public boolean collecting, escaped;
+        public Housing housing = Housing.NONE;
         public BlockPos intakePedestal;
         public boolean pedestalTrial;
         public long nextCatalyst;
@@ -57,7 +59,11 @@ public final class FarmConversionState extends PersistentState {
             data.service = entry.getBoolean("Service");
             data.permanentDrake = entry.getBoolean("PermanentDrake");
             data.collecting = entry.getBoolean("Collecting");
-            data.housingGolem = entry.getBoolean("HousingGolem");
+            data.housing = switch (entry.getString("Housing")) {
+                case "volunteer" -> Housing.VOLUNTEER;
+                case "power_theft" -> Housing.POWER_THEFT;
+                default -> entry.getBoolean("HousingGolem") ? Housing.STRAY : Housing.NONE;
+            };
             data.escaped = entry.getBoolean("Escaped");
             if (entry.contains("IntakePedestal", NbtElement.LONG_TYPE))
                 data.intakePedestal = BlockPos.fromLong(entry.getLong("IntakePedestal"));
@@ -110,7 +116,10 @@ public final class FarmConversionState extends PersistentState {
             entry.putBoolean("Service", data.service);
             if (data.permanentDrake) entry.putBoolean("PermanentDrake", true);
             if (data.collecting) entry.putBoolean("Collecting", true);
-            if (data.housingGolem) entry.putBoolean("HousingGolem", true);
+            if (data.housing != Housing.NONE) {
+                entry.putBoolean("HousingGolem", true);
+                entry.putString("Housing", data.housing.name().toLowerCase(Locale.ROOT));
+            }
             if (data.escaped) entry.putBoolean("Escaped", true);
             if (data.intakePedestal != null) entry.putLong("IntakePedestal", data.intakePedestal.asLong());
             if (data.pedestalTrial) entry.putBoolean("PedestalTrial", true);

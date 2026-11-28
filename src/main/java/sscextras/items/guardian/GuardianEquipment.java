@@ -191,6 +191,11 @@ public final class GuardianEquipment {
         var village = GuardianVillages.claim(player);
         return village != null && (!village.world.equals(world) || pos.squaredDistanceTo(GuardianPedestal.position(village.pedestal)) > RANGE * RANGE);
     }
+    public static boolean blocksMovement(ServerPlayerEntity player, net.minecraft.registry.RegistryKey<World> world, Vec3d pos) {
+        if (!outside(player, world, pos)) return false;
+        if (sscextras.items.farm.FarmEquipment.cuffs(player) != null) sscextras.items.farm.FarmEquipment.boundaryHint(player);
+        return true;
+    }
     public static void tick(ServerPlayerEntity player) {
         if (!confined(player)) { RuneboundGuardian.state(player).cuffPosition = null; return; }
         var farm = sscextras.items.farm.FarmEquipment.cuffs(player);

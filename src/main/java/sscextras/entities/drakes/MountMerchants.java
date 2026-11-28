@@ -21,6 +21,7 @@ import sscextras.structures.drakes.MountMerchantPlacement;
 import sscextras.structures.drakes.MountMerchantStructure;
 
 public final class MountMerchants {
+    public static final int STABLE_RANGE = 384;
     public static final int PRICE = 128;
     public static final EntityType<MountMerchantEntity> MERCHANT = Registry.register(Registries.ENTITY_TYPE, EarthenDrake.id("mount_merchant"),
             FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, MountMerchantEntity::new)

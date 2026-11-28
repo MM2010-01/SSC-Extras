@@ -1,12 +1,12 @@
 package sscextras.items.morph;
 
+import sscextras.entities.player.SscForms;
 import java.util.Set;
 import java.util.List;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
-import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.items.collar.AccessoryEquipment;
 import sscextras.entities.player.PlayerMind;
@@ -45,7 +45,7 @@ public final class Stretchers {
     }
     public static boolean originalBody(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
-        return form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE || form == RegPlayerForms.ORIGINAL_SHIFTER
+        return SscForms.isOriginal(form)
                 || MoldedDrake.active(player);
     }
     public static boolean matureMuzzle(PlayerEntity player) {
@@ -89,11 +89,11 @@ public final class Stretchers {
         String key = "message.ssc-extras.body_morph." + name + ".";
         // Preserve the original first/half/complete save bits; the two new hints use new bits.
         return new MorphProgression(List.of(
-                new MorphProgression.Milestone(1200, 0, key + "5", false),
-                new MorphProgression.Milestone(6000, 3, key + "25", false),
-                new MorphProgression.Milestone(12000, 1, key + "50", false),
-                new MorphProgression.Milestone(18000, 4, key + "75", false),
-                new MorphProgression.Milestone(24000, 2, key + "100", false)), (player, part, before, after) -> {
+                MorphProgression.Milestone.atPercent(5, 0, key + "5", false),
+                MorphProgression.Milestone.atPercent(25, 3, key + "25", false),
+                MorphProgression.Milestone.atPercent(50, 1, key + "50", false),
+                MorphProgression.Milestone.atPercent(75, 4, key + "75", false),
+                MorphProgression.Milestone.atPercent(100, 2, key + "100", false)), (player, part, before, after) -> {
                     // Cumulative hundredths telescope exactly, independent of step size or save/reload.
                     int loss = after * fullLossHundredths / BodyMorphState.MAX_PROGRESS
                             - before * fullLossHundredths / BodyMorphState.MAX_PROGRESS;

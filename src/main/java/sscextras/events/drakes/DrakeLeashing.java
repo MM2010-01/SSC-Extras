@@ -1,5 +1,7 @@
 package sscextras.events.drakes;
 
+import sscextras.structures.drakes.MountMerchantMaintenance;
+import sscextras.entities.player.SscForms;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -17,7 +19,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
-import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.UUID;
 import sscextras.entities.drakes.MountMarket;
@@ -46,7 +47,7 @@ public final class DrakeLeashing {
     }
     public static boolean originalWithReins(PlayerEntity player) {
         var form = FormUtils.getPlayerForm(player);
-        return (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE)
+        return SscForms.isOriginal(form)
                 && !DrakeEquipment.equipped(player, DrakeEquipment.REINS).isEmpty();
     }
     public static Entity holder(PlayerEntity player) {
@@ -239,7 +240,7 @@ public final class DrakeLeashing {
             if (holder instanceof LeashKnotEntity knot) {
                 var sale = MountMarket.get(player.getServer()).seller(player.getUuid());
                 if (sale != null && !sale.sold() && sale.world().equals(player.getWorld().getRegistryKey())
-                        && knot.getDecorationBlockPos().equals(sale.pen().add(6, 1, 7))
+                        && knot.getDecorationBlockPos().equals(MountMerchantMaintenance.tie(sale.pen()))
                         && !MountMerchantEntity.pen(sale.pen()).contains(player.getPos())) {
                     detach(player, false); return;
                 }

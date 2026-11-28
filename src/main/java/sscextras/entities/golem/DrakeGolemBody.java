@@ -10,8 +10,10 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import sscextras.events.farm.FarmProtection;
+import sscextras.entities.player.Announce;
 import sscextras.entities.player.AuthoredFormDimensions;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.RuneboundGuardian;
@@ -88,9 +90,7 @@ public final class DrakeGolemBody extends Power {
         player.setSprinting(false);
         manualStatue(player, true, true);
         GuardianCores.rememberDrakePedestal(player, corner);
-        boolean alone = player.getServer().getCurrentPlayerCount() == 1 && sscextras.entities.guardian.GuardianSleep.canSkipDay(player);
-        player.sendMessage(sscextras.entities.player.Announce.readable(net.minecraft.text.Text.translatable(
-                "message.ssc-extras.drake_pedestal." + (alone ? "rest_alone" : "rest"))), true);
+        Announce.status(player, Announce.readable(Text.translatable("message.ssc-extras.drake_pedestal.rest")));
         return true;
     }
     public boolean corePresent() {

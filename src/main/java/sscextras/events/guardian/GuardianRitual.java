@@ -1,5 +1,6 @@
 package sscextras.events.guardian;
 
+import sscextras.events.VillagerWork;
 import sscextras.entities.player.Announce;
 import net.minecraft.block.DoorBlock;
 import net.minecraft.entity.*;
@@ -100,7 +101,7 @@ public final class GuardianRitual {
     }
     static boolean assigned(VillagerEntity villager) {
         return sscextras.events.drakes.DrakeOutpostOwnership.get(villager.getServer()).assignments().owner(villager.getUuid()) != null
-                || villager.getCommandTags().contains("ssc_extras_guardian_worker") || GuardianWorldState.get(villager.getServer()).villages.values().stream()
+                || VillagerWork.isWorker(villager) || GuardianWorldState.get(villager.getServer()).villages.values().stream()
                 .anyMatch(v -> (v.ritualTicks > 0 || v.rebuildTicks > 0) && v.attendants.contains(villager.getUuid()));
     }
     private static List<VillagerEntity> attendants(ServerWorld world, GuardianWorldState.Village village) {

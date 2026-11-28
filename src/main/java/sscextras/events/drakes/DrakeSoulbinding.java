@@ -1,5 +1,6 @@
 package sscextras.events.drakes;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import sscextras.entities.player.Announce;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.block.Blocks;
@@ -42,7 +43,7 @@ import sscextras.entities.drakes.EarthenDrake;
 import sscextras.items.drakes.SoulboundEquipment;
 
 public final class DrakeSoulbinding {
-    public static final int DAY_TICKS = 24000;
+    public static final int DAY_TICKS = TICKS_PER_IN_GAME_DAY;
     public static final int RITUAL_TICKS = 600;
     public static final int SOUL_TRANSFORM_TICKS = 300, SOUL_RETURN_TICKS = 360;
     public static final int FEED_TICKS = 60;
@@ -637,8 +638,7 @@ public final class DrakeSoulbinding {
         if (!claim.soulbound) {
             claim.awaitingRespawn = false;
             var form = FormUtils.getPlayerForm(player);
-            if (claim.feral && (form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER
-                    || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_BEFORE_ENABLE)) {
+            if (claim.feral && SscForms.isOriginal(form)) {
                 DrakeOutpostOwnership.release(player);
             } else {
                 DrakeFeralization.sync(player, claim);

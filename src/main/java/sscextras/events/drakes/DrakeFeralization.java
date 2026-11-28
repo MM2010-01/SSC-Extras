@@ -116,8 +116,7 @@ public final class DrakeFeralization {
     public static void afterRespawn(ServerPlayerEntity player, boolean alive) {
         if (alive || !feral(player)) return;
         var form = FormUtils.getPlayerForm(player);
-        if (form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER
-                || form == net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_BEFORE_ENABLE)
+        if (SscForms.isOriginal(form))
             DrakeSoulbinding.clearFeralization(player);
     }
 

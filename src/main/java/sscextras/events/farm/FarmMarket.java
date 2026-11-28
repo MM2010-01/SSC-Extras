@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.passive.VillagerEntity;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.*;
 import net.minecraft.server.command.CommandManager;
@@ -17,6 +18,9 @@ import net.minecraft.util.*;
 import sscextras.config.FarmPlotConfig;
 import sscextras.config.FarmWorkConfig;
 import sscextras.entities.cart.CartEntity;
+import sscextras.entities.cart.CartTowing;
+import sscextras.entities.drakes.DrakeMounts;
+import sscextras.entities.golem.DrakeGolem;
 import sscextras.items.inventory.InventoryStorage;
 import sscextras.entities.golem.DrakeWorkerEntity;
 import sscextras.structures.farm.FarmSite;
@@ -70,6 +74,7 @@ public final class FarmMarket {
             FarmLabor.hint(player, "market_nearby");
             return 0;
         }
+        FarmLabor.meetFarmer(player, farmer);
         if (FarmVolunteers.needsHandler(player)) {
             FarmVolunteers.takeIn(player, farmer);
             starterSeeds(player, farmer);
@@ -106,18 +111,51 @@ public final class FarmMarket {
         if (earned > 0) sound(farmer);
         return earned;
     }
+    /** A server-side quote over the worker's live cargo, rebuilt for every purchase. */
+    public static final class ProduceOffer {
+        private final FarmLaborData account;
+        private final List<Inventory> inventories = new ArrayList<>(3);
+        private final FarmProduce crops;
+        private final int credits;
+
+        private ProduceOffer(ServerPlayerEntity player, FarmLaborData account) {
+            this.account = account;
+            inventories.add(player.getInventory());
+            var world = player.getServerWorld();
+            var assigned = account != null && account.cart != null ? world.getEntity(account.cart) : null;
+            if (assigned instanceof CartEntity cart && cart.isAlive() && (!cart.hitched() || cart.hauler() == player))
+                inventories.add(cart);
+            var attached = ((CartTowing.State)player).sscExtras$towedCart();
+            if (attached != null && attached != assigned && attached.isAlive() && attached.getWorld() == world
+                    && attached.hauler() == player && (DrakeGolem.is(player) || DrakeMounts.drake(player))
+                    && FarmLabor.otherCartAssignments(player).noneMatch(attached.getUuid()::equals))
+                inventories.add(attached);
+            int remainder = account == null ? 0 : account.remainder;
+            crops = FarmProduce.sale(inventories, remainder);
+            credits = crops.count() == 0 ? 0 : crops.credits(remainder);
+        }
+        public int count() { return crops.count(); }
+        public int credits() { return credits; }
+    }
+    public static ProduceOffer produceOffer(ServerPlayerEntity player) {
+        return new ProduceOffer(player, FarmLabor.accountEligible(player) ? FarmLabor.account(player) : null);
+    }
     public static int redeemProduce(ServerPlayerEntity player, VillagerEntity farmer) {
         if (!valid(player, farmer)) return 0;
-        var inventory = player.getInventory();
-        var sale = FarmProduce.sale(inventory);
-        int earned = sale.credits();
+        var offer = produceOffer(player);
+        int earned = offer.credits();
         if (earned == 0) return 0;
-        sale.transfer(inventory, FarmStorage.data(farmer).harvest);
-        FarmStores.depositHarvest(farmer, FarmStorage.data(farmer).farm);
-        var data = FarmLabor.account(player);
-        if (FarmLabor.accountEligible(player)) FarmLabor.wages(player, data, sale);
-        else { FarmLabor.credit(player, data, earned); FarmLabor.hint(player, "wages", sale.count(), earned); }
-        inventory.markDirty(); player.playerScreenHandler.syncState(); sound(farmer); return earned;
+        var resident = FarmStorage.data(farmer);
+        var work = FarmLabor.account(player);
+        offer.crops.transfer(offer.inventories, (source, moved) -> {
+            resident.harvest.add(moved);
+            if (work != null && source instanceof CartEntity cart && cart.getUuid().equals(work.cart)
+                    && work.takeHarvest(moved) > 0) FarmLabor.dirty(player);
+        });
+        FarmStores.depositHarvest(farmer, resident.farm);
+        if (offer.account != null) FarmLabor.wages(player, offer.account, offer.crops);
+        else { FarmLabor.credit(player, null, earned); FarmLabor.hint(player, "wages", offer.count(), earned); }
+        player.playerScreenHandler.syncState(); sound(farmer); return earned;
     }
     public static int buyPlot(ServerPlayerEntity player, VillagerEntity farmer, int expected) {
         if (!valid(player, farmer)) return 0;

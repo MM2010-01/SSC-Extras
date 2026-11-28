@@ -71,8 +71,7 @@ public final class TrainerState {
                     Math.max(0, total - QuadrupedalTrainer.MAX_PROGRESS), Math.min(QuadrupedalTrainer.MAX_PROGRESS, total));
             quad(hands, total - hands);
         }
-        int quad = quad();
-        milestones = nbt.contains("Milestones") ? nbt.getInt("Milestones") : (quad >= 1200 ? 1 : 0) | (quad >= 12000 ? 2 : 0) | (quad == 24000 ? 4 : 0);
+        milestones = nbt.contains("Milestones") ? nbt.getInt("Milestones") : QuadrupedalTrainer.reachedMilestones(quad());
         lastTick = Integer.MIN_VALUE; autoRejectedForm = null;
         resetActivity(); resetGait(); recoveryTicks = 0; previousPosition = null; moving = false;
     }

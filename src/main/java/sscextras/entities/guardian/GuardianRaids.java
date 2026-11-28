@@ -1,5 +1,6 @@
 package sscextras.entities.guardian;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.registry.RegistryKeys;
@@ -79,7 +80,7 @@ public final class GuardianRaids {
 
     /** Called once per second by the existing Guardian world tick. Never loads absent chunks. */
     public static void tick(ServerWorld world) {
-        long time = world.getTimeOfDay(), phase = Math.floorMod(time, 24000);
+        long time = world.getTimeOfDay(), phase = Math.floorMod(time, TICKS_PER_IN_GAME_DAY);
         if (!SscExtrasConfig.guardianNightlyRaids() || phase < 13000 || phase >= 23000
                 || !world.getDimension().hasRaids() || world.getDifficulty() == Difficulty.PEACEFUL
                 || world.getGameRules().getBoolean(GameRules.DISABLE_RAIDS)) return;
@@ -101,7 +102,7 @@ public final class GuardianRaids {
         var data = GuardianWorldState.get(world.getServer());
         var village = data.raidVillages.stream().filter(v -> v.contains(world, center) || v.contains(world, pedestal))
                 .min(Comparator.comparingDouble(v -> v.center.getSquaredDistance(center))).orElse(null);
-        long day = Math.floorDiv(world.getTimeOfDay(), 24000);
+        long day = Math.floorDiv(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY);
         if (village != null && day <= village.lastDay) return null;
         int night = village == null ? 1 : (int)Math.min(Integer.MAX_VALUE, (long)village.nights + 1);
         var difficulty = GuardianRaidDifficulty.roll(night, world.random.nextInt(100));

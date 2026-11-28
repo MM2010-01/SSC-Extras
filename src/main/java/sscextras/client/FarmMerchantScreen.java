@@ -57,14 +57,15 @@ public final class FarmMerchantScreen extends MerchantScreen<FarmMerchantScreenH
         confirm.setMessage(handler.text(service ? "confirm" : "accept_work"));
         back.setMessage(handler.text("back")); close.setMessage(handler.text("close"));
         askWork.setMessage(handler.text("ask_work")); volunteer.setMessage(handler.volunteerLabel()); trial.setMessage(handler.text("experiment"));
-        confirm.visible = service || page == Page.CONFIRM_WORK || page == Page.CONFIRM_TRIAL;
+        boolean golemOffer = page == Page.WORK && handler.visitor() == FarmVolunteers.Visitor.GOLEM;
+        confirm.visible = service || page == Page.CONFIRM_WORK || page == Page.CONFIRM_TRIAL || golemOffer;
         confirm.active = !service || handler.canBuy(handler.selected());
         back.visible = !browsing();
         close.visible = browsing();
         askWork.visible = close.visible && handler.visitor() != FarmVolunteers.Visitor.ENROLLED;
         close.setX(askWork.visible ? askWork.getX() + askWork.getWidth() + 4 : askWork.getX());
         close.setWidth(askWork.visible ? askWork.getWidth() : backgroundWidth - 36);
-        volunteer.visible = page == Page.WORK && handler.visitor().canVolunteer();
+        volunteer.visible = page == Page.WORK && handler.visitor().canVolunteer() && !golemOffer;
         trial.visible = page == Page.WORK && handler.visitor() == FarmVolunteers.Visitor.ORIGINAL;
         volunteer.setY(trial.visible ? trial.getY() - 25 : back.getY() - 28);
     }

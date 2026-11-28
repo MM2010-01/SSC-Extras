@@ -1,4 +1,5 @@
 package sscextras.mixin;
+import sscextras.events.VillagerWork;
 import net.minecraft.entity.passive.VillagerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
@@ -14,6 +15,6 @@ public abstract class GuardianWorkerMixin {
             if (!sscextras.events.farm.FarmStorage.carryRoomCrate(villager)) farm.maintenance.tick(villager, farm.farm);
             if (farm.patrol.tick(villager, farm.farm)) ci.cancel();
         }
-        if(villager.getCommandTags().contains("ssc_extras_guardian_worker"))ci.cancel();
+        if(VillagerWork.isWorker(villager))ci.cancel();
     }
 }

@@ -15,8 +15,7 @@ public final class BodyMorphGauges {
             "neck", new Binding(List.of(BodyParts.NECK), Stretchers.NECK_SHAPE, false),
             "arms", new Binding(BodyParts.ARMS, TrainerMorphs.SHAPE, false),
             "hands", new Binding(BodyParts.HANDS, TrainerMorphs.SHAPE, false),
-            "nails", new Binding(BodyParts.PAWS.stream().flatMap(paw -> java.util.stream.IntStream.range(0, 3)
-                    .mapToObj(i -> BodyParts.claw(paw, i))).toList(), Claws.SHAPE, true),
+            "nails", new Binding(BodyParts.PAWS.stream().flatMap(paw -> Claws.growthSites(paw).stream()).toList(), Claws.SHAPE, true),
             "pads", new Binding(BodyParts.HANDS.stream().map(BodyParts::pads).toList(), PawPads.SHAPE, true),
             "legs", new Binding(BodyParts.LEGS, TrainerMorphs.SHAPE, false),
             "feet", new Binding(BodyParts.FEET, TrainerMorphs.SHAPE, false),

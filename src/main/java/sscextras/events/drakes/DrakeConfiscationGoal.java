@@ -1,5 +1,6 @@
 package sscextras.events.drakes;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.mob.PillagerEntity;
 import net.minecraft.item.ItemStack;
@@ -176,7 +177,7 @@ public final class DrakeConfiscationGoal extends Goal {
             // Also collect any non-whitelisted items acquired during the feeding sequence.
             DrakeConfiscation.take(player, storage, true, false);
             state.initialDone = true; state.feedingCatalysts = false; state.checkDue = false;
-            state.lastDay = Math.max(state.lastDay, Math.floorDiv(player.getWorld().getTimeOfDay(), 24000));
+            state.lastDay = Math.max(state.lastDay, Math.floorDiv(player.getWorld().getTimeOfDay(), TICKS_PER_IN_GAME_DAY));
         } else {
             DrakeDialogue.say(player, "contraband_check");
             var found = DrakeConfiscation.take(player, storage, false, false);

@@ -100,8 +100,7 @@ public final class FarmMaintenance {
         if (actor instanceof GuardianShellEntity guardian) return guardian.canRespond() && !guardian.placedStatue();
         return actor instanceof VillagerEntity villager && !villager.isBaby() && !villager.isSleeping()
                 && villager.getCustomer() == null && villager.getWorld().isDay()
-                && (villager.getMainHandStack().isEmpty() || villager.getMainHandStack().hasNbt()
-                    && villager.getMainHandStack().getNbt().getBoolean("GuardianProp"));
+                && VillagerWork.canCarryProp(villager);
     }
     public static final class Work {
         private int tileIndex = -1, cursor;
@@ -201,7 +200,7 @@ public final class FarmMaintenance {
             if (!reserve(DrakeOutpostOwnership.get(world.getServer()).assignments(),
                     List.of(actor.getUuid(), GuardianPedestal.reservation(world, target)))) return false;
             if (actor instanceof VillagerEntity villager) {
-                villager.addCommandTag("ssc_extras_guardian_worker");
+                VillagerWork.markWorker(villager);
                 VillagerWork.prop(villager, expected(world, farm, target).getBlock().asItem());
             }
             resume(); return true;

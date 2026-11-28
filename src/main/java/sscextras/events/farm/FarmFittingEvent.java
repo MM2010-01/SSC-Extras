@@ -26,6 +26,8 @@ import sscextras.structures.farm.FarmStalls;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.GuardianShellEntity;
 import sscextras.entities.guardian.RuneboundGuardian;
+import sscextras.entities.golem.DrakeGolemBody;
+import sscextras.events.farm.FarmConversionState.Housing;
 import sscextras.items.statue.StatueCrates;
 
 /** Sequential physical fitting on the claimed slab, followed by a native guided walk into detention. */
@@ -52,17 +54,33 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         if (data.drakeModel != null) participants.add(data.drakeModel);
         if (!reserve(table, participants)) return false;
         if (home == null && !reservePen()) return false;
-        if (home != null && !data.pedestalTrial && data.drakeModel == null && !data.housingGolem && !FarmStalls.assign(player, data.farm, home)) return false;
+        if (home != null && !data.pedestalTrial && data.drakeModel == null && data.housing == Housing.NONE && !FarmStalls.assign(player, data.farm, home)) return false;
         farmer = guide;
         return true;
     }
     public void tick(){
-        if (data.intakePedestal == null && data.drakeModel == null && !data.housingGolem
+        if (data.intakePedestal == null && data.drakeModel == null && data.housing == Housing.NONE
                 && FarmConversions.toChamber(player, data.farm)
                 && FarmConversions.beginChamber(player, data.farm, data.caretaker)) return;
         var world=player.getServerWorld();
         var claim=FarmStalls.claim(player);
         var home=data.intakePedestal;
+        if (data.housing != Housing.NONE && home != null && !world.isChunkLoaded(home)) return;
+        if (data.housing == Housing.POWER_THEFT && home != null && !DrakePedestal.intact(world, home)) {
+            releaseHold();
+            releaseParticipant(GuardianPedestal.reservation(world, home));
+            data.intakePedestal = null;
+            home = null;
+            atIntake = false;
+            dirty();
+        }
+        if (data.housing == Housing.POWER_THEFT && home == null) {
+            if (world.getTime() % 20 != 0) return;
+            home = FarmStalls.available(player, data.farm).stream().findFirst().orElse(null);
+            if (home == null) return;
+            data.intakePedestal = home;
+            dirty();
+        }
         if(home==null && (data.trainingStep!=1 || data.confiscated) && claim!=null && claim.farm().equals(data.farm) && claim.world().equals(world.getRegistryKey()))
             home=FarmStalls.home(world,data.farm,claim.stall());
         if (home == null && data.trainingStep != 1
@@ -71,9 +89,18 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         if(!reserve(table,home==null?List.of(player.getUuid()):List.of(player.getUuid(),GuardianPedestal.reservation(world,home))))return;
         if (data.drakeModel != null && !reserve(table, List.of(data.drakeModel))) return;
         if (data.drakeModel != null && data.body != null && !reserve(table, List.of(data.body))) return;
-        if(!worker()){releaseHold();pause();return;}
+        if (!worker()) {
+            releaseHold();
+            if (data.housing == Housing.POWER_THEFT) {
+                // A Guardian can still bring the offender in while every farmer is busy.
+                releaseParticipant(player.getUuid());
+                releaseParticipant(GuardianPedestal.reservation(world, home));
+            }
+            pause();
+            return;
+        }
         if (data.drakeModel != null) { switchModel(home); return; }
-        if (data.housingGolem) { houseGolem(home); return; }
+        if (data.housing != Housing.NONE) { houseGolem(home); return; }
         if(data.intakePedestal!=null){intake(home);return;}
         if(data.trainingStep==1){escort(home);return;}
         if(data.trainingStep==0){
@@ -196,7 +223,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
                 }
             }
         }
-        if(farmer==null)return false;resume();farmer.addCommandTag("ssc_extras_guardian_worker");farmer.wakeUp();return true;
+        if(farmer==null)return false;resume();VillagerWork.markWorker(farmer);farmer.wakeUp();return true;
     }
     private void intake(BlockPos home) {
         var world = player.getServerWorld();
@@ -206,17 +233,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         var center = DrakePedestal.position(home, state);
         var facing = state.get(DrakePedestal.FACING);
         var forward = new Vec3d(facing.getOffsetX(), 0, facing.getOffsetZ());
-        if (atIntake && player.squaredDistanceTo(center) > 4) atIntake = false;
-        if (!atIntake) {
-            if (!lead(center)) return;
-            if (!enterBay(home, facing)) return;
-            if (!home.equals(DrakePedestal.beneath(player)) || player.squaredDistanceTo(center) > 4) {
-                escort.approach(center.subtract(forward.multiply(1.2)), .85, false);
-                return;
-            }
-            atIntake = true;
-            releaseHold();
-        }
+        if (!walkIntoBay(home, center, facing)) return;
         var room = DrakePedestal.clearance(home, state);
         if (farmer.getBoundingBox().intersects(room)) {
             var stand = VillagerWork.safeStation(farmer, center.add(forward.multiply(2.5)), box -> !box.intersects(room));
@@ -237,16 +254,42 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
             dirty();
         }
     }
+    private boolean walkIntoBay(BlockPos home, Vec3d center, Direction facing) {
+        if (home.equals(DrakePedestal.beneath(player)) && player.squaredDistanceTo(center) <= 4) {
+            if (!atIntake) {
+                if (escort == null && !data.farm.approachTrainee(farmer, player, .85)) return false;
+                atIntake = true;
+                releaseHold();
+            }
+            return true;
+        }
+        atIntake = false;
+        var body = data.housing == Housing.NONE ? null : DrakeGolemBody.get(player);
+        if (body != null && body.resting()) {
+            if (!data.farm.approachTrainee(farmer, player, .85) || !body.toggleStatue()) return false;
+        }
+        if (lead(center) && enterBay(home, facing))
+            escort.approach(center.add(-facing.getOffsetX() * 1.2, 0, -facing.getOffsetZ() * 1.2), .85, false);
+        return false;
+    }
     private void houseGolem(BlockPos home) {
         if (!sscextras.entities.golem.DrakeGolem.is(player)) { cancel(); return; }
-        if (!data.farm.contains(player.getBlockPos())) {
-            var destination = DrakePedestal.position(home, player.getWorld().getBlockState(home));
-            if (lead(destination)) escort.approach(destination, .85, false);
-            return;
-        }
-        if (!data.farm.approachTrainee(farmer, player, .85)) return;
+        var slab = player.getWorld().getBlockState(home);
+        var destination = DrakePedestal.position(home, slab);
+        if (data.housing == Housing.STRAY) {
+            if (!data.farm.contains(player.getBlockPos())) {
+                if (lead(destination)) escort.approach(destination, .85, false);
+                return;
+            }
+            if (!data.farm.approachTrainee(farmer, player, .85)) return;
+        } else if (!walkIntoBay(home, destination, slab.get(DrakePedestal.FACING))
+                || !FarmStalls.vacant(player, data.farm, home, this)) return;
         releaseHold();
         if (!FarmVolunteers.enrollGolem(player, farmer, home)) return;
+        if (data.housing == Housing.POWER_THEFT) {
+            FarmDiscipline.recaptured(player, data.farm);
+            FarmProtection.clearAlert(player, data.farm);
+        }
         admissionEnded = true;
         finish();
     }

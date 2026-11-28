@@ -13,7 +13,6 @@ import sscextras.config.FarmWorkConfig;
 import sscextras.events.farm.FarmLabor;
 import sscextras.events.farm.FarmMarket;
 import sscextras.events.farm.FarmPlots;
-import sscextras.events.farm.FarmProduce;
 import sscextras.events.farm.FarmStorage;
 import sscextras.events.farm.FarmText;
 import sscextras.events.farm.FarmVolunteers;
@@ -101,7 +100,7 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
         var data = FarmLabor.account(player); boolean account = FarmLabor.accountEligible(player);
         value(0, player.getInventory().count(Items.EMERALD)); value(1, progress.unlocked);
         value(2, account ? data.goodDays : 0); value(3, FarmWorkConfig.workDays()); value(4, FarmWorkConfig.electricity()); value(5, account ? 1 : 0);
-        var sale = FarmProduce.sale(player.getInventory());
+        var sale = FarmMarket.produceOffer(player);
         value(7, sale.count());
         for (int row = 0; row < ROWS; row++) {
             int available, price;
@@ -129,11 +128,12 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
         if (id == ASK_WORK && visitor() != FarmVolunteers.Visitor.ENROLLED && page() == Page.SHOP && selected() < 0) { page(Page.WORK); return true; }
         if (page() != Page.SHOP) {
             if (id == BACK) { page(page() == Page.WORK ? Page.SHOP : Page.WORK); return true; }
-            if (page() == Page.WORK && visitor().canVolunteer()) {
+            boolean golemOffer = page() == Page.WORK && visitor() == FarmVolunteers.Visitor.GOLEM;
+            if (page() == Page.WORK && visitor().canVolunteer() && !golemOffer) {
                 if (id == VOLUNTEER) { page(Page.CONFIRM_WORK); return true; }
                 if (id == EXPERIMENT && visitor() == FarmVolunteers.Visitor.ORIGINAL) { page(Page.CONFIRM_TRIAL); return true; }
             }
-            if (id != CONFIRM || page() != Page.CONFIRM_WORK && page() != Page.CONFIRM_TRIAL) return false;
+            if (id != CONFIRM || !golemOffer && page() != Page.CONFIRM_WORK && page() != Page.CONFIRM_TRIAL) return false;
             if (FarmVolunteers.accept(player, farmer, visitor(), page() == Page.CONFIRM_TRIAL)) return true;
             page(Page.UNAVAILABLE); return false;
         }

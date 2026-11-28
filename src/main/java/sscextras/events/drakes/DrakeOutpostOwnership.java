@@ -1,5 +1,7 @@
 package sscextras.events.drakes;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
+import sscextras.entities.player.SscForms;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.block.Blocks;
 import net.minecraft.block.SignBlock;
@@ -25,7 +27,6 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.GlobalPos;
 import net.minecraft.world.PersistentState;
 import net.minecraft.world.World;
-import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -224,7 +225,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
         claim.stallIndex = stall;
         claim.nextCatalyst = player.getWorld().getTime() + DrakeFeedGoal.catalystDelay(player);
         claim.lastServiceTime = player.getWorld().getTimeOfDay();
-        claim.confiscation.lastDay = Math.floorDiv(player.getWorld().getTimeOfDay(), 24000);
+        claim.confiscation.lastDay = Math.floorDiv(player.getWorld().getTimeOfDay(), TICKS_PER_IN_GAME_DAY);
         data.mounts.put(player.getUuid(), claim);
         data.updateSign(player.getServer(), GlobalPos.create(claim.world, claim.sign()), claim.name, true);
         data.markDirty();
@@ -332,7 +333,7 @@ public final class DrakeOutpostOwnership extends PersistentState {
 
     private static boolean recruitEscaped(PlayerEntity player, Claim claim) {
         var form = FormUtils.getPlayerForm(player);
-        boolean outside = (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE)
+        boolean outside = SscForms.isOriginal(form)
                 && (!player.getWorld().getRegistryKey().equals(claim.world)
                     || !DrakeCaptureGoal.near(claim.stable, player.getPos(), 16));
         if (!outside) {

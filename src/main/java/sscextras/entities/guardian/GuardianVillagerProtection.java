@@ -1,5 +1,6 @@
 package sscextras.entities.guardian;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
@@ -14,7 +15,7 @@ import sscextras.events.guardian.GuardianVillages;
 
 /** Each villager remembers the nearby service of individual permanent Guardians. */
 public final class GuardianVillagerProtection {
-    public static final long DAY = 24000;
+    public static final long DAY = TICKS_PER_IN_GAME_DAY;
     private static final long MAX_TICKS = 16 * DAY;
     private final Map<UUID, Service> guardians = new HashMap<>();
 

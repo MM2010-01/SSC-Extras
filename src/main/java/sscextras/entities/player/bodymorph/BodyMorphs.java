@@ -160,9 +160,9 @@ public final class BodyMorphs {
     }
     private static void announce(ServerPlayerEntity player, Identifier part, Identifier shape, int before, int after) {
         var state = BodyMorphState.get(player); var entry = state.entry(part);
-        for (var milestone : shape(shape).progression().milestones()) if (before < milestone.threshold() && after >= milestone.threshold()
-                && (entry.milestones() & (1 << milestone.bit())) == 0) {
-            state.milestone(part, 1 << milestone.bit());
+        for (var milestone : shape(shape).progression().milestones()) if (milestone.crossed(before, after)
+                && (entry.milestones() & milestone.mask()) == 0) {
+            state.milestone(part, milestone.mask());
             var hint = milestone.shapeArgument() ? Text.translatable(milestone.messageKey(),
                     Text.translatable("shape." + shape.getNamespace() + "." + shape.getPath()))
                     : Text.translatable(milestone.messageKey());

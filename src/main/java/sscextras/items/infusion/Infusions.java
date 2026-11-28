@@ -1,5 +1,6 @@
 package sscextras.items.infusion;
 
+import sscextras.entities.player.SscForms;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.PreventItemUsePower;
 import io.github.apace100.apoli.power.RestrictArmorPower;
@@ -17,7 +18,6 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.hit.BlockHitResult;
 import net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition;
-import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ public final class Infusions {
     public static boolean restricted(PlayerEntity player, InfusionSlot slot, ItemStack stack) {
         if (!slot.accepts(stack)) return false;
         var form = FormUtils.getPlayerForm(player);
-        if (form == RegPlayerForms.ORIGINAL_SHIFTER || form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE) return false;
+        if (SscForms.isOriginal(form)) return false;
         var powers = PowerHolderComponent.KEY.get(player);
         if (slot.armor()) return powers.getPowers(RestrictArmorPower.class).stream()
                 .anyMatch(power -> power.isActive() && !power.canEquip(stack, slot.equipment));

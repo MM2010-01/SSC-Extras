@@ -1,5 +1,7 @@
 package sscextras.events.guardian;
 
+import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
+import sscextras.events.VillagerWork;
 import sscextras.entities.player.Announce;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -28,7 +30,7 @@ public final class GuardianDialogue {
         }
         if (village == null) return;
         var world = player.getServer().getWorld(village.world);
-        long day = world == null ? -1 : Math.floorDiv(world.getTimeOfDay(), 24000);
+        long day = world == null ? -1 : Math.floorDiv(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY);
         if (village.serviceHintDay >= 0 && day > village.serviceHintDay) {
             village.serviceHintDay = -1;
             GuardianWorldState.get(player.getServer()).markDirty();
@@ -58,7 +60,7 @@ public final class GuardianDialogue {
                             || v.getNavigation().findPathTo(player, 0) != null).findFirst().orElse(null);
             if (speaker == null) return;
             village.speaker = speaker.getUuid(); village.speakerTicks = 0;
-            speaker.addCommandTag("ssc_extras_guardian_worker");
+            VillagerWork.markWorker(speaker);
         }
         speaker.getLookControl().lookAt(player);
         if (speaker.squaredDistanceTo(player) > 9 || !speaker.canSee(player)) {

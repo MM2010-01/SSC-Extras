@@ -3,6 +3,7 @@ package sscextras.events.farm;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.*;
 import net.minecraft.registry.*;
 import net.minecraft.util.Identifier;
@@ -29,6 +30,14 @@ public final class FarmLaborData {
     public final Map<Identifier, Integer> harvest = new LinkedHashMap<>();
     FarmRoutine run;
     long nextAttempt;
+
+    /** Retire only the recorded output that actually left the assigned cart. */
+    int takeHarvest(ItemStack moved) {
+        var id = Registries.ITEM.getId(moved.getItem());
+        int earned = Math.min(harvest.getOrDefault(id, 0), moved.getCount());
+        if (earned > 0) harvest.computeIfPresent(id, (item, count) -> count <= earned ? null : count - earned);
+        return earned;
+    }
 
     public NbtCompound write(UUID worker) {
         var tag = new NbtCompound(); tag.putUuid("Worker", worker);

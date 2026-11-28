@@ -49,7 +49,7 @@ public final class FarmProtection {
         private FarmSite farm;
         private int farmCount;
         private long lastAttempt;
-        private boolean denied;
+        private boolean reported;
 
         public boolean allow(ServerPlayerEntity player, BlockPos pos) {
             if (player.isCreative() || player.isSpectator()) return true;
@@ -61,19 +61,20 @@ public final class FarmProtection {
                 corner = pos.toImmutable();
                 farmCount = count;
                 farm = FarmSite.containing(world, corner);
-                denied = false;
+                reported = false;
             }
             lastAttempt = now;
             if (farm == null || FarmDiscipline.registeredAt(player, farm)) {
-                denied = false;
+                reported = false;
                 return true;
             }
-            if (!denied) {
-                denied = true;
+            boolean newAdmission = FarmConversions.powerTheft(player, farm, corner);
+            if (newAdmission || !reported) {
+                reported = true;
                 player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.drake_pedestal.power_theft"), false);
                 offence(world, player, corner);
             }
-            return false;
+            return !FarmDiscipline.belongsElsewhere(player, farm);
         }
     }
     /** A farmer who meets an escapee can raise the same local alarm as a Guardian who spots one. */
