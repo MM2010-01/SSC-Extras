@@ -68,7 +68,7 @@ public final class FarmConversions {
             if (!FarmChamber.tie(player, farm)) return false;
             receiveTrainee(player, farm);
         }
-        if (!beginChamber(player, farm, null)) return false;
+        if (!beginChamber(player, farm)) return false;
         if (FarmChamber.tied(player, farm)) return true;
         return FarmChamber.tie(player, farm);
     }
@@ -86,7 +86,7 @@ public final class FarmConversions {
         state.markDirty();
     }
     /** Start at the player's actual location. Keep committed preparation and any existing chamber checkpoint. */
-    public static boolean beginChamber(ServerPlayerEntity player, FarmSite farm, UUID caretaker) {
+    public static boolean beginChamber(ServerPlayerEntity player, FarmSite farm) {
         var state = FarmConversionState.get(player.getServer());
         var data = state.admissions.get(player.getUuid());
         if (!chamberReady(player, data)) return false;
@@ -99,7 +99,6 @@ public final class FarmConversions {
         if (data.ritual == null) {
             if (data.run != null) data.run.finish();
             sscextras.events.drakes.DrakeFeralization.yieldToHandler(player);
-            if (caretaker != null) data.caretaker = caretaker;
             data.trainingStep = 2;
             data.ritual = new RitualProgress();
             var ritual = new FarmGolemRitual(player, data);
@@ -108,6 +107,11 @@ public final class FarmConversions {
             state.markDirty();
         }
         return true;
+    }
+    /** Older integrations may still pass the farmer who handled the previous stage. */
+    @Deprecated
+    public static boolean beginChamber(ServerPlayerEntity player, FarmSite farm, UUID previousCaretaker) {
+        return beginChamber(player, farm);
     }
     public static String startPetrificationCommand(ServerPlayerEntity player) {
         if (!player.isAlive() || player.isSpectator() || player.isCreative()) return "farm_survival";
@@ -123,8 +127,8 @@ public final class FarmConversions {
         if (!chamberReady(player, data)) return "farm_drake_required";
         if (!FarmChamber.available(player, farm, null)
                 || residents(world, farm).stream().filter(v -> table.owner(v.getUuid()) == null
-                    && FarmGolemRitual.handAvailable(v, player)).limit(3).count() < 3) return "farm_unavailable";
-        return beginChamber(player, farm, null) ? null : "busy";
+                    && FarmGolemRitual.canAttend(v, player)).limit(3).count() < 3) return "farm_unavailable";
+        return beginChamber(player, farm) ? null : "busy";
     }
     static boolean chamberReady(ServerPlayerEntity player, FarmConversionState.Admission data) {
         return !sscextras.entities.petrification.Petrification.stone(player)

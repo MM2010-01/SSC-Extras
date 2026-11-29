@@ -62,7 +62,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
     public void tick(){
         if (data.intakePedestal == null && data.drakeModel == null && data.housing == Housing.NONE
                 && FarmConversions.toChamber(player, data.farm)
-                && FarmConversions.beginChamber(player, data.farm, data.caretaker)) return;
+                && FarmConversions.beginChamber(player, data.farm)) return;
         var world=player.getServerWorld();
         var claim=FarmStalls.claim(player);
         var home=data.intakePedestal;

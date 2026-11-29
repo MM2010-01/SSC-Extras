@@ -73,9 +73,16 @@ public final class MentalRequirements {
         }
         if (stack.isEmpty()) return IntLevel.FERAL;
         if ((context.action() == Action.READ || context.action() == Action.USE) && MentalProgression.isBook(stack)) return IntLevel.SIMPLE;
-        Item item = stack.getItem();
         if (stack.isFood() && context.action() != Action.CRAFT) return IntLevel.FERAL;
-        if (player != null && context.action() == Action.USE && sscextras.entities.player.diet.DietConditioning.food(player, stack) != null) return IntLevel.FERAL;
+        var standard = itemRequirement(context);
+        if (player != null && (context.action() == Action.USE || context.action() == Action.READ && !IntLevel.SIMPLE.permits(standard))
+                && sscextras.entities.player.diet.DietConditioning.food(player, stack) != null)
+            return context.action() == Action.USE ? IntLevel.FERAL : IntLevel.SIMPLE;
+        return standard;
+    }
+    private static IntLevel itemRequirement(MentalContext context) {
+        ItemStack stack = context.stack();
+        Item item = stack.getItem();
         IntLevel mod = modLevel(context.id().getNamespace());
         if (item instanceof AliasedBlockItem && ((AliasedBlockItem)item).getBlock() instanceof CropBlock) return IntLevel.DUMB;
         if (context.action() != Action.CRAFT && item instanceof BlockItem block) return block(block.getBlock().getDefaultState());

@@ -72,11 +72,15 @@ public final class FarmChamber {
                 world.setBlockState(pos, state.with(FenceGateBlock.OPEN, open), 3);
         }
     }
+    public static boolean inLeverReach(BlockPos lever, Box worker) {
+        var center = worker.getCenter();
+        return Vec3d.ofCenter(lever).squaredDistanceTo(center.x, worker.minY, center.z) <= 9;
+    }
     public static boolean lever(ServerWorld world, FarmSite farm, int index, boolean powered, VillagerEntity worker) {
         var pos = farm.at(LEVERS[index]); var state = world.getBlockState(pos);
         if (!(state.getBlock() instanceof LeverBlock lever)) return false;
         if (state.get(LeverBlock.POWERED) == powered) return true;
-        if (worker != null && (worker.squaredDistanceTo(Vec3d.ofCenter(pos)) > 9 || !worker.isAlive())) return false;
+        if (worker != null && (!worker.isAlive() || !inLeverReach(pos, worker.getBoundingBox()))) return false;
         lever.togglePower(state, world, pos);
         if (worker != null) worker.swingHand(Hand.MAIN_HAND);
         world.playSound(null, pos, net.minecraft.sound.SoundEvents.BLOCK_LEVER_CLICK,

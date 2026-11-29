@@ -27,7 +27,7 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
     }
     void tick() {
         if (FarmConversions.chamberReady(player, admission)) {
-            FarmConversions.beginChamber(player, admission.farm, admission.caretaker);
+            FarmConversions.beginChamber(player, admission.farm);
             return;
         }
         if (farmer == null || !farmer.isAlive() || farmer.isRemoved() || farmer.getWorld() != player.getWorld()) {

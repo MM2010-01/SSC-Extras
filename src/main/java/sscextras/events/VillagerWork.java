@@ -57,6 +57,11 @@ public final class VillagerWork {
     public static void wander(VillagerEntity villager, Vec3d target, double speed) {
         navigate(villager, target, speed, Recovery.NONE, ANY_STATION);
     }
+    /** The current walk has made no progress for the shared recovery interval. */
+    public static boolean stalled(VillagerEntity villager) {
+        var route = ROUTES.get(villager);
+        return route != null && route.stuck >= STUCK_TICKS;
+    }
     private static boolean navigate(VillagerEntity villager, Vec3d target, double speed, Recovery recovery, Predicate<Box> allowed) {
         if (villager.isSleeping()) villager.wakeUp();
         if (villager.squaredDistanceTo(target) < 1.44 && allowed.test(villager.getBoundingBox())) {

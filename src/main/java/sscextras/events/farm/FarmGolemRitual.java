@@ -43,6 +43,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     private final ServerWorld world;
     private final FarmConversionState.Admission data;
     private final List<VillagerEntity> workers = new ArrayList<>();
+    private final Set<UUID> stalledGuides = new HashSet<>();
     private PlayerControl.Handle control;
     private final FarmMeal meal = new FarmMeal();
     private sscextras.events.LeashEscortEvent escort;
@@ -93,36 +94,54 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         var table = DrakeOutpostOwnership.get(player.getServer()).assignments();
         var chamber = GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER));
         if (!owns(chamber) && stages.current().id().equals("escort") && !FarmChamber.available(player, data.farm, this)
-                || !reserve(table, List.of(player.getUuid(), chamber))) {
-            workers.clear();
-            return false;
+                || !reserve(table, List.of(player.getUuid(), chamber))) return false;
+        var guide = workers.isEmpty() ? null : workers.get(0);
+        boolean stalled = guide != null && escort == null && stages.current().id().equals("escort")
+                && VillagerWork.stalled(guide) && !atChamber();
+        if (!stalled && workers.size() == 3 && workers.stream().allMatch(this::onDuty)) return true;
+
+        var next = new ArrayList<VillagerEntity>(3);
+        if (stalled) stalledGuides.add(guide.getUuid());
+        else if (guide != null && onDuty(guide)) {
+            for (var worker : workers) if (onDuty(worker)) next.add(worker);
         }
-        if (workers.size() == 3 && workers.stream().allMatch(v -> v.isAlive() && !v.isRemoved()
-                && v.getCustomer() == null && owns(v.getUuid()))) return true;
         var candidates = FarmConversions.residents(world, data.farm);
-        candidates.sort(Comparator.comparingDouble(v -> v.getUuid().equals(data.caretaker) ? -1 : v.squaredDistanceTo(player)));
-        while (data.attendants.size() < 3) data.attendants.add(null);
-        workers.clear();
-        for (int i = 0; i < 3; i++) {
-            var previous = data.attendants.get(i);
-            var actor = previous != null && world.getEntity(previous) instanceof VillagerEntity villager
-                    && villager.isAlive() && villager.getCustomer() == null ? villager : null;
-            if (actor != null && !reserve(table, List.of(actor.getUuid()))) actor = null;
-            if (actor == null) {
-                if (previous != null && owns(previous) && world.getEntity(previous) instanceof VillagerEntity old) {
-                    VillagerWork.releaseWorker(old); releaseParticipant(previous);
-                }
-                for (var candidate : candidates) {
-                    if (data.attendants.contains(candidate.getUuid()) || !handAvailable(candidate, player)) continue;
-                    if (previous == null ? reserve(table, List.of(candidate.getUuid())) : replaceParticipant(previous, candidate.getUuid())) {
-                        actor = candidate; data.attendants.set(i, actor.getUuid()); break;
-                    }
-                }
-            }
-            if (actor == null) return false;
-            VillagerWork.markWorker(actor); actor.wakeUp(); workers.add(actor);
+        candidates.sort(Comparator.comparingDouble(player::squaredDistanceTo));
+        if (next.isEmpty() && !stalledGuides.isEmpty())
+            candidates.sort(Comparator.comparing(v -> stalledGuides.contains(v.getUuid())));
+        for (var candidate : candidates) {
+            if (next.size() == 3) break;
+            if (next.contains(candidate) || !canAttend(candidate, player) || !reserve(table, List.of(candidate.getUuid()))) continue;
+            if (next.isEmpty() && stalledGuides.contains(candidate.getUuid())) stalledGuides.clear();
+            VillagerWork.stopWalking(candidate);
+            VillagerWork.markWorker(candidate);
+            if (candidate.isSleeping()) candidate.wakeUp();
+            next.add(candidate);
         }
-        return true;
+        if (guide != null && (next.isEmpty() || next.get(0) != guide) && stages.current().id().equals("escort")) {
+            stopEscort();
+            meal.cancel();
+            if (owns(guide.getUuid())) VillagerWork.clearProp(guide);
+            entranceStep = preparationTicks = 0;
+        }
+        for (var former : workers) if (!next.contains(former) && owns(former.getUuid())) {
+            VillagerWork.releaseWorker(former);
+            releaseParticipant(former.getUuid());
+        }
+        workers.clear();
+        workers.addAll(next);
+        data.attendants.clear();
+        for (var worker : workers) data.attendants.add(worker.getUuid());
+        return workers.size() == 3;
+    }
+    private boolean onDuty(VillagerEntity villager) {
+        return owns(villager.getUuid()) && villager.isAlive() && !villager.isRemoved() && villager.getWorld() == world
+                && villager.getCustomer() == null && FarmStorage.isFarmer(villager) && data.farm.equals(FarmStorage.data(villager).farm)
+                && data.farm.contains(villager.getBlockPos()) && canAttend(villager, player);
+    }
+    static boolean canAttend(VillagerEntity villager, ServerPlayerEntity player) {
+        return !villager.hasVehicle() && !villager.hasPassengers() && player.getServerWorld().shouldTickEntity(villager.getBlockPos())
+                && handAvailable(villager, player);
     }
     static boolean handAvailable(VillagerEntity villager, ServerPlayerEntity player) {
         var id = GuardianCores.id(villager.getMainHandStack());
@@ -184,6 +203,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
             if (!sscextras.events.drakes.DrakeLeashing.attachEscort(player,guide,this)) return false;
             escort=sscextras.events.LeashEscortEvent.start(guide,player,FarmChamber.center(data.farm),this);
             if (escort==null) { sscextras.events.drakes.DrakeLeashing.detachEscort(player,this);return false; }
+            stalledGuides.clear();
             leftPen = !FarmConversions.detained(player, data.farm);
             FarmConversions.hint(player,"escort_leashed");
         }
@@ -246,16 +266,23 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         return true;
     }
     private boolean station(VillagerEntity villager, BlockPos local) {
-        var safe = VillagerWork.safeStation(villager, Vec3d.ofBottomCenter(data.farm.at(local)));
+        return station(villager, local, box -> true);
+    }
+    private boolean station(VillagerEntity villager, BlockPos local, java.util.function.Predicate<Box> allowed) {
+        var safe = VillagerWork.safeStation(villager, Vec3d.ofBottomCenter(data.farm.at(local)), allowed);
         if (safe == null) return false;
-        boolean ready = VillagerWork.walk(villager, safe, .8, true);
+        boolean ready = VillagerWork.walk(villager, safe, .8, VillagerWork.Recovery.DISTANT, allowed);
         villager.getLookControl().lookAt(FarmChamber.center(data.farm).x, FarmChamber.center(data.farm).y + 1,
                 FarmChamber.center(data.farm).z);
         return ready;
     }
+    private boolean leverStation(int index) {
+        var lever = data.farm.at(FarmChamber.LEVERS[index]);
+        return station(workers.get(index + 1), FarmChamber.STATIONS[index], box -> FarmChamber.inLeverReach(lever, box));
+    }
     private boolean leverStations() {
-        boolean left = station(workers.get(1), FarmChamber.STATIONS[0]);
-        boolean right = station(workers.get(2), FarmChamber.STATIONS[1]);
+        boolean left = leverStation(0);
+        boolean right = leverStation(1);
         return left && right;
     }
     private boolean present(String phase) {

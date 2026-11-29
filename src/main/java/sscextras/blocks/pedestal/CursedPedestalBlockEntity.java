@@ -107,10 +107,9 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
             if (dose == null) {
                 if (volunteerTrial && HypnoGoggles.stacks(player).stream().anyMatch(stack -> stack.isOf(HypnoGoggles.CURSED))) return;
                 var farm = session.farm;
-                var guide = caretaker;
                 hint(player, "released");
                 release();
-                if (farm != null) FarmConversions.beginChamber(player, farm, guide);
+                if (farm != null) FarmConversions.beginChamber(player, farm);
                 return;
             }
             int next = dose == SizePotion.ENLARGING ? ENLARGE : SHRINK;

@@ -126,7 +126,7 @@ public final class FarmVolunteers {
         if (offered == Visitor.COMPLETE_MORPH || offered == Visitor.PERMANENT_DRAKE) {
             if (!FarmChamber.available(player, farm, null)) return false;
             player.closeHandledScreen(); // The ritual can now reserve this farmer as its guide.
-            if (!FarmConversions.beginChamber(player, farm, farmer.getUuid())) return false;
+            if (!FarmConversions.beginChamber(player, farm)) return false;
             FarmProtection.clearAlert(player, farm);
             return true;
         }
