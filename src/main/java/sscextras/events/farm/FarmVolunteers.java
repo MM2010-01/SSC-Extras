@@ -185,6 +185,20 @@ public final class FarmVolunteers {
         farmer.swingHand(net.minecraft.util.Hand.MAIN_HAND);
         return true;
     }
+    static void houseRecoveredGolem(ServerPlayerEntity player, VillagerEntity farmer, BlockPos home) {
+        GuardianCores.designateDrake(player);
+        if (enrollGolem(player, farmer, home)) {
+            FarmLabor.meetFarmer(player, farmer);
+            return;
+        }
+        // The soul already occupies its body. Retry housing through the existing saved intake.
+        var state = FarmConversionState.get(player.getServer());
+        var intake = new FarmConversionState.Admission();
+        intake.farm = FarmStorage.data(farmer).farm; intake.world = player.getWorld().getRegistryKey();
+        intake.intakePedestal = home; intake.caretaker = farmer.getUuid();
+        intake.housing = FarmConversionState.Housing.STRAY; intake.trainingStep = 0;
+        state.admissions.put(player.getUuid(), intake); state.markDirty();
+    }
     static boolean houseGolem(ServerPlayerEntity player, sscextras.structures.farm.FarmSite farm, BlockPos home,
             java.util.function.Consumer<ItemStack> displaced) {
         var state = FarmConversionState.get(player.getServer());

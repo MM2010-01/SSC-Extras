@@ -275,6 +275,8 @@ public final class GuardianVillages {
                     GuardianVillagerProtection.get(villager).sample(villager, player);
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> {
+            if (entity instanceof net.minecraft.entity.mob.HostileEntity mob)
+                sscextras.entities.guardian.GuardianMonsterWave.removed(mob, source.getAttacker());
             if (entity instanceof ServerPlayerEntity player) {
                 var village = claim(player);
                 if (village != null && village.ritualTicks > 0) GuardianRitual.cancel(player, village);

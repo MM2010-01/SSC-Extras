@@ -44,11 +44,14 @@ public enum FarmItemReading {
         this.detailKey = detail == null ? null : "tooltip.ssc-extras.drone." + detail;
     }
 
-    public Text nameText() { return Announce.readable(Text.translatable(nameKey)); }
+    public Text nameText(ItemStack stack) {
+        return Announce.readable(this == CORE || this == EMPTY_CORE || this == ABANDONED_CORE
+                ? stack.getItem().getName(stack).copy() : Text.translatable(nameKey));
+    }
 
     public List<Text> tooltip(ItemStack stack) {
         var lines = new ArrayList<Text>(2);
-        lines.add(nameText());
+        lines.add(nameText(stack));
         if (detailKey != null) {
             var detail = stack.getItem() instanceof RuneBatteryItem battery
                     ? Text.translatable(detailKey, battery.energy()) : Text.translatable(detailKey);

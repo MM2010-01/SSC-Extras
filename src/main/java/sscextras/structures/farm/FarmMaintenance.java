@@ -106,6 +106,7 @@ public final class FarmMaintenance {
         private int tileIndex = -1, cursor;
         private long nextScan;
         private Repair event;
+        public boolean owns(NpcEvent job) { return job != null && event == job; }
         public void stop() { if (event != null) event.finish(); event = null; }
         /** Schedule a known damaged block using the same admission as the background scan. */
         public boolean request(MobEntity actor, FarmSite farm, BlockPos pos) {

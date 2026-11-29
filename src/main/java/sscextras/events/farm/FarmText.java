@@ -66,7 +66,7 @@ public final class FarmText {
         var line = text(player, key, args);
         if (!(line.getContent() instanceof TranslatableTextContent)) return;
         boolean spoken = switch (key) {
-            case "fitting_smart", "fitting_simple", "fitting_visor_blocked", "pedestal_praise" -> true;
+            case "fitting_smart", "fitting_simple", "fitting_visor_blocked", "pedestal_praise", "core_rescue", "core_found" -> true;
             case "stall", "return_to_pedestal", "command_bought", "blinding_bought" -> voice(player) == Voice.NORMAL;
             case "command_warning", "plot_assignment", "cannot_afford", "market_nearby" -> voice(player) != Voice.DRONE;
             case "discipline_warning" -> voice(player) == Voice.DUMB;
@@ -97,6 +97,6 @@ public final class FarmText {
 
     public static Text itemName(PlayerEntity player, ItemStack stack) {
         var reading = itemReading(player, stack);
-        return reading == null ? null : reading.nameText();
+        return reading == null ? null : reading.nameText(stack);
     }
 }

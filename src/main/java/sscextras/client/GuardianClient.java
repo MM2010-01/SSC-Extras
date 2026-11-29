@@ -167,7 +167,8 @@ public final class GuardianClient {
             if (RuneboundGuardian.stage(player) == 3 && threat.attacker.equals(entity.getUuid())) return 0xff3434;
         }
         if (RuneboundGuardian.stage(player) == 3 && (entity.getType().isIn(net.minecraft.registry.tag.EntityTypeTags.RAIDERS)
-                || entity instanceof net.minecraft.entity.mob.IllagerEntity)) return 0xff3434;
+                || entity instanceof net.minecraft.entity.mob.IllagerEntity
+                || entity instanceof sscextras.entities.guardian.GuardianMonsterWave.Member member && member.guardianRaidId() != 0)) return 0xff3434;
         return entity instanceof VillagerEntity ? 0x35edee : -1;
     }
     public static boolean energy() {

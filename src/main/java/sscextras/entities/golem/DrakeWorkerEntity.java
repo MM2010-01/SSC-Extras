@@ -12,7 +12,6 @@ import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -47,6 +46,7 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
     public boolean commandCollar() { return dataTracker.get(COMMAND); }
     public void commandCollar(boolean value) { if (!getWorld().isClient) dataTracker.set(COMMAND, value); }
     @Override protected double reserveCapacity() { return DrakeGolemBody.ENERGY_CAPACITY; }
+    @Override protected String residentRole() { return sscextras.items.golem.GolemCoreItem.WORKER_NAME; }
     public void wakeFromPedestal() { if (!getWorld().isClient && corePresent() && energy >= 2) dataTracker.set(RESTING, false); }
     public void stopWorkRoute() {
         getNavigation().stop(); getMoveControl().moveTo(getX(), getY(), getZ(), 0); setMovementSpeed(0);
@@ -67,10 +67,10 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
     public void setFarm(FarmSite site, BlockPos pedestal, net.minecraft.block.BlockState state) {
         farm = site; home = pedestal.toImmutable();
         DrakePedestal.positionNewBody(this, home, state);
-        setCustomName(Text.translatable("entity.ssc-extras.drake_worker.designation", GolemDesignations.suffix(getRandom())));
-        if (corePresent()) core = newResidentCore();
+        nameResident(false);
     }
     @Override protected void onCoreRemoved(ServerPlayerEntity actor) {
+        setCustomName(null);
         sscextras.events.farm.FarmLabor.interrupt(this);
         stopWorkRoute();
         if (farm != null) sscextras.events.farm.FarmProtection.offence(actor, farm);
@@ -110,7 +110,7 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
     }
     private final class Routine extends Goal {
         Routine() { setControls(EnumSet.of(Control.MOVE, Control.LOOK, Control.JUMP)); }
-        @Override public boolean canStart() { return corePresent() && farm != null && home != null && !hasVehicle(); }
+        @Override public boolean canStart() { return hasResidentAi() && farm != null && home != null && !hasVehicle(); }
         @Override public boolean shouldRunEveryTick() { return true; }
         @Override public void stop() { stopWorkRoute(); sscextras.events.farm.FarmLabor.interrupt(DrakeWorkerEntity.this); }
         @Override public void tick() {

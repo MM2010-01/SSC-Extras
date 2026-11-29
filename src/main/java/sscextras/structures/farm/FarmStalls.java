@@ -74,12 +74,13 @@ public final class FarmStalls {
         }
         var core = GuardianCores.record(player);
         if (core != null && core.destroyed) return false;
-        String designation=core==null?"Drake #"+sscextras.entities.golem.GolemDesignations.suffix(player.getRandom()):core.name;
         var event = DrakeOutpostOwnership.get(player.getServer()).assignments().owner(player.getUuid());
         for (int stall = firstBay(world, farm); stall < DrakeFarmLayout.WORKER_HOMES.length; stall++) {
             var home = home(world, farm, stall);
             if (required!=null&&!required.equals(home))continue;
             if (!vacant(player, farm, home, event)) continue;
+            String designation = core == null ? "Drake #" + sscextras.entities.golem.GolemDesignations.reserve(
+                    player.getServer(), player.getUuid(), old == null ? "" : old.designation(), player.getRandom()) : core.name;
             var claim = new Claim(world.getRegistryKey(), farm, stall, designation);
             state.stalls.put(player.getUuid(), claim); state.markDirty();
             if (old != null) {
@@ -92,10 +93,13 @@ public final class FarmStalls {
         return false;
     }
     public static List<BlockPos> available(ServerPlayerEntity player,FarmSite farm) {
+        return available(player, farm, null);
+    }
+    public static List<BlockPos> available(ServerPlayerEntity player,FarmSite farm,NpcEvent event) {
         var result=new ArrayList<BlockPos>();var existing=claim(player);var world=player.getServerWorld();
         for(int i=firstBay(world,farm);i<DrakeFarmLayout.WORKER_HOMES.length;i++){
             if(existing!=null&&existing.farm.equals(farm)&&existing.world.equals(player.getWorld().getRegistryKey())&&existing.stall!=i)continue;
-            var pos=home(player.getServerWorld(), farm, i);if(vacant(player,farm,pos,null))result.add(pos);
+            var pos=home(world, farm, i);if(vacant(player,farm,pos,event))result.add(pos);
         }
         return result;
     }

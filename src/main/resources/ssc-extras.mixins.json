@@ -10,6 +10,7 @@
     "WarrenGeodeMixin",
     "FarmPathNodeMixin",
     "GuardianRaidMixin",
+    "GuardianRaidMobMixin",
     "GuardianRaidManagerMixin",
     "GuardianRaidMemberAccessor",
     "GuardianRaidVillagerMixin",

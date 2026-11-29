@@ -193,10 +193,30 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     public void farmDuty(sscextras.structures.farm.FarmSite site) {
         serveFarmPost(site, home); energy = energyCapacity();
-        setCustomName(net.minecraft.text.Text.translatable("entity.ssc-extras.farm_guardian",
-                sscextras.entities.golem.GolemDesignations.suffix(getRandom())));
-        if (core.isOf(GuardianCores.INACTIVE_CORE) || GolemCoreItem.residentName(core, getType()) != null) core = newResidentCore();
+        if (core.isOf(GuardianCores.INACTIVE_CORE)) core = newResidentCore();
+        nameResident(true);
         syncAppearance();
+    }
+    @Override protected String residentRole() { return farm == null ? GolemCoreItem.VILLAGE_NAME : GolemCoreItem.FARM_NAME; }
+    private void nameEmptyResident() {
+        if (resident() && !drake() && getWorld() instanceof ServerWorld world && world.getServer().isOnThread()) {
+            String serial = sscextras.entities.golem.GolemDesignations.reserve(world.getServer(), getUuid(), "", getRandom());
+            setCustomName(net.minecraft.text.Text.translatable("entity.ssc-extras.guardian.coreless_designation", serial));
+        }
+    }
+    @Override public void residentLoaded() {
+        if (!resident() || drake()) return;
+        if (core.isEmpty()) {
+            var label = getCustomName();
+            if (label == null || !(label.getContent() instanceof net.minecraft.text.LiteralTextContent)) nameEmptyResident();
+            return;
+        }
+        // Older village residents used a gray placeholder for the AI already operating the body.
+        if (core.isOf(GuardianCores.INACTIVE_CORE)) core = newResidentCore();
+        if (hasResidentAi()) {
+            if (sentry) onResidentCoreInstalled();
+            super.residentLoaded();
+        }
     }
     public void serveFarmPost(sscextras.structures.farm.FarmSite site, BlockPos pedestal) {
         farm = site; farmWorld = getWorld().getRegistryKey(); home = pedestal.toImmutable(); sentry = false; setAiDisabled(false);
@@ -210,8 +230,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         return farm != null && GuardianPursuit.detects(this, target);
     }
     public boolean canRespond() {
-        return resident() && powered() && !core.isEmpty() && !recharging && isAlive() && work() == 0
-                && GuardianCores.id(core) == null && capture == null
+        return resident() && powered() && hasResidentAi() && !recharging && isAlive() && work() == 0 && capture == null
                 && (offender == null || getWorld().getTime() > alertUntil);
     }
     public void clearOffender(UUID id) {
@@ -262,6 +281,8 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         energy = GuardianEnergy.PERMANENT_CAPACITY; accessories = GuardianEquipment.bodySet();
         setCustomName(net.minecraft.text.Text.translatable(statue ? "entity.ssc-extras.guardian_sentry" : "entity.ssc-extras.village_guardian"));
         core = statue ? ItemStack.EMPTY : newResidentCore();
+        if (statue) nameEmptyResident();
+        else nameResident(false);
         setAiDisabled(false); syncAppearance();
     }
     private void syncAppearance() {
@@ -270,7 +291,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         syncEnergy();
     }
     public void alarm(net.minecraft.entity.LivingEntity player) {
-        if (!resident() || !powered() || core.isEmpty() || recharging || !isAlive() || work() != 0 || GuardianCores.id(core) != null || capture != null) return;
+        if (!resident() || !powered() || !hasResidentAi() || recharging || !isAlive() || work() != 0 || capture != null) return;
         placedStatue = false; offender = player.getUuid(); alertUntil = getWorld().getTime() + 1200; awake(true);
         if (farm != null) {
             pursuit = new GuardianPursuit(this, player);
@@ -285,7 +306,8 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     @Override public boolean canImmediatelyDespawn(double distance) { return false; }
     @Override public void tick() {
         if (!getWorld().isClient && resident()) {
-            if (core.isEmpty()) {
+            boolean hasAi = hasResidentAi();
+            if (!hasAi) {
                 if (capture != null) capture.finish();
                 if (flying()) routes.stop(true);
                 if (farm != null && offender != null) clearOffender(offender);
@@ -303,7 +325,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
                 sscextras.events.farm.FarmProtection.observePlayers(this);
                 sscextras.events.farm.FarmProtection.observeMobs(this);
             }
-            awake(powered() && !placedStatue && GuardianCores.id(core) == null && (capture != null || offender != null && getWorld().getTime() <= alertUntil
+            awake(powered() && !placedStatue && hasAi && (capture != null || offender != null && getWorld().getTime() <= alertUntil
                     && !recharging || closingPen || !atHome || !sentry && !getWorld().isDay() && !recharging));
         }
         super.tick();
@@ -344,12 +366,17 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     @Override protected boolean socketAccessible() { return work() == 0; }
     @Override protected boolean acceptsResidentCore() { return !drake(); }
     @Override protected ItemStack coreForDrop() {
-        var stack = resident() && core.isOf(GuardianCores.INACTIVE_CORE) ? newResidentCore() : core;
-        if (farm != null && GolemCoreItem.residentName(stack, getType()) != null)
+        if (resident() && core.isOf(GuardianCores.INACTIVE_CORE)) {
+            core = newResidentCore();
+            nameResident(false);
+        }
+        var stack = core;
+        if (farm != null && hasResidentAi())
             GolemCoreItem.markPost(stack, farm, farmPost(), getUuid());
         return stack;
     }
     @Override protected void onCoreRemoved(ServerPlayerEntity actor) {
+        nameEmptyResident();
         if (capture != null) capture.finish();
         clearCaptureAlert();
         pursuit = null;
@@ -359,7 +386,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     @Override protected ActionResult interactMob(PlayerEntity player, Hand hand) {
         var held = player.getStackInHand(hand);
-        if (held.isOf(GuardianCores.CORE) && !corePresent() && socketAccessible() && GolemCoreItem.residentName(held, null) == null) {
+        if (held.isOf(GuardianCores.CORE) && !corePresent() && socketAccessible() && GolemCoreItem.aiType(held) == null) {
             if (getWorld().isClient) return ActionResult.SUCCESS;
             return insertCore(held) ? ActionResult.CONSUME : ActionResult.FAIL;
         }
@@ -379,8 +406,9 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         if (!resident()) {
             home = GuardianPedestal.beneath(this);
             if (home == null) home = getBlockPos();
-            setAiDisabled(false);
         }
+        sentry = false;
+        setAiDisabled(false);
         placedStatue = false;
     }
     @Override public void onDeath(DamageSource source) {

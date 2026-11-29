@@ -74,10 +74,8 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
         return owner instanceof ServerPlayerEntity player && GuardianCores.canExtract(player);
     }
     @Override public boolean chiselCore(ServerPlayerEntity actor) {
-        if (!(owner instanceof ServerPlayerEntity player) || player == actor || actor.getWorld() != player.getWorld()
-                || !GuardianCores.extract(player)) return false;
-        player.sendMessage(Text.translatable("message.ssc-extras.golem_chisel.removed"), false);
-        return true;
+        return owner instanceof ServerPlayerEntity player && player != actor && actor.getWorld() == player.getWorld()
+                && GuardianCores.extract(player);
     }
     @Override public boolean insertCore(ItemStack offered) {
         return owner instanceof ServerPlayerEntity player && GuardianCores.replaceCore(player, offered);

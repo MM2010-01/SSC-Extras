@@ -35,7 +35,7 @@ public final class MentalPerception {
     }
     public static Text knownItemName(ItemStack stack) {
         var reading = itemReading(stack);
-        return reading == null ? null : reading.nameText();
+        return reading == null ? null : reading.nameText(stack);
     }
     public static boolean unreadableScreen() {
         var client = MinecraftClient.getInstance();

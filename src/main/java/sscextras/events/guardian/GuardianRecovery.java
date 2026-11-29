@@ -74,9 +74,10 @@ public final class GuardianRecovery {
             return;
         }
         var claim = FarmCoreRecovery.claim(player);
-        if (claim != null) {
+        var farm = claim != null ? claim.farm() : FarmCoreRecovery.intakeFarm(player, drop, bearer);
+        if (farm != null) {
             if (core.recoveryRun != null) { core.recoveryRun.finish(); core.recoveryRun = null; }
-            FarmCoreRecovery.recover(player, core, claim, drop, bearer);
+            FarmCoreRecovery.recover(player, core, farm, claim, drop, bearer);
         } else {
             FarmCoreRecovery.suspend(player);
             if (core.recoveryRun == null) core.recoveryRun = new GuardianCoreRecoveryEvent(player, core);

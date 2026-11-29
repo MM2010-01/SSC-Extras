@@ -10,6 +10,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.world.World;
@@ -44,8 +45,24 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
     @Override public final ItemStack installedCore() { return core; }
     protected final void syncCore() { dataTracker.set(CORE_PRESENT, !core.isEmpty()); }
     protected final ItemStack newResidentCore() { return GolemCoreItem.resident(getType(), getName()); }
+    protected abstract String residentRole();
+    protected final void nameResident(boolean changeRole) {
+        if (getWorld() instanceof ServerWorld world && world.getServer().isOnThread()
+                && hasResidentAi()) {
+            setCustomName(GolemCoreItem.numberResident(core, world, getRandom(), residentRole(), changeRole));
+        }
+    }
+    /** Runs after native NBT is available, including a worker first written by a structure generation thread. */
+    public void residentLoaded() {
+        var label = getCustomName();
+        boolean namedByPlayer = label != null && label.getContent() instanceof net.minecraft.text.LiteralTextContent
+                && !label.equals(GolemCoreItem.residentName(core, getType()));
+        nameResident(false);
+        if (namedByPlayer) setCustomName(label);
+    }
     protected boolean socketAccessible() { return true; }
     protected boolean acceptsResidentCore() { return true; }
+    public final boolean hasResidentAi() { return acceptsResidentCore() && GolemCoreItem.controls(core, getType()); }
     protected ItemStack coreForDrop() { return core; }
     protected void onCoreRemoved(ServerPlayerEntity actor) { }
     protected void onResidentCoreInstalled() { }
@@ -70,10 +87,9 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
 
     @Override public boolean insertCore(ItemStack held) {
         if (getWorld().isClient || !isAlive() || !socketAccessible() || corePresent() || !acceptsResidentCore()) return false;
-        var name = GolemCoreItem.residentName(held, getType());
-        if (name == null) return false;
+        if (!GolemCoreItem.controls(held, getType())) return false;
         core = held.split(1);
-        setCustomName(name);
+        nameResident(false);
         syncCore();
         onResidentCoreInstalled();
         return true;
@@ -81,7 +97,7 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
 
     @Override protected ActionResult interactMob(PlayerEntity player, Hand hand) {
         var held = player.getStackInHand(hand);
-        if (!corePresent() && socketAccessible() && GolemCoreItem.residentName(held, getType()) != null) {
+        if (!corePresent() && socketAccessible() && GolemCoreItem.controls(held, getType())) {
             if (!acceptsResidentCore()) return ActionResult.FAIL;
             if (getWorld().isClient) return ActionResult.SUCCESS;
             return insertCore(held) ? ActionResult.CONSUME : ActionResult.FAIL;

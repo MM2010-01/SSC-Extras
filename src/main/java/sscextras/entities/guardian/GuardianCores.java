@@ -68,6 +68,9 @@ public final class GuardianCores {
         Registry.register(Registries.ENTITY_TYPE, RuneboundGuardian.id("guardian_shell"), SHELL);
         Registry.register(Registries.ENTITY_TYPE, RuneboundGuardian.id("guardian_anchor"), ANCHOR);
         FabricDefaultAttributeRegistry.register(SHELL, GuardianShellEntity.attributes());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity instanceof sscextras.entities.golem.AbstractGolemEntity golem) golem.residentLoaded();
+        });
         AccessoryEquipment.register(CORE);
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayerEntity player) || !Golem.hasCoreSocket(player)) return true;
@@ -209,7 +212,8 @@ public final class GuardianCores {
         record.id = UUID.randomUUID(); record.owner = player.getUuid(); record.holder = player.getUuid();
         record.world = player.getWorld().getRegistryKey(); record.pos = player.getBlockPos(); record.previousMode = player.interactionManager.getGameMode().getName();
         var farmClaim=sscextras.structures.farm.FarmStalls.claim(player);
-        record.name = farmClaim!=null?farmClaim.designation():prefix + sscextras.entities.golem.GolemDesignations.suffix(player.getRandom());
+        record.name = farmClaim != null ? farmClaim.designation() : prefix + sscextras.entities.golem.GolemDesignations.reserve(
+                player.getServer(), player.getUuid(), "", player.getRandom());
         data.cores.put(record.id, record); data.markDirty(); RuneboundGuardian.state(player).coreId = record.id; return record;
     }
     public static void initialize(ServerPlayerEntity player) {
@@ -367,6 +371,7 @@ public final class GuardianCores {
             state.recoveryHintPending = false;
             state.traderRecoveryHint = false; state.canGiveUp = false; state.coreDeath = false;
             record.traderTicks = 0; record.traderReturned = false;
+            record.farmReturnByPlayer = false;
             record.previousMode = player.interactionManager.getGameMode().getName();
             player.setHealth(Math.max(1, player.getMaxHealth())); player.clearStatusEffects(); player.extinguish();
             player.changeGameMode(GameMode.SPECTATOR); player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
@@ -413,6 +418,7 @@ public final class GuardianCores {
             record.farmVessel = null; record.farmVesselBroken = false;
             record.farmReplacement = false; record.farmCrate = null;
             player.changeGameMode(GameMode.byName(record.previousMode, GameMode.SURVIVAL));
+            record.farmReturnByPlayer = false;
             player.setHealth(Math.min(player.getMaxHealth(), Math.max(1, shell.getHealth()))); player.fallDistance = 0;
             update(record, player.getServerWorld(), "body", player.getBlockPos(), player.getUuid());
             if (shell.resident()) {
@@ -482,8 +488,13 @@ public final class GuardianCores {
     public static void observeIdentity(UUID id, Entity holder, String location) {
         if (!(holder.getWorld() instanceof ServerWorld world)) return;
         var record = GuardianWorldState.get(world.getServer()).cores.get(id);
-        if (record != null && !record.destroyed && !bodyStillHolds(record, world.getServer()))
+        if (record != null && !record.destroyed && !bodyStillHolds(record, world.getServer())) {
+            if (holder instanceof PlayerEntity && !record.owner.equals(holder.getUuid()) && !record.farmReturnByPlayer) {
+                record.farmReturnByPlayer = true;
+                GuardianWorldState.get(world.getServer()).markDirty();
+            }
             update(record, world, location, holder.getBlockPos(), holder.getUuid());
+        }
     }
     public static void observe(BlockEntity block) {
         if (!(block.getWorld() instanceof ServerWorld world) || !(block instanceof Inventory inventory)

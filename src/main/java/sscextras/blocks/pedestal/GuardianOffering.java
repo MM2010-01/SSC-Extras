@@ -93,12 +93,13 @@ public final class GuardianOffering extends BlockEntity {
         if (kind != 1 && kind != 2) return null;
         var body = GuardianCores.SHELL.create(server);
         if (body == null) return null;
+        var position = GuardianPedestal.position(pos);
+        body.refreshPositionAndAngles(position.x, position.y, position.z, 0, 0);
+        if (!server.isSpaceEmpty(body)) return null;
         body.villageResident(pos, kind == 2, weathered);
         if (farm != null) body.farmDuty(farm);
         if (farm != null) sscextras.events.farm.FarmPlots.tagResident(body, farmLayoutVersion);
-        var position = GuardianPedestal.position(pos);
-        body.refreshPositionAndAngles(position.x, position.y, position.z, 0, 0);
-        if (!server.isSpaceEmpty(body) || !server.spawnEntity(body)) return null;
+        if (!server.spawnEntity(body)) return null;
         resident = body.getUuid(); residentKind = 0; markDirty();
         return body;
     }

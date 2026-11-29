@@ -32,10 +32,12 @@ public final class GuardianRaids {
 
     public interface Access {
         GuardianRaidDifficulty guardianDifficulty();
-        void guardianConfigure(GuardianRaidDifficulty difficulty);
+        void guardianConfigure(GuardianRaidDifficulty difficulty, GuardianRaidRoster roster);
+        GuardianMonsterWave guardianMonsters();
     }
     public interface Manager {
-        Raid guardianCreate(BlockPos center, GuardianRaidDifficulty difficulty);
+        Raid guardianCreate(BlockPos center, GuardianRaidDifficulty difficulty, GuardianRaidRoster roster);
+        Raid guardianFindLegacyRaid(Village village);
     }
 
     /** Persistent village-area history, independent of its current player/pedestal claims. */
@@ -100,7 +102,15 @@ public final class GuardianRaids {
         var center = center(world, pedestal);
         if (center == null) center = pedestal;
         var village = history(world, pedestal, center);
-        return village != null && village.lastDay == night && village.finished ? center : null;
+        if (village == null || village.lastDay != night || village.nights == 0) return null;
+        if (village.raidId == 0 && !village.finished) {
+            // Old saves recorded the admitted night but omitted its raid ID and outcome.
+            var raid = ((Manager)world.getRaidManager()).guardianFindLegacyRaid(village);
+            if (raid != null) village.raidId = raid.getRaidId();
+            village.finished = raid == null || raid.isFinished();
+            GuardianWorldState.get(world.getServer()).markDirty();
+        }
+        return village.finished ? center : null;
     }
 
     public static boolean exemptFromNightVote(ServerPlayerEntity player) {
@@ -176,12 +186,15 @@ public final class GuardianRaids {
         if (village != null && day <= village.lastDay) return null;
         int night = village == null ? 1 : (int)Math.min(Integer.MAX_VALUE, (long)village.nights + 1);
         var difficulty = GuardianRaidDifficulty.roll(night, world.random.nextInt(100));
-        Raid raid = ((Manager)world.getRaidManager()).guardianCreate(center, difficulty);
+        var roster = GuardianRaidRoster.roll(world.random.nextInt(100));
+        Raid raid = ((Manager)world.getRaidManager()).guardianCreate(center, difficulty, roster);
         if (village == null) { village = new Village(world.getRegistryKey(), center); data.raidVillages.add(village); }
         village.nights = night; village.lastDay = day; village.raidId = raid.getRaidId(); village.finished = false;
         data.markDirty();
-        for (var nearby : world.getPlayers()) if (nearby.squaredDistanceTo(Vec3d.ofCenter(center)) <= 128 * 128)
-            nearby.sendMessage(Text.translatable("message.ssc-extras.guardian.raid_warning", difficulty.text(), night), false);
+        if (difficulty.warns()) {
+            for (var nearby : world.getPlayers()) if (nearby.squaredDistanceTo(Vec3d.ofCenter(center)) <= 128 * 128)
+                sscextras.entities.player.Announce.notice(nearby, Text.translatable("message.ssc-extras.guardian.raid_warning"));
+        }
         world.playSound(null, center, SoundEvents.EVENT_RAID_HORN.value(), SoundCategory.HOSTILE, 6, 1);
         return raid;
     }

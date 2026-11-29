@@ -19,6 +19,7 @@ import java.util.*;
 import sscextras.entities.guardian.GuardianRaids;
 
 public final class GuardianWorldState extends PersistentState {
+    public final sscextras.entities.golem.GolemDesignations designations = new sscextras.entities.golem.GolemDesignations();
     public final Map<UUID, Village> villages = new HashMap<>();
     public final Map<UUID, Core> cores = new HashMap<>();
     public final List<GuardianRaids.Village> raidVillages = new ArrayList<>();
@@ -61,6 +62,7 @@ public final class GuardianWorldState extends PersistentState {
         public String previousMode = "survival";
         public boolean destroyed;
         public boolean releasedFromFarm;
+        public boolean farmReturnByPlayer;
         public GlobalPos drakePedestal;
         public UUID farmVessel;
         public boolean farmVesselBroken;
@@ -78,6 +80,7 @@ public final class GuardianWorldState extends PersistentState {
     }
     private static GuardianWorldState read(NbtCompound tag) {
         var state = new GuardianWorldState();
+        state.designations.read(tag.getList("GolemDesignations", NbtElement.COMPOUND_TYPE));
         var raids = tag.getList("RaidVillages", NbtElement.COMPOUND_TYPE);
         for (int i = 0; i < raids.size(); i++) {
             var village = GuardianRaids.Village.read(raids.getCompound(i));
@@ -122,6 +125,7 @@ public final class GuardianWorldState extends PersistentState {
             core.pos = BlockPos.fromLong(nbt.getLong("Pos")); core.location = nbt.getString("Location");
             core.destroyed = nbt.getBoolean("Destroyed"); core.name = nbt.getString("Name"); core.previousMode = nbt.getString("Mode");
             core.releasedFromFarm = nbt.getBoolean("ReleasedFromFarm");
+            core.farmReturnByPlayer = nbt.getBoolean("FarmReturnByPlayer");
             if (nbt.contains("DrakePedestal", NbtElement.COMPOUND_TYPE))
                 core.drakePedestal = GlobalPos.CODEC.parse(NbtOps.INSTANCE, nbt.getCompound("DrakePedestal")).result().orElse(null);
             if (nbt.containsUuid("FarmVessel")) core.farmVessel = nbt.getUuid("FarmVessel");
@@ -138,6 +142,7 @@ public final class GuardianWorldState extends PersistentState {
         return state;
     }
     @Override public NbtCompound writeNbt(NbtCompound tag) {
+        tag.put("GolemDesignations", designations.write());
         var raids = new NbtList();
         raidVillages.forEach(village -> raids.add(village.write()));
         tag.put("RaidVillages", raids);
@@ -168,6 +173,7 @@ public final class GuardianWorldState extends PersistentState {
             nbt.putString("Location", core.location); nbt.putString("Name", core.name); nbt.putString("Mode", core.previousMode);
             nbt.putBoolean("Destroyed", core.destroyed); if (core.holder != null) nbt.putUuid("Holder", core.holder);
             if (core.releasedFromFarm) nbt.putBoolean("ReleasedFromFarm", true);
+            if (core.farmReturnByPlayer) nbt.putBoolean("FarmReturnByPlayer", true);
             if (core.drakePedestal != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, core.drakePedestal).result()
                     .ifPresent(pedestal -> nbt.put("DrakePedestal", pedestal));
             if (core.farmVessel != null) nbt.putUuid("FarmVessel", core.farmVessel);

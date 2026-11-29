@@ -38,6 +38,9 @@ public final class GuardianVillageMobs {
             else sscextras.events.farm.FarmCommands.struggle(player);
         }));
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
+            if (entity instanceof net.minecraft.entity.mob.HostileEntity mob
+                    && (mob.getRemovalReason() == Entity.RemovalReason.DISCARDED || mob.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION))
+                GuardianMonsterWave.removed(mob, null);
             var event = DrakeOutpostOwnership.get(world.getServer()).assignments().owner(entity.getUuid());
             if (event instanceof GuardianCaptureEvent capture) capture.finish();
         });
@@ -46,13 +49,15 @@ public final class GuardianVillageMobs {
         if (villager.getWorld() instanceof ServerWorld world)
             sscextras.events.farm.FarmProtection.offence(world, attacker, villager.getBlockPos());
         if (attacker instanceof ServerPlayerEntity player) witnessed(player, villager.getPos());
-        else if (attacker instanceof net.minecraft.entity.raid.RaiderEntity raider && raider.hasActiveRaid()
-                && ((GuardianRaids.Access)raider.getRaid()).guardianDifficulty() != null
+        else if (attacker instanceof net.minecraft.entity.mob.MobEntity mob
+                && (mob instanceof GuardianMonsterWave.Member member && member.guardianRaidId() != 0
+                || mob instanceof net.minecraft.entity.raid.RaiderEntity raider && raider.hasActiveRaid()
+                && ((GuardianRaids.Access)raider.getRaid()).guardianDifficulty() != null)
                 && villager.getWorld() instanceof ServerWorld world)
             for (var guardian : world.getEntitiesByClass(GuardianShellEntity.class, villager.getBoundingBox().expand(64),
                     g -> g.farm() == null && g.canRespond() && g.squaredDistanceTo(villager) <= 64 * 64
                             && Vec3d.ofCenter(g.home()).squaredDistanceTo(villager.getPos()) <= 128 * 128))
-                guardian.alarm(raider);
+                guardian.alarm(mob);
     }
     public static void witnessed(ServerPlayerEntity player, Vec3d crime) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return;

@@ -1,7 +1,6 @@
 package sscextras.entities.guardian;
 
 import net.minecraft.entity.EntityType;
-import net.minecraft.text.Text;
 
 /** Guardian raid policy; the native Raid still owns spawning, actors and victory. */
 public enum GuardianRaidDifficulty {
@@ -17,7 +16,15 @@ public enum GuardianRaidDifficulty {
     private final int[][] waves;
     GuardianRaidDifficulty(int[][] waves) { this.waves = waves; }
     public int waves() { return waves.length; }
-    public Text text() { return Text.translatable("event.ssc-extras.guardian_raid." + name().toLowerCase(java.util.Locale.ROOT)); }
+    public boolean warns() { return this == HARD || this == VERY_HARD; }
+
+    public int attackers(int wave) {
+        return java.util.Arrays.stream(waves[wave - 1]).sum();
+    }
+
+    public int variants(int wave) {
+        return ordinal() + wave / 2;
+    }
     public static GuardianRaidDifficulty roll(int night, int roll) {
         if (night < 1 || roll < 0 || roll >= 100) throw new IllegalArgumentException("Invalid raid night/roll");
         int[] weights = WEIGHTS[Math.min(night, WEIGHTS.length) - 1];
