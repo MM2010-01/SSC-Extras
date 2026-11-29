@@ -32,14 +32,23 @@ public final class DrakeGolemBody extends Power {
     }
     public boolean weathered() { return weathered; }
     public boolean eyeless() { return eyeless; }
+    /** Sight belongs to the living, occupied vessel. The seal itself stays on the body during extraction. */
+    public static boolean sealedSight(PlayerEntity player) {
+        if (player == null || !player.isAlive() || player.isSpectator()) return false;
+        var body = get(player);
+        return body != null && body.eyeless() && !RuneboundGuardian.state(player).detached;
+    }
     public void eyeless(boolean value) {
         if (entity.getWorld().isClient || eyeless == value) return;
         eyeless = value; sync();
     }
-    public double energy() { return entity instanceof PlayerEntity player ? RuneboundGuardian.state(player).energy : 0; }
+    public double energy() {
+        var golem = Golem.of(entity);
+        return golem == null ? 0 : golem.energy();
+    }
     public boolean charge(double amount) {
-        return entity instanceof net.minecraft.server.network.ServerPlayerEntity player
-                && AbstractGolemForm.get(player) instanceof DrakeGolemForm form && form.chargeEnergy(player, amount);
+        var golem = Golem.of(entity);
+        return entity instanceof ServerPlayerEntity player && DrakeGolem.is(player) && golem != null && golem.chargeEnergy(amount);
     }
     /** Import pre-shared-state saves once, after CCA and Apoli have both restored their data. */
     public void migrateEnergy() {
@@ -94,8 +103,8 @@ public final class DrakeGolemBody extends Power {
         return true;
     }
     public boolean corePresent() {
-        return !coreAbsent && entity instanceof PlayerEntity player
-                && RuneboundGuardian.state(player).coreId != null && !RuneboundGuardian.state(player).detached;
+        var golem = Golem.of(entity);
+        return !coreAbsent && golem != null && golem.corePresent();
     }
     public void appearance(boolean weathered, boolean runesOn, boolean corePresent) {
         if (entity.getWorld().isClient) return;

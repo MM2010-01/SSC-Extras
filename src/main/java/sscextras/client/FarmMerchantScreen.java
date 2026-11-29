@@ -2,6 +2,7 @@ package sscextras.client;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.entity.effect.StatusEffects;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.text.Text;
 import sscextras.screen.FarmMerchantScreenHandler;
@@ -72,8 +73,13 @@ public final class FarmMerchantScreen extends MerchantScreen<FarmMerchantScreenH
     @Override protected void handledScreenTick() { super.handledScreenTick(); updateButtons(); }
     @Override protected void drawPreview(DrawContext context, int row, int top) {
         var matrices = context.getMatrices(); matrices.push(); matrices.translate(x + 36, top + (rowHeight - 32) / 2f, 0); matrices.scale(2, 2, 1);
-        if (row == FarmMerchantScreenHandler.BLINDING)
-            context.drawSprite(0, 0, 0, 16, 16, client.getStatusEffectSpriteManager().getSprite(net.minecraft.entity.effect.StatusEffects.BLINDNESS));
+        var effect = switch (row) {
+            case FarmMerchantScreenHandler.FREEDOM -> StatusEffects.SPEED;
+            case FarmMerchantScreenHandler.BLINDING -> StatusEffects.BLINDNESS;
+            default -> null;
+        };
+        if (effect != null)
+            context.drawSprite(0, 0, 0, 16, 16, client.getStatusEffectSpriteManager().getSprite(effect));
         else context.drawItem(handler.icon(row), 0, 0);
         matrices.pop();
     }

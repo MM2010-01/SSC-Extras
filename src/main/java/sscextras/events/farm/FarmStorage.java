@@ -84,7 +84,7 @@ public final class FarmStorage {
                 && world.getBlockState(pos.down()).isSideSolidFullSquare(world, pos.down(), Direction.UP)
                 && world.getOtherEntities(null, new Box(pos), e -> e.isAlive() && !e.isSpectator()).isEmpty();
     }
-    private static Vec3d approach(VillagerEntity farmer, BlockPos chest) {
+    static Vec3d approach(VillagerEntity farmer, BlockPos chest) {
         for (var direction : Direction.Type.HORIZONTAL) {
             var at = chest.offset(direction);
             if (!free((ServerWorld)farmer.getWorld(), at)) continue;

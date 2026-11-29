@@ -8,37 +8,37 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import sscextras.config.FarmWorkConfig;
 
-/** A mature wheat or beetroot plant yields one crop. Carrots and potatoes yield about three after replanting. */
+/** All eligible crops earn the same rate. Sell wheat and beetroot first to leave planting stock in mixed cargo. */
 public record FarmProduce(int singleYield, int multiYield) {
     static final FarmProduce EMPTY = new FarmProduce(0, 0);
-    private static final int ROOTS_PER_SINGLE = 3;
+    // The labor account stores partial wages in thirds of a crop.
+    private static final int UNITS_PER_CROP = 3;
+
+    private static boolean plantingStock(Item item) {
+        return item == Items.CARROT || item == Items.POTATO;
+    }
 
     static int units(Item item) {
-        if (item == Items.WHEAT || item == Items.BEETROOT) return ROOTS_PER_SINGLE;
-        return item == Items.CARROT || item == Items.POTATO ? 1 : 0;
+        return item == Items.WHEAT || item == Items.BEETROOT || plantingStock(item) ? UNITS_PER_CROP : 0;
     }
 
     FarmProduce add(Item item, int count) {
-        return switch (units(item)) {
-            case ROOTS_PER_SINGLE -> new FarmProduce(singleYield + count, multiYield);
-            case 1 -> new FarmProduce(singleYield, multiYield + count);
-            default -> this;
-        };
+        if (units(item) == 0) return this;
+        return plantingStock(item) ? new FarmProduce(singleYield, multiYield + count)
+                : new FarmProduce(singleYield + count, multiYield);
     }
 
     public int count() { return singleYield + multiYield; }
-    int units() { return singleYield * ROOTS_PER_SINGLE + multiYield; }
-    static int unitsPerEmerald() { return FarmWorkConfig.producePerEmerald() * ROOTS_PER_SINGLE; }
-    public int credits() { return credits(0); }
-    int credits(int remainder) { return (int)(((long)units() + remainder) / unitsPerEmerald()); }
+    int units() { return count() * UNITS_PER_CROP; }
+    static int unitsPerEmerald() { return FarmWorkConfig.producePerEmerald() * UNITS_PER_CROP; }
+    public int credits() { return units() / unitsPerEmerald(); }
 
-    /** Quote an ordinary basket with no previous cart delivery. */
+    /** Quote one complete physical batch. */
     public static FarmProduce sale(Inventory inventory) {
-        return sale(List.of(inventory), 0);
+        return sale(List.of(inventory));
     }
 
-    /** Price the inventories together, using any fractional wage already earned at the bay. */
-    static FarmProduce sale(List<Inventory> inventories, int remainder) {
+    static FarmProduce sale(List<Inventory> inventories) {
         var total = EMPTY;
         for (var inventory : inventories) {
             for (int slot = 0; slot < inventory.size(); slot++) {
@@ -46,15 +46,10 @@ public record FarmProduce(int singleYield, int multiYield) {
                 total = total.add(stack.getItem(), stack.getCount());
             }
         }
-        int rate = unitsPerEmerald();
-        int fraction = remainder % rate;
-        int bundles = (total.units() + fraction) / rate;
-        if (bundles == 0) return EMPTY;
-        int soldUnits = bundles * rate - fraction;
-        int singles = Math.min(total.singleYield, soldUnits / ROOTS_PER_SINGLE);
-        int roots = soldUnits - singles * ROOTS_PER_SINGLE;
-        // If a single crop is the smallest available change, its spare units stay in wages.
-        return roots <= total.multiYield ? new FarmProduce(singles, roots) : new FarmProduce(singles + 1, 0);
+        int needed = FarmWorkConfig.producePerEmerald();
+        if (total.count() < needed) return EMPTY;
+        int singles = Math.min(total.singleYield, needed);
+        return new FarmProduce(singles, needed - singles);
     }
 
     /** Take each quoted crop once and pass its actual source and stack to the receiving farmer. */
@@ -65,16 +60,13 @@ public record FarmProduce(int singleYield, int multiYield) {
             if (remaining == 0) break;
             for (int slot = 0; slot < inventory.size() && (singles > 0 || multiples > 0); slot++) {
                 var stack = inventory.getStack(slot);
-                int weight = units(stack.getItem());
-                int take = Math.min(stack.getCount(), switch (weight) {
-                    case ROOTS_PER_SINGLE -> singles;
-                    case 1 -> multiples;
-                    default -> 0;
-                });
+                if (units(stack.getItem()) == 0) continue;
+                boolean roots = plantingStock(stack.getItem());
+                int take = Math.min(stack.getCount(), roots ? multiples : singles);
                 if (take == 0) continue;
                 var moved = inventory.removeStack(slot, take);
-                if (weight == ROOTS_PER_SINGLE) singles -= moved.getCount();
-                else multiples -= moved.getCount();
+                if (roots) multiples -= moved.getCount();
+                else singles -= moved.getCount();
                 receive.accept(inventory, moved);
             }
             if (singles + multiples < remaining) inventory.markDirty();

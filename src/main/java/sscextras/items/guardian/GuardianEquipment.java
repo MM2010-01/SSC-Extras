@@ -25,6 +25,7 @@ import sscextras.items.collar.AccessoryEquipment;
 import sscextras.items.drakes.DrakeEquipment;
 import sscextras.items.drakes.SoulboundEquipment;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
@@ -128,6 +129,7 @@ public final class GuardianEquipment {
             village = new GuardianWorldState.Village();
             village.world = player.getWorld().getRegistryKey(); village.pedestal = pedestal.toImmutable();
             data.villages.put(player.getUuid(), village);
+            player.getServerWorld().updateSleepingPlayers();
         }
         data.markDirty();
         applyCurse(player);
@@ -214,28 +216,50 @@ public final class GuardianEquipment {
         player.teleport(world, destination.x, destination.y, destination.z, player.getYaw(), player.getPitch());
         player.sendMessage(Text.translatable("message.ssc-extras.guardian.cuffs_boundary", RANGE), true);
     }
-    public static void rememberDeath(PlayerEntity player) {
-        if (player instanceof ServerPlayerEntity server) GuardianVillages.stopRepair(server);
+    public static void rememberDeath(ServerPlayerEntity player) {
+        GuardianVillages.stopRepair(player);
         var state = RuneboundGuardian.state(player);
-        state.soulboundStage = complete(player) && sscextras.items.farm.FarmEquipment.collar(player) == null || RuneboundGuardian.stage(player) >= 0 ? -1 : -2;
-        if (complete(player) && sscextras.items.farm.FarmEquipment.collar(player) == null) enchantSet(player);
+        boolean set = complete(player) && sscextras.items.farm.FarmEquipment.collar(player) == null;
+        int stage = RuneboundGuardian.stage(player);
+        if (stage == 2 && GuardianVillages.boundToVillage(player)) state.soulboundStage = 2;
+        else state.soulboundStage = set || stage >= 0 ? -1 : -2;
+        if (set) enchantSet(player);
+    }
+    private static IForm respawnForm(ServerPlayerEntity oldPlayer) {
+        var state = RuneboundGuardian.state(oldPlayer);
+        // 1.38.14 also recorded stage 2 for a destroyed permanent core.
+        if (state.coreDeath || RuneboundGuardian.stage(oldPlayer) == 3) return RegPlayerForms.ORIGINAL_SHIFTER;
+        if (state.soulboundStage == 2 && GuardianVillages.claim(oldPlayer) != null) return RuneboundGuardian.FORMS[2];
+        if (state.soulboundStage == -1 && RuneboundGuardian.stage(oldPlayer) == 2 && GuardianVillages.boundToVillage(oldPlayer))
+            return RuneboundGuardian.FORMS[2];
+        return RegPlayerForms.ORIGINAL_SHIFTER;
     }
     public static void respawn(ServerPlayerEntity oldPlayer, ServerPlayerEntity player, boolean alive) {
         var oldState = RuneboundGuardian.state(oldPlayer);
         if (alive || oldState.soulboundStage < -1 && !oldState.coreDeath) return;
+        var form = respawnForm(oldPlayer);
         if (oldState.coreDeath) {
             // Reassert after all native/CCA copy callbacks, before restoring powers on the new entity.
             resetDestroyedCoreForm(player);
             sscextras.entities.player.SscTransforms.cancel(player);
             GuardianCores.revert(player);
             var data = GuardianWorldState.get(player.getServer());
-            data.villages.remove(player.getUuid()); data.markDirty();
+            data.villages.remove(player.getUuid());
+            data.markDirty();
         }
-        FormUtils._loadForm(player, RegPlayerForms.ORIGINAL_SHIFTER, true);
-        FormUtils.updateFormHistory(player, RegPlayerForms.ORIGINAL_SHIFTER);
+        FormUtils._loadForm(player, form, true);
+        FormUtils.updateFormHistory(player, form);
+        if (form == RuneboundGuardian.FORMS[2]) {
+            var binding = GuardianVillages.claim(player);
+            binding.lastServiceTick = Long.MIN_VALUE;
+            binding.eligible = false;
+            binding.awaitingServiceEquipment = !complete(player);
+            GuardianWorldState.get(player.getServer()).markDirty();
+        }
         RuneboundGuardian.state(player).coreDeath = false;
         RuneboundGuardian.state(player).soulboundStage = -2;
-        if (RuneboundGuardian.stage(oldPlayer) >= 0 || oldState.soulboundStage >= -1 || complete(player) && sscextras.items.farm.FarmEquipment.collar(player) == null) applyCurse(player);
+        if (form == RegPlayerForms.ORIGINAL_SHIFTER && (RuneboundGuardian.stage(oldPlayer) >= 0 || oldState.soulboundStage >= -1
+                || complete(player) && sscextras.items.farm.FarmEquipment.collar(player) == null)) applyCurse(player);
         // Core death is shared; Guardian curse/service policy remains specific to that form/equipment.
         RuneboundGuardian.state(player).sync();
     }

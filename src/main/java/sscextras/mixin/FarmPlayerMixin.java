@@ -1,6 +1,7 @@
 package sscextras.mixin;
 
 import sscextras.events.farm.FarmPresentation;
+import net.minecraft.util.math.GlobalPos;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.data.*;
 import org.spongepowered.asm.mixin.*;
@@ -13,8 +14,17 @@ public abstract class FarmPlayerMixin implements sscextras.events.farm.FarmPrese
     @Unique private static final TrackedData<String> SSC_FARM_NAME=DataTracker.registerData(PlayerEntity.class,TrackedDataHandlerRegistry.STRING);
     @Unique private static final TrackedData<Integer> SSC_FARM_FITTING=DataTracker.registerData(PlayerEntity.class,TrackedDataHandlerRegistry.INTEGER);
     @Unique private static final TrackedData<java.util.Optional<java.util.UUID>> SSC_FARM_CART=DataTracker.registerData(PlayerEntity.class,TrackedDataHandlerRegistry.OPTIONAL_UUID);
+    @Unique private static final TrackedData<java.util.Optional<GlobalPos>> SSC_SIGHT_PEDESTAL =
+            DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.OPTIONAL_GLOBAL_POS);
     @Inject(method="initDataTracker",at=@At("TAIL"))
-    private void sscExtras$farmData(CallbackInfo ci){var t=((PlayerEntity)(Object)this).getDataTracker();t.startTracking(SSC_FARM_NAME,"");t.startTracking(SSC_FARM_FITTING,0);t.startTracking(SSC_FARM_CART,java.util.Optional.empty());sscExtras$farmReady=true;}
+    private void sscExtras$farmData(CallbackInfo ci) {
+        var tracker = ((PlayerEntity)(Object)this).getDataTracker();
+        tracker.startTracking(SSC_FARM_NAME, "");
+        tracker.startTracking(SSC_FARM_FITTING, 0);
+        tracker.startTracking(SSC_FARM_CART, java.util.Optional.empty());
+        tracker.startTracking(SSC_SIGHT_PEDESTAL, java.util.Optional.empty());
+        sscExtras$farmReady = true;
+    }
     public String sscExtras$farmName(){return sscExtras$farmReady?((PlayerEntity)(Object)this).getDataTracker().get(SSC_FARM_NAME):"";}
     public void sscExtras$farmName(String value){((PlayerEntity)(Object)this).getDataTracker().set(SSC_FARM_NAME,value);}
     public int sscExtras$fitting(){return sscExtras$farmReady?((PlayerEntity)(Object)this).getDataTracker().get(SSC_FARM_FITTING):0;}
@@ -44,4 +54,10 @@ public abstract class FarmPlayerMixin implements sscextras.events.farm.FarmPrese
     public float sscExtras$actionTicks(float delta){return sscExtras$fittingFrame(delta,16,4095);}
     public java.util.UUID sscExtras$workCart(){return sscExtras$farmReady?((PlayerEntity)(Object)this).getDataTracker().get(SSC_FARM_CART).orElse(null):null;}
     public void sscExtras$workCart(java.util.UUID value){((PlayerEntity)(Object)this).getDataTracker().set(SSC_FARM_CART,java.util.Optional.ofNullable(value));}
+    public GlobalPos sscExtras$sightPedestal() {
+        return sscExtras$farmReady ? ((PlayerEntity)(Object)this).getDataTracker().get(SSC_SIGHT_PEDESTAL).orElse(null) : null;
+    }
+    public void sscExtras$sightPedestal(GlobalPos value) {
+        ((PlayerEntity)(Object)this).getDataTracker().set(SSC_SIGHT_PEDESTAL, java.util.Optional.ofNullable(value));
+    }
 }

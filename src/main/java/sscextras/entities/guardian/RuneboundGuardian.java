@@ -81,6 +81,10 @@ public final class RuneboundGuardian {
         Registry.register(Registries.ITEM,id("liquid_stone_bucket"),GuardianRitual.LIQUID_STONE);
         net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents.ALLOW_SLEEP_TIME.register((player,pos,vanilla)->
                 stage(player)<1?net.minecraft.util.ActionResult.PASS:GuardianSleep.canSleepNow(player)?net.minecraft.util.ActionResult.SUCCESS:net.minecraft.util.ActionResult.FAIL);
+        net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents.ALLOW_RESETTING_TIME.register(GuardianSleep::allowsSleepVote);
+        net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents.STOP_SLEEPING.register((entity, pos) -> {
+            if (entity instanceof net.minecraft.server.network.ServerPlayerEntity player) GuardianSleep.wokeUp(player, pos);
+        });
         GuardianPedestal.register();
         GuardianCombat.register();
         GuardianVillages.register();

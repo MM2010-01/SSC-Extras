@@ -17,7 +17,7 @@ import net.minecraft.text.Text;
 import net.minecraft.util.*;
 import net.minecraft.util.math.*;
 import net.minecraft.world.GameMode;
-import sscextras.entities.golem.AbstractGolemForm;
+import sscextras.entities.golem.Golem;
 import sscextras.entities.guardian.*;
 import sscextras.items.inventory.NestedItemStacks;
 import sscextras.entities.petrification.*;
@@ -175,7 +175,7 @@ public final class StatueCrates {
         StatueWorldState.get(player.getServer()).remove(o);
         PetrificationComponents.KEY.sync(player);
         if (o.status == DESTROYED) {
-            if (sscextras.entities.golem.AbstractGolemForm.hasCore(player)) GuardianCores.destroyPackagedSoul(player);
+            if (Golem.hasCoreSocket(player)) GuardianCores.destroyPackagedSoul(player);
             else player.damage(player.getDamageSources().genericKill(), Float.MAX_VALUE);
         }
     }

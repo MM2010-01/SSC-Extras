@@ -1,5 +1,6 @@
 package sscextras.mixin;
 
+import sscextras.entities.golem.Golem;
 import net.minecraft.entity.player.HungerManager;
 import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -12,6 +13,6 @@ import sscextras.entities.guardian.RuneboundGuardian;
 public abstract class GuardianHungerMixin {
     @Inject(method = "update", at = @At("HEAD"), cancellable = true)
     private void sscExtras$energyInsteadOfHunger(PlayerEntity player, CallbackInfo ci) {
-        if (sscextras.entities.golem.AbstractGolemForm.usesEnergy(player)) ci.cancel();
+        if (Golem.usesEnergy(player)) ci.cancel();
     }
 }

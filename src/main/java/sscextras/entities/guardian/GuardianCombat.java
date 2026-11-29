@@ -1,5 +1,6 @@
 package sscextras.entities.guardian;
 
+import sscextras.entities.golem.Golem;
 import net.fabricmc.fabric.api.event.player.*;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.block.BlockState;
@@ -84,7 +85,7 @@ public final class GuardianCombat {
         player.swingHand(net.minecraft.util.Hand.MAIN_HAND, true);
         player.getServerWorld().playSound(null, player.getBlockPos(), net.minecraft.sound.SoundEvents.ENTITY_IRON_GOLEM_ATTACK,
                 net.minecraft.sound.SoundCategory.PLAYERS, 1, .8f);
-        state.spend(2);
+        state.spendEnergy(2);
         state.sync();
     }
     private static void sweep(PlayerEntity player, Entity struck, float damage, double reach, double knockback, double lift) {
@@ -118,10 +119,10 @@ public final class GuardianCombat {
         boolean permanentInhibitor = RuneboundGuardian.stage(player) == 3
                 && stack.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.POWERFUL_INHIBITOR);
         return !locked(player) && !blockedTool(player, stack)
-                && !(sscextras.entities.golem.AbstractGolemForm.usesEnergy(player) && stack.isFood() && !permanentInhibitor);
+                && !(Golem.usesEnergy(player) && stack.isFood() && !permanentInhibitor);
     }
     public static boolean stone(PlayerEntity player, ItemStack stack) {
-        return sscextras.entities.golem.AbstractGolemForm.usesEnergy(player) && stack.isIn(RuneboundGuardian.STONES);
+        return Golem.usesEnergy(player) && stack.isIn(RuneboundGuardian.STONES);
     }
 
     public static ItemStack clawTool(PlayerEntity player, BlockState block) {
@@ -138,7 +139,7 @@ public final class GuardianCombat {
     }
 
     public static boolean immune(PlayerEntity player, DamageSource source) {
-        if (sscextras.entities.golem.AbstractGolemForm.hasCore(player) && RuneboundGuardian.state(player).detached
+        if (Golem.hasCoreSocket(player) && RuneboundGuardian.state(player).detached
                 && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
         int stage = RuneboundGuardian.stage(player);
         if (stage < 0 || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
@@ -168,7 +169,7 @@ public final class GuardianCombat {
                     state.foodRemainder += absorbed;
                     int food = (int)state.foodRemainder; state.foodRemainder -= food;
                     player.getHungerManager().add(food, .25f);
-                } else RuneboundGuardian.state(player).charge(absorbed * 2);
+                } else RuneboundGuardian.state(player).chargeEnergy(absorbed * 2);
                 magicInstinct(player);
             }
         }
@@ -189,7 +190,7 @@ public final class GuardianCombat {
         if (player.getWorld().isClient || stage < 1 || PotionUtil.getPotionEffects(stack).isEmpty()) return;
         player.heal(stage == 3 ? 4 : 2);
         if (stage == 1) player.getHungerManager().add(3, .5f);
-        else RuneboundGuardian.state(player).charge(stage == 3 ? 20 : 10);
+        else RuneboundGuardian.state(player).chargeEnergy(stage == 3 ? 20 : 10);
         magicInstinct(player);
     }
     public static StatusEffectInstance shorten(PlayerEntity player, StatusEffectInstance effect) {
@@ -210,7 +211,7 @@ public final class GuardianCombat {
             long now = player.getWorld().getTime();
             var state = RuneboundGuardian.state(player);
             if (state.magicInstinctAt == Long.MIN_VALUE || now - state.magicInstinctAt >= 20) {
-                state.charge(2); player.heal(1); state.magicInstinctAt = now;
+                state.chargeEnergy(2); player.heal(1); state.magicInstinctAt = now;
             }
         }
         return true;

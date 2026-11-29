@@ -4,6 +4,7 @@ import dev.onyxstudios.cca.api.v3.component.sync.AutoSyncedComponent;
 import dev.onyxstudios.cca.api.v3.component.tick.ServerTickingComponent;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.PacketByteBuf;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.Formatting;
@@ -12,6 +13,8 @@ import net.minecraft.util.math.Vec3d;
 import java.util.UUID;
 import java.util.Locale;
 import sscextras.entities.golem.AbstractGolemForm;
+import sscextras.entities.golem.Golem;
+import net.minecraft.item.ItemStack;
 import sscextras.blocks.pedestal.GuardianOffering;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.events.guardian.GuardianDialogue;
@@ -21,7 +24,7 @@ import sscextras.events.guardian.GuardianVillages;
 import sscextras.items.guardian.GuardianEquipment;
 
 /** Shared player golem energy/core data; keeps its original CCA key for save compatibility. */
-public final class GuardianState implements AutoSyncedComponent, ServerTickingComponent {
+public final class GuardianState implements Golem, AutoSyncedComponent, ServerTickingComponent {
     private static final int SUNLIGHT_ESCALATION_TICKS = GuardianEnergy.SUNLIGHT_ESCALATION_TICKS;
     public final PlayerEntity owner;
     public double energy = 100;
@@ -36,6 +39,7 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
     public UUID loadingCoreId;
     public int ritualTicks, weatherTicks, sleepTicks;
     long drakeSleepDay = Long.MIN_VALUE;
+    long nightVote = Long.MIN_VALUE;
     public boolean pedestalSleeping, daySleep;
     public double foodRemainder;
     public int previousFood = 20;
@@ -59,11 +63,51 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
     private boolean lastDetached, lastProtecting, lastDeactivated, lastFlying, syncedFlying;
 
     public GuardianState(PlayerEntity owner) { this.owner = owner; }
-    public double capacity() {
-        var form = AbstractGolemForm.get(owner);
-        return form != null && form.reserveCapacity() > 0 ? form.reserveCapacity() : 100;
+    @Override public boolean hasCoreSocket() { return AbstractGolemForm.stage(owner) == 3; }
+    @Override public boolean corePresent() {
+        return owner.getWorld().isClient ? !detached && hasCoreSocket() && coreId != null : !installedCore().isEmpty();
     }
-    public double fraction() { return MathHelper.clamp(energy / capacity(), 0, 1); }
+    @Override public ItemStack installedCore() {
+        return owner instanceof ServerPlayerEntity && !detached && hasCoreSocket() ? GuardianCores.equipped(owner) : ItemStack.EMPTY;
+    }
+    @Override public boolean canChiselCore() {
+        return owner instanceof ServerPlayerEntity player && GuardianCores.canExtract(player);
+    }
+    @Override public boolean chiselCore(ServerPlayerEntity actor) {
+        if (!(owner instanceof ServerPlayerEntity player) || player == actor || actor.getWorld() != player.getWorld()
+                || !GuardianCores.extract(player)) return false;
+        player.sendMessage(Text.translatable("message.ssc-extras.golem_chisel.removed"), false);
+        return true;
+    }
+    @Override public boolean insertCore(ItemStack offered) {
+        return owner instanceof ServerPlayerEntity player && GuardianCores.replaceCore(player, offered);
+    }
+    @Override public boolean statue() {
+        var form = AbstractGolemForm.get(owner);
+        return form != null && form.statue(owner);
+    }
+    @Override public double energyCapacity() {
+        var form = AbstractGolemForm.get(owner);
+        return form == null ? 0 : form.reserveCapacity();
+    }
+    @Override public double energy() { return !detached && energyCapacity() > 0 ? energy : 0; }
+    @Override public boolean chargeEnergy(double amount) {
+        if (!(owner instanceof ServerPlayerEntity) || detached || !Double.isFinite(amount) || amount <= 0) return false;
+        double capacity = energyCapacity();
+        if (capacity <= 0 || energy >= capacity) return false;
+        double before = energy;
+        charge(amount);
+        if (energy == before) return false;
+        sync(); return true;
+    }
+    @Override public void spendEnergy(double amount) {
+        if (owner instanceof ServerPlayerEntity && !detached && energyCapacity() > 0 && Double.isFinite(amount) && amount > 0)
+            spend(amount);
+    }
+    public double capacity() {
+        double capacity = energyCapacity();
+        return capacity > 0 ? capacity : 100;
+    }
     public void charge(double amount) { energy = MathHelper.clamp(energy + amount, 0, capacity()); }
     public boolean rechargeOnPedestal(long ticks) {
         var form = AbstractGolemForm.get(owner);
@@ -238,6 +282,14 @@ public final class GuardianState implements AutoSyncedComponent, ServerTickingCo
         }
     }
 
+    @Override public void writeSyncPacket(PacketByteBuf buffer, ServerPlayerEntity recipient) {
+        AutoSyncedComponent.super.writeSyncPacket(buffer, recipient);
+        if (recipient == owner && nightVote != Long.MIN_VALUE) buffer.writeLong(nightVote);
+    }
+    @Override public void applySyncPacket(PacketByteBuf buffer) {
+        AutoSyncedComponent.super.applySyncPacket(buffer);
+        nightVote = buffer.isReadable() ? buffer.readLong() : Long.MIN_VALUE;
+    }
     @Override public void readFromNbt(NbtCompound nbt) {
         energy = nbt.contains("Energy") ? nbt.getDouble("Energy") : 100;
         if (!Double.isFinite(energy)) energy = 100;

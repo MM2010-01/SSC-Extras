@@ -23,6 +23,7 @@ public abstract class GuardianRaidMixin implements GuardianRaids.Access {
     @Shadow private int badOmenLevel;
     @Shadow @Final private ServerBossBar bar;
     @Unique private GuardianRaidDifficulty sscextras$difficulty;
+    @Unique private boolean sscextras$reportedFinish;
 
     @Override public GuardianRaidDifficulty guardianDifficulty() { return sscextras$difficulty; }
     @Override public void guardianConfigure(GuardianRaidDifficulty difficulty) {
@@ -56,7 +57,12 @@ public abstract class GuardianRaidMixin implements GuardianRaids.Access {
     @Inject(method = "tick", at = @At("TAIL"))
     private void sscextras$bar(CallbackInfo ci) {
         var raid = (Raid)(Object)this;
-        if (sscextras$difficulty == null || raid.isFinished() || raid.hasStopped()) return;
+        if (sscextras$difficulty == null) return;
+        if (raid.isFinished() && !sscextras$reportedFinish) {
+            GuardianRaids.recordFinish((ServerWorld)raid.getWorld(), raid);
+            sscextras$reportedFinish = true;
+        }
+        if (raid.isFinished() || raid.hasStopped()) return;
         int remaining = raid.getRaiderCount();
         if (wavesSpawned == 0 && preRaidTicks > 0) bar.setPercent(1 - preRaidTicks / 600f);
         if (remaining == 0 && wavesSpawned < waveCount)

@@ -26,6 +26,8 @@ public final class GuardianWorldState extends PersistentState {
         public RegistryKey<World> world = World.OVERWORLD;
         public BlockPos pedestal = BlockPos.ORIGIN;
         public long serviceTicks, readyDay = -1;
+        public int serviceCasualties;
+        public boolean awaitingServiceEquipment;
         public boolean serviceOffered;
         public int serviceHint;
         public long serviceHintDay = -1;
@@ -42,6 +44,8 @@ public final class GuardianWorldState extends PersistentState {
         public long lastServiceTick = Long.MIN_VALUE;
         public void resetService() {
             serviceTicks = 0; readyDay = -1; serviceHint = 0; serviceHintDay = -1;
+            serviceCasualties = 0; awaitingServiceEquipment = false;
+            lastServiceTick = Long.MIN_VALUE; eligible = false;
         }
     }
     public static final class Core {
@@ -86,6 +90,8 @@ public final class GuardianWorldState extends PersistentState {
             village.stoneCast.read(nbt.getCompound("StoneCast"), village.pedestal);
             var service = SscExtrasConfig.guardianAwakeningService();
             village.serviceTicks = Math.max(0, nbt.getLong("Service"));
+            village.serviceCasualties = Math.max(0, nbt.getInt("ServiceCasualties"));
+            village.awaitingServiceEquipment = nbt.getBoolean("AwaitingServiceEquipment");
             village.readyDay = nbt.contains("ReadyDay") ? nbt.getLong("ReadyDay") : -1;
             village.serviceOffered = nbt.getBoolean("ServiceOffered");
             village.serviceHint = nbt.contains("ServiceHint") ? nbt.getInt("ServiceHint")
@@ -139,6 +145,8 @@ public final class GuardianWorldState extends PersistentState {
         this.villages.forEach((owner, village) -> {
             var nbt = new NbtCompound(); nbt.putUuid("Owner", owner); nbt.putString("World", village.world.getValue().toString());
             nbt.putLong("Pedestal", village.pedestal.asLong()); nbt.putLong("Service", village.serviceTicks); nbt.putLong("ReadyDay", village.readyDay);
+            nbt.putInt("ServiceCasualties", village.serviceCasualties);
+            nbt.putBoolean("AwaitingServiceEquipment", village.awaitingServiceEquipment);
             nbt.putInt("ServiceTarget", SscExtrasConfig.guardianAwakeningService().ticks());
             nbt.putBoolean("ServiceOffered", village.serviceOffered); nbt.putInt("ServiceHint", village.serviceHint);
             nbt.putLong("ServiceHintDay", village.serviceHintDay);

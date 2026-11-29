@@ -1,5 +1,6 @@
 package sscextras.client;
 
+import sscextras.entities.golem.Golem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.*;
 import net.fabricmc.fabric.api.client.rendering.v1.*;
@@ -171,12 +172,12 @@ public final class GuardianClient {
     }
     public static boolean energy() {
         var player = MinecraftClient.getInstance().player;
-        return player != null && sscextras.entities.golem.AbstractGolemForm.usesEnergy(player) && !RuneboundGuardian.state(player).detached;
+        return player != null && Golem.usesEnergy(player) && !RuneboundGuardian.state(player).detached;
     }
     public static void energyBar(DrawContext context, int width, int height) {
         if (!energy()) return;
         var state = RuneboundGuardian.state(MinecraftClient.getInstance().player);
-        int x=width/2+10, y=height-38, fill=(int)Math.round(78*state.fraction());
+        int x=width/2+10, y=height-38, fill=(int)Math.round(78*state.energyFraction());
         context.fill(x-1,y-1,x+80,y+8,0xff374852); context.fill(x,y,x+79,y+7,0xff081b22);
         if (fill>0) { context.fill(x+1,y+1,x+1+fill,y+6,state.overdrive?0xff72ffff:0xff10bfcc); context.fill(x+1,y+1,x+1+fill,y+2,0xffbcffff); }
         for (int i=1;i<10;i++) context.fill(x+i*8,y+1,x+i*8+1,y+6,0x80334950);

@@ -9,6 +9,8 @@ public interface FarmPresentation {
     float sscExtras$actionTicks(float delta);
     java.util.UUID sscExtras$workCart();
     void sscExtras$workCart(java.util.UUID value);
+    net.minecraft.util.math.GlobalPos sscExtras$sightPedestal();
+    void sscExtras$sightPedestal(net.minecraft.util.math.GlobalPos value);
     static int fitting(net.minecraft.entity.player.PlayerEntity player){return ((FarmPresentation)player).sscExtras$fitting() & 255;}
     static int action(net.minecraft.entity.player.PlayerEntity player){return ((FarmPresentation)player).sscExtras$fitting() >>> 8 & 255;}
     static int actionTicks(net.minecraft.entity.player.PlayerEntity player){return ((FarmPresentation)player).sscExtras$fitting() >>> 16 & 4095;}

@@ -11,7 +11,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.ActionResult;
 import net.minecraft.text.Text;
 import sscextras.entities.drakes.DrakeRiding;
-import sscextras.entities.golem.AbstractGolemForm;
+import sscextras.entities.golem.Golem;
 import sscextras.entities.guardian.*;
 
 /** One transient cart reference per hauler. The cart owns the saved hitch UUID. */
@@ -108,14 +108,9 @@ public final class CartTowing {
     /** Distance-based cost, with no idle charge and no charge for teleports. */
     public static void exert(LivingEntity entity,double distance) {
         if (!Double.isFinite(distance) || distance<=0 || distance>4) return;
-        if (entity instanceof ServerPlayerEntity player) {
-            if (player.isCreative() || player.isSpectator()) return;
-            if (AbstractGolemForm.usesEnergy(player)) RuneboundGuardian.state(player).spend(distance*.008);
-            else player.addExhaustion((float)(distance*.1));
-        } else if (entity instanceof GuardianShellEntity shell && shell.drake()) {
-            shell.energy=Math.max(0,shell.energy-distance*.008);
-        } else if (entity instanceof sscextras.entities.golem.DrakeWorkerEntity worker) {
-            worker.spendEnergy(distance*.008);
-        }
+        if (entity instanceof PlayerEntity player && (player.isCreative() || player.isSpectator())) return;
+        var golem = Golem.of(entity);
+        if (golem != null && golem.energyCapacity() > 0) golem.spendEnergy(distance * .008);
+        else if (entity instanceof ServerPlayerEntity player) player.addExhaustion((float)(distance * .1));
     }
 }

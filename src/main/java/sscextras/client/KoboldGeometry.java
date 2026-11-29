@@ -78,10 +78,11 @@ final class KoboldGeometry {
             }
             String owner = AuthoredPlayerModel.PLAYER_JOINTS.contains(name) ? name : parent==null ? null : joints.get(parent).owner;
             var surface = new ArrayList<RiggedMesh.Part>(); var skins = new ArrayList<RiggedMesh.Part>();
+            boolean eyelid = name.endsWith("_eyelid");
             for (int i=0;i<bone.parts().size();i++) {
                 var a=bone.parts().get(i); var b=other.parts().get(i); var h=start.parts().get(i);
                 float amount = shape.growth(a.bodyPart());
-                if (h.texture()!=1 && amount==0 || h.texture()==1 && !a.core() && amount==1) continue;
+                if (h.texture()!=1 && amount==0 && !eyelid || h.texture()==1 && !a.core() && amount==1) continue;
                 // Bring each independently blended surface to the mixed chain's attachment.
                 var offset = new Vector3f(pivot).sub(new Vector3f(humanPivot).lerp(endPivot,amount));
                 if (amount != growth && (a.bodyPart().getPath().endsWith("/pads") || a.bodyPart().getPath().endsWith("/claw"))) {

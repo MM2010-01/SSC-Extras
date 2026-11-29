@@ -2,7 +2,6 @@ package sscextras.structures.farm;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.block.CropBlock;
 import net.minecraft.block.FarmlandBlock;
 import net.minecraft.item.Item;
 import net.minecraft.item.Items;
@@ -10,6 +9,7 @@ import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import sscextras.events.farm.FarmPlots;
+import sscextras.entities.cart.CartFarming;
 
 /** Authored crop routes. Old farms keep six fields; new farms unlock a six-column grid. */
 public final class FarmFields {
@@ -37,7 +37,7 @@ public final class FarmFields {
                 if (!world.isChunkLoaded(soil) || !(world.getBlockState(soil).getBlock() instanceof FarmlandBlock)) continue;
                 var plant = world.getBlockState(soil.up());
                 if (plant.isAir()) empty++;
-                else if (plant.getBlock() instanceof CropBlock crop && crop.isMature(plant)) ripe = true;
+                else if (CartFarming.ripeCrop(plant) != null) ripe = true;
             }
             return new Workload(ripe, empty);
         }

@@ -39,6 +39,9 @@ public final class FormLifecycle {
             // Same-form reloads still reinstall native powers, so repeat the idempotent physical refresh.
             if (((DrakeFeralization.State)player).sscExtras$feral()) player.calculateDimensions();
             if (player.getWorld().isClient) return;
+            if ((oldForm == RuneboundGuardian.FORMS[2] || oldForm == RuneboundGuardian.FORMS[3])
+                    != (newForm == RuneboundGuardian.FORMS[2] || newForm == RuneboundGuardian.FORMS[3]))
+                ((net.minecraft.server.world.ServerWorld)player.getWorld()).updateSleepingPlayers();
             sscextras.entities.player.diet.NativeDiet.endChange(player, oldForm, newForm);
             sscextras.items.diet.ConditionerItem.refreshAccess(player);
             StoneBodies.refresh(player);

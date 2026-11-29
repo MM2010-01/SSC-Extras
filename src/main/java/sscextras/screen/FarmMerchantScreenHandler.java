@@ -20,12 +20,13 @@ import java.util.Locale;
 
 /** Native screen session over existing farm transactions; row IDs bind each plot to its expected count. */
 public final class FarmMerchantScreenHandler extends ScreenHandler {
-    public static final int BLINDING = FarmPlots.TOTAL + 5, UPKEEP = BLINDING + 1, PRODUCE = UPKEEP + 1,
+    public static final int FREEDOM = FarmPlots.TOTAL + 3, BLINDING = FREEDOM + 2, UPKEEP = BLINDING + 1, PRODUCE = UPKEEP + 1,
             WAGES = PRODUCE + 1, ROWS = WAGES + 1;
     public static final int BUY = 10, CONFIRM = 1, BACK = 2;
     public static final int ASK_WORK = 3, VOLUNTEER = 4, EXPERIMENT = 5;
     public enum Page { SHOP, WORK, CONFIRM_WORK, CONFIRM_TRIAL, UNAVAILABLE }
     private static final String[] CROPS = {"wheat", "carrot", "potato"}, SERVICES = {"freedom", "command", "blinding"};
+    private static final int UNAVAILABLE = 3;
     private final VillagerEntity farmer;
     private final PlayerEntity customer;
     private final ArrayPropertyDelegate state = new ArrayPropertyDelegate((8 + ROWS * 2) * 2);
@@ -42,7 +43,10 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
     public int emeralds() { return value(0); }
     public int selected() { return value(6) - 1; }
     public boolean present(int row) { return value(8 + row) != 0; }
-    public int price(int row) { return value(8 + ROWS + row); }
+    private int pendingWages() { return value(8 + ROWS + WAGES); }
+    public int price(int row) {
+        return row == WAGES ? Math.min(pendingWages(), FarmMarket.EMERALDS_PER_REDEMPTION) : value(8 + ROWS + row);
+    }
     public boolean sold(int row) { return value(8 + row) == 1; }
     public boolean canBuy(int row) { return value(8 + row) == 2 && (row == PRODUCE || row == WAGES || emeralds() >= price(row)); }
     public int priority(int row) {
@@ -67,10 +71,10 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
     public Text name(int row) {
         if (row == UPKEEP) return text("upkeep");
         if (row == PRODUCE) return text("produce", value(7));
-        if (row == WAGES) return text("wages");
+        if (row == WAGES) return text("wages", pendingWages());
         return row < FarmPlots.TOTAL ? text("plot", value(1), FarmPlots.TOTAL)
-                : row < FarmPlots.TOTAL + 3 ? text("seeds", FarmMarket.BUNDLE, Text.translatable(icon(row).getItem().getTranslationKey()))
-                : text(SERVICES[row - FarmPlots.TOTAL - 3]);
+                : row < FREEDOM ? text("seeds", FarmMarket.BUNDLE, Text.translatable(icon(row).getItem().getTranslationKey()))
+                : text(SERVICES[row - FREEDOM]);
     }
     public ItemStack icon(int row) {
         if (row == UPKEEP) return sscextras.items.golem.RuneBatteryItem.LARGE.getDefaultStack();
@@ -78,16 +82,16 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
         if (row == WAGES) return Items.EMERALD.getDefaultStack();
         return (row < FarmPlots.TOTAL ? Items.FARMLAND : switch (row - FarmPlots.TOTAL) {
             case 0 -> Items.WHEAT_SEEDS; case 1 -> Items.CARROT; case 2 -> Items.POTATO;
-            case 3 -> Items.IRON_DOOR; case 4 -> sscextras.items.guardian.GuardianEquipment.COLLAR;
-            default -> Items.AIR; // Eye sealing uses the native status-effect sprite.
+            case 4 -> sscextras.items.guardian.GuardianEquipment.COLLAR;
+            default -> Items.AIR; // Freedom and eye sealing use native status-effect sprites.
         }).getDefaultStack();
     }
-    private static boolean service(int row) { return row >= FarmPlots.TOTAL + 3 && row < UPKEEP; }
+    private static boolean service(int row) { return row >= FREEDOM && row < UPKEEP; }
     public Text confirmation() {
         if (!service(selected())) return Text.empty();
-        int index = selected() - FarmPlots.TOTAL - 3;
+        int index = selected() - FREEDOM;
         var line = text("confirm_" + SERVICES[index]);
-        return index == 0 && present(WAGES) ? line.copy().append(" ").append(text("final_wages", price(WAGES))) : line;
+        return index == 0 && present(WAGES) ? line.copy().append(" ").append(text("final_wages", pendingWages())) : line;
     }
     private void refresh() {
         if (!(customer instanceof ServerPlayerEntity player) || farmer == null) return;
@@ -96,24 +100,26 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
         dialogue.set(1, visitor.ordinal());
         if (visitor == FarmVolunteers.Visitor.ENROLLED) page(Page.SHOP);
         dialogue.set(2, FarmVolunteers.faction(player).ordinal());
-        var progress = FarmPlots.initialize(player.getServerWorld(), FarmStorage.data(farmer).farm);
+        var farm = FarmStorage.data(farmer).farm;
+        var progress = FarmPlots.initialize(player.getServerWorld(), farm);
+        boolean canBuyLand = FarmPlots.registeredBuyer(player, farm);
         var data = FarmLabor.account(player); boolean account = FarmLabor.accountEligible(player);
         value(0, player.getInventory().count(Items.EMERALD)); value(1, progress.unlocked);
         value(2, account ? data.goodDays : 0); value(3, FarmWorkConfig.workDays()); value(4, FarmWorkConfig.electricity()); value(5, account ? 1 : 0);
         var sale = FarmMarket.produceOffer(player);
-        value(7, sale.count());
+        value(7, FarmWorkConfig.producePerEmerald());
         for (int row = 0; row < ROWS; row++) {
             int available, price;
             if (row < FarmPlots.TOTAL) {
-                available = row != Math.min(FarmPlots.TOTAL - 1, progress.unlocked) ? 0
+                available = !canBuyLand || row != Math.min(FarmPlots.TOTAL - 1, progress.unlocked) ? 0
                         : progress.unlocked < FarmPlots.TOTAL ? 2 : 1;
                 price = FarmPlots.price(progress);
-            } else if (row < FarmPlots.TOTAL + 3) { available = 2; price = FarmPlotConfig.seeds(); }
+            } else if (row < FREEDOM) { available = 2; price = FarmPlotConfig.seeds(); }
             else if (row == UPKEEP) { available = !account ? 0 : FarmLabor.upkeepDue(player, data) ? 2 : 1; price = FarmWorkConfig.electricity(); }
-            else if (row == PRODUCE) { available = sale.credits() > 0 ? 2 : 0; price = sale.credits(); }
+            else if (row == PRODUCE) { available = sale.count() > 0 ? 2 : UNAVAILABLE; price = FarmMarket.EMERALDS_PER_REDEMPTION; }
             else if (row == WAGES) { price = account ? data.unclaimedWages : 0; available = price > 0 ? 2 : 0; }
             else {
-                String choice = SERVICES[row - FarmPlots.TOTAL - 3];
+                String choice = SERVICES[row - FREEDOM];
                 available = !account ? 0 : FarmLabor.canRedeem(player, farmer, choice) ? 2 : 1;
                 price = Math.max(0, FarmLabor.redemptionCost(player, choice));
             }
@@ -141,7 +147,7 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
         if (id == CONFIRM) {
             int row = selected(); value(6, 0);
             if (!service(row) || !canBuy(row) || price(row) != confirmedPrice) return false;
-            boolean bought = FarmLabor.redeem(player, SERVICES[row - FarmPlots.TOTAL - 3], farmer) > 0;
+            boolean bought = FarmLabor.redeem(player, SERVICES[row - FREEDOM], farmer) > 0;
             refresh(); if (bought) { player.playerScreenHandler.syncState(); player.closeHandledScreen(); } return bought;
         }
         int row = id - BUY;

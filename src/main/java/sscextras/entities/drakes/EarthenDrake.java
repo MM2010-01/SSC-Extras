@@ -1,5 +1,6 @@
 package sscextras.entities.drakes;
 
+import sscextras.entities.golem.Golem;
 import io.github.apace100.apoli.component.PowerHolderComponent;
 import io.github.apace100.apoli.power.factory.condition.ConditionFactory;
 import io.github.apace100.apoli.registry.ApoliRegistries;
@@ -133,7 +134,7 @@ public final class EarthenDrake {
 
     public static boolean wantsMouthMeat(PlayerEntity player) {
         if (!player.isAlive() || player.isSpectator() || player.isCreative() || player.isSleeping() || !player.canConsume(false)
-                || sscextras.entities.golem.AbstractGolemForm.usesEnergy(player)) return false;
+                || Golem.usesEnergy(player)) return false;
         var food = player.getMainHandStack().getItem().getFoodComponent();
         if (DrakeFeralization.restricted(player)) return DrakeFeralization.rawFood(player.getMainHandStack());
         return food != null && food.isMeat() && traitStage(player) >= 2

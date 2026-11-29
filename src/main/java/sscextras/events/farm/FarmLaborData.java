@@ -20,6 +20,7 @@ public final class FarmLaborData {
     int drivingStep;
     boolean rejoinRow;
     public UUID cart;
+    UUID reportedCart;
     public Phase phase = Phase.READY;
     public long shiftDay = Long.MIN_VALUE, feeDay = Long.MIN_VALUE, paidDay = Long.MIN_VALUE;
     public long deliveryDay = Long.MIN_VALUE, delivered, returnedDay = Long.MIN_VALUE, goodDay = Long.MIN_VALUE;
@@ -47,6 +48,7 @@ public final class FarmLaborData {
         tag.putInt("GoodDays", goodDays); tag.putInt("Remainder", remainder); tag.putInt("NativeEmeralds", nativeEmeralds);
         tag.putInt("NativeOffences", nativeOffences); tag.putBoolean("NativeCommand", nativeCommand); tag.putBoolean("NativeEyeless", nativeEyeless);
         if (cart != null) tag.putUuid("Cart", cart);
+        if (reportedCart != null) tag.putUuid("ReportedCart", reportedCart);
         tag.putString("Phase", phase.name()); tag.putLong("ShiftDay", shiftDay); tag.putLong("FeeDay", feeDay); tag.putLong("PaidDay", paidDay);
         tag.putBoolean("Departed", departed);
         tag.putInt("UnproductiveFields", unproductiveFields); tag.putBoolean("WorkedThisPass", workedThisPass);
@@ -69,6 +71,7 @@ public final class FarmLaborData {
         data.nativeOffences = Math.max(0, tag.getInt("NativeOffences")); data.nativeCommand = tag.getBoolean("NativeCommand");
         data.nativeEyeless = tag.getBoolean("NativeEyeless");
         if (tag.containsUuid("Cart")) data.cart = tag.getUuid("Cart");
+        if (tag.containsUuid("ReportedCart")) data.reportedCart = tag.getUuid("ReportedCart");
         try { data.phase = Phase.valueOf(tag.getString("Phase")); } catch (IllegalArgumentException ignored) { data.phase = Phase.READY; }
         data.shiftDay = day(tag, "ShiftDay"); data.feeDay = day(tag, "FeeDay"); data.paidDay = day(tag, "PaidDay");
         data.departed = tag.getBoolean("Departed");

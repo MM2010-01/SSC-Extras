@@ -110,7 +110,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
         if (!automatic && FarmLabor.resting(worker)) {
             if (cart != null && atBay() && (cart.hauler() == worker || !cart.hitched())) {
                 if (cart.hauler() == worker) cart.unhitch(false);
-                if (!data.harvest.isEmpty()) {
+                if (FarmStores.needsUnload(cart, data)) {
                     if (!approachCart()) return;
                     FarmLabor.collectCart(worker, farmer, cart, data);
                 }
@@ -223,7 +223,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
                 if (!data.starterSeedsGiven) FarmMarket.starterSeeds(player, farmer);
                 keepStarterWheat = data.starterSeedsGiven;
             }
-            FarmStores.selectSeed(farmer, cart, seed, keepStarterWheat);
+            if (FarmLabor.autonomous(worker)) FarmStores.selectSeed(farmer, cart, seed, keepStarterWheat);
             FarmStores.depositHarvest(farmer, data.binding.farm()); seedsSelected = true;
         }
         boolean atStable = FarmFields.stable(data.binding.farm(), cart.getPos());
@@ -239,7 +239,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
         if (atStable) FarmStores.stockAtCart(farmer, data.binding.farm(), cart, seed, seedTarget);
         FarmStores.refill(farmer, cart);
         FarmMarket.prepare(worker, farmer, data, cart, seedTarget);
-        FarmStores.refill(farmer, cart); data.departed = false;
+        data.departed = false;
         data.shiftDay = FarmLabor.day(world);
         hitch();
     }
@@ -254,10 +254,12 @@ public final class FarmRoutine extends AssignedNpcEvent {
         }
         if (!openStall()) { hold(); return; }
         var target = cart.local(0, 0, CartTowing.towLength(worker));
-        announce("report_to_cart");
         boolean ready = CartTowing.atHitch(cart, worker);
         if (ready) hold();
-        else if (!FarmLabor.autonomous(worker) || !walkingAroundCart(target)) moveWorker(target, false);
+        else {
+            reportToCart();
+            if (!FarmLabor.autonomous(worker) || !walkingAroundCart(target)) moveWorker(target, false);
+        }
         VillagerWork.prop(farmer, Items.LEAD);
         if (!approach(target, 3) || !ready) { actionTicks = 0; return; }
         if (++actionTicks % 10 == 0) farmer.swingHand(Hand.MAIN_HAND);
@@ -265,7 +267,18 @@ public final class FarmRoutine extends AssignedNpcEvent {
             sound(SoundEvents.ENTITY_LEASH_KNOT_PLACE); startField();
         }
     }
+    private void reportToCart() {
+        if (!(worker instanceof ServerPlayerEntity player) || cart.getUuid().equals(data.reportedCart)
+                || worker.squaredDistanceTo(cart) <= 36) return;
+        if (FarmCommands.automatic(player)) return;
+        if (!world.getEntitiesByClass(CartEntity.class, worker.getBoundingBox().expand(6),
+                other -> other.isAlive() && worker.squaredDistanceTo(other) <= 36).isEmpty()) return;
+        data.reportedCart = cart.getUuid();
+        FarmLabor.dirty(worker);
+        FarmLabor.hint(player, "report_to_cart");
+    }
     private void startField() {
+        data.reportedCart = null;
         drivingLeg = List.of();
         if (!data.departed) {
             data.drivingStep = 0;

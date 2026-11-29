@@ -1,5 +1,6 @@
 package sscextras.entities.player;
 
+import sscextras.entities.golem.Golem;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -17,7 +18,7 @@ public final class PlayerAspects {
         MentalRequirements.register();
         MentalEnergy.register();
         PlayerNames.register(new Identifier("ssc-extras", "guardian"), 300, player -> {
-            if (!sscextras.entities.golem.AbstractGolemForm.hasCore(player)) return null;
+            if (!Golem.hasCoreSocket(player)) return null;
             String name = RuneboundGuardian.state(player).guardianName;
             return !name.isBlank() ? Text.literal(name) : null;
         });

@@ -80,7 +80,7 @@ public final class GuardianMobNavigation {
         if (!body.powered() || body.core.isEmpty()) return false;
         var path = ground.findPathTo(BlockPos.ofFloored(target), 1);
         if (path != null && path.reachesTarget()) return true;
-        path = body.energy > 0 ? air.findPathTo(airTarget(target), 1) : null;
+        path = body.energy() > 0 ? air.findPathTo(airTarget(target), 1) : null;
         return path != null && path.reachesTarget();
     }
     /** Farm alarms use the same controllers, with a rapid air interception or ground charge. */

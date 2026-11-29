@@ -185,7 +185,7 @@ public final class FarmCoreRecovery extends AssignedNpcEvent {
         var held = farmer.getMainHandStack();
         if (world.getEntity(post.body()) instanceof GuardianShellEntity body && body.isAlive()) {
             if (!farm.equals(body.farm()) || !body.core.isEmpty() || !farm.pursuitRange(body.getPos())) return;
-            if (workAt(body.getUuid(), body.getPos(), false) && body.installFarmCore(held)) complete();
+            if (workAt(body.getUuid(), body.getPos(), false) && body.insertCore(held)) complete();
             return;
         }
         var key = GlobalPos.create(world.getRegistryKey(), post.home());

@@ -25,6 +25,7 @@ import net.minecraft.util.math.Box;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import sscextras.entities.golem.Golem;
 import sscextras.events.drakes.DrakeFeralization;
 import sscextras.events.drakes.DrakeSoulbinding;
 
@@ -51,10 +52,9 @@ public final class DrakeBodySlamPower extends CooldownPower implements Active {
     public boolean isRushing() { return rushing; }
 
     @Override public boolean canUse() {
-        return super.canUse() && !rushing && entity instanceof PlayerEntity player && eligible(player)
-                && (sscextras.entities.golem.AbstractGolemForm.usesEnergy(player)
-                    ? sscextras.entities.guardian.RuneboundGuardian.state(player).energy >= HUNGER_COST
-                    : player.getHungerManager().getFoodLevel() >= HUNGER_COST);
+        if (!super.canUse() || rushing || !(entity instanceof PlayerEntity player) || !eligible(player)) return false;
+        var golem = Golem.of(player);
+        return (golem != null && golem.energyCapacity() > 0 ? golem.energy() : player.getHungerManager().getFoodLevel()) >= HUNGER_COST;
     }
 
     private boolean eligible(PlayerEntity player) {
@@ -70,7 +70,8 @@ public final class DrakeBodySlamPower extends CooldownPower implements Active {
         direction = new Vec3d(-MathHelper.sin(yaw), 0, MathHelper.cos(yaw));
         rushWorld = player.getWorld().getRegistryKey();
         rushing = true;
-        if (sscextras.entities.golem.AbstractGolemForm.usesEnergy(player)) sscextras.entities.guardian.RuneboundGuardian.state(player).spend(HUNGER_COST);
+        var golem = Golem.of(player);
+        if (golem != null && golem.energyCapacity() > 0) golem.spendEnergy(HUNGER_COST);
         else {
             var hunger = player.getHungerManager();
             hunger.setFoodLevel(hunger.getFoodLevel() - HUNGER_COST);

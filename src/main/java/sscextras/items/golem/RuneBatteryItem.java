@@ -20,7 +20,7 @@ import net.minecraft.util.UseAction;
 import net.minecraft.world.World;
 import net.minecraft.world.event.GameEvent;
 import java.util.List;
-import sscextras.entities.golem.AbstractGolemForm;
+import sscextras.entities.golem.Golem;
 import sscextras.entities.golem.DrakeGolem;
 
 /** Native eating animation without hunger nutrition; the current golem form owns charging. */
@@ -39,10 +39,10 @@ public final class RuneBatteryItem extends Item {
         });
     }
     public boolean canConsume(PlayerEntity player) {
-        var form = AbstractGolemForm.get(player);
+        var golem = Golem.of(player);
         return player.isAlive() && !player.isSpectator() && !player.isSleeping()
                 && !sscextras.entities.petrification.StatueBodies.locked(player) && !sscextras.entities.guardian.GuardianCombat.locked(player)
-                && form != null && form.energyCapacity(player) > 0 && form.energy(player) < form.energyCapacity(player);
+                && golem != null && golem.energy() < golem.energyCapacity();
     }
     @Override public UseAction getUseAction(ItemStack stack) { return UseAction.EAT; }
     @Override public int getMaxUseTime(ItemStack stack) { return 32; }
@@ -55,8 +55,7 @@ public final class RuneBatteryItem extends Item {
     @Override public ItemStack finishUsing(ItemStack stack, World world, LivingEntity user) {
         if (!(user instanceof ServerPlayerEntity player) || !canConsume(player) || !player.isUsingItem()
                 || player.getActiveItem() != stack || player.getStackInHand(player.getActiveHand()) != stack) return stack;
-        var form = AbstractGolemForm.get(player);
-        if (!form.chargeEnergy(player, energy)) return stack;
+        if (!Golem.of(player).chargeEnergy(energy)) return stack;
         Criteria.CONSUME_ITEM.trigger(player, stack);
         player.incrementStat(Stats.USED.getOrCreateStat(this));
         player.emitGameEvent(GameEvent.EAT);

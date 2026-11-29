@@ -44,6 +44,8 @@ public final class FarmResidentPatrol {
 
     private Vec3d choose(VillagerEntity farmer, ServerWorld world, FarmSite farm) {
         var random = farmer.getRandom();
+        var trash = FarmStores.takeWasteToTrashcan(farmer, farm);
+        if (trash != null) return trash;
         var assignments = DrakeOutpostOwnership.get(world.getServer()).assignments();
         var workers = world.getPlayers(player -> {
             var account = FarmLabor.account(player);
@@ -57,7 +59,8 @@ public final class FarmResidentPatrol {
             for (var worker : workers) {
                 var account = FarmLabor.account(worker);
                 var home = FarmStalls.home(world, farm, account.stall);
-                var attendant = attendant(available, account.stall, Vec3d.ofCenter(home));
+                var standbys = available.stream().filter(other -> !FarmStores.carryingWaste(other)).toList();
+                var attendant = attendant(standbys.isEmpty() ? available : standbys, account.stall, Vec3d.ofCenter(home));
                 if (attendant == null) break;
                 if (attendant == farmer) {
                     var slab = world.getBlockState(home);

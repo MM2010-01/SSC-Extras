@@ -13,14 +13,17 @@ import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.ai.brain.MemoryModuleType;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.server.MinecraftServer;
+import net.minecraft.registry.tag.PointOfInterestTypeTags;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.math.BlockBox;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
+import net.minecraft.util.math.ChunkSectionPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.poi.PointOfInterestStorage;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import java.util.*;
 import sscextras.config.SscExtrasConfig;
@@ -50,6 +53,20 @@ public final class GuardianVillages {
     public static boolean inVillage(ServerPlayerEntity player) {
         return player.getServerWorld().isNearOccupiedPointOfInterest(player.getBlockPos());
     }
+    public static boolean boundToVillage(ServerPlayerEntity player) {
+        var binding = claim(player);
+        if (binding == null) return false;
+        if (binding.serviceTicks > 0) return true;
+        var world = player.getServer().getWorld(binding.world);
+        // Read the bound settlement's POIs even if the soul died far from the pedestal.
+        if (world == null) return false;
+        if (world.isNearOccupiedPointOfInterest(binding.pedestal)) return true;
+        var origin = ChunkSectionPos.from(binding.pedestal).getMinPos();
+        var villageArea = BlockBox.create(origin, origin.add(15, 15, 15)).expand(16);
+        return world.getPointOfInterestStorage().getInSquare(
+                type -> type.isIn(PointOfInterestTypeTags.VILLAGE), binding.pedestal, 32, PointOfInterestStorage.OccupationStatus.IS_OCCUPIED)
+                .anyMatch(poi -> villageArea.contains(poi.getPos()));
+    }
     public static void bind(ServerPlayerEntity player, BlockPos pos) {
         var data = GuardianWorldState.get(player.getServer());
         var world = player.getServerWorld();
@@ -73,6 +90,7 @@ public final class GuardianVillages {
         GuardianDialogue.stop(player);
         if (old != null && old.ritualTicks > 0) GuardianRitual.cancel(player, old);
         data.villages.put(player.getUuid(), village); data.markDirty();
+        world.updateSleepingPlayers();
         player.sendMessage(Text.translatable("message.ssc-extras.guardian.pedestal_bound"), true);
     }
     public static void pedestalBroken(ServerWorld world, BlockPos pos) {
@@ -199,7 +217,8 @@ public final class GuardianVillages {
         village.eligible = eligible(player, village);
         var service = SscExtrasConfig.guardianAwakeningService();
         if (village.serviceTicks < service.ticks()) village.readyDay = -1;
-        if (!GuardianEquipment.complete(player)) village.resetService();
+        if (GuardianEquipment.complete(player)) village.awaitingServiceEquipment = false;
+        else if (!village.awaitingServiceEquipment) village.resetService();
         if (!village.eligible) return;
         long previous = village.serviceTicks;
         long needed = Math.max(0, service.ticks() - previous);
@@ -262,20 +281,35 @@ public final class GuardianVillages {
                 GuardianRecovery.stop(player); stopRepair(player);
                 return;
             }
-            if (!(entity instanceof VillagerEntity) || !(entity.getWorld() instanceof ServerWorld world)) return;
+            if (!(entity instanceof VillagerEntity villager) || !(entity.getWorld() instanceof ServerWorld world)) return;
             var data = GuardianWorldState.get(world.getServer());
             data.villages.forEach((owner, village) -> {
-                if (!village.world.equals(world.getRegistryKey()) || !new Box(village.pedestal).expand(RADIUS).contains(entity.getPos())) return;
-                village.resetService();
+                if (village.serviceTicks == 0 && village.ritualTicks == 0 || !village.world.equals(world.getRegistryKey())
+                        || !new Box(village.pedestal).expand(RADIUS).contains(villager.getPos())) return;
                 var player = world.getServer().getPlayerManager().getPlayer(owner);
-                if (player != null && RuneboundGuardian.stage(player) == 2) {
+                if (player != null && RuneboundGuardian.stage(player) != 2) return;
+                if (village.readyDay < 0 && village.ritualTicks == 0
+                        && village.serviceTicks >= SscExtrasConfig.guardianAwakeningService().ticks()) return;
+                // AFTER_DEATH can run before the entity leaves the world. Count the victim exactly once.
+                long population = 1 + villagers(world, village.pedestal).stream().filter(resident -> resident != villager).count();
+                long allowance = population <= 7 ? 0 : (population + village.serviceCasualties + 9) / 10;
+                if (village.serviceCasualties < allowance) {
+                    village.serviceCasualties++;
+                    if (player != null) sscextras.entities.player.Announce.notice(player, Text.translatable(
+                            village.serviceCasualties < allowance ? "message.ssc-extras.guardian.service_casualties"
+                                    : "message.ssc-extras.guardian.service_last_chance"));
+                    data.markDirty();
+                    return;
+                }
+                village.resetService();
+                if (player != null) {
                     GuardianDialogue.stop(player);
                     GuardianRitual.cancel(player, village);
                     player.sendMessage(Text.translatable("message.ssc-extras.guardian.service_reset",
                             SscExtrasConfig.guardianAwakeningService().days()), false);
                 }
+                data.markDirty();
             });
-            data.markDirty();
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             GuardianDialogue.stop(handler.player);

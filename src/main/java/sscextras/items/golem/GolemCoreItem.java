@@ -1,9 +1,12 @@
 package sscextras.items.golem;
 
+import sscextras.entities.golem.Golem;
 import net.minecraft.client.item.TooltipContext;
+import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.Registries;
 import net.minecraft.text.Text;
 import net.minecraft.world.World;
 import net.minecraft.server.world.ServerWorld;
@@ -18,20 +21,24 @@ import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.RuneboundGuardian;
 
 public final class GolemCoreItem extends AccessoryItem {
+    // Keep the original resident designation field. An optional type identifies other NPC sockets.
+    private static final String RESIDENT_NAME = "FarmGuardianName";
     public GolemCoreItem() { super(new Settings().maxCount(1)); }
     @Override public boolean canEquip(ItemStack stack, LivingEntity entity, SlotData slot) {
         var id = GuardianCores.id(stack);
         return entity instanceof PlayerEntity player && id != null && CollarSlots.isActive(slot)
                 && (slot.slot().getPath().equals("core") || slot.slot().getPath().equals("chest/core"))
                 && (id.equals(RuneboundGuardian.state(player).loadingCoreId)
-                    || sscextras.entities.golem.AbstractGolemForm.hasCore(player) && !GuardianCombat.locked(player)
+                    || Golem.hasCoreSocket(player) && !GuardianCombat.locked(player)
                         && (player.getWorld().isClient || GuardianCores.valid(player.getServer(), stack)));
     }
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData slot) { return true; }
     public static boolean abandoned(ItemStack stack) { return stack.hasNbt() && stack.getNbt().getBoolean("Abandoned"); }
-    public static ItemStack farmGuardian(Text designation) {
+    public static ItemStack resident(EntityType<?> type, Text designation) {
         var stack = new ItemStack(GuardianCores.CORE);
-        stack.getOrCreateNbt().putString("FarmGuardianName", Text.Serializer.toJson(designation));
+        var tag = stack.getOrCreateNbt();
+        if (type != GuardianCores.SHELL) tag.putString("ResidentType", Registries.ENTITY_TYPE.getId(type).toString());
+        tag.putString(RESIDENT_NAME, Text.Serializer.toJson(designation));
         return stack;
     }
     public record Post(FarmSite farm, BlockPos home, UUID body) { }
@@ -43,18 +50,23 @@ public final class GolemCoreItem extends AccessoryItem {
     public static Post post(ItemStack stack, ServerWorld world) {
         var tag = stack.getSubNbt("FarmPost");
         if (tag == null || !tag.containsUuid("Body") || !tag.contains("Farm") || !tag.contains("Home")
-                || !world.getRegistryKey().getValue().toString().equals(tag.getString("World")) || farmGuardianName(stack) == null) return null;
+                || !world.getRegistryKey().getValue().toString().equals(tag.getString("World")) || residentName(stack, GuardianCores.SHELL) == null) return null;
         return new Post(new FarmSite(BlockPos.fromLong(tag.getLong("Farm"))), BlockPos.fromLong(tag.getLong("Home")), tag.getUuid("Body"));
     }
-    public static Text farmGuardianName(ItemStack stack) {
-        if (!stack.isOf(GuardianCores.CORE) || !stack.hasNbt() || !stack.getNbt().contains("FarmGuardianName")
+    public static Text residentName(ItemStack stack, EntityType<?> type) {
+        var tag = stack.getNbt();
+        if (!stack.isOf(GuardianCores.CORE) || tag == null || !tag.contains(RESIDENT_NAME)
                 || GuardianCores.id(stack) != null || abandoned(stack)) return null;
-        try { return Text.Serializer.fromJson(stack.getNbt().getString("FarmGuardianName")); }
+        if (type != null) {
+            var socket = tag.contains("ResidentType") ? tag.getString("ResidentType") : Registries.ENTITY_TYPE.getId(GuardianCores.SHELL).toString();
+            if (!socket.equals(Registries.ENTITY_TYPE.getId(type).toString())) return null;
+        }
+        try { return Text.Serializer.fromJson(tag.getString(RESIDENT_NAME)); }
         catch (com.google.gson.JsonParseException invalidName) { return null; }
     }
     @Override public Text getName(ItemStack stack) {
         if (abandoned(stack)) return Text.translatable("item.ssc-extras.abandoned_golem_core");
-        var resident = farmGuardianName(stack);
+        var resident = residentName(stack, null);
         if (resident != null) return Text.translatable("item.ssc-extras.farm_guardian_core", resident);
         return stack.hasNbt() && stack.getNbt().contains("GuardianName")
                 ? Text.translatable("item.ssc-extras.named_golem_core", stack.getNbt().getString("GuardianName")) : super.getName(stack);

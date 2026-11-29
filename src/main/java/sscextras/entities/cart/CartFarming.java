@@ -19,7 +19,7 @@ import net.minecraft.world.event.GameEvent;
 import sscextras.items.inventory.InventoryStorage;
 import sscextras.events.farm.FarmLabor;
 
-/** Server-only crop transactions. InventoryStorage owns stack merging and overflow. */
+/** Shared crop readiness and server-only crop transactions. InventoryStorage owns stack merging and overflow. */
 public final class CartFarming {
     @FunctionalInterface
     public interface HarvestListener {
@@ -38,6 +38,9 @@ public final class CartFarming {
     }
     public static boolean seed(ItemStack stack) {
         return !stack.isEmpty() && stack.getItem() instanceof BlockItem item && item.getBlock() instanceof CropBlock;
+    }
+    public static CropBlock ripeCrop(BlockState state) {
+        return state.getBlock() instanceof CropBlock crop && crop.isMature(state) ? crop : null;
     }
     public static boolean work(CartEntity cart,Vec3d from,Vec3d to) {
         if (!(cart.getWorld() instanceof ServerWorld world) || cart.hauler()==null || cart.handLed()) return false;
@@ -67,7 +70,8 @@ public final class CartFarming {
         var pos=soil.up();var state=world.getBlockState(pos);var actor=cart.farmingPlayer();
         if(actor!=null ? !actor.canModifyBlocks() || !world.canPlayerModifyAt(actor,pos)
                 : !world.getGameRules().getBoolean(GameRules.DO_MOB_GRIEFING)) return false;
-        if(cart.kind().harvests() && state.getBlock() instanceof CropBlock crop && crop.isMature(state)) {
+        var crop = ripeCrop(state);
+        if(cart.kind().harvests() && crop != null) {
             if(actor!=null && !PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(world,actor,pos,state,world.getBlockEntity(pos))) return false;
             var drops=Block.getDroppedStacks(state,world,pos,world.getBlockEntity(pos),cart.hauler(),ItemStack.EMPTY);
             var next=copy(cart);BlockState replacement=Blocks.AIR.getDefaultState();

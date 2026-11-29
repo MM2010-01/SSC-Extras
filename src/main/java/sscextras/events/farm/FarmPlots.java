@@ -40,7 +40,7 @@ public final class FarmPlots {
             return result;
         }
     }
-    public enum Purchase { BOUGHT, COMPLETE, STALE, BLOCKED, CANNOT_AFFORD }
+    public enum Purchase { BOUGHT, COMPLETE, STALE, BLOCKED, CANNOT_AFFORD, NOT_REGISTERED }
     private FarmPlots() { }
     public static Progress progress(ServerWorld world, FarmSite farm) {
         return FarmConversionState.get(world.getServer()).plots.get(GlobalPos.create(world.getRegistryKey(), farm.origin()));
@@ -86,15 +86,22 @@ public final class FarmPlots {
         return false;
     }
     private static boolean soil(BlockState block) { return block.isIn(BlockTags.DIRT) || block.isOf(Blocks.DIRT_PATH); }
+    public static boolean registeredBuyer(LivingEntity payer, FarmSite farm) {
+        var account = FarmLabor.account(payer);
+        if (account == null || account.freedomPaid || !farm.equals(account.binding.farm())
+                || !account.binding.world().equals(payer.getWorld().getRegistryKey())) return false;
+        return payer instanceof ServerPlayerEntity player ? FarmLabor.accountEligible(player)
+                : payer instanceof DrakeWorkerEntity worker && farm.equals(worker.farm());
+    }
     /** Bounded server transaction. Refuse unloaded/occupied/altered land and charge only a complete change. */
     public static Purchase buy(LivingEntity payer, FarmSite farm, int expected, int reserve) {
         if (!(payer.getWorld() instanceof ServerWorld world)) return Purchase.BLOCKED;
+        if (!registeredBuyer(payer, farm)) return Purchase.NOT_REGISTERED;
         var progress = initialize(world, farm);
         if (expected != progress.unlocked) return Purchase.STALE;
         if (progress.unlocked >= TOTAL) return Purchase.COMPLETE;
         var field = FarmFields.plots(progress.layoutVersion).get(progress.unlocked);
         var account = FarmLabor.account(payer);
-        if (!(payer instanceof ServerPlayerEntity) && account == null) return Purchase.CANNOT_AFFORD;
         int cost = price(progress);
         if ((long)FarmLabor.balance(payer, account) < (long)cost + reserve) return Purchase.CANNOT_AFFORD;
         var min = farm.at(new BlockPos(field.x0(), 2, field.z0()));

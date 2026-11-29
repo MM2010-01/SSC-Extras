@@ -56,6 +56,10 @@ public final class DrakeEquipment {
         DrakeLeashing.register();
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (player.isSpectator()) return ActionResult.PASS;
+            ItemStack held = player.getStackInHand(hand);
+            var chisel = sscextras.entities.guardian.GuardianCores.CHISEL;
+            if ((held.isOf(chisel) || hand == Hand.MAIN_HAND && held.isEmpty() && player.getOffHandStack().isOf(chisel))
+                    && sscextras.items.golem.GolemChiselItem.canTarget(entity)) return ActionResult.PASS;
             if (hand == Hand.MAIN_HAND && player.isSneaking() && entity instanceof net.minecraft.entity.mob.MobEntity passenger
                     && DrakeRiding.accepts(player, passenger) && !player.hasPassengers() && !player.hasVehicle()
                     && passenger.isAlive() && !passenger.hasVehicle() && !passenger.hasPassengers()) {
@@ -66,9 +70,7 @@ public final class DrakeEquipment {
                 return ActionResult.SUCCESS;
             }
             if (!(entity instanceof PlayerEntity drake) || !(DrakeRiding.mountForm(drake) || DrakeRiding.quadruped(drake))) return ActionResult.PASS;
-            ItemStack held = player.getStackInHand(hand);
-            // Core removal takes precedence over mounting or opening the body's cargo.
-            if (held.isOf(sscextras.entities.guardian.GuardianCores.CHISEL)) return ActionResult.PASS;
+            if (held.isOf(chisel)) return ActionResult.PASS;
             if (isReins(held) || isSaddle(held) || held.isOf(RIDERS_CHEST)) {
                 return tryEquip(drake, held, !player.isCreative()) ? ActionResult.SUCCESS : ActionResult.FAIL;
             }

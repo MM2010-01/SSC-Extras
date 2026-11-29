@@ -195,12 +195,13 @@ final class GuardianAwakening extends AbstractGuardianRitual<GuardianAwakening> 
         super.releaseParticipants();
     }
     private boolean returnSoul() {
-        var body = shell(); body.work(0); body.energy = 200; body.setHealth(26);
+        var body = shell(); body.work(0); body.restoreEnergy(200); body.setHealth(26);
         var bearer = villagers.get(0); var core = bearer.getMainHandStack();
         if (!Objects.equals(GuardianCores.id(core), state().coreId) || !GuardianCores.occupy(player, body, core)) {
             failed = true; return false;
         }
         bearer.equipStack(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        village.readyDay = -1;
         state().ritualTicks = SCULPTED;
         Announce.formChange(player, Text.translatable("message.ssc-extras.guardian.ritual_commands", state().guardianName));
         return true;

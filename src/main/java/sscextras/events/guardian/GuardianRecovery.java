@@ -181,7 +181,7 @@ public final class GuardianRecovery {
             body = GuardianCores.SHELL.create(world);
             body.refreshPositionAndAngles(center.x, center.y, center.z, 180, 0);
             if (!world.isSpaceEmpty(body)) return null;
-            body.formerOwner = player.getUuid(); body.stage(3); body.energy = 100; body.setHealth(26);
+            body.formerOwner = player.getUuid(); body.stage(3); body.restoreEnergy(100); body.setHealth(26);
             if (!world.spawnEntity(body)) return null;
             village.body = body.getUuid();
         }

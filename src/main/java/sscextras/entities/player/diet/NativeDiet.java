@@ -6,7 +6,7 @@ import io.github.apace100.apoli.power.ModifyFoodPower;
 import net.minecraft.item.ItemStack;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.Identifier;
-import sscextras.entities.golem.AbstractGolemForm;
+import sscextras.entities.golem.Golem;
 
 /** Active Origins powers own the baseline; learned ordinary diets belong to DietState. */
 public final class NativeDiet {
@@ -23,8 +23,7 @@ public final class NativeDiet {
     }
     public static boolean trainable(PlayerEntity player) { return !baseline(player).locked(); }
     public static View baseline(PlayerEntity player) {
-        var golem = AbstractGolemForm.get(player);
-        if (golem != null && golem.energyCapacity(player) > 0) return new View(0, false, "energy");
+        if (Golem.usesEnergy(player)) return new View(0, false, "energy");
         return powerBaseline(player);
     }
     private static View powerBaseline(PlayerEntity player) {

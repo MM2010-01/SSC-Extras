@@ -41,6 +41,7 @@ public final class GuardianDialogue {
                 || world != player.getWorld() || player.isSleeping()
                 || player.squaredDistanceTo(GuardianPedestal.position(village.pedestal)) > GuardianEquipment.RANGE * GuardianEquipment.RANGE
                 || !GuardianPedestal.intact(world, village.pedestal)
+                || sscextras.entities.guardian.GuardianRaids.ongoingAt(world, village.pedestal)
                 || !world.isNearOccupiedPointOfInterest(village.pedestal)) {
             stop(player); return;
         }

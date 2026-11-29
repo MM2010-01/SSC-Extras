@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.10.5'
 }
 
-version = '1.38.6'
+version = '1.38.17'
 group = 'sscextras'
 
 repositories {
@@ -24,6 +24,10 @@ dependencies {
         include 'cardinal-components-base-5.2.*.jar', 'cardinal-components-entity-5.2.*.jar',
                 'apoli-*.jar', 'calio-*.jar', 'Pehkui-*.jar', 'geckolib-fabric-1.20.1-4.8.4.jar'
     }
+    // GeckoLib supplies the value type in its baked animation keys as a nested JAR.
+    compileOnly files({ zipTree('.work/deps/geckolib-fabric-1.20.1-4.8.4.jar').matching {
+        include 'META-INF/jars/mclib-20.jar'
+    }.singleFile })
     // Optional APIs are supplied by the selected equipment backend at runtime.
     modCompileOnly fileTree('.work/deps') { include 'trinkets-*.jar' }
     modCompileOnly fileTree('.work/deps') { include 'accessories-fabric-*.jar' }

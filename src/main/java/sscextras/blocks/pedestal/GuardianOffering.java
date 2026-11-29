@@ -72,7 +72,7 @@ public final class GuardianOffering extends BlockEntity {
         body.refreshPositionAndAngles(at.x, at.y, at.z, 0, 0);
         if (spare == null && !world.spawnEntity(body)) return false;
         body.serveFarmPost(post.farm(), pos);
-        if (!body.installFarmCore(cube)) {
+        if (!body.insertCore(cube)) {
             if (spare == null) body.discard();
             return false;
         }

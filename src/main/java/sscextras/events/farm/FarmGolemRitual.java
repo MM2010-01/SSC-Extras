@@ -303,8 +303,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 if (data.ritual.elapsed() % 12 == 0) carver.swingHand(Hand.MAIN_HAND);
             }
             if (data.ritual.elapsed() % 12 == 0) {
-                world.playSound(null, BlockPos.ofFloored(center), net.minecraft.sound.SoundEvents.ENTITY_VILLAGER_WORK_MASON,
-                        net.minecraft.sound.SoundCategory.NEUTRAL, .7f, .85f);
+                sscextras.items.golem.GolemChiselItem.playStrike(world, center);
                 world.spawnParticles(ParticleTypes.ENCHANT, center.x, center.y + 1, center.z, 8, .7,.6,.7,.1);
             }
         }
@@ -324,7 +323,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         }
         var vessel = GuardianCores.finishCarvedBody(player, workers.get(0).getMainHandStack());
         if (vessel == null) { failed = true; return false; }
-        data.body = vessel.getUuid(); vessel.energy = DrakeGolemBody.ENERGY_CAPACITY;
+        data.body = vessel.getUuid(); vessel.restoreEnergy(DrakeGolemBody.ENERGY_CAPACITY);
         vessel.setHealth(vessel.getMaxHealth()); return true;
     }
     private GuardianShellEntity body() {

@@ -1,6 +1,8 @@
 package sscextras.entities.guardian;
 
 import static net.minecraft.SharedConstants.TICKS_PER_IN_GAME_DAY;
+import dev.onyxstudios.cca.api.v3.component.ComponentProvider;
+import java.util.List;
 import net.minecraft.advancement.criterion.Criteria;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.mob.HostileEntity;
@@ -15,6 +17,8 @@ import net.minecraft.util.math.Vec3d;
 import sscextras.entities.golem.DrakeGolemBody;
 import sscextras.blocks.pedestal.DrakePedestal;
 import sscextras.blocks.pedestal.GuardianPedestal;
+import sscextras.events.guardian.GuardianVillages;
+import sscextras.events.guardian.GuardianWorldState;
 
 public final class GuardianSleep {
     private GuardianSleep() { }
@@ -37,15 +41,39 @@ public final class GuardianSleep {
                 : GuardianPedestal.intact(player.getWorld(), corner) ? GuardianPedestal.position(corner) : null;
     }
     public static boolean canSleepNow(PlayerEntity player) {
-        return RuneboundGuardian.stage(player) < 2 || player.getWorld().isDay();
+        return RuneboundGuardian.stage(player) < 2 || player.getWorld().isDay() || postRaidRest(player);
+    }
+    public static boolean postRaidRest(PlayerEntity player) {
+        return RuneboundGuardian.construct(player) && player.isSleeping()
+                && RuneboundGuardian.state(player).pedestalSleeping && !RuneboundGuardian.state(player).daySleep;
+    }
+    static boolean onlyGuardians(List<ServerPlayerEntity> players) {
+        return players.stream().allMatch(player -> player.isSpectator() || RuneboundGuardian.construct(player));
+    }
+    public static List<ServerPlayerEntity> nightVoters(List<ServerPlayerEntity> players) {
+        if (onlyGuardians(players)) return players;
+        return players.stream().filter(player -> !GuardianRaids.finishedTonight(player)).toList();
+    }
+    public static boolean confirmedNightVote(PlayerEntity player) {
+        long vote = RuneboundGuardian.state(player).nightVote;
+        return vote != Long.MIN_VALUE && vote == GuardianRaids.raidNight(player.getWorld().getTimeOfDay()) && postRaidRest(player);
+    }
+    public static boolean allowsSleepVote(PlayerEntity player) {
+        if (!RuneboundGuardian.construct(player)) return true;
+        if (!postRaidRest(player)) return GuardianRaids.raidNight(player.getWorld().getTimeOfDay()) == Long.MIN_VALUE;
+        return confirmedNightVote(player) && player instanceof ServerPlayerEntity server && canSkipDay(server);
     }
     public static boolean pedestal(ServerPlayerEntity player, BlockPos corner) {
         var world = player.getServerWorld();
         PlayerEntity.SleepFailureReason failure = null;
         if (RuneboundGuardian.stage(player) < 1 || player.isSleeping() || !player.isAlive() || player.isSpectator()) return false;
+        boolean postRaid = RuneboundGuardian.construct(player) && !GuardianCombat.locked(player)
+                && skipConditions(player) && GuardianRaids.finishedTonight(player, corner) && onlyGuardians(world.getPlayers());
         if (!world.getDimension().natural()) failure = PlayerEntity.SleepFailureReason.NOT_POSSIBLE_HERE;
         else if (!intactAndNear(player, corner)) failure = PlayerEntity.SleepFailureReason.TOO_FAR_AWAY;
-        else if (!canSleepNow(player)) { player.sendMessage(Text.translatable("message.ssc-extras.guardian.day_sleep"), true); return false; }
+        else if (!canSleepNow(player) && !postRaid) {
+            player.sendMessage(Text.translatable("message.ssc-extras.guardian.day_sleep"), true); return false;
+        }
         else if (player.hasVehicle() || player.hasPassengers() || !world.isSpaceEmpty(player,
                 player.getDimensions(EntityPose.STANDING).getBoxAt(GuardianPedestal.position(corner)))) failure = PlayerEntity.SleepFailureReason.OBSTRUCTED;
         else if (!player.isCreative() && !world.getEntitiesByClass(HostileEntity.class, new Box(corner).expand(8, 5, 8),
@@ -55,7 +83,8 @@ public final class GuardianSleep {
             return false;
         }
         var state = RuneboundGuardian.state(player);
-        state.pedestalSleeping = true; state.daySleep = world.isDay(); state.sleepTicks = 0;
+        state.nightVote = Long.MIN_VALUE;
+        state.pedestalSleeping = true; state.daySleep = world.isDay() && !postRaid; state.sleepTicks = 0;
         sleep(player, corner);
         state.sync(); return true;
     }
@@ -86,7 +115,10 @@ public final class GuardianSleep {
         if (statue(player)) {
             var pos = player.getSleepingPosition().orElse(null);
             var at = position(player, pos);
-            if (at == null) { player.wakeUp(); return; }
+            if (at == null || postRaidRest(player) && (!onlyGuardians(player.getServerWorld().getPlayers()) || !skipConditions(player)
+                    || GuardianRaids.raidNight(player.getWorld().getTimeOfDay()) == Long.MIN_VALUE)) {
+                player.wakeUp(); return;
+            }
             player.setPose(EntityPose.STANDING); player.setPosition(at); player.setOnGround(true);
         }
     }
@@ -95,19 +127,37 @@ public final class GuardianSleep {
             return Math.floorDiv(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY) * TICKS_PER_IN_GAME_DAY + 13000;
         return vanillaTarget;
     }
-    public static boolean canSkipDay(PlayerEntity player) {
-        var body = DrakeGolemBody.get(player);
-        return body != null && body.resting() && player.isAlive() && !player.isSpectator()
+    private static boolean skipConditions(PlayerEntity player) {
+        return player.isAlive() && !player.isSpectator()
                 && !player.hasVehicle() && !player.hasPassengers() && player.getWorld().getDimension().natural()
-                && player.getWorld().getGameRules().getBoolean(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE)
-                && DrakePedestal.beneath(player) != null;
+                && player.getWorld().getGameRules().getBoolean(net.minecraft.world.GameRules.DO_DAYLIGHT_CYCLE);
+    }
+    public static boolean canSkipDay(PlayerEntity player) {
+        if (!skipConditions(player)) return false;
+        var body = DrakeGolemBody.get(player);
+        if (body != null) return body.resting() && DrakePedestal.beneath(player) != null;
+        if (!postRaidRest(player) || GuardianCombat.locked(player)) return false;
+        var corner = player.getSleepingPosition().orElse(null);
+        return corner != null && GuardianPedestal.intact(player.getWorld(), corner)
+                && (!(player instanceof ServerPlayerEntity server)
+                        || onlyGuardians(server.getServerWorld().getPlayers()) && GuardianRaids.finishedTonight(server, corner));
     }
     public static boolean nextDay(ServerPlayerEntity player, long expectedDay) {
         var world = player.getServerWorld();
         long day = Math.floorDiv(world.getTimeOfDay(), TICKS_PER_IN_GAME_DAY);
-        if (day != expectedDay || !canSkipDay(player) || player.isDisconnected()
-                || player.getServer().getCurrentPlayerCount() != 1 || !player.getServer().getPlayerManager().getPlayerList().contains(player)
+        if (day != expectedDay || player.isDisconnected() || player.getServer().getPlayerManager().getPlayer(player.getUuid()) != player
+                || !canSkipDay(player)
                 || sscextras.events.farm.FarmCommands.ritualActive(player)) return false;
+        if (postRaidRest(player)) {
+            if (confirmedNightVote(player)) return false;
+            var state = RuneboundGuardian.state(player);
+            state.nightVote = day;
+            GuardianComponents.KEY.syncWith(player, (ComponentProvider)player);
+            sampleService(player, player.getSleepingPosition().orElseThrow());
+            world.updateSleepingPlayers();
+            return true;
+        }
+        if (player.getServer().getCurrentPlayerCount() != 1) return false;
         var form = sscextras.entities.golem.AbstractGolemForm.get(player);
         if (form == null || !form.canRechargeHere(player)) return false;
         if (sscextras.events.farm.FarmLabor.accountEligible(player))
@@ -119,6 +169,20 @@ public final class GuardianSleep {
             world.setWeather(0, 0, false, false);
         if (player.isSleeping()) player.wakeUp();
         return true;
+    }
+    public static void wokeUp(ServerPlayerEntity player, BlockPos pos) {
+        var state = RuneboundGuardian.state(player);
+        if (state.nightVote == Long.MIN_VALUE) return;
+        state.nightVote = Long.MIN_VALUE;
+        sampleService(player, pos);
+    }
+    private static void sampleService(ServerPlayerEntity player, BlockPos pos) {
+        if (RuneboundGuardian.stage(player) != 2) return;
+        var claim = GuardianVillages.claim(player);
+        if (claim != null && claim.world.equals(player.getWorld().getRegistryKey()) && claim.pedestal.equals(pos)) {
+            GuardianVillages.updateService(player, claim);
+            GuardianWorldState.get(player.getServer()).markDirty();
+        }
     }
     public static void skipped(ServerWorld world, long target) {
         long amount = Math.max(0, target - world.getTimeOfDay());

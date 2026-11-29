@@ -9,11 +9,14 @@ import net.minecraft.client.render.*;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.render.entity.PlayerModelPart;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.Arm;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import software.bernie.geckolib.cache.GeckoLibCache;
+import software.bernie.geckolib.core.keyframe.AnimationPoint;
 import sscextras.entities.kobold.KoboldEntity;
 import sscextras.entities.kobold.KoboldMorph;
 import sscextras.entities.player.bodymorph.BodyMorphState;
@@ -21,6 +24,7 @@ import sscextras.entities.petrification.Petrification;
 
 /** Shared Kobold skeleton. Native player joints and all attached parts use the same posed frames. */
 public final class KoboldPlayerModel extends AuthoredPlayerModel {
+    private static final Identifier BLINK = new Identifier("ssc-extras","animations/kobold_blink.animation.json");
     private final Map<String,ModelPart> joints = new LinkedHashMap<>();
     private final Map<String,Matrix4f> frames = new LinkedHashMap<>();
     private final Vector3f scratch = new Vector3f();
@@ -29,6 +33,7 @@ public final class KoboldPlayerModel extends AuthoredPlayerModel {
     private VertexConsumerProvider buffers;
     private FormTailPhysics.Drag drag = FormTailPhysics.Drag.NONE;
     private Identifier scales, playerSkin;
+    private boolean blinkPlayer;
 
     public KoboldPlayerModel() {
         super(PlayerEntityModel.getTexturedModelData(Dilation.NONE,false).getRoot().createPart(64,64));
@@ -56,6 +61,7 @@ public final class KoboldPlayerModel extends AuthoredPlayerModel {
             pigment = eyes = variant < 0 ? KoboldMorph.MAX/2 : KoboldMorph.MAX;
             shape(KoboldGeometry.Shape.uniform(pigment,build,slim));
         } else shape(new KoboldGeometry.Shape(state.entries(),0,state.koboldInherited(),build,slim));
+        blinkPlayer = eyes > 0 || rest("bipedHead").growth() > 0;
         var atlas=KoboldTextures.player(player,KoboldMorph.nearest(build));
         var skin=player.getSkinTexture();
         if (Petrification.replaceTexture(player)) {
@@ -79,9 +85,29 @@ public final class KoboldPlayerModel extends AuthoredPlayerModel {
         // Joint objects carry the previous wearer's solved world pose until this pass.
         joints.values().forEach(ModelPart::resetTransform);
         super.setAngles(wearer,stride,speed,age,yaw,pitch);
-        pose(stride,speed,age,sneaking ? body.pivotY/16f : 0);
+        pose(stride,speed,age,sneaking ? body.pivotY/16f : 0,blinkPlayer ? blink(wearer,age) : 0);
     }
-    private void pose(float stride,float speed,float age,float drop) {
+    private static float blink(LivingEntity entity,float age) {
+        if (entity.isSleeping()) return 1;
+        var animations = GeckoLibCache.getBakedAnimations().get(BLINK);
+        var clip = animations == null ? null : animations.getAnimation("blink");
+        if (clip == null || clip.length() <= 0) return 0;
+        double tick = (age + (entity.getUuid().hashCode() & 255)) % clip.length();
+        for (var bone : clip.boneAnimations()) {
+            if (!bone.boneName().equals("left_eyelid")) continue;
+            for (var key : bone.positionKeyFrames().zKeyframes()) {
+                double length = key.length();
+                if (length > 0 && tick <= length) {
+                    double start = key.startValue().get(), end = key.endValue().get();
+                    if (start == end) return (float)start;
+                    return (float)key.easingType().apply(new AnimationPoint(key,tick,length,start,end));
+                }
+                tick -= length;
+            }
+        }
+        return 0;
+    }
+    private void pose(float stride,float speed,float age,float drop,float blink) {
         float torsoPitch=body.pitch;
         boolean crouching=player!=null && sneaking && !riding;
         for (var entry:geometry.joints.entrySet()) {
@@ -98,6 +124,11 @@ public final class KoboldPlayerModel extends AuthoredPlayerModel {
                 if (name.endsWith("_shin")) x=Math.max(0,cycle)*.40f*growth;
                 if (name.endsWith("_hock")) x=-Math.max(0,cycle)*.26f*growth;
                 if (name.endsWith("_forearm")) x=-Math.max(0,cycle)*.20f*growth;
+                if (blink != 0 && name.endsWith("_eyelid")) {
+                    // Each authored pivot is parked one blink stroke behind its skull's front face.
+                    float travel = pivot.z - rest("bipedHead").bounds()[0].z;
+                    frame.translate(0,0,-blink*travel);
+                }
                 if (name.startsWith("tail_")) {
                     int segment=name.charAt(name.length()-1)-'0';
                     y=growth*(MathHelper.sin(age*.10f-segment*.42f)*.035f + drag.horizontal()*.12f);
@@ -224,7 +255,9 @@ public final class KoboldPlayerModel extends AuthoredPlayerModel {
         head.yaw=MathHelper.wrapDegrees(MathHelper.lerpAngleDegrees(delta,resident.prevHeadYaw,resident.headYaw)
                 -MathHelper.lerpAngleDegrees(delta,resident.prevBodyYaw,resident.bodyYaw))*MathHelper.RADIANS_PER_DEGREE;
         head.pitch=resident.getPitch(delta)*MathHelper.RADIANS_PER_DEGREE;
-        pose(stride,speed,resident.age+delta,0);
+        float age = resident.age+delta;
+        float blinkAge = Petrification.poseLocked(resident) ? Petrification.state(resident).animationAge : age;
+        pose(stride,speed,age,0,blink(resident,blinkAge));
         draw(matrices,light,net.minecraft.client.render.entity.LivingEntityRenderer.getOverlay(resident,0),1,1,1,1,null);
         clear();
     }

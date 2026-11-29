@@ -46,8 +46,8 @@ final class PedestalRestScreen extends Screen {
             if (leave == null) return;
             var skip = nextDayButton(client, leave);
             buttons.add(skip);
-            skip.visible = available(client);
-            ScreenEvents.afterTick(screen).register(ignored -> skip.visible = available(client));
+            updateSleepButton(client, skip);
+            ScreenEvents.afterTick(screen).register(ignored -> updateSleepButton(client, skip));
             // With chat hidden, vanilla renders only its Leave Bed button.
             ScreenEvents.afterRender(screen).register((ignored, context, x, y, delta) -> {
                 if (!client.getChatRestriction().allowsChat(client.isInSingleplayer())) skip.render(context, x, y, delta);
@@ -69,7 +69,13 @@ final class PedestalRestScreen extends Screen {
 
     private static boolean available(MinecraftClient client) {
         return client.player != null && GuardianSleep.canSkipDay(client.player) && client.getNetworkHandler() != null
-                && client.getNetworkHandler().getPlayerList().size() == 1 && ClientPlayNetworking.canSend(GolemStatues.NEXT_DAY);
+                && (GuardianSleep.postRaidRest(client.player) || client.getNetworkHandler().getPlayerList().size() == 1)
+                && ClientPlayNetworking.canSend(GolemStatues.NEXT_DAY);
+    }
+
+    private static void updateSleepButton(MinecraftClient client, ButtonWidget skip) {
+        skip.visible = available(client);
+        if (skip.visible && GuardianSleep.postRaidRest(client.player)) skip.active = !GuardianSleep.confirmedNightVote(client.player);
     }
 
     private static ButtonWidget nextDayButton(MinecraftClient client, ClickableWidget leave) {

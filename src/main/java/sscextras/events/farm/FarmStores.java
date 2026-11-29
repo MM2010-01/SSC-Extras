@@ -9,6 +9,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.*;
+import sscextras.blocks.trashcan.TrashcanEntity;
 import sscextras.entities.cart.*;
 import sscextras.items.inventory.InventoryStorage;
 import sscextras.events.VillagerWork;
@@ -22,6 +23,7 @@ public final class FarmStores {
     private static final List<BlockPos> BINS = List.of(new BlockPos(35,3,40), new BlockPos(36,3,40), new BlockPos(37,3,40),
             new BlockPos(32,3,43), new BlockPos(33,3,43), new BlockPos(32,3,34), new BlockPos(34,3,34), new BlockPos(36,3,34),
             new BlockPos(114,3,43), new BlockPos(115,3,43));
+    private static final List<BlockPos> TRASHCANS = List.of(new BlockPos(188,3,36), new BlockPos(167,3,28));
     public record Stop(BlockPos container, Vec3d stand) { }
     private FarmStores() { }
     public static String cartTag(FarmSite farm) { return "ssc_extras_farm_cart_" + farm.origin().asLong(); }
@@ -55,13 +57,23 @@ public final class FarmStores {
     public static FarmProduce collect(VillagerEntity farmer, CartEntity cart, FarmLaborData work) {
         return collect(farmer, cart, work, false);
     }
+    static boolean needsUnload(CartEntity cart, FarmLaborData work) {
+        return !work.harvest.isEmpty() || cart.count(Items.POISONOUS_POTATO) > 0;
+    }
+    static void collectWaste(VillagerEntity farmer, CartEntity cart) {
+        if (farmer.squaredDistanceTo(cart) > 36) return;
+        var cargo = FarmStorage.data(farmer).harvest;
+        for (int slot = 0; slot < cart.size(); slot++)
+            if (cart.getStack(slot).isOf(Items.POISONOUS_POTATO)) cargo.add(cart.removeStack(slot));
+    }
     static FarmProduce collect(VillagerEntity farmer, CartEntity cart, FarmLaborData work, boolean manual) {
         if (farmer.squaredDistanceTo(cart) > 36 || !FarmFields.stable(work.binding.farm(), cart.getPos())) return FarmProduce.EMPTY;
+        collectWaste(farmer, cart);
         var kept = new HashMap<Item, Integer>(); var credited = FarmProduce.EMPTY;
         int wheatReserve = work.starterSeedsGiven ? FarmFields.field((ServerWorld)cart.getWorld(), work.binding.farm(), 0).plantingSpaces() : SEED_RESERVE;
         for (int slot = 0; slot < cart.size(); slot++) {
             var stack = cart.getStack(slot); if (stack.isEmpty()) continue;
-            if (!SEEDS.contains(stack.getItem()) && FarmProduce.units(stack.getItem()) == 0 && !stack.isOf(Items.POISONOUS_POTATO)) continue;
+            if (!SEEDS.contains(stack.getItem()) && FarmProduce.units(stack.getItem()) == 0) continue;
             int limit = stack.isOf(Items.WHEAT_SEEDS) ? wheatReserve : SEED_RESERVE;
             int reserve = SEEDS.contains(stack.getItem()) ? Math.min(stack.getCount(), Math.max(0, limit - kept.getOrDefault(stack.getItem(), 0))) : 0;
             kept.merge(stack.getItem(), reserve, Integer::sum);
@@ -89,17 +101,45 @@ public final class FarmStores {
         var world = (ServerWorld)farmer.getWorld();
         for (var pos : bins(farmer, farm)) {
             var inventory = InventoryStorage.container(world, pos);
-            if (inventory == null) continue;
+            if (inventory == null || inventory instanceof TrashcanEntity) continue;
             deposit(cargo, inventory);
             if (cargo.isEmpty()) return;
         }
     }
+    private static boolean acceptsHarvest(Inventory inventory, ItemStack stack) {
+        return (inventory instanceof TrashcanEntity) == stack.isOf(Items.POISONOUS_POTATO);
+    }
     private static void deposit(List<ItemStack> cargo, Inventory inventory) {
-        cargo.forEach(stack -> InventoryStorage.insert(inventory, stack));
+        for (var stack : cargo) if (acceptsHarvest(inventory, stack)) InventoryStorage.insert(inventory, stack);
         cargo.removeIf(ItemStack::isEmpty);
     }
     public static Stop destination(VillagerEntity farmer, FarmSite farm) {
-        return find(farmer, farm, inventory -> FarmStorage.data(farmer).harvest.stream().anyMatch(stack -> InventoryStorage.space(inventory, stack)));
+        return find(farmer, farm, inventory -> FarmStorage.data(farmer).harvest.stream()
+                .anyMatch(stack -> acceptsHarvest(inventory, stack) && InventoryStorage.space(inventory, stack)));
+    }
+    static boolean carryingWaste(VillagerEntity farmer) {
+        return FarmStorage.data(farmer).harvest.stream().anyMatch(stack -> stack.isOf(Items.POISONOUS_POTATO));
+    }
+    /** Idle farmers keep the actual stacks until they can reach a trashcan with input space. */
+    static Vec3d takeWasteToTrashcan(VillagerEntity farmer, FarmSite farm) {
+        if (!carryingWaste(farmer)) return null;
+        var cargo = FarmStorage.data(farmer).harvest;
+        for (var local : TRASHCANS) {
+            var pos = farm.at(local);
+            if (!(InventoryStorage.container((ServerWorld)farmer.getWorld(), pos) instanceof TrashcanEntity can)
+                    || cargo.stream().noneMatch(stack -> acceptsHarvest(can, stack) && InventoryStorage.space(can, stack))) continue;
+            var center = Vec3d.ofCenter(pos);
+            // Native idle navigation can stop 1.2 blocks short of the adjacent standing position.
+            if (farmer.squaredDistanceTo(center) <= 2.5 * 2.5) {
+                farmer.getLookControl().lookAt(center);
+                deposit(cargo, can);
+                farmer.swingHand(Hand.MAIN_HAND);
+                return null;
+            }
+            var stand = FarmStorage.approach(farmer, pos);
+            if (stand != null) return stand;
+        }
+        return null;
     }
     public static boolean deposit(VillagerEntity farmer, Stop stop) {
         if (farmer.squaredDistanceTo(stop.stand) > 4) return false;

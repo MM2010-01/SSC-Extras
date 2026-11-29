@@ -30,6 +30,7 @@ import net.minecraft.world.GameMode;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import sscextras.items.drakes.DrakeEquipment;
 import sscextras.entities.golem.AbstractGolemForm;
+import sscextras.entities.golem.Golem;
 import sscextras.entities.golem.DrakeGolem;
 import sscextras.entities.golem.DrakeGolemBody;
 import sscextras.entities.petrification.Petrification;
@@ -69,7 +70,7 @@ public final class GuardianCores {
         FabricDefaultAttributeRegistry.register(SHELL, GuardianShellEntity.attributes());
         AccessoryEquipment.register(CORE);
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
-            if (!(entity instanceof ServerPlayerEntity player) || !AbstractGolemForm.hasCore(player)) return true;
+            if (!(entity instanceof ServerPlayerEntity player) || !Golem.hasCoreSocket(player)) return true;
             var state = RuneboundGuardian.state(player);
             var record = record(player);
             if (record != null && record.destroyed) { invalidate(player); return true; }
@@ -79,16 +80,13 @@ public final class GuardianCores {
         });
         UseEntityCallback.EVENT.register((actor, world, hand, target, hit) -> {
             if (actor.getStackInHand(hand).isOf(CHISEL)) return CHISEL.use(actor, target, hand);
-            if (!(target instanceof ServerPlayerEntity guardian) || !AbstractGolemForm.hasCore(guardian)
+            if (!(target instanceof ServerPlayerEntity guardian)
                     || !(actor instanceof ServerPlayerEntity) || actor.isSpectator() || hand != Hand.MAIN_HAND) return ActionResult.PASS;
             var held = actor.getStackInHand(hand);
             if (!held.isOf(CORE) || !valid(actor.getServer(), held) || GuardianCombat.locked(guardian)) return ActionResult.PASS;
-            var soul = owner(actor.getServer(), held);
-            if (soul == null || soul == guardian) return ActionResult.FAIL;
-            var shell = detach(guardian, false);
-            if (shell == null) return ActionResult.FAIL;
-            shell.core = held.copyWithCount(1); held.decrement(1);
-            occupy(soul, shell, shell.core); return ActionResult.SUCCESS;
+            var golem = Golem.of(guardian);
+            if (golem == null || !golem.hasCoreSocket()) return ActionResult.PASS;
+            return golem.insertCore(held) ? ActionResult.SUCCESS : ActionResult.FAIL;
         });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             removeAnchor(handler.player); GuardianRecovery.suspend(handler.player);
@@ -98,7 +96,7 @@ public final class GuardianCores {
     }
 
     public static void updateSlot(PlayerEntity player) {
-        setSlotEnabled(player, AbstractGolemForm.hasCore(player));
+        setSlotEnabled(player, Golem.hasCoreSocket(player));
     }
 
     public static void beforeSpawn(ServerPlayerEntity player) {
@@ -232,18 +230,15 @@ public final class GuardianCores {
             state.guardianName = "";
             state.sync(); refreshName(player);
         }
-        if (AbstractGolemForm.hasCore(player) && state.coreId == null && !state.detached) initialize(player);
+        if (Golem.hasCoreSocket(player) && state.coreId == null && !state.detached) initialize(player);
         var record = record(player); if (record == null) return;
         if (record.destroyed) { destroyOwner(player); return; }
-        if (!state.detached && AbstractGolemForm.hasCore(player) && !TRANSFERRING.contains(player.getUuid())) {
+        if (!state.detached && Golem.hasCoreSocket(player) && !TRANSFERRING.contains(player.getUuid())) {
             var socket = equipped(player);
             if (!record.id.equals(id(socket))) {
                 var incoming = socket.copy(); equip(player, ItemStack.EMPTY);
                 var shell = detach(player, false);
-                if (shell != null && valid(player.getServer(), incoming)) {
-                    shell.core = incoming; var soul = owner(player.getServer(), incoming);
-                    if (soul != null) occupy(soul, shell, incoming);
-                }
+                if (shell != null && valid(player.getServer(), incoming)) shell.insertCore(incoming);
                 return;
             }
             update(record, player.getServerWorld(), "body", player.getBlockPos(), player.getUuid());
@@ -267,10 +262,20 @@ public final class GuardianCores {
     public static boolean canExtract(ServerPlayerEntity player) {
         var state = RuneboundGuardian.state(player);
         var record = record(player);
-        return player.isAlive() && !player.isSpectator() && AbstractGolemForm.hasCore(player)
+        return player.isAlive() && !player.isSpectator() && Golem.hasCoreSocket(player)
                 && !state.detached && state.ritualTicks <= 0 && !sscextras.events.rituals.RitualView.active(player)
                 && !sscextras.events.drakes.DrakeSoulbinding.ritualActive(player) && !sscextras.items.statue.StatueCrates.packed(player)
                 && record != null && !record.destroyed && record.owner.equals(player.getUuid()) && record.id.equals(id(equipped(player)));
+    }
+    /** An embodied player can exchange souls only when the incoming core has an online owner. */
+    static boolean replaceCore(ServerPlayerEntity player, ItemStack offered) {
+        if (!canExtract(player) || GuardianCombat.locked(player)) return false;
+        var soul = owner(player.getServer(), offered);
+        if (soul == null || soul == player) return false;
+        var incoming = RuneboundGuardian.state(soul);
+        if (!incoming.detached || !Objects.equals(incoming.coreId, id(offered))) return false;
+        var shell = detach(player, false);
+        return shell != null && shell.insertCore(offered);
     }
     /** A chisel can hand the installed cube directly to its bearer. A null bearer drops it at the body. */
     public static GuardianShellEntity extract(ServerPlayerEntity player, Consumer<ItemStack> bearer) {
@@ -348,7 +353,7 @@ public final class GuardianCores {
             } else {
                 shell.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ(), facing, 0);
                 shell.prevBodyYaw = shell.bodyYaw = shell.prevHeadYaw = shell.headYaw = facing;
-                shell.formerOwner = player.getUuid(); shell.stage(AbstractGolemForm.stage(player)); shell.energy = state.energy;
+                shell.formerOwner = player.getUuid(); shell.stage(AbstractGolemForm.stage(player)); shell.restoreEnergy(state.energy);
                 shell.weatherTicks = state.weatherTicks; shell.setHealth(Math.max(1, player.getHealth()));
                 shell.setCustomName(player.getName()); shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.accessories = accessories;
                 shell.bodyParts(sscextras.entities.player.bodymorph.BodyMorphState.get(player).snapshot());
@@ -402,7 +407,7 @@ public final class GuardianCores {
             sscextras.entities.player.bodymorph.BodyMorphState.get(player).readSnapshot(shell.bodyParts().snapshot());
             sscextras.entities.player.bodymorph.BodyMorphState.get(player).sync(player);
             state.detached = false; state.deactivated = false; state.statueMode = false;
-            state.energy = GuardianEnergy.clamp(shell.energy, state.capacity()); state.weatherTicks = shell.weatherTicks;
+            state.energy = GuardianEnergy.clamp(shell.energy(), state.capacity()); state.weatherTicks = shell.weatherTicks;
             state.canGiveUp = false;
             state.guardianName = record.name; state.ritualTicks = 0;
             record.farmVessel = null; record.farmVesselBroken = false;
@@ -417,6 +422,7 @@ public final class GuardianCores {
                 binding.world = shell.getWorld().getRegistryKey(); binding.pedestal = shell.home();
                 GuardianWorldState.get(player.getServer()).villages.put(player.getUuid(), binding);
                 GuardianWorldState.get(player.getServer()).markDirty();
+                player.getServerWorld().updateSleepingPlayers();
             }
             shell.inventory = new NbtList(); shell.accessories = new NbtList(); shell.core = ItemStack.EMPTY; shell.discard();
             if (state.recoveryHintPending) {

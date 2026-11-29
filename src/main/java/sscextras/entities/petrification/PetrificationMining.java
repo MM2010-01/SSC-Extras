@@ -65,18 +65,22 @@ public final class PetrificationMining {
                 || Petrification.frozen(player) || !mineable(player, target) || target.getWorld() != player.getWorld()
                 || target instanceof PlayerEntity other && (other.isCreative() || other.isSpectator()
                 || !player.getServer().isPvpEnabled() || !player.shouldDamagePlayer(other))) return false;
-        double reach = player.isCreative() ? 6 : 3;
-        var eye = player.getEyePos();
-        var end = eye.add(player.getRotationVec(1).multiply(reach));
-        double distance = Math.min(reach * reach, player.raycast(reach, 1, false).getPos().squaredDistanceTo(eye));
-        var hit = ProjectileUtil.raycast(player, eye, end, player.getBoundingBox().stretch(end.subtract(eye)).expand(1),
-                entity -> entity.canHit() && !entity.isSpectator(), distance);
+        var hit = toolHit(player);
         if (hit == null || hit.getEntity() != target) return false;
         var state = Petrification.state(player);
         state.miningPermissionCheck = true;
         try {
             return AttackEntityCallback.EVENT.invoker().interact(player, player.getWorld(), Hand.MAIN_HAND, target, hit) == ActionResult.PASS;
         } finally { state.miningPermissionCheck = false; }
+    }
+    /** The first hittable entity under a stoneworking tool, clipped at the first block. */
+    public static net.minecraft.util.hit.EntityHitResult toolHit(PlayerEntity player) {
+        double reach = player.isCreative() ? 6 : 3;
+        var eye = player.getEyePos();
+        var end = eye.add(player.getRotationVec(1).multiply(reach));
+        double distance = Math.min(reach * reach, player.raycast(reach, 1, false).getPos().squaredDistanceTo(eye));
+        return ProjectileUtil.raycast(player, eye, end, player.getBoundingBox().stretch(end.subtract(eye)).expand(1),
+                entity -> entity.canHit() && !entity.isSpectator(), distance);
     }
     public static void tick(ServerPlayerEntity player) {
         var state = Petrification.state(player);

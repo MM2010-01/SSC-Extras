@@ -53,7 +53,7 @@ public final class GuardianBodyPower extends Power {
     public void refresh() {
         if (entity.getWorld().isClient || !(entity instanceof PlayerEntity player)) return;
         var state = RuneboundGuardian.state(player);
-        boolean charged = stage >= 2 && state.fraction() > .8;
+        boolean charged = stage >= 2 && state.energyFraction() > .8;
         boolean overdrive = stage == 3 && state.overdrive && state.energy > 0;
         boolean protecting = stage == 3 && player.isSprinting() && GuardianVillages.sprintingToHelp(player);
         double speed = (sunlit(player) ? SUN_SPEED : SHADE_SPEED)[stage];

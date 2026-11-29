@@ -8,12 +8,18 @@ import sscextras.entities.player.PlayerControl;
 
 public final class FarmClient {
     private FarmClient() { }
-    public static void register() { EntityOutlines.register(FarmClient::outline); }
+    public static void register() {
+        EntityOutlines.register(FarmClient::outline);
+        FarmSight.register();
+    }
     public static int outline(Entity entity) {
         var player = MinecraftClient.getInstance().player;
-        return player != null && player.isAlive() && !player.isSpectator() && !player.isCreative()
-                && entity instanceof CartEntity && entity.getWorld() == player.getWorld()
-                && entity.getUuid().equals(((FarmPresentation)player).sscExtras$workCart())
+        if (player == null || entity.getWorld() != player.getWorld() || !player.isAlive() || player.isSpectator()) return -1;
+        if (FarmStorage.isFarmer(entity)) return FarmSight.active(player) ? FarmSight.FARMER : -1;
+        if (!(entity instanceof CartEntity cart)) return -1;
+        boolean assigned = entity.getUuid().equals(((FarmPresentation)player).sscExtras$workCart());
+        if (FarmSight.active(player)) return assigned || cart.hauler() == player ? FarmSight.CART : -1;
+        return assigned && !player.isCreative()
                 && FarmLabor.workTime(player.getWorld()) && !PlayerControl.active(player) && !FarmCommands.automatic(player)
                 && !sscextras.entities.petrification.StatueBodies.locked(player) ? 0xffd940 : -1;
     }

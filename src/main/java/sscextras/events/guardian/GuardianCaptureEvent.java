@@ -44,7 +44,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         penDelivery = farmDelivery && sscextras.events.farm.FarmConversions.returnToPen(player, guardian.farm());
     }
     public static GuardianCaptureEvent start(GuardianShellEntity guardian, ServerPlayerEntity player) {
-        if (!guardian.powered() || guardian.core.isEmpty() || guardian.recharging() || guardian.energy < 20
+        if (!guardian.powered() || guardian.core.isEmpty() || guardian.recharging() || guardian.energy() < 20
                 || !PlayerControl.available(player) || PlayerControl.active(player)
                 || (guardian.farm() == null ? !GuardianEquipment.hasSlots(player) : !sscextras.events.farm.FarmProtection.captureEligible(player, guardian.farm()))) return null;
         var world = player.getServerWorld();
