@@ -35,12 +35,17 @@ public abstract class CompanionPlacement extends StructurePlacement {
     /** Bounded seeded candidates for consumers that have their own native placement grid. */
     public static List<ChunkPos> sourceChunks(StructurePlacementCalculator calculator,
             Predicate<RegistryEntry<Structure>> source, ChunkPos center, int radius) {
+        return sourceChunks(calculator, source, center, -1, radius);
+    }
+    /** As above, omitting the square already searched through innerRadius. */
+    public static List<ChunkPos> sourceChunks(StructurePlacementCalculator calculator,
+            Predicate<RegistryEntry<Structure>> source, ChunkPos center, int innerRadius, int radius) {
         var chunks = new LinkedHashSet<ChunkPos>();
         for (var set : calculator.getStructureSets()) {
             if (set.value().structures().stream().noneMatch(entry -> source.test(entry.structure()))) continue;
             if (set.value().placement() instanceof CompanionPlacement companion) {
-                for (var candidate : companion.sourceChunks(calculator,
-                        new ChunkPos(center.x - companion.offsetX, center.z - companion.offsetZ), radius))
+                for (var candidate : sourceChunks(calculator, companion.source,
+                        new ChunkPos(center.x - companion.offsetX, center.z - companion.offsetZ), innerRadius, radius))
                     chunks.add(new ChunkPos(candidate.x + companion.offsetX, candidate.z + companion.offsetZ));
                 continue;
             }
@@ -48,8 +53,14 @@ public abstract class CompanionPlacement extends StructurePlacement {
             int spacing = spread.getSpacing();
             for (int x = Math.floorDiv(center.x - radius, spacing); x <= Math.floorDiv(center.x + radius, spacing); x++)
                 for (int z = Math.floorDiv(center.z - radius, spacing); z <= Math.floorDiv(center.z + radius, spacing); z++) {
+                    if (innerRadius >= 0 && x * spacing >= center.x - innerRadius && (x + 1) * spacing - 1 <= center.x + innerRadius
+                            && z * spacing >= center.z - innerRadius && (z + 1) * spacing - 1 <= center.z + innerRadius) {
+                        z = Math.floorDiv(center.z + innerRadius + 1, spacing) - 1;
+                        continue;
+                    }
                     var candidate = spread.getStartChunk(calculator.getStructureSeed(), x * spacing, z * spacing);
-                    if (Math.abs(candidate.x - center.x) <= radius && Math.abs(candidate.z - center.z) <= radius
+                    int distance = Math.max(Math.abs(candidate.x - center.x), Math.abs(candidate.z - center.z));
+                    if (distance > innerRadius && distance <= radius
                             && spread.shouldGenerate(calculator, candidate.x, candidate.z)) chunks.add(candidate);
                 }
         }

@@ -54,6 +54,7 @@ public final class DrakeFarmTicket extends Item {
         }
         player.setVelocity(Vec3d.ZERO);
         player.fallDistance = 0;
+        sscextras.events.farm.FarmerTravelOffers.recordVisit(player);
         player.incrementStat(Stats.USED.getOrCreateStat(this));
         if (!player.getAbilities().creativeMode) stack.decrement(1);
         return TypedActionResult.success(stack, false);

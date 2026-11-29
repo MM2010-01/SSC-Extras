@@ -1,6 +1,7 @@
 package sscextras.events.farm;
 
 import java.util.*;
+import java.util.function.Predicate;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.item.*;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -116,24 +117,9 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
             advancePiece();
             dirty();
         }
-        var facing=world.getBlockState(home).get(DrakePedestal.FACING);
-        var forward=new Vec3d(facing.getOffsetX(),0,facing.getOffsetZ());
-        var side=new Vec3d(-forward.z,0,forward.x);
-        boolean left=(data.fittingAction&1)==0;
-        double reach=data.fittingAction<4?(data.fittingAction<2?.65:-.5):data.fittingAction==6?-.65:.65;
-        var work=data.fittingAction>=7?player.getPos().add(forward.multiply(1.6))
-                :player.getPos().add(side.multiply(left?1.7:-1.7)).add(forward.multiply(reach));
-        var station=VillagerWork.safeStation(farmer,work,box->{
-            var feet=new Vec3d((box.minX+box.maxX)/2,box.minY,(box.minZ+box.maxZ)/2);
-            return feet.squaredDistanceTo(player.getPos())<=6.25&&!box.intersects(player.getBoundingBox().contract(.05))
-                    &&world.raycast(new net.minecraft.world.RaycastContext(feet.add(0,farmer.getStandingEyeHeight(),0),
-                        player.getEyePos(),net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
-                        net.minecraft.world.RaycastContext.FluidHandling.NONE,farmer)).getType()==net.minecraft.util.hit.HitResult.Type.MISS;
-        });
-        if(station==null||farmer.squaredDistanceTo(station)>1.44||!farmer.canSee(player)){
-            if(station!=null)VillagerWork.walk(farmer,station,.8,true);return;
-        }
-        farmer.getNavigation().stop();farmer.getLookControl().lookAt(player.getX()+forward.x*reach,player.getY()+.5,player.getZ()+forward.z*reach);
+        var contact = approachFittingPoint(home);
+        if (contact == null) return;
+        farmer.getLookControl().lookAt(contact);
         if(!data.confiscated){FarmStorage.confiscate(player,farmer);data.confiscated=true;FarmConversions.hint(player,"confiscated");}
         if(EarthenDrake.stage(player)>=0){releaseToEscort();return;}
         if(data.fittingAction==GOGGLES){fitGoggles();return;}
@@ -144,17 +130,50 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         if(++data.fittingTicks%20==0)farmer.swingHand(Hand.MAIN_HAND);
         if(data.fittingTicks>=60){
             // Hand/foot molds are native paired accessories; visibly fit each limb before committing its pair.
-            boolean pairFirst=data.fittingAction==0||data.fittingAction==2;
-            if(!PedestalFitting.fit(player,data.fittingAction,FarmStorage.data(farmer)::take)){data.fittingTicks=60;return;}
-            world.playSound(null,player.getBlockPos(),net.minecraft.sound.SoundEvents.ITEM_ARMOR_EQUIP_IRON,
+            int fitted = data.fittingAction;
+            if(!PedestalFitting.fit(player,fitted,FarmStorage.data(farmer)::take)){data.fittingTicks=60;return;}
+            world.playSound(null,contact.x,contact.y,contact.z,net.minecraft.sound.SoundEvents.ITEM_ARMOR_EQUIP_IRON,
                     net.minecraft.sound.SoundCategory.PLAYERS,.7f,1);
-            if (!pairFirst) {
-                if (data.fittingAction == 1 || data.fittingAction == 3) FarmConversions.hint(player,"fitting_"+(data.fittingAction-1));
-                FarmConversions.hint(player,"fitting_"+data.fittingAction);
-            }
             advancePiece();
+            FarmPresentation.fitting(player, FarmPresentation.fitting(player), data.fittingAction, 0, false);
+            FarmConversions.hint(player, "fitting_" + fitted);
         }
         dirty();
+    }
+    /** The pedestal fixes body yaw, so both the work station and the contact use the wearer's facing. */
+    private Vec3d approachFittingPoint(BlockPos home) {
+        var world = player.getServerWorld();
+        var facing = world.getBlockState(home).get(DrakePedestal.FACING);
+        var forward = Vec3d.of(facing.getVector());
+        int action = data.fittingAction;
+        boolean limb = action < 4;
+        var flank = switch (action) {
+            case 0, 2, 5 -> facing.rotateYCounterclockwise(); // Left hand, left foot, snout.
+            default -> facing.rotateYClockwise();
+        };
+        var side = Vec3d.of(flank.getVector());
+        double reach = switch (action) {
+            case 2, 3 -> -.5;
+            case 6 -> -.65;
+            default -> .65;
+        };
+        var origin = player.getPos();
+        var work = action >= 7 ? origin.add(forward.multiply(1.6))
+                : origin.add(forward.multiply(reach)).add(side.multiply(limb ? 1.3 : 1.7));
+        var contact = limb ? origin.add(side.multiply(.4)).add(forward.multiply(Math.copySign(.4, reach))).add(0, .3, 0)
+                : origin.add(forward.multiply(reach)).add(0, .5, 0);
+        Predicate<Box> allowed = box -> {
+            var feet = new Vec3d((box.minX + box.maxX) / 2, box.minY, (box.minZ + box.maxZ) / 2);
+            var offset = feet.subtract(origin);
+            if (limb && (offset.dotProduct(side) <= .25 || offset.dotProduct(forward) * reach <= 0
+                    || feet.subtract(contact).horizontalLengthSquared() > 1.44)) return false;
+            return offset.lengthSquared() <= 6.25 && !box.intersects(player.getBoundingBox().contract(.05))
+                    && world.raycast(new net.minecraft.world.RaycastContext(feet.add(0, farmer.getStandingEyeHeight(), 0),
+                        limb ? contact : player.getEyePos(), net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
+                        net.minecraft.world.RaycastContext.FluidHandling.NONE, farmer)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
+        };
+        var station = VillagerWork.safeStation(farmer, work, allowed);
+        return station != null && VillagerWork.walk(farmer, station, .8, VillagerWork.Recovery.DISTANT, allowed) ? contact : null;
     }
     private void advancePiece() {
         data.fittingTicks = 0;

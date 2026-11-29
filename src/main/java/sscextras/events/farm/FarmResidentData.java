@@ -19,6 +19,11 @@ public final class FarmResidentData {
     public int room = -1;
     public BlockPos crateChest;
     long retryTravelMapAt;
+    boolean hideTravelOffers;
+    sscextras.structures.farm.FarmDestination.MapSearch mapSearch;
+    FarmExplorerChart chart;
+    public boolean mapPending() { return mapSearch != null || chart != null; }
+    public void closeTravelShop() { hideTravelOffers = false; }
     FarmStorage.RoomDelivery delivery;
     FarmCoreRecovery recovery;
     java.util.UUID recoveryCore;
@@ -28,6 +33,10 @@ public final class FarmResidentData {
     public final FarmResidentPatrol patrol = new FarmResidentPatrol();
     public void take(ItemStack stack) { if (!stack.isEmpty()) cargo.add(stack); }
     public void read(NbtCompound tag) {
+        mapSearch = null;
+        chart = null;
+        hideTravelOffers = false;
+        retryTravelMapAt = 0;
         recoveryCore = tag.containsUuid("RecoveryCore") ? tag.getUuid("RecoveryCore") : null;
         farm = tag.contains("Origin") ? new FarmSite(BlockPos.fromLong(tag.getLong("Origin"))) : null;
         room = tag.contains("Room") ? tag.getInt("Room") : -1;

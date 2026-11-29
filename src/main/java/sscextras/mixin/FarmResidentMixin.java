@@ -6,6 +6,9 @@ import net.minecraft.entity.data.*;
 import net.minecraft.nbt.NbtCompound;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.Shadow;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import net.minecraft.village.TradeOfferList;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -23,8 +26,32 @@ public abstract class FarmResidentMixin implements FarmResidentData.Owner {
     public void sscExtras$farmTrader(boolean value) { ((VillagerEntity)(Object)this).getDataTracker().set(SSC_FARM_TRADER, value); }
     @Inject(method = "prepareOffersFor", at = @At("HEAD"))
     private void sscExtras$prepareTravelOffers(PlayerEntity customer, CallbackInfo ci) {
-        FarmerTravelOffers.prepare((VillagerEntity)(Object)this);
+        FarmerTravelOffers.prepare((VillagerEntity)(Object)this, customer);
     }
+    @Shadow private void prepareOffersFor(PlayerEntity customer) { throw new AssertionError(); }
+    @Shadow private void sendOffersToCustomer() { throw new AssertionError(); }
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void sscExtras$advanceMap(CallbackInfo ci) {
+        if (sscExtras$farm.mapPending()) {
+            var farmer = (VillagerEntity)(Object)this;
+            if (FarmerTravelOffers.advance(farmer, sscExtras$farm)) {
+                var stock = farmer.getOffers();
+                var newOffer = new TradeOfferList();
+                newOffer.add(stock.get(stock.size() - 1));
+                farmer.setOffers(newOffer);
+                try { prepareOffersFor(farmer.getCustomer()); }
+                finally { farmer.setOffers(stock); }
+                sendOffersToCustomer();
+            }
+        }
+    }
+    @ModifyExpressionValue(method = "sendOffersToCustomer", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/entity/passive/VillagerEntity;getOffers()Lnet/minecraft/village/TradeOfferList;"))
+    private TradeOfferList sscExtras$refreshTravelStock(TradeOfferList stock) {
+        return FarmerTravelOffers.visible((VillagerEntity)(Object)this, stock);
+    }
+    @Inject(method = "resetCustomer", at = @At("HEAD"))
+    private void sscExtras$endTravelShop(CallbackInfo ci) { sscExtras$farm.closeTravelShop(); }
     @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
     private void saveFarm(NbtCompound tag, CallbackInfo ci) { tag.put("SscExtrasFarm", sscExtras$farm.write()); }
     @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))

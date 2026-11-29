@@ -15,6 +15,7 @@ import sscextras.structures.farm.FarmStalls;
 /** Saved admissions/checkpoints only. Villagers, chests, body parts and cores retain their native owners. */
 public final class FarmConversionState extends PersistentState {
     public final Map<UUID, Admission> admissions = new LinkedHashMap<>();
+    public final Set<UUID> visitors = new HashSet<>();
     public final Map<UUID, FarmStalls.Claim> stalls = new LinkedHashMap<>();
     public final Map<UUID, FarmLaborData> labor = new LinkedHashMap<>();
     public final Map<net.minecraft.util.math.GlobalPos, UUID> brokenGuards = new HashMap<>();
@@ -101,9 +102,13 @@ public final class FarmConversionState extends PersistentState {
             if (world != null && entry.contains("Origin")) result.plots.put(net.minecraft.util.math.GlobalPos.create(
                     RegistryKey.of(RegistryKeys.WORLD, world), BlockPos.fromLong(entry.getLong("Origin"))), FarmPlots.Progress.read(entry));
         }
+        for (var id : tag.getList("FarmVisitors", NbtElement.INT_ARRAY_TYPE)) result.visitors.add(NbtHelper.toUuid(id));
         return result;
     }
     @Override public NbtCompound writeNbt(NbtCompound tag) {
+        var visitorsTag = new NbtList();
+        visitors.forEach(id -> visitorsTag.add(NbtHelper.fromUuid(id)));
+        tag.put("FarmVisitors", visitorsTag);
         var entries = new NbtList();
         admissions.forEach((id, data) -> {
             var entry = new NbtCompound(); entry.putUuid("Player", id);

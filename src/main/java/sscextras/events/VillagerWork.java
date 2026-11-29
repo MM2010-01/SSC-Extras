@@ -12,8 +12,10 @@ import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import java.util.*;
+import java.util.function.Predicate;
 
 /** Shared villager navigation and temporary work props; callers own reservations and ticking. */
 public final class VillagerWork {
@@ -23,6 +25,7 @@ public final class VillagerWork {
     private static final String REPAIR_TAG = "ssc_extras_guardian_repair";
     private static final String PROP_KEY = "GuardianProp";
     private static final Map<VillagerEntity, Route> ROUTES = new WeakHashMap<>();
+    private static final Predicate<Box> ANY_STATION = box -> true;
     private static final class Route {
         final Vec3d target;
         double remaining;
@@ -42,17 +45,21 @@ public final class VillagerWork {
     }
     /** NONE leaves steps/jumps to native navigation and never relocates a stuck worker. */
     public static boolean walk(VillagerEntity villager, Vec3d target, double speed, Recovery recovery) {
+        return walk(villager, target, speed, recovery, ANY_STATION);
+    }
+    /** Check the worker's actual position on arrival and apply the same restriction to recovery. */
+    public static boolean walk(VillagerEntity villager, Vec3d target, double speed, Recovery recovery, Predicate<Box> allowed) {
         markWorker(villager);
         villager.setAiDisabled(false);
-        return navigate(villager, target, speed, recovery);
+        return navigate(villager, target, speed, recovery, allowed);
     }
     /** Idle movement uses the same native route without acquiring an event's worker tag. */
     public static void wander(VillagerEntity villager, Vec3d target, double speed) {
-        navigate(villager, target, speed, Recovery.NONE);
+        navigate(villager, target, speed, Recovery.NONE, ANY_STATION);
     }
-    private static boolean navigate(VillagerEntity villager, Vec3d target, double speed, Recovery recovery) {
+    private static boolean navigate(VillagerEntity villager, Vec3d target, double speed, Recovery recovery, Predicate<Box> allowed) {
         if (villager.isSleeping()) villager.wakeUp();
-        if (villager.squaredDistanceTo(target) < 1.44) {
+        if (villager.squaredDistanceTo(target) < 1.44 && allowed.test(villager.getBoundingBox())) {
             villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager); return true;
         }
         double remaining = villager.getPos().distanceTo(target);
@@ -70,7 +77,7 @@ public final class VillagerWork {
         if (recovery != Recovery.NONE && villager.horizontalCollision && villager.isOnGround() && target.y > villager.getY() + .3)
             villager.setVelocity(villager.getVelocity().add(0, .42, 0));
         if (recovery != Recovery.NONE && route.stuck >= STUCK_TICKS && (recovery == Recovery.DISTANT || remaining < 4)) {
-            var safe = safeStation(villager, target);
+            var safe = safeStation(villager, target, allowed);
             if (safe != null && safe.squaredDistanceTo(target) < 1.44) {
                 villager.refreshPositionAndAngles(safe.x, safe.y, safe.z, villager.getYaw(), 0);
                 villager.setVelocity(Vec3d.ZERO); villager.fallDistance = 0;

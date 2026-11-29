@@ -1460,5 +1460,6 @@
   "entity.ssc-extras.guardian.designation": "Guardian #%s",
   "entity.ssc-extras.guardian.coreless_designation": "Guardian #%s (Coreless)",
   "entity.ssc-extras.drake.designation": "Drake #%s",
-  "message.ssc-extras.guardian.raid_warning": "You feel it's going to be a long night."
+  "message.ssc-extras.guardian.raid_warning": "You feel it's going to be a long night.",
+  "message.ssc-extras.farm.charting_map": "The farmer is drawing a Drake Farm Explorer Map."
 }

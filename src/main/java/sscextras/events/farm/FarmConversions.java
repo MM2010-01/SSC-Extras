@@ -252,6 +252,7 @@ public final class FarmConversions {
     public static void tick(MinecraftServer server) {
         for (var online : server.getPlayerManager().getPlayerList()) {
             if (server.getTicks() % 20 == 0) {
+                FarmerTravelOffers.recordVisit(online);
                 FarmDiscipline.checkDeparture(online, null);
                 FarmVolunteers.notice(online);
             }

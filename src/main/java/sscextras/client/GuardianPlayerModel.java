@@ -1,6 +1,5 @@
 package sscextras.client;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -102,9 +101,7 @@ public final class GuardianPlayerModel extends AuthoredPlayerModel {
         hat.copyTransform(head); jacket.copyTransform(body);
         leftSleeve.copyTransform(leftArm); rightSleeve.copyTransform(rightArm);
         leftPants.copyTransform(leftLeg); rightPants.copyTransform(rightLeg);
-        var client = MinecraftClient.getInstance();
-        boolean hideHead = player == client.getCameraEntity() && client.options.getPerspective().isFirstPerson()
-                && client.currentScreen == null;
+        boolean hideHead = DrakeCameraControl.firstPersonBody(player);
         motion = new GuardianMesh.Motion(stage < 3 || state.coreId != null, hideHead, age, limbAngle, limbDistance, statue, tailDrag,
                 state.flying() && !sscextras.entities.petrification.Petrification.poseLocked(player));
     }
