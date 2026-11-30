@@ -29,7 +29,9 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     private static final Identifier ESCORT = DrakeGolem.id("farm_escort");
     private static final List<RitualStage<FarmGolemRitual>> STAGES = List.of(
             RitualStage.afterAndWhen("escort", 1, r -> r.atChamber(), r -> r.arrive()),
-            RitualStage.afterAndWhen("petrify", 40, r -> Petrification.stone(r.player), r -> true),
+            RitualStage.afterAndWhen("petrify", 40, r -> Petrification.stone(r.player), r -> {
+                r.data.bucket.reset(); return true;
+            }),
             RitualStage.afterAndWhen("drain", 20, r -> FarmChamber.clear(r.world, r.data.farm), r -> true),
             RitualStage.afterAndWhen("extract", 100, r -> Petrification.stone(r.player)
                     && FarmChamber.clear(r.world, r.data.farm), FarmGolemRitual::extract),
@@ -48,7 +50,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     private final FarmMeal meal = new FarmMeal();
     private sscextras.events.LeashEscortEvent escort;
     private String announced = "";
-    private boolean failed, leftPen, trainingSetCollected;
+    private boolean failed, leftPen, trainingGearCollected;
     private int entranceStep, preparationTicks;
     private BlockPos departurePedestal;
 
@@ -59,20 +61,25 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         if (status() == Status.FINISHED) return;
         String phase = stages.current().id();
         boolean assigned = assignWorkers();
-        boolean ready = (assigned || phase.equals("escort") && !workers.isEmpty()) && FarmChamber.intact(world, data.farm);
+        boolean ready = (assigned || phase.equals("escort") && !workers.isEmpty())
+                && (phase.equals("escort") ? FarmChamber.intact(world, data.farm) : FarmChamber.enclosed(world, data.farm));
         if (ready) {
             resume();
             if (!phase.equals(announced)) {
                 announced = phase;
-                if (!phase.equals("escort") || !atChamber()) FarmConversions.hint(player, phase);
+                if (!(phase.equals("escort") && atChamber())
+                        && !(phase.equals("petrify") && data.bucket.step != FarmBackupBucket.Step.FILL))
+                    FarmConversions.hint(player, phase);
             }
             if (phase.equals("escort")) {
                 boolean gathered = assigned && leverStations();
                 ready = guide() && gathered && station(workers.get(0), FarmChamber.GUIDE);
             }
             else {
-                RitualView.begin(player, this);
-                holdBody();
+                if (!phase.equals("petrify") || !data.bucket.away()) {
+                    RitualView.begin(player, this);
+                    holdBody();
+                }
                 if ((phase.equals("drain") || phase.equals("extract") || phase.equals("carve") && data.body == null)
                         && !Petrification.stone(player)) {
                     data.ritual = new RitualProgress(); FarmConversionState.get(player.getServer()).markDirty();
@@ -107,6 +114,9 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         }
         var candidates = FarmConversions.residents(world, data.farm);
         candidates.sort(Comparator.comparingDouble(player::squaredDistanceTo));
+        var collector = data.bucket.assignedCollector();
+        if (next.isEmpty() && collector != null)
+            candidates.sort(Comparator.comparing(v -> !collector.equals(v.getUuid())));
         if (next.isEmpty() && !stalledGuides.isEmpty())
             candidates.sort(Comparator.comparing(v -> stalledGuides.contains(v.getUuid())));
         for (var candidate : candidates) {
@@ -118,7 +128,8 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
             if (candidate.isSleeping()) candidate.wakeUp();
             next.add(candidate);
         }
-        if (guide != null && (next.isEmpty() || next.get(0) != guide) && stages.current().id().equals("escort")) {
+        if (guide != null && (next.isEmpty() || next.get(0) != guide)
+                && (stages.current().id().equals("escort") || data.bucket.away())) {
             stopEscort();
             meal.cancel();
             if (owns(guide.getUuid())) VillagerWork.clearProp(guide);
@@ -158,7 +169,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 stopEscort();
                 if (!FarmChamber.tie(player, data.farm)) return false;
             }
-            if (!data.confiscated || !trainingSetCollected) {
+            if (!data.confiscated || !trainingGearCollected) {
                 if (entranceStep==0 && guide.squaredDistanceTo(FarmChamber.aisle(data.farm))<4) entranceStep=2;
                 if (entranceStep<2) {
                     var approach=entranceStep==0?FarmChamber.entrance(data.farm):FarmChamber.aisle(data.farm);
@@ -174,12 +185,15 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                     FarmStorage.confiscate(player, guide); data.confiscated=true;
                     FarmConversions.hint(player, "confiscated");
                 }
-                if (!collectTrainingSet(guide)) return false;
+                if (!collectTrainingGear(guide)) return false;
             }
             return meal.sizeForGolem(player, guide, data);
         }
         meal.cancel();
-        VillagerWork.prop(guide, Items.LEAD);
+        return escortToChamber(guide, false);
+    }
+    private boolean escortToChamber(VillagerEntity guide, boolean returningWithBucket) {
+        if (!returningWithBucket) VillagerWork.prop(guide, Items.LEAD);
         if (escort == null) {
             departurePedestal = DrakePedestal.beneath(player);
             if (departurePedestal != null) {
@@ -193,7 +207,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                 }
             }
             if (!data.farm.approachTrainee(guide, player, .85)) return false;
-            if (!collectTrainingSet(guide)) return false;
+            if (!returningWithBucket && !collectTrainingGear(guide)) return false;
             if (FarmChamber.tied(player, data.farm)) {
                 // A size change can put part of the tethered drake across the chamber edge.
                 // Take its lead back in hand and guide its whole body inside again.
@@ -254,9 +268,9 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         return false;
     }
 
-    private boolean collectTrainingSet(VillagerEntity guide) {
-        if (!trainingSetCollected) trainingSetCollected = FarmTrainingEvent.removeTrainingSet(player, guide);
-        return trainingSetCollected;
+    private boolean collectTrainingGear(VillagerEntity guide) {
+        if (!trainingGearCollected) trainingGearCollected = FarmTrainingEvent.collectTrainingGear(player, guide);
+        return trainingGearCollected;
     }
 
     private boolean arrive() {
@@ -269,7 +283,10 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         return station(villager, local, box -> true);
     }
     private boolean station(VillagerEntity villager, BlockPos local, java.util.function.Predicate<Box> allowed) {
-        var safe = VillagerWork.safeStation(villager, Vec3d.ofBottomCenter(data.farm.at(local)), allowed);
+        return station(villager, Vec3d.ofBottomCenter(data.farm.at(local)), allowed);
+    }
+    private boolean station(VillagerEntity villager, Vec3d desired, java.util.function.Predicate<Box> allowed) {
+        var safe = VillagerWork.safeStation(villager, desired, allowed);
         if (safe == null) return false;
         boolean ready = VillagerWork.walk(villager, safe, .8, VillagerWork.Recovery.DISTANT, allowed);
         villager.getLookControl().lookAt(FarmChamber.center(data.farm).x, FarmChamber.center(data.farm).y + 1,
@@ -285,14 +302,21 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         boolean right = leverStation(1);
         return left && right;
     }
+    private boolean carvingStation(int index) {
+        var carver = workers.get(index + 1);
+        var vessel = body();
+        var stone = vessel != null ? vessel.getBoundingBox() : player.getBoundingBox();
+        var spot = Vec3d.ofBottomCenter(data.farm.at(FarmChamber.CARVERS[index]));
+        double clearance = carver.getWidth() / 2 + .05;
+        double x = index == 0 ? Math.min(spot.x, stone.minX - clearance) : Math.max(spot.x, stone.maxX + clearance);
+        return station(carver, new Vec3d(x, spot.y, spot.z), box -> !stone.intersects(box)
+                && (index == 0 ? box.getCenter().x < stone.getCenter().x : box.getCenter().x > stone.getCenter().x));
+    }
     private boolean present(String phase) {
         boolean ready = true;
         if (phase.equals("petrify") || phase.equals("drain")) {
             boolean gathered = leverStations();
-            if (!station(workers.get(0), FarmChamber.GUIDE) || !gathered) return false;
             boolean filling = phase.equals("petrify");
-            for (int i = 0; i < 2; i++)
-                ready &= FarmChamber.lever(world, data.farm, i, filling, workers.get(i + 1));
             if (filling) {
                 var effect = player.getStatusEffect(Petrification.EFFECT);
                 int tier = effect == null ? 0 : Math.min(3, effect.getAmplifier() + 1);
@@ -300,7 +324,18 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
                     FarmConversions.hint(player, "stone_" + tier);
                     data.petrificationHint = tier;
                 }
+                if (data.bucket.step != FarmBackupBucket.Step.FILL) return backupBucket(gathered);
+                if (data.bucket.needsBackup(tier)) {
+                    FarmText.farmerDialogue(player, "backup_bucket");
+                    stopEscort();
+                    FarmChamber.untie(player, data.farm);
+                    RitualView.end(player, this);
+                    return backupBucket(gathered);
+                }
             }
+            if (!station(workers.get(0), FarmChamber.GUIDE) || !gathered) return false;
+            for (int i = 0; i < 2; i++)
+                ready &= FarmChamber.lever(world, data.farm, i, filling, workers.get(i + 1));
             return ready;
         }
         FarmChamber.gates(world, data.farm, true);
@@ -317,7 +352,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
         // Recovery owns the guide's route until the physical cube has been retrieved.
         if ((phase.equals("carve") || phase.equals("activate") && !data.activated) && !recoverCore()) return false;
         ready &= station(workers.get(0), FarmChamber.GUIDE);
-        for (int i = 0; i < 2; i++) ready &= station(workers.get(i + 1), FarmChamber.CARVERS[i]);
+        for (int i = 0; i < 2; i++) ready &= carvingStation(i);
         if (!ready) return false;
         var center = FarmChamber.center(data.farm);
         if (phase.equals("extract")) {
@@ -335,6 +370,55 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
             }
         }
         return true;
+    }
+
+    private boolean backupBucket(boolean gathered) {
+        var backup = data.bucket;
+        var guide = workers.get(0);
+        backup.replaceMissingCarrier(guide);
+        for (int i = 0; i < 2; i++) {
+            var attendant = workers.get(i + 1);
+            FarmChamber.lever(world, data.farm, i, false, attendant);
+            attendant.getLookControl().lookAt(player);
+        }
+        if (backup.step == FarmBackupBucket.Step.FETCH) {
+            backup.fetch(guide, data.farm);
+            return false;
+        }
+        if (backup.step == FarmBackupBucket.Step.RETURN) {
+            VillagerWork.prop(guide, Petrification.BUCKET);
+            if (!station(guide, FarmChamber.GUIDE)) return false;
+            backup.step = FarmBackupBucket.Step.REJOIN;
+            entranceStep = 0;
+        }
+        if (backup.step == FarmBackupBucket.Step.SOAK && !atChamber() && !FarmChamber.tied(player, data.farm)) {
+            if (!backup.retrieve(world, null)) return false;
+            stopEscort();
+            RitualView.end(player, this);
+            backup.step = FarmBackupBucket.Step.REJOIN;
+            entranceStep = 0;
+        }
+        if (backup.step == FarmBackupBucket.Step.REJOIN) {
+            VillagerWork.prop(guide, Petrification.BUCKET);
+            FarmChamber.gates(world, data.farm, true);
+            if (!atChamber()) return escortToChamber(guide, true);
+            if (escort != null) stopEscort();
+        }
+        // Work beside the drake's current position, even if it moved during the errand.
+        var spot = player.getPos().add(0, 0, 1.65);
+        java.util.function.Predicate<Box> withinReach = box -> !box.intersects(player.getBoundingBox())
+                && box.getCenter().squaredDistanceTo(player.getEyePos()) <= 9;
+        if (!gathered || !withinReach.test(guide.getBoundingBox()) && !station(guide, spot, withinReach)) return false;
+        VillagerWork.stopWalking(guide);
+        guide.getLookControl().lookAt(player);
+        if (!FarmChamber.tied(player, data.farm) && !FarmChamber.tie(player, data.farm)) return false;
+        FarmChamber.gates(world, data.farm, false);
+        if (backup.step == FarmBackupBucket.Step.REJOIN) {
+            backup.step = FarmBackupBucket.Step.SOAK;
+            RitualView.begin(player, this);
+            holdBody();
+        }
+        return backup.soak(player, guide);
     }
     private boolean extract() {
         FarmChamber.untie(player, data.farm);
@@ -394,6 +478,7 @@ public final class FarmGolemRitual extends AbstractRitual<FarmGolemRitual> {
     @Override protected void releaseParticipants() {
         stopEscort(); RitualView.end(player, this);
         if (owns(GuardianPedestal.reservation(world, data.farm.at(FarmChamber.CENTER)))) {
+            data.bucket.retrieve(world, null);
             FarmChamber.untie(player, data.farm); FarmChamber.reset(world, data.farm);
         }
         for (var id : data.attendants) if (id != null && owns(id) && world.getEntity(id) instanceof VillagerEntity villager)

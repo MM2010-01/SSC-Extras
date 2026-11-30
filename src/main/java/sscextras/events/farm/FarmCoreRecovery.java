@@ -63,16 +63,19 @@ public final class FarmCoreRecovery extends AssignedNpcEvent {
         return event instanceof FarmCoreRecovery recovery && recovery.player == player ? recovery : null;
     }
     public static boolean assigned(ServerPlayerEntity player) { return run(player) != null; }
+    public static boolean carrying(VillagerEntity farmer, UUID core) { return core.equals(FarmStorage.data(farmer).recoveryCore); }
     /** Unregistered souls enter only through a physical farm drop or its verified resident handoff. */
     public static FarmSite intakeFarm(ServerPlayerEntity player, ItemEntity drop, VillagerEntity bearer) {
         var admission = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
         if (FarmStalls.claim(player) != null || admission != null && !admission.escaped) return null;
         if (drop == null) return bearer != null && FarmCoreBearer.ready(player, bearer)
-                && Objects.equals(FarmStorage.data(bearer).recoveryCore, GuardianCores.id(bearer.getMainHandStack()))
+                && carrying(bearer, GuardianCores.id(bearer.getMainHandStack()))
                 ? FarmStorage.data(bearer).farm : null;
         var event = run(player);
         if (event != null && event.world == drop.getWorld() && event.farm.contains(drop.getBlockPos())) return event.farm;
-        return FarmSite.containing((ServerWorld)drop.getWorld(), drop.getBlockPos());
+        var world = (ServerWorld)drop.getWorld();
+        var site = FarmSite.containing(world, drop.getBlockPos());
+        return site != null && !FarmCommunity.abandoned(world, site) ? site : null;
     }
     public static void suspend(ServerPlayerEntity player) {
         var event = run(player); if (event != null) event.finish();
@@ -381,17 +384,19 @@ public final class FarmCoreRecovery extends AssignedNpcEvent {
         var world = (ServerWorld)body.getWorld();
         if (body.formerOwner != null) vesselBroken(world.getServer(), body.getUuid());
         var post = body.farmPost();
-        if (post != null) guardBroken(world.getServer(), post, body.getUuid());
+        if (post != null) guardBroken(world.getServer(), post, body.getUuid(), body.farm());
     }
-    private static void guardBroken(MinecraftServer server, GlobalPos post, UUID id) {
+    private static void guardBroken(MinecraftServer server, GlobalPos post, UUID id, FarmSite farm) {
         var state = FarmConversionState.get(server); state.brokenGuards.put(post, id); state.markDirty();
+        FarmCommunity.guardDied(server, post, farm);
     }
     public static void packedBodyBroken(MinecraftServer server, StatueWorldState.Occupant occupant) {
         if (occupant.body.containsUuid("FormerOwner")) vesselBroken(server, occupant.entity);
         if (!occupant.body.contains("FarmOrigin") || !occupant.body.contains("VillageHome") || !occupant.body.contains("FarmPostWorld")) return;
         var dimension = net.minecraft.util.Identifier.tryParse(occupant.body.getString("FarmPostWorld"));
         if (dimension != null) guardBroken(server, GlobalPos.create(net.minecraft.registry.RegistryKey.of(
-                net.minecraft.registry.RegistryKeys.WORLD, dimension), BlockPos.fromLong(occupant.body.getLong("VillageHome"))), occupant.entity);
+                net.minecraft.registry.RegistryKeys.WORLD, dimension), BlockPos.fromLong(occupant.body.getLong("VillageHome"))), occupant.entity,
+                new FarmSite(BlockPos.fromLong(occupant.body.getLong("FarmOrigin"))));
     }
     public static void vesselBroken(MinecraftServer server, UUID body) {
         var state = GuardianWorldState.get(server);

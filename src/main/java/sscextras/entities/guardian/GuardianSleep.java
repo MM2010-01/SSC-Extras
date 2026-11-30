@@ -100,16 +100,14 @@ public final class GuardianSleep {
     public static void tick(ServerPlayerEntity player) {
         var state = RuneboundGuardian.state(player);
         var drake = DrakeGolemBody.get(player);
-        if (drake == null || !drake.resting()) state.drakeSleepDay = Long.MIN_VALUE;
-        long day = Math.floorDiv(player.getWorld().getTimeOfDay(), TICKS_PER_IN_GAME_DAY);
         if (drake != null && drake.resting() && !player.isSleeping() && player.isAlive() && !player.isSpectator()
                 && !player.hasVehicle() && !player.hasPassengers() && player.getWorld().getDimension().natural()
-                && !player.getWorld().isDay() && player.isOnGround() && state.drakeSleepDay != day) {
+                && !player.getWorld().isDay() && player.isOnGround()) {
             var corner = DrakePedestal.beneath(player);
-            if (corner != null) { state.drakeSleepDay = day; sleep(player, corner); }
+            if (corner != null) sleep(player, corner);
         }
         if (!player.isSleeping()) {
-            if (state.pedestalSleeping || state.daySleep) { state.pedestalSleeping = state.daySleep = false; state.sleepTicks = 0; state.sync(); }
+            if (state.pedestalSleeping || state.daySleep) finishRest(player);
             return;
         }
         if (statue(player)) {
@@ -167,14 +165,32 @@ public final class GuardianSleep {
         world.setTimeOfDay(morning);
         if (world.isRaining() && world.getGameRules().getBoolean(net.minecraft.world.GameRules.DO_WEATHER_CYCLE))
             world.setWeather(0, 0, false, false);
-        if (player.isSleeping()) player.wakeUp();
+        wake(player);
         return true;
+    }
+    public static void wake(ServerPlayerEntity player) {
+        if (player.isSleeping()) player.wakeUp();
+        else finishRest(player);
     }
     public static void wokeUp(ServerPlayerEntity player, BlockPos pos) {
         var state = RuneboundGuardian.state(player);
-        if (state.nightVote == Long.MIN_VALUE) return;
-        state.nightVote = Long.MIN_VALUE;
-        sampleService(player, pos);
+        if (state.nightVote != Long.MIN_VALUE) {
+            state.nightVote = Long.MIN_VALUE;
+            sampleService(player, pos);
+        }
+        finishRest(player);
+    }
+    private static void finishRest(ServerPlayerEntity player) {
+        var state = RuneboundGuardian.state(player);
+        var drake = DrakeGolemBody.get(player);
+        if ((drake == null || !drake.resting()) && !state.pedestalSleeping && !state.daySleep) return;
+        if (drake != null) drake.finishPedestalRest();
+        state.pedestalSleeping = state.daySleep = state.statueMode = false;
+        state.sleepTicks = 0;
+        var form = sscextras.entities.golem.AbstractGolemForm.get(player);
+        if (form != null && !state.detached && player.isAlive() && !player.isSpectator()) state.restartIfCharged(player, form);
+        state.sync();
+        sscextras.entities.petrification.Petrification.state(player).updateLock();
     }
     private static void sampleService(ServerPlayerEntity player, BlockPos pos) {
         if (RuneboundGuardian.stage(player) != 2) return;

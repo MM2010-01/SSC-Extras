@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:villager_plantable_seeds",
+    "#minecraft:saplings",
+    "minecraft:melon_seeds",
+    "minecraft:pumpkin_seeds",
+    "minecraft:sweet_berries",
+    "minecraft:glow_berries",
+    "minecraft:cocoa_beans",
+    "minecraft:nether_wart",
+    { "id": "#c:seeds", "required": false },
+    { "id": "#forge:seeds", "required": false }
+  ]
+}

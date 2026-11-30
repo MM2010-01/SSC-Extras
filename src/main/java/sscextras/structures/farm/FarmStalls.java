@@ -56,10 +56,13 @@ public final class FarmStalls {
     }
     public static Claim claim(ServerPlayerEntity player) { return FarmConversionState.get(player.getServer()).stalls.get(player.getUuid()); }
     public static void release(ServerPlayerEntity player, FarmEquipment.Binding binding) {
-        var state = FarmConversionState.get(player.getServer()); var old = claim(player);
+        release(player.getServer(), player.getUuid(), binding);
+    }
+    public static void release(net.minecraft.server.MinecraftServer server, UUID id, FarmEquipment.Binding binding) {
+        var state = FarmConversionState.get(server); var old = state.stalls.get(id);
         if (old == null || !old.world.equals(binding.world()) || !old.farm.equals(binding.farm())) return;
-        state.stalls.remove(player.getUuid()); state.markDirty();
-        DrakeOutpostOwnership.get(player.getServer()).queueSign(GlobalPos.create(old.world, sign(state, old)), "");
+        state.stalls.remove(id); state.markDirty();
+        DrakeOutpostOwnership.get(server).queueSign(GlobalPos.create(old.world, sign(state, old)), "");
     }
     public static boolean assign(ServerPlayerEntity player, FarmSite farm) { return assign(player,farm,null); }
     private static int firstBay(ServerWorld world, FarmSite farm) {
@@ -67,6 +70,7 @@ public final class FarmStalls {
     }
     public static boolean assign(ServerPlayerEntity player, FarmSite farm, BlockPos required) {
         var state = FarmConversionState.get(player.getServer()); var world = player.getServerWorld();
+        if (sscextras.events.farm.FarmCommunity.abandoned(world, farm)) return false;
         var old = claim(player);
         if (old != null && old.world.equals(world.getRegistryKey()) && old.farm.equals(farm)) {
             if (required != null && !required.equals(home(world, farm, old.stall))) return false;
@@ -97,6 +101,7 @@ public final class FarmStalls {
     }
     public static List<BlockPos> available(ServerPlayerEntity player,FarmSite farm,NpcEvent event) {
         var result=new ArrayList<BlockPos>();var existing=claim(player);var world=player.getServerWorld();
+        if (sscextras.events.farm.FarmCommunity.abandoned(world, farm)) return result;
         for(int i=firstBay(world,farm);i<DrakeFarmLayout.WORKER_HOMES.length;i++){
             if(existing!=null&&existing.farm.equals(farm)&&existing.world.equals(player.getWorld().getRegistryKey())&&existing.stall!=i)continue;
             var pos=home(world, farm, i);if(vacant(player,farm,pos,event))result.add(pos);
@@ -164,9 +169,18 @@ public final class FarmStalls {
                 &&!(event!=null&&assignments.owner(e.getUuid())==event)).isEmpty();
     }
     public static void syncName(ServerPlayerEntity player) {
-        var claim=claim(player);var name=claim==null?"":claim.designation();
-        var data=(FarmPresentation)player;
-        if(!data.sscExtras$farmName().equals(name)){data.sscExtras$farmName(name);sscextras.entities.player.PlayerNames.refresh(player);}
+        var claim = claim(player);
+        var data = (FarmPresentation)player;
+        String name = claim == null ? "" : claim.designation();
+        if (claim == null && (sscextras.events.farm.FarmLabor.account(player) != null || FarmEquipment.collar(player) != null)) {
+            var core = GuardianCores.record(player);
+            name = core == null ? "Drake #" + sscextras.entities.golem.GolemDesignations.reserve(player.getServer(),
+                    player.getUuid(), data.sscExtras$farmName(), player.getRandom()) : core.name;
+        }
+        if (!data.sscExtras$farmName().equals(name)) {
+            data.sscExtras$farmName(name);
+            sscextras.entities.player.PlayerNames.refresh(player);
+        }
     }
     public static void restoreSign(ServerWorld world, BlockPos pos) {
         if (!world.isChunkLoaded(pos) || !(world.getBlockEntity(pos) instanceof SignBlockEntity)) return;

@@ -22,7 +22,8 @@ public abstract class DrakeCameraMixin {
             target = "Lnet/minecraft/client/render/Camera;setPos(DDD)V", ordinal = 0, shift = At.Shift.AFTER))
     private void sscextras$headCamera(BlockView world, Entity entity, boolean thirdPerson,
             boolean inverseView, float tickDelta, CallbackInfo ci) {
-        setPos(DrakeView.atHead(entity, tickDelta, getPos()));
+        setPos(thirdPerson ? DrakeView.atHead(entity, tickDelta, getPos())
+                : DrakeView.aimOrigin(entity, tickDelta, getPos()));
     }
 
     @Inject(method = "update", at = @At("TAIL"))

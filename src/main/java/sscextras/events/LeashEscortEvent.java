@@ -81,6 +81,10 @@ public final class LeashEscortEvent extends NpcEvent {
         if (waypoint == null) {
             mounted(null, 0, false); navigation.stop(); guide.getMoveControl().moveTo(guide.getX(),guide.getY(),guide.getZ(),0); return true;
         }
+        if (!recovering && guide instanceof net.minecraft.entity.passive.VillagerEntity farmer
+                && target instanceof net.minecraft.server.network.ServerPlayerEntity follower
+                && sscextras.events.farm.FarmStorage.isFarmer(farmer)
+                && VillagerWork.recoverFarmEscort(farmer, follower, waypoint)) nextPath = 0;
         if (direct) {
             if (!mounted(waypoint, speed, true)) {
                 navigation.stop(); guide.getMoveControl().moveTo(waypoint.x, waypoint.y, waypoint.z, speed);

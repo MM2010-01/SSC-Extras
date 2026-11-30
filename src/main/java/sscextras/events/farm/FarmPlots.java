@@ -78,6 +78,7 @@ public final class FarmPlots {
     public static boolean locked(ServerWorld world, BlockPos pos) {
         for (var entry : FarmConversionState.get(world.getServer()).plots.entrySet()) {
             if (!entry.getKey().getDimension().equals(world.getRegistryKey())) continue;
+            if (FarmCommunity.abandoned(world, new FarmSite(entry.getKey().getPos()))) continue;
             var local = pos.subtract(entry.getKey().getPos());
             if (local.getY() == 2) local = local.up();
             for (int index = entry.getValue().unlocked; index < TOTAL; index++)

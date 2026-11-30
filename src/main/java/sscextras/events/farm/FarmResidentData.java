@@ -16,7 +16,7 @@ public final class FarmResidentData {
         void sscExtras$farmTrader(boolean value);
     }
     public FarmSite farm;
-    public int room = -1;
+    public int room = -1, spawnSlot = -1;
     public BlockPos crateChest;
     long retryTravelMapAt;
     boolean hideTravelOffers;
@@ -40,6 +40,7 @@ public final class FarmResidentData {
         recoveryCore = tag.containsUuid("RecoveryCore") ? tag.getUuid("RecoveryCore") : null;
         farm = tag.contains("Origin") ? new FarmSite(BlockPos.fromLong(tag.getLong("Origin"))) : null;
         room = tag.contains("Room") ? tag.getInt("Room") : -1;
+        spawnSlot = tag.contains("SpawnSlot") ? tag.getInt("SpawnSlot") : room;
         crateChest = tag.contains("CrateChest") ? BlockPos.fromLong(tag.getLong("CrateChest")) : null;
         cargo.clear();
         for (var entry : tag.getList("Cargo", NbtElement.COMPOUND_TYPE)) take(ItemStack.fromNbt((NbtCompound)entry));
@@ -50,6 +51,7 @@ public final class FarmResidentData {
         if (recoveryCore != null) tag.putUuid("RecoveryCore", recoveryCore);
         if (farm != null) tag.putLong("Origin", farm.origin().asLong());
         tag.putInt("Room", room);
+        tag.putInt("SpawnSlot", spawnSlot);
         if (crateChest != null) tag.putLong("CrateChest", crateChest.asLong());
         var items = new NbtList();
         for (var stack : cargo) if (!stack.isEmpty()) items.add(stack.writeNbt(new NbtCompound()));

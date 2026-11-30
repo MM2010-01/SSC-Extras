@@ -195,9 +195,12 @@ public final class FarmRoutine extends AssignedNpcEvent {
         farmer.getLookControl().lookAt(at);
         double distance = surface == null ? farmer.squaredDistanceTo(at) : surface.squaredMagnitude(farmer.getPos());
         if (distance <= reach * reach) { farmer.getNavigation().stop(); return true; }
-        var station = VillagerWork.safeStation(farmer, at.add(2, 0, 0));
-        if (station != null) VillagerWork.walk(farmer, station, .8, true);
-        return false;
+        java.util.function.Predicate<Box> inReach = box -> {
+            var feet = new Vec3d(box.getCenter().x, box.minY, box.getCenter().z);
+            return (surface == null ? feet.squaredDistanceTo(at) : surface.squaredMagnitude(feet)) <= reach * reach;
+        };
+        var station = VillagerWork.safeStation(farmer, at.add(2, 0, 0), inReach);
+        return station != null && VillagerWork.walk(farmer, station, .8, VillagerWork.Recovery.DISTANT, inReach);
     }
     private void prepare() {
         if (cart == null) { finish(); return; }

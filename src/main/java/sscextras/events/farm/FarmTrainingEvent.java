@@ -9,9 +9,11 @@ import sscextras.entities.player.bodymorph.*;
 import sscextras.entities.drakes.*;
 import sscextras.events.*;
 import sscextras.items.trainer.*;
+import sscextras.items.goggles.HypnoGoggles;
 import sscextras.blocks.pedestal.PedestalFitting;
 import net.onixary.shapeShifterCurseFabric.items.RegCustomItem;
 import sscextras.events.drakes.DrakeOutpostOwnership;
+import sscextras.events.drakes.DrakeConfiscation;
 
 /** Physical detention and preparation; anatomy/effects advance through their existing native owners. */
 final class FarmTrainingEvent extends AssignedNpcEvent {
@@ -82,15 +84,16 @@ final class FarmTrainingEvent extends AssignedNpcEvent {
     private boolean closeEnough() {
         return admission.farm.approachTrainee(farmer, player, .8);
     }
-    static boolean removeTrainingSet(ServerPlayerEntity player, VillagerEntity farmer) {
+    static boolean collectTrainingGear(ServerPlayerEntity player, VillagerEntity farmer) {
         var cargo = FarmStorage.data(farmer);
         for (var kind : TrainingSetKind.values()) for (var piece : kind.pieces()) {
             for (var worn : piece.item().equipped(player))
                 if (worn.location().equals(piece.location()) && !piece.item().release(player, worn, cargo::take)) return false;
         }
-        // Finished molds unlatch into the trainee's inventory before the guide arrives.
-        sscextras.events.drakes.DrakeConfiscation.takeCarried(player, TrainingSetKind::trainingPiece, cargo::take);
-        return true;
+        // The shared search includes the native head slot and molds shed into carried storage.
+        DrakeConfiscation.takeCarried(player,
+                stack -> stack.getItem() instanceof HypnoGoggles || TrainingSetKind.trainingPiece(stack), cargo::take);
+        return HypnoGoggles.worn(player, false).isEmpty();
     }
     private boolean storeCargo() {
         if (!meal.idle() || FarmStorage.data(farmer).cargo.isEmpty()) return false;

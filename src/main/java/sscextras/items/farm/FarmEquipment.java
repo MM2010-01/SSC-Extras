@@ -75,7 +75,8 @@ public final class FarmEquipment {
     }
     /** Keep the same physical command collar, offence count and enchantments when a farm takes custody. */
     public static boolean fit(ServerPlayerEntity player, FarmSite farm, Binding previous, Consumer<ItemStack> displaced) {
-        if (!sscextras.entities.golem.DrakeGolem.is(player) || !GuardianEquipment.hasSlots(player)) return false;
+        if (!sscextras.entities.golem.DrakeGolem.is(player) || !GuardianEquipment.hasSlots(player)
+                || sscextras.events.farm.FarmCommunity.abandoned(player.getServerWorld(), farm)) return false;
         var binding = new Binding(player.getWorld().getRegistryKey(), farm);
         var fitted = new java.util.ArrayList<ItemStack>();
         for (var location : GuardianEquipment.LOCATIONS) {
@@ -98,7 +99,8 @@ public final class FarmEquipment {
         player.currentScreenHandler.sendContentUpdates(); return true;
     }
     public static boolean outside(PlayerEntity player, Binding binding, RegistryKey<World> world, Vec3d position) {
-        if (player instanceof ServerPlayerEntity server && sscextras.events.farm.FarmDiscipline.escapedFrom(server, binding)) return false;
+        if (player instanceof ServerPlayerEntity server && (sscextras.events.farm.FarmCommunity.abandoned(server.getServer(), binding)
+                || sscextras.events.farm.FarmDiscipline.escapedFrom(server, binding))) return false;
         var bounds = binding.farm.bounds();
         var body = player.getBoundingBox().offset(position.subtract(player.getPos()));
         return !binding.world.equals(world) || body.minX < bounds.getMinX() || body.maxX > bounds.getMaxX() + 1

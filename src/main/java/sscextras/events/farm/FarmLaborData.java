@@ -22,6 +22,7 @@ public final class FarmLaborData {
     public UUID cart;
     UUID reportedCart;
     public Phase phase = Phase.READY;
+    long enrollmentDay = Long.MIN_VALUE;
     public long shiftDay = Long.MIN_VALUE, feeDay = Long.MIN_VALUE, paidDay = Long.MIN_VALUE;
     public long deliveryDay = Long.MIN_VALUE, delivered, returnedDay = Long.MIN_VALUE, goodDay = Long.MIN_VALUE;
     public boolean commandRequested, blindingRequested, freedomPaid, nativeCommand, nativeEyeless, departed, starterSeedsGiven;
@@ -31,6 +32,10 @@ public final class FarmLaborData {
     public final Map<Identifier, Integer> harvest = new LinkedHashMap<>();
     FarmRoutine run;
     long nextAttempt;
+
+    public boolean upkeepStarted(long today) {
+        return !freedomPaid && today > enrollmentDay;
+    }
 
     /** Retire only the recorded output that actually left the assigned cart. */
     int takeHarvest(ItemStack moved) {
@@ -50,6 +55,7 @@ public final class FarmLaborData {
         if (cart != null) tag.putUuid("Cart", cart);
         if (reportedCart != null) tag.putUuid("ReportedCart", reportedCart);
         tag.putString("Phase", phase.name()); tag.putLong("ShiftDay", shiftDay); tag.putLong("FeeDay", feeDay); tag.putLong("PaidDay", paidDay);
+        tag.putLong("EnrollmentDay", enrollmentDay);
         tag.putBoolean("Departed", departed);
         tag.putInt("UnproductiveFields", unproductiveFields); tag.putBoolean("WorkedThisPass", workedThisPass);
         tag.putBoolean("StarterSeedsGiven", starterSeedsGiven);
@@ -74,6 +80,7 @@ public final class FarmLaborData {
         if (tag.containsUuid("ReportedCart")) data.reportedCart = tag.getUuid("ReportedCart");
         try { data.phase = Phase.valueOf(tag.getString("Phase")); } catch (IllegalArgumentException ignored) { data.phase = Phase.READY; }
         data.shiftDay = day(tag, "ShiftDay"); data.feeDay = day(tag, "FeeDay"); data.paidDay = day(tag, "PaidDay");
+        data.enrollmentDay = day(tag, "EnrollmentDay");
         data.departed = tag.getBoolean("Departed");
         data.unproductiveFields = tag.getInt("UnproductiveFields"); data.workedThisPass = tag.getBoolean("WorkedThisPass");
         data.starterSeedsGiven = tag.getBoolean("StarterSeedsGiven");

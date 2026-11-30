@@ -8,6 +8,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.InstinctUtils;
 import sscextras.entities.player.SscForms;
 import sscextras.entities.player.SscTransforms;
 import sscextras.events.drakes.DrakeSoulbinding;
+import sscextras.items.guardian.GuardianEquipment;
 
 public final class MoonlightInstinct {
     private MoonlightInstinct() { }
@@ -21,7 +22,7 @@ public final class MoonlightInstinct {
         var form = FormUtils.getPlayerForm(player);
         if (form == RegPlayerForms.ORIGINAL_BEFORE_ENABLE
                 || (SscForms.stage(form) >= 2 && CreatureInstinct.permanentTarget(player) == null)
-                || !world.isSkyVisible(player.getBlockPos())) return 0;
+                || !world.isSkyVisible(player.getBlockPos()) || GuardianEquipment.protectsFromCursedMoon(player)) return 0;
         return 0.05f;
     }
 }

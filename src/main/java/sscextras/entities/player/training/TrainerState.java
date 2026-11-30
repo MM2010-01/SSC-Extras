@@ -9,6 +9,7 @@ import sscextras.items.trainer.QuadrupedalTrainer;
 
 /** The player owns QUAD and its molded limbs; accessories never carry or transfer progress. */
 public final class TrainerState {
+    public static final String SAVE_KEY = "SscExtrasQuadrupedalTrainer";
     public interface Owner {
         TrainerState sscExtras$trainer();
         int sscExtras$trainerHands();
@@ -46,17 +47,25 @@ public final class TrainerState {
         sscextras.entities.player.bodymorph.PawPads.retainCompleted(player);
     }
     public void write(NbtCompound root) {
+        root.put(SAVE_KEY, snapshot());
+    }
+    public NbtCompound snapshot() {
         var nbt = new NbtCompound();
         nbt.putInt("Version", 2);
         nbt.putInt("HandsQuad", handsQuad); nbt.putInt("FeetQuad", feetQuad);
         nbt.putInt("Quad", quad()); nbt.putInt("Milestones", milestones);
-        root.put("SscExtrasQuadrupedalTrainer", nbt);
+        return nbt;
     }
     public void read(NbtCompound root) {
-        var nbt = root.getCompound("SscExtrasQuadrupedalTrainer");
+        var nbt = root.getCompound(SAVE_KEY);
+        readTraining(nbt, !root.contains(BodyMorphState.SAVE_KEY) && root.contains(SAVE_KEY) && nbt.getInt("Version") < 2);
+    }
+    /** A golem vessel carries its physical training alongside its molded anatomy. */
+    public void restoreTraining(NbtCompound snapshot) { readTraining(snapshot, false); }
+    private void readTraining(NbtCompound nbt, boolean migrateAnatomy) {
         int handsTicks = MathHelper.clamp(nbt.getInt("Hands"), 0, QuadrupedalTrainer.MAX_PROGRESS);
         int feetTicks = MathHelper.clamp(nbt.getInt("Feet"), 0, QuadrupedalTrainer.MAX_PROGRESS);
-        if (!root.contains(BodyMorphState.SAVE_KEY) && root.contains("SscExtrasQuadrupedalTrainer") && nbt.getInt("Version") < 2) {
+        if (migrateAnatomy) {
             BodyMorphState.get(player).clear(TrainerMorphs.SHAPE);
             anatomy(handsTicks, feetTicks);
         }

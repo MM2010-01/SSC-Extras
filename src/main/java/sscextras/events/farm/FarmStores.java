@@ -23,7 +23,8 @@ public final class FarmStores {
     private static final List<BlockPos> BINS = List.of(new BlockPos(35,3,40), new BlockPos(36,3,40), new BlockPos(37,3,40),
             new BlockPos(32,3,43), new BlockPos(33,3,43), new BlockPos(32,3,34), new BlockPos(34,3,34), new BlockPos(36,3,34),
             new BlockPos(114,3,43), new BlockPos(115,3,43));
-    private static final List<BlockPos> TRASHCANS = List.of(new BlockPos(188,3,36), new BlockPos(167,3,28));
+    public static final BlockPos STALL_TRASHCAN = new BlockPos(38,3,40);
+    private static final List<BlockPos> TRASHCANS = List.of(STALL_TRASHCAN, new BlockPos(188,3,36), new BlockPos(167,3,28));
     public record Stop(BlockPos container, Vec3d stand) { }
     private FarmStores() { }
     public static String cartTag(FarmSite farm) { return "ssc_extras_farm_cart_" + farm.origin().asLong(); }
@@ -83,8 +84,10 @@ public final class FarmStores {
                 take = Math.min(take, work.harvest.getOrDefault(Registries.ITEM.getId(stack.getItem()), 0));
             if (take == 0) continue;
             var moved = cart.removeStack(slot, take);
-            FarmStorage.data(farmer).harvest.add(moved);
-            credited = credited.add(moved.getItem(), work.takeHarvest(moved));
+            int sold = work.takeHarvest(moved);
+            credited = credited.add(moved.getItem(), sold);
+            moved.decrement(sold);
+            if (!moved.isEmpty()) FarmStorage.data(farmer).harvest.add(moved);
         }
         depositHarvest(farmer, work.binding.farm());
         cart.markDirty(); farmer.swingHand(Hand.MAIN_HAND); return credited;
@@ -124,8 +127,7 @@ public final class FarmStores {
     static Vec3d takeWasteToTrashcan(VillagerEntity farmer, FarmSite farm) {
         if (!carryingWaste(farmer)) return null;
         var cargo = FarmStorage.data(farmer).harvest;
-        for (var local : TRASHCANS) {
-            var pos = farm.at(local);
+        for (var pos : TRASHCANS.stream().map(farm::at).sorted(Comparator.comparingDouble(p -> farmer.squaredDistanceTo(Vec3d.ofCenter(p)))).toList()) {
             if (!(InventoryStorage.container((ServerWorld)farmer.getWorld(), pos) instanceof TrashcanEntity can)
                     || cargo.stream().noneMatch(stack -> acceptsHarvest(can, stack) && InventoryStorage.space(can, stack))) continue;
             var center = Vec3d.ofCenter(pos);

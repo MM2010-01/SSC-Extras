@@ -45,7 +45,8 @@ public final class CartTowing {
     }
     /** Native use-entity callback, before a mount's own riding/leashing interaction. */
     public static ActionResult useMount(PlayerEntity player,Entity target) {
-        if(player.isSpectator() || !(target instanceof LivingEntity mount) || !eligible(mount))return ActionResult.PASS;
+        if(player.isSpectator() || !(target instanceof LivingEntity mount) || !eligible(mount)
+                || sscextras.entities.petrification.Petrification.stone(mount))return ActionResult.PASS;
         CartEntity cart;
         if(player.getWorld().isClient)cart=player.getWorld().getEntitiesByClass(CartEntity.class,player.getBoundingBox().expand(12),
                 c->c.handLed() && c.hauler()==player).stream().findFirst().orElse(null);

@@ -1,6 +1,16 @@
 package sscextras.entities.petrification;
 
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
+import net.fabricmc.fabric.api.event.Event;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.passive.AbstractHorseEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
+import sscextras.items.statue.StatueCrates;
+import sscextras.items.golem.GolemChiselItem;
+import sscextras.entities.guardian.GuardianCores;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -80,6 +90,19 @@ public final class Petrification {
         return true;
     }
 
+    private static ActionResult useEntity(PlayerEntity actor, Hand hand, Entity target) {
+        if (!(target instanceof LivingEntity living) || !stone(living)) return ActionResult.PASS;
+        if (StatueBodies.locked(actor)) return ActionResult.FAIL;
+        var held = actor.getStackInHand(hand);
+        if (held.isOf(StatueCrates.ITEM) && StatueCrates.id(held) == null
+                || held.isOf(GuardianCores.CHISEL) && GolemChiselItem.canTarget(target)) return ActionResult.PASS;
+        // Leave mounting eligibility to the actual horse, including species-specific restrictions.
+        if (target instanceof AbstractHorseEntity horse && hand == Hand.MAIN_HAND && held.isEmpty()
+                && !actor.shouldCancelInteraction() && !horse.isBaby() && !horse.hasPassengers()
+                && horse.getHoldingEntity() != actor) return ActionResult.PASS;
+        return ActionResult.FAIL;
+    }
+
     public static void register() {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity instanceof LivingEntity living) {
@@ -116,8 +139,11 @@ public final class Petrification {
         });
         net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player, world, hand, hit) ->
                 sscextras.entities.petrification.StatueBodies.locked(player) ? net.minecraft.util.ActionResult.FAIL : net.minecraft.util.ActionResult.PASS);
-        net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.register((player, world, hand, target, hit) ->
-                sscextras.entities.petrification.StatueBodies.locked(player) ? net.minecraft.util.ActionResult.FAIL : net.minecraft.util.ActionResult.PASS);
+        var statuePhase = id("petrification_interaction");
+        UseEntityCallback.EVENT.addPhaseOrdering(statuePhase, Event.DEFAULT_PHASE);
+        UseEntityCallback.EVENT.register(statuePhase, (player, world, hand, target, hit) -> useEntity(player, hand, target));
+        UseEntityCallback.EVENT.register((player, world, hand, target, hit) ->
+                StatueBodies.locked(player) ? ActionResult.FAIL : ActionResult.PASS);
         ItemGroupEvents.modifyEntriesEvent(ItemGroups.FOOD_AND_DRINK).register(entries -> {
             entries.add(potion(Items.POTION)); entries.add(potion(Items.SPLASH_POTION)); entries.add(potion(Items.LINGERING_POTION));
         });

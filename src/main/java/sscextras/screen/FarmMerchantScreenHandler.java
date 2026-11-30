@@ -115,7 +115,11 @@ public final class FarmMerchantScreenHandler extends ScreenHandler {
                         : progress.unlocked < FarmPlots.TOTAL ? 2 : 1;
                 price = FarmPlots.price(progress);
             } else if (row < FREEDOM) { available = 2; price = FarmPlotConfig.seeds(); }
-            else if (row == UPKEEP) { available = !account ? 0 : FarmLabor.upkeepDue(player, data) ? 2 : 1; price = FarmWorkConfig.electricity(); }
+            else if (row == UPKEEP) {
+                available = !account || !data.upkeepStarted(FarmLabor.day(player.getServerWorld())) ? 0
+                        : FarmLabor.upkeepDue(player, data) ? 2 : 1;
+                price = FarmWorkConfig.electricity();
+            }
             else if (row == PRODUCE) { available = sale.count() > 0 ? 2 : UNAVAILABLE; price = FarmMarket.EMERALDS_PER_REDEMPTION; }
             else if (row == WAGES) { price = account ? data.unclaimedWages : 0; available = price > 0 ? 2 : 0; }
             else {

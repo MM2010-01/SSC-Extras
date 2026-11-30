@@ -64,7 +64,7 @@ final class FarmMeal {
                     || meal.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.POWERFUL_CATALYST))
                 data.nextCatalyst = player.getWorld().getTime() + 60;
         }
-        if (dialogue != null) FarmText.feedingDialogue(player, dialogue);
+        if (dialogue != null) FarmText.farmerDialogue(player, dialogue);
     }
 
     /** Recheck the settled body before committing each bottle, including after a resumed escort. */

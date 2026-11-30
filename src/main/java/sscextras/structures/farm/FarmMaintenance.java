@@ -6,11 +6,16 @@ import net.minecraft.block.*;
 import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.nbt.*;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
 import net.minecraft.structure.StructureTemplate;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.*;
+import net.minecraft.world.RaycastContext;
 import sscextras.events.drakes.DrakeOutpostOwnership;
 import sscextras.structures.drakes.DrakeStableMaintenance;
 import sscextras.events.*;
@@ -78,15 +83,8 @@ public final class FarmMaintenance {
         if (!damaged(world, farm, pos)) return false;
         var expected = expected(world, farm, pos); var footprint = new LinkedHashMap<BlockPos, BlockState>();
         footprint.put(pos, expected);
-        // Doors and beds require their other half before native neighbor validation can succeed.
-        if (expected.getBlock() instanceof DoorBlock) {
-            var other = expected.get(DoorBlock.HALF) == net.minecraft.block.enums.DoubleBlockHalf.LOWER ? pos.up() : pos.down();
-            footprint.put(other, expected(world, farm, other));
-        } else if (expected.getBlock() instanceof BedBlock) {
-            var direction = expected.get(BedBlock.FACING);
-            var other = pos.offset(expected.get(BedBlock.PART) == net.minecraft.block.enums.BedPart.FOOT ? direction : direction.getOpposite());
-            footprint.put(other, expected(world, farm, other));
-        }
+        var other = otherHalf(pos, expected);
+        if (other != null) footprint.put(other, expected(world, farm, other));
         for (var entry : footprint.entrySet()) {
             if (entry.getValue() == null || !world.isChunkLoaded(entry.getKey())) return false;
             var actual = world.getBlockState(entry.getKey());
@@ -94,6 +92,15 @@ public final class FarmMaintenance {
         }
         if (!DrakeStableMaintenance.repair(world, footprint, worker)) return false;
         FarmStalls.restoreSign(world, pos); return true;
+    }
+    private static BlockPos otherHalf(BlockPos pos, BlockState state) {
+        if (state.getBlock() instanceof DoorBlock)
+            return state.get(DoorBlock.HALF) == net.minecraft.block.enums.DoubleBlockHalf.LOWER ? pos.up() : pos.down();
+        if (state.getBlock() instanceof BedBlock) {
+            var facing = state.get(BedBlock.FACING);
+            return pos.offset(state.get(BedBlock.PART) == net.minecraft.block.enums.BedPart.FOOT ? facing : facing.getOpposite());
+        }
+        return null;
     }
     private static boolean available(MobEntity actor) {
         if (!actor.isAlive() || actor.isRemoved() || actor.isAiDisabled() || actor.hasVehicle() || actor.getTarget() != null) return false;
@@ -160,36 +167,45 @@ public final class FarmMaintenance {
         private final MobEntity actor;
         private final FarmSite farm;
         private final BlockPos target;
+        private final BlockState material;
+        private final Box footprint;
         private Vec3d stand;
         private int ticks, progress;
-        Repair(MobEntity actor, FarmSite farm, BlockPos target) { this.actor = actor; this.farm = farm; this.target = target; }
-        private boolean inReach(Vec3d feet) {
-            return feet.add(0, Math.min(1.5, actor.getHeight() * .7), 0).squaredDistanceTo(Vec3d.ofCenter(target)) <= 16;
+        Repair(MobEntity actor, FarmSite farm, BlockPos target) {
+            this.actor = actor; this.farm = farm; this.target = target;
+            material = expected((ServerWorld)actor.getWorld(), farm, target);
+            var other = otherHalf(target, material);
+            footprint = other == null ? new Box(target) : new Box(target).union(new Box(other));
+        }
+        private boolean canWorkFrom(Vec3d feet) {
+            if (footprint.intersects(actor.getDimensions(actor.getPose()).getBoxAt(feet))) return false;
+            var center = Vec3d.ofCenter(target);
+            if (feet.add(0, Math.min(1.5, actor.getHeight() * .7), 0).squaredDistanceTo(center) > 16) return false;
+            var eye = feet.add(0, actor.getStandingEyeHeight(), 0);
+            var hit = actor.getWorld().raycast(new RaycastContext(eye, center,
+                    RaycastContext.ShapeType.COLLIDER, RaycastContext.FluidHandling.NONE, actor));
+            return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(target);
         }
         boolean start() {
-            var expected = expected((ServerWorld)actor.getWorld(), farm, target);
             // Wait for missing supports before assigning torches and other attached furnishings.
             // Doors/beds are restored as a dependent pair by repair().
-            if (!(expected.getBlock() instanceof DoorBlock) && !(expected.getBlock() instanceof BedBlock)
-                    && !expected.canPlaceAt(actor.getWorld(), target)) return false;
+            if (!(material.getBlock() instanceof DoorBlock) && !(material.getBlock() instanceof BedBlock)
+                    && !material.canPlaceAt(actor.getWorld(), target)) return false;
             var candidates = new ArrayList<Vec3d>();
-            if (inReach(actor.getPos()) && actor.getWorld().isSpaceEmpty(actor, actor.getBoundingBox())) candidates.add(actor.getPos());
+            if (actor.getWorld().isSpaceEmpty(actor, actor.getBoundingBox())) candidates.add(actor.getPos());
             for (var direction : Direction.Type.HORIZONTAL) {
                 var candidate = VillagerWork.safeStation(actor, Vec3d.ofBottomCenter(target.offset(direction, 2)),
-                        box -> box.intersects(farm.area()) && !box.intersects(new Box(target)));
-                if (candidate != null && inReach(candidate)) candidates.add(candidate);
+                        box -> box.intersects(farm.area()) && !box.intersects(footprint));
+                if (candidate != null) candidates.add(candidate);
             }
             if (actor instanceof GuardianShellEntity) {
                 var air = Vec3d.ofCenter(target).add(0, 1.5, 0);
-                if (inReach(air) && actor.getWorld().isSpaceEmpty(actor, actor.getDimensions(actor.getPose()).getBoxAt(air))) candidates.add(air);
+                if (actor.getWorld().isSpaceEmpty(actor, actor.getDimensions(actor.getPose()).getBoxAt(air))) candidates.add(air);
             }
             candidates.sort(Comparator.comparingDouble(actor::squaredDistanceTo));
             for (var candidate : candidates) {
+                if (!canWorkFrom(candidate)) continue;
                 if (actor instanceof GuardianShellEntity guardian && !guardian.canReachRepair(candidate)) continue;
-                var eye = candidate.add(0, actor.getStandingEyeHeight(), 0);
-                var hit = actor.getWorld().raycast(new net.minecraft.world.RaycastContext(eye, Vec3d.ofCenter(target),
-                        net.minecraft.world.RaycastContext.ShapeType.COLLIDER, net.minecraft.world.RaycastContext.FluidHandling.NONE, actor));
-                if (hit.getType() != net.minecraft.util.hit.HitResult.Type.MISS && !hit.getBlockPos().equals(target)) continue;
                 if (actor instanceof VillagerEntity && actor.squaredDistanceTo(candidate) >= 1.44) {
                     var path = actor.getNavigation().findPathTo(BlockPos.ofFloored(candidate), 0);
                     if (path == null || !path.reachesTarget()) continue;
@@ -202,7 +218,7 @@ public final class FarmMaintenance {
                     List.of(actor.getUuid(), GuardianPedestal.reservation(world, target)))) return false;
             if (actor instanceof VillagerEntity villager) {
                 VillagerWork.markWorker(villager);
-                VillagerWork.prop(villager, expected(world, farm, target).getBlock().asItem());
+                VillagerWork.prop(villager, material.getBlock().asItem());
             }
             resume(); return true;
         }
@@ -210,11 +226,23 @@ public final class FarmMaintenance {
             var world = (ServerWorld)actor.getWorld();
             if (!available(actor) || !owns(actor.getUuid()) || ++ticks > 1200 || !damaged(world, farm, target)) { finish(); return; }
             actor.getLookControl().lookAt(Vec3d.ofCenter(target));
-            boolean there = actor instanceof VillagerEntity villager ? VillagerWork.walk(villager, stand, .8, VillagerWork.Recovery.NONE)
-                    : ((GuardianShellEntity)actor).repairApproach(stand);
+            boolean there = actor instanceof VillagerEntity villager
+                    ? VillagerWork.walk(villager, stand, .8, VillagerWork.Recovery.NONE,
+                            box -> canWorkFrom(new Vec3d(box.getCenter().x, box.minY, box.getCenter().z)))
+                    : ((GuardianShellEntity)actor).repairApproach(stand, canWorkFrom(actor.getPos()));
             if (!there) { progress = 0; return; }
-            if (++progress % 10 == 0) actor.swingHand(Hand.MAIN_HAND);
-            if (progress >= 30 && repair(world, farm, target, actor)) finish();
+            if (++progress % 10 != 0) return;
+            actor.swingHand(Hand.MAIN_HAND);
+            var sound = material.getSoundGroup();
+            if (progress == 30) {
+                if (repair(world, farm, target, actor))
+                    world.playSound(null, target, sound.getPlaceSound(), SoundCategory.BLOCKS, sound.getVolume(), sound.getPitch());
+                finish();
+            } else {
+                var at = Vec3d.ofCenter(target);
+                world.spawnParticles(new BlockStateParticleEffect(ParticleTypes.BLOCK, material), at.x, at.y, at.z, 4, .2, .2, .2, .02);
+                world.playSound(null, target, sound.getHitSound(), SoundCategory.BLOCKS, .45f, sound.getPitch());
+            }
         }
         @Override protected void releaseParticipants() {
             if (!owns(actor.getUuid())) return;

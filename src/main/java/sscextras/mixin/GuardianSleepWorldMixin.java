@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import sscextras.entities.guardian.GuardianRaids;
 import sscextras.entities.guardian.GuardianSleep;
+import sscextras.events.farm.FarmLabor;
 
 @Mixin(ServerWorld.class)
 public abstract class GuardianSleepWorldMixin {
@@ -23,9 +24,11 @@ public abstract class GuardianSleepWorldMixin {
     @WrapOperation(method = "setTimeOfDay", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/ServerWorldProperties;setTimeOfDay(J)V"))
     private void sscExtras$refreshNightVote(ServerWorldProperties properties, long time, Operation<Void> original) {
-        long previousNight = GuardianRaids.raidNight(properties.getTimeOfDay());
+        long previous = properties.getTimeOfDay();
         original.call(properties, time);
-        if (previousNight != GuardianRaids.raidNight(time)) ((ServerWorld)(Object)this).updateSleepingPlayers();
+        var world = (ServerWorld)(Object)this;
+        FarmLabor.timeAdvanced(world, previous, properties.getTimeOfDay());
+        if (GuardianRaids.raidNight(previous) != GuardianRaids.raidNight(time)) world.updateSleepingPlayers();
     }
 
     @WrapOperation(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/world/ServerWorld;setTimeOfDay(J)V"))

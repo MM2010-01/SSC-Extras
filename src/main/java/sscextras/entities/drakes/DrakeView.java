@@ -6,10 +6,19 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.RaycastContext;
+import sscextras.entities.player.bodymorph.MoldedDrake;
+import sscextras.entities.player.bodymorph.NeckMorph;
 import virtuoel.pehkui.util.ScaleUtils;
 
 public final class DrakeView {
     private DrakeView() { }
+
+    /** The molded neck moves the visible head. Mouse look pivots at the player's stance-adjusted eyes. */
+    public static Vec3d aimOrigin(Entity entity, float tickDelta, Vec3d eyes) {
+        if (entity instanceof PlayerEntity player && (NeckMorph.amount(player) > 0 || MoldedDrake.active(player)))
+            return eyes;
+        return atHead(entity, tickDelta, eyes);
+    }
 
     public static Vec3d atHead(Entity entity, float tickDelta, Vec3d eyes) {
         if (!(entity instanceof PlayerEntity player) || player.isSleeping()) return eyes;
@@ -30,7 +39,7 @@ public final class DrakeView {
         int guardian = sscextras.entities.guardian.RuneboundGuardian.stage(player);
         boolean adapted = sscextras.entities.player.PlayerStance.genericQuadruped(player)
                 || guardian >= 0 && sscextras.entities.player.PlayerStance.quadrupedal(player);
-        float neck = sscextras.entities.player.bodymorph.NeckMorph.amount(player);
+        float neck = NeckMorph.amount(player);
         if (neck <= 0 && (stage < 0 && !adapted || stage >= 0 && stage < 2 && !EarthenDrake.onAllFours(player))) return eyes;
         double scale = stage == 3 ? 1.5 : 1;
         double width = ScaleUtils.getModelWidthScale(player, tickDelta) / scale;
@@ -41,7 +50,7 @@ public final class DrakeView {
         double pivot = adapted ? guardian == 3 ? 1.043 : .375 : stage == 3 ? .68 : EarthenDrake.onAllFours(player) ? .375 : stage < 0 ? 0 : .1;
         double forward = adapted ? .18 : stage == 3 ? .206 * Math.cos(pitch) + .104 * Math.sin(pitch) : stage < 0 ? 0 : .3;
         float swim = adapted ? 0 : player.isFallFlying() ? 1 : player.getLeaningPitch(tickDelta);
-        pivot += neck * MathHelper.lerp(swim, sscextras.entities.player.bodymorph.NeckMorph.forward(player), 9) / 16;
+        pivot += neck * MathHelper.lerp(swim, NeckMorph.forward(player), 9) / 16;
         double vertical = stage == 3 ? .104 * (Math.cos(pitch) - 1) - .206 * Math.sin(pitch) : 0;
         Vec3d offset = new Vec3d((-Math.sin(bodyYaw)*pivot-Math.sin(yaw)*forward)*width,
                 vertical*height, (Math.cos(bodyYaw)*pivot+Math.cos(yaw)*forward)*width);

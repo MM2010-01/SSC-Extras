@@ -16,6 +16,7 @@ import sscextras.events.farm.FarmProtection;
 import sscextras.entities.player.Announce;
 import sscextras.entities.player.AuthoredFormDimensions;
 import sscextras.entities.guardian.GuardianCores;
+import sscextras.entities.guardian.GuardianSleep;
 import sscextras.entities.guardian.RuneboundGuardian;
 import sscextras.blocks.pedestal.DrakePedestal;
 
@@ -65,10 +66,9 @@ public final class DrakeGolemBody extends Power {
                 && !sscextras.items.statue.StatueCrates.packed(player) && !sscextras.events.drakes.DrakeFeralization.controlled(player);
     }
     private void manualStatue(net.minecraft.server.network.ServerPlayerEntity player, boolean enabled, boolean resting) {
-        if (pedestalRest && !resting && player.isSleeping()) player.wakeUp();
         manualStatue = enabled; pedestalRest = enabled && resting;
         player.clearActiveItem(); player.closeHandledScreen();
-        sscextras.entities.guardian.GuardianSleep.tick(player);
+        if (pedestalRest) GuardianSleep.tick(player);
         // Publish the selected pose before issuing the shared frozen-pose capture token.
         sync();
         sscextras.entities.petrification.Petrification.state(player).updateLock();
@@ -80,9 +80,14 @@ public final class DrakeGolemBody extends Power {
             var pedestal = DrakePedestal.beneath(player);
             if (pedestal != null) return restOnPedestal(pedestal);
         }
-        manualStatue(player, !manualStatue, false);
+        if (resting()) GuardianSleep.wake(player);
+        else manualStatue(player, !manualStatue, false);
         player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.golem." + (statue() ? "statue_on" : "statue_off")), true);
         return true;
+    }
+    /** The sleep callback can arrive before Minecraft clears its sleeping position. */
+    public void finishPedestalRest() {
+        if (resting() && entity instanceof ServerPlayerEntity player) manualStatue(player, false, false);
     }
     public boolean restOnPedestal(BlockPos corner) { return restOnPedestal(corner, false); }
     public boolean restOnPedestal(BlockPos corner, boolean reportObstruction) {

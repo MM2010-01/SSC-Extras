@@ -25,6 +25,9 @@ public final class GuardianPursuit {
         return guard.getWorld() == target.getWorld() && guard.squaredDistanceTo(target)
                 <= GuardianShellEntity.FARM_SIGHT_RANGE * GuardianShellEntity.FARM_SIGHT_RANGE && guard.canSee(target);
     }
+    public static boolean inGrabRange(GuardianShellEntity guard, LivingEntity target) {
+        return guard.getWorld() == target.getWorld() && guard.squaredDistanceTo(target) <= 4 && guard.canSee(target);
+    }
     boolean update(LivingEntity target) {
         if (collectingEscapee && target instanceof ServerPlayerEntity player && !sscextras.events.farm.FarmDiscipline.escaped(player)) {
             guardian.clearOffender(target.getUuid());
@@ -49,9 +52,10 @@ public final class GuardianPursuit {
     Vec3d lastKnown() { return lastKnown; }
     boolean hidden() { return hidden; }
     private void escaped(LivingEntity target) {
+        guardian.clearOffender(target.getUuid());
         if (target instanceof ServerPlayerEntity player)
             sscextras.events.farm.FarmDiscipline.checkDeparture(player, guardian.farm());
-        hint(target, "pursuit_escaped"); guardian.clearOffender(target.getUuid()); guardian.routes.stop(false);
+        hint(target, "pursuit_escaped"); guardian.routes.stop(false);
     }
     private static void hint(LivingEntity target, String key) {
         if (target instanceof ServerPlayerEntity player) sscextras.events.farm.FarmConversions.hint(player, key);

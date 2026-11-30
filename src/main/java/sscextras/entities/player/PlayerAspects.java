@@ -20,6 +20,8 @@ public final class PlayerAspects {
         PlayerNames.register(new Identifier("ssc-extras", "guardian"), 300, player -> {
             if (!Golem.hasCoreSocket(player)) return null;
             String name = RuneboundGuardian.state(player).guardianName;
+            if (name.startsWith("Drake #") && !sscextras.entities.golem.DrakeGolem.is(player)
+                    && ((sscextras.events.farm.FarmPresentation)player).sscExtras$farmName().isBlank()) return null;
             return !name.isBlank() ? Text.literal(name) : null;
         });
         PlayerNames.register(new Identifier("ssc-extras", "mount"), 200, player -> {

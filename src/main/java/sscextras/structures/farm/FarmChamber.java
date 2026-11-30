@@ -20,6 +20,10 @@ public final class FarmChamber {
     public static Vec3d center(FarmSite farm) { return Vec3d.ofBottomCenter(farm.at(CENTER)); }
     /** The workshop's only ground-level opening is its south doorway. */
     public static Vec3d entrance(FarmSite farm) { return Vec3d.ofBottomCenter(farm.at(new BlockPos(127,3,40))); }
+    public static boolean outsideWorkshop(FarmSite farm, BlockPos pos) {
+        var local = pos.subtract(farm.origin());
+        return local.getX() < 119 || local.getX() > 135 || local.getZ() < 22 || local.getZ() > 36;
+    }
     public static Vec3d aisle(FarmSite farm) { return Vec3d.ofBottomCenter(farm.at(new BlockPos(127,3,31))); }
     /** The low chamber doorway fits the drake; its taller carrier puts it down from the outside stair. */
     public static Vec3d threshold(FarmSite farm) { return Vec3d.ofBottomCenter(farm.at(GUIDE)); }
@@ -61,8 +65,17 @@ public final class FarmChamber {
                 && bounds.minY >= origin.getY() + 3.9;
     }
     public static boolean intact(ServerWorld world, FarmSite farm) {
-        for (var lever : LEVERS) if (!world.isChunkLoaded(farm.at(lever)) || !(world.getBlockState(farm.at(lever)).getBlock() instanceof LeverBlock)) return false;
-        for (int x = 126; x <= 128; x++) if (!(world.getBlockState(farm.at(new BlockPos(x,4,28))).getBlock() instanceof FenceGateBlock)) return false;
+        if (!enclosed(world, farm)) return false;
+        for (var lever : LEVERS) if (!(world.getBlockState(farm.at(lever)).getBlock() instanceof LeverBlock)) return false;
+        return true;
+    }
+    /** The bucket can still serve a prepared chamber if its plumbing breaks after entry. */
+    public static boolean enclosed(ServerWorld world, FarmSite farm) {
+        for (var lever : LEVERS) if (!world.isChunkLoaded(farm.at(lever))) return false;
+        for (int x = 126; x <= 128; x++) {
+            var gate = farm.origin().add(x, 4, 28);
+            if (!world.isChunkLoaded(gate) || !(world.getBlockState(gate).getBlock() instanceof FenceGateBlock)) return false;
+        }
         return true;
     }
     public static void gates(ServerWorld world, FarmSite farm, boolean open) {
@@ -77,8 +90,10 @@ public final class FarmChamber {
         return Vec3d.ofCenter(lever).squaredDistanceTo(center.x, worker.minY, center.z) <= 9;
     }
     public static boolean lever(ServerWorld world, FarmSite farm, int index, boolean powered, VillagerEntity worker) {
-        var pos = farm.at(LEVERS[index]); var state = world.getBlockState(pos);
-        if (!(state.getBlock() instanceof LeverBlock lever)) return false;
+        var pos = farm.at(LEVERS[index]);
+        if (!world.isChunkLoaded(pos)) return false;
+        var state = world.getBlockState(pos);
+        if (!(state.getBlock() instanceof LeverBlock lever)) return !powered;
         if (state.get(LeverBlock.POWERED) == powered) return true;
         if (worker != null && (!worker.isAlive() || !inLeverReach(pos, worker.getBoundingBox()))) return false;
         lever.togglePower(state, world, pos);
@@ -93,7 +108,6 @@ public final class FarmChamber {
         return true;
     }
     public static void reset(ServerWorld world, FarmSite farm) {
-        if (!intact(world, farm)) return;
         for (int i = 0; i < LEVERS.length; i++) lever(world, farm, i, false, null);
     }
 }

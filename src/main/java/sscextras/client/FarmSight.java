@@ -31,7 +31,8 @@ import sscextras.events.farm.FarmPresentation;
 
 /** A sealed Golem Core can pick out work in the fog. All geometry and color are private to its client. */
 public final class FarmSight {
-    public static final int CROP = 0x75ed78, SOIL = 0xe89949, CART = 0x57d4ff, PEDESTAL = 0xbc93ff, FARMER = 0xff83aa;
+    public static final int CROP = 0x75ed78, SOIL = 0xe89949, UNSEEDED = 0xffe45c;
+    public static final int CART = 0x57d4ff, PEDESTAL = 0xbc93ff, FARMER = 0xac704b, PLAYER = 0xffffff, HOSTILE = 0xff3434;
     private static final Map<ChunkSectionPos, FieldMesh> fields = new HashMap<>();
     private static final Direction[] faces = Direction.values();
     private static ClientWorld world;
@@ -55,8 +56,8 @@ public final class FarmSight {
     private static boolean irrigated(BlockState state) { return state.getFluidState().isIn(FluidTags.WATER); }
 
     private static final class FieldMesh {
-        VertexBuffer perimeter, harvest;
-        boolean perimeterDirty = true, harvestDirty = true;
+        VertexBuffer perimeter, cells;
+        boolean perimeterDirty = true, cellsDirty = true;
 
         void update(MinecraftClient client, ChunkSectionPos key, ChunkSection section) {
             // A block update can arrive between a client tick and a draw. Keep the last complete buffer until its replacement is uploaded.
@@ -66,14 +67,15 @@ public final class FarmSight {
                 close(previous);
                 perimeterDirty = false;
             }
-            if (harvestDirty) {
-                var previous = harvest;
-                harvest = section != null && section.hasAny(state -> CartFarming.ripeCrop(state) != null) ? bakeHarvest(client, key, section) : null;
+            if (cellsDirty) {
+                var previous = cells;
+                cells = section != null && section.hasAny(state -> soil(state) || CartFarming.ripeCrop(state) != null)
+                        ? bakeCells(client, key, section) : null;
                 close(previous);
-                harvestDirty = false;
+                cellsDirty = false;
             }
         }
-        void release() { close(perimeter); close(harvest); }
+        void release() { close(perimeter); close(cells); }
     }
 
     public static void blockChanged(BlockPos pos, BlockState old, BlockState next) {
@@ -88,12 +90,16 @@ public final class FarmSight {
                     if (mesh != null) { mesh.perimeterDirty = true; dirty = true; }
                 }
         }
-        if (soilChanged) invalidateHarvest(pos.up());
-        if (CartFarming.ripeCrop(old) != null || CartFarming.ripeCrop(next) != null) invalidateHarvest(pos);
+        if (soilChanged) invalidateCells(pos.up());
+        if (soilChanged || CartFarming.ripeCrop(old) != null || CartFarming.ripeCrop(next) != null) invalidateCells(pos);
+        if (old.isAir() != next.isAir()) {
+            var below = pos.down();
+            if (soil(world.getBlockState(below))) invalidateCells(below);
+        }
     }
-    private static void invalidateHarvest(BlockPos pos) {
+    private static void invalidateCells(BlockPos pos) {
         var mesh = fields.get(ChunkSectionPos.from(pos));
-        if (mesh != null) { mesh.harvestDirty = true; dirty = true; }
+        if (mesh != null) { mesh.cellsDirty = true; dirty = true; }
     }
     private static void chunkChanged(ClientWorld changed, WorldChunk chunk) {
         if (world != changed || center == null) return;
@@ -101,7 +107,7 @@ public final class FarmSight {
             int dx = key.getSectionX() - chunk.getPos().x, dz = key.getSectionZ() - chunk.getPos().z;
             if (Math.abs(dx) > 1 || Math.abs(dz) > 1) return;
             mesh.perimeterDirty = true;
-            if (dx == 0 && dz == 0) mesh.harvestDirty = true;
+            if (dx == 0 && dz == 0) mesh.cellsDirty = true;
             dirty = true;
         });
     }
@@ -137,7 +143,7 @@ public final class FarmSight {
                     for (int y = here.getSectionY()-1; y <= here.getSectionY()+1; y++) {
                         var key = ChunkSectionPos.from(x, y, z);
                         var mesh = fields.computeIfAbsent(key, ignored -> new FieldMesh());
-                        if (!mesh.perimeterDirty && !mesh.harvestDirty) continue;
+                        if (!mesh.perimeterDirty && !mesh.cellsDirty) continue;
                         int index = world.sectionCoordToIndex(y);
                         var section = chunk != null && index >= 0 && index < chunk.getSectionArray().length ? chunk.getSection(index) : null;
                         mesh.update(client, key, section);
@@ -199,11 +205,17 @@ public final class FarmSight {
         }
         return upload(buffer);
     }
-    private static VertexBuffer bakeHarvest(MinecraftClient client, ChunkSectionPos key, ChunkSection section) {
+    private static VertexBuffer bakeCells(MinecraftClient client, ChunkSectionPos key, ChunkSection section) {
         var buffer = begin(); var uv = opaqueUv(client);
         var pose = new MatrixStack(); var random = Random.create(0); var pos = new BlockPos.Mutable();
         for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
             var state = section.getBlockState(x, y, z);
+            if (soil(state)) {
+                pos.set(key.getMinX() + x, key.getMinY() + y + 1, key.getMinZ() + z);
+                if (world.getBlockState(pos).isAir())
+                    rim(buffer, x + .055f, y + .941f, z + .055f, .89f, .026f, UNSEEDED, uv);
+                continue;
+            }
             if (CartFarming.ripeCrop(state) == null) continue;
             pos.set(key.getMinX() + x, key.getMinY() + y, key.getMinZ() + z);
             if (soil(world.getBlockState(pos.down())))
@@ -248,15 +260,15 @@ public final class FarmSight {
         try {
             for (var entry : fields.entrySet()) {
                 var mesh = entry.getValue();
-                if (mesh.perimeter == null && mesh.harvest == null) continue;
+                if (mesh.perimeter == null && mesh.cells == null) continue;
                 var key = entry.getKey();
                 if (context.frustum() != null && !context.frustum().isVisible(new Box(key.getMinPos(), key.getMinPos().add(16,16,16)).expand(0, .06, 0))) continue;
                 transform.set(view).translate((float)(key.getMinX()-camera.x), (float)(key.getMinY()-camera.y), (float)(key.getMinZ()-camera.z));
                 if (mesh.perimeter != null) {
                     mesh.perimeter.bind(); mesh.perimeter.draw(transform, context.projectionMatrix(), shader);
                 }
-                if (mesh.harvest != null) {
-                    mesh.harvest.bind(); mesh.harvest.draw(transform, context.projectionMatrix(), shader);
+                if (mesh.cells != null) {
+                    mesh.cells.bind(); mesh.cells.draw(transform, context.projectionMatrix(), shader);
                 }
             }
             if (pedestal != null && pedestalRim != null) {

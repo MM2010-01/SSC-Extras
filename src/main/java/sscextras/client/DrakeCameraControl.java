@@ -39,8 +39,9 @@ public final class DrakeCameraControl {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> { externalRitual = false; restore(client); });
     }
     public static boolean firstPersonBody(Entity entity) {
-        var client = MinecraftClient.getInstance();
-        return renderingWorld && entity == client.getCameraEntity() && client.options.getPerspective().isFirstPerson();
+        if (!renderingWorld) return false;
+        var camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        return entity == camera.getFocusedEntity() && !camera.isThirdPerson();
     }
     public static boolean firstPersonDrake(PlayerEntity player) {
         return firstPersonBody(player) && (EarthenDrake.traitStage(player) >= 0 || MoldedDrake.active(player));

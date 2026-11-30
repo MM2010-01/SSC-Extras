@@ -116,10 +116,14 @@ public final class GuardianCombat {
                 && !(target instanceof VillagerEntity && RuneboundGuardian.stage(player) >= 1);
     }
     public static boolean canUse(PlayerEntity player, ItemStack stack) {
+        return canUse(player, stack, false);
+    }
+    private static boolean canUse(PlayerEntity player, ItemStack stack, boolean onBlock) {
+        if (locked(player) || blockedTool(player, stack)) return false;
+        if (!Golem.usesEnergy(player) || !stack.isFood()) return true;
         boolean permanentInhibitor = RuneboundGuardian.stage(player) == 3
                 && stack.isOf(net.onixary.shapeShifterCurseFabric.items.RegCustomItem.POWERFUL_INHIBITOR);
-        return !locked(player) && !blockedTool(player, stack)
-                && !(Golem.usesEnergy(player) && stack.isFood() && !permanentInhibitor);
+        return permanentInhibitor || onBlock && GuardianEquipment.plantable(stack);
     }
     public static boolean stone(PlayerEntity player, ItemStack stack) {
         return Golem.usesEnergy(player) && stack.isIn(RuneboundGuardian.STONES);
@@ -228,7 +232,7 @@ public final class GuardianCombat {
         AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> locked(player) || blockedTool(player, player.getStackInHand(hand)) ? ActionResult.FAIL : ActionResult.PASS);
         UseItemCallback.EVENT.register((player, world, hand) -> canUse(player, player.getStackInHand(hand))
                 ? TypedActionResult.pass(player.getStackInHand(hand)) : TypedActionResult.fail(player.getStackInHand(hand)));
-        UseBlockCallback.EVENT.register((player, world, hand, hit) -> canUse(player, player.getStackInHand(hand)) ? ActionResult.PASS : ActionResult.FAIL);
+        UseBlockCallback.EVENT.register((player, world, hand, hit) -> canUse(player, player.getStackInHand(hand), true) ? ActionResult.PASS : ActionResult.FAIL);
         UseEntityCallback.EVENT.register((player, world, hand, target, hit) -> canUse(player, player.getStackInHand(hand)) ? ActionResult.PASS : ActionResult.FAIL);
     }
 }

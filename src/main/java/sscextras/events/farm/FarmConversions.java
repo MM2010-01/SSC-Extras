@@ -100,6 +100,7 @@ public final class FarmConversions {
             if (data.run != null) data.run.finish();
             sscextras.events.drakes.DrakeFeralization.yieldToHandler(player);
             data.trainingStep = 2;
+            data.bucket.reset();
             data.ritual = new RitualProgress();
             var ritual = new FarmGolemRitual(player, data);
             data.run = ritual;
@@ -239,6 +240,7 @@ public final class FarmConversions {
                 for (var stack : data.harvest) if (!stack.isEmpty()) villager.dropStack(stack);
                 for (var stack : data.seeds) if (!stack.isEmpty()) villager.dropStack(stack);
                 data.cargo.clear(); data.harvest.clear(); data.seeds.clear();
+                FarmCommunity.farmerDied(villager);
             } else if (entity instanceof sscextras.entities.golem.DrakeWorkerEntity worker) {
                 FarmLabor.interrupt(worker); var state = FarmConversionState.get(worker.getServer());
                 var data = state.labor.remove(worker.getUuid());
@@ -254,15 +256,20 @@ public final class FarmConversions {
         });
     }
     public static void tick(MinecraftServer server) {
+        var state = FarmConversionState.get(server);
+        if (server.getTicks() % 20 == 0) FarmCommunity.tick(server);
         for (var online : server.getPlayerManager().getPlayerList()) {
             if (server.getTicks() % 20 == 0) {
                 FarmerTravelOffers.recordVisit(online);
                 FarmDiscipline.checkDeparture(online, null);
                 FarmVolunteers.notice(online);
+            } else {
+                var admission = state.admissions.get(online.getUuid());
+                if (admission != null && !admission.escaped && admission.ritual == null && (!admission.farm.pursuitRange(online.getPos())
+                        || !online.getWorld().getRegistryKey().equals(admission.world))) FarmDiscipline.checkDeparture(online, null);
             }
             FarmStalls.syncName(online); FarmCommands.tick(online); FarmLabor.tick(online);
         }
-        var state = FarmConversionState.get(server);
         for (var iterator = state.admissions.entrySet().iterator(); iterator.hasNext();) {
             var entry = iterator.next(); var data = entry.getValue();
             var player = server.getPlayerManager().getPlayer(entry.getKey());
@@ -278,10 +285,6 @@ public final class FarmConversions {
             }
             var farmCollar = data.blinding ? FarmEquipment.collar(player) : null;
             if (data.collecting && data.farm.contains(player.getBlockPos())) { data.collecting = false; state.markDirty(); }
-            if (data.ritual == null && (!data.farm.pursuitRange(player.getPos()) || !player.getWorld().getRegistryKey().equals(data.world))) {
-                FarmDiscipline.checkDeparture(player, null);
-                if (data.escaped) continue;
-            }
             boolean invalid = !player.isAlive() || player.isCreative() || !player.getWorld().getRegistryKey().equals(data.world)
                     || data.ritual == null && (player.isSpectator() && !data.switchingCore() || !data.farm.pursuitRange(player.getPos()))
                     || data.ritual == null && data.permanentDrake && sscextras.entities.drakes.EarthenDrake.stage(player) < 0

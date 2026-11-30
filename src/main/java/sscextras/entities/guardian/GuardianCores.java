@@ -1,6 +1,7 @@
 package sscextras.entities.guardian;
 
 import sscextras.items.collar.AccessoryEquipment;
+import sscextras.entities.golem.GolemDesignations;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
@@ -34,6 +35,9 @@ import sscextras.entities.golem.Golem;
 import sscextras.entities.golem.DrakeGolem;
 import sscextras.entities.golem.DrakeGolemBody;
 import sscextras.entities.petrification.Petrification;
+import sscextras.entities.player.bodymorph.BodyMorphState;
+import sscextras.entities.player.training.TrainerState;
+import sscextras.items.trainer.QuadrupedalTrainer;
 import java.util.*;
 import java.util.function.Consumer;
 import sscextras.items.golem.GolemChiselItem;
@@ -212,8 +216,8 @@ public final class GuardianCores {
         record.id = UUID.randomUUID(); record.owner = player.getUuid(); record.holder = player.getUuid();
         record.world = player.getWorld().getRegistryKey(); record.pos = player.getBlockPos(); record.previousMode = player.interactionManager.getGameMode().getName();
         var farmClaim=sscextras.structures.farm.FarmStalls.claim(player);
-        record.name = farmClaim != null ? farmClaim.designation() : prefix + sscextras.entities.golem.GolemDesignations.reserve(
-                player.getServer(), player.getUuid(), "", player.getRandom());
+        record.name = farmClaim != null ? farmClaim.designation() : prefix + GolemDesignations.reserve(
+                player.getServer(), player.getUuid(), RuneboundGuardian.state(player).guardianName, player.getRandom());
         data.cores.put(record.id, record); data.markDirty(); RuneboundGuardian.state(player).coreId = record.id; return record;
     }
     public static void initialize(ServerPlayerEntity player) {
@@ -360,14 +364,16 @@ public final class GuardianCores {
                 shell.formerOwner = player.getUuid(); shell.stage(AbstractGolemForm.stage(player)); shell.restoreEnergy(state.energy);
                 shell.weatherTicks = state.weatherTicks; shell.setHealth(Math.max(1, player.getHealth()));
                 shell.setCustomName(player.getName()); shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.accessories = accessories;
-                shell.bodyParts(sscextras.entities.player.bodymorph.BodyMorphState.get(player).snapshot());
+                shell.bodyParts(BodyMorphState.get(player).snapshot());
                 player.getInventory().clear(); player.getServerWorld().spawnEntity(shell);
                 var claim = GuardianVillages.claim(player);
                 if (claim != null) { claim.body = shell.getUuid(); claim.bodyPos = shell.getBlockPos(); claim.recoveryTicks = 0; }
             }
             state.detached = true; state.overdrive = false; state.protecting = false; state.deactivated = false; state.statueMode = false;
-            sscextras.entities.player.bodymorph.BodyMorphState.get(player).readSnapshot(new NbtCompound());
-            sscextras.entities.player.bodymorph.BodyMorphState.get(player).sync(player);
+            var trainer = TrainerState.get(player);
+            trainer.restoreTraining(new NbtCompound());
+            BodyMorphState.get(player).readSnapshot(new NbtCompound());
+            trainer.sync(player, 0);
             state.recoveryHintPending = false;
             state.traderRecoveryHint = false; state.canGiveUp = false; state.coreDeath = false;
             record.traderTicks = 0; record.traderReturned = false;
@@ -404,13 +410,14 @@ public final class GuardianCores {
             var state = RuneboundGuardian.state(player);
             player.setCameraEntity(player); removeAnchor(player);
             player.teleport((ServerWorld)shell.getWorld(), shell.getX(), shell.getY(), shell.getZ(), shell.getYaw(), 0);
+            boolean sameForm = FormUtils.getPlayerForm(player) == shell.bodyForm();
             net.onixary.shapeShifterCurseFabric.player_form.utils.TransformManager.immediatelyTransform(player, shell.bodyForm());
             shell.restoreForm(player);
             updateSlot(player);
             player.getInventory().readNbt(shell.inventory); restoreAccessories(player, shell.accessories);
             if (!equip(player, core.copyWithCount(1))) return false;
-            sscextras.entities.player.bodymorph.BodyMorphState.get(player).readSnapshot(shell.bodyParts().snapshot());
-            sscextras.entities.player.bodymorph.BodyMorphState.get(player).sync(player);
+            shell.restoreTraining(player, sameForm);
+            BodyMorphState.get(player).readSnapshot(shell.bodyParts().snapshot());
             state.detached = false; state.deactivated = false; state.statueMode = false;
             state.energy = GuardianEnergy.clamp(shell.energy(), state.capacity()); state.weatherTicks = shell.weatherTicks;
             state.canGiveUp = false;
@@ -418,6 +425,7 @@ public final class GuardianCores {
             record.farmVessel = null; record.farmVesselBroken = false;
             record.farmReplacement = false; record.farmCrate = null;
             player.changeGameMode(GameMode.byName(record.previousMode, GameMode.SURVIVAL));
+            QuadrupedalTrainer.refresh(player);
             record.farmReturnByPlayer = false;
             player.setHealth(Math.min(player.getMaxHealth(), Math.max(1, shell.getHealth()))); player.fallDistance = 0;
             update(record, player.getServerWorld(), "body", player.getBlockPos(), player.getUuid());
@@ -580,7 +588,10 @@ public final class GuardianCores {
         var state = RuneboundGuardian.state(player); var record = record(player);
         GuardianRecovery.stop(player);
         restoreControl(player, record);
-        if (record != null) record.destroyed = true;
+        if (record != null && !record.destroyed) {
+            GolemDesignations.reserve(player.getServer(), record.owner, record.name, player.getRandom());
+            record.destroyed = true;
+        }
         state.coreId = null; state.guardianName = "";
         if (id(equipped(player)) != null) equip(player, ItemStack.EMPTY);
         GuardianWorldState.get(player.getServer()).markDirty(); state.sync(); refreshName(player);

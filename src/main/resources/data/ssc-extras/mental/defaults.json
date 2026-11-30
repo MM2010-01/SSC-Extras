@@ -122,6 +122,7 @@
     "items/use/minecraft:torchflower_seeds": "dumb",
     "items/read/minecraft:torchflower_seeds": "dumb",
     "items/use/minecraft:pitcher_pod": "dumb",
+    "items/place/minecraft:pitcher_pod": "dumb",
     "items/read/minecraft:pitcher_pod": "dumb",
     "items/use/minecraft:sugar_cane": "dumb",
     "items/read/minecraft:sugar_cane": "dumb",

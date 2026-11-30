@@ -7,7 +7,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.item.*;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.RegistryKeys;
@@ -38,6 +38,7 @@ import sscextras.blocks.pedestal.GuardianOffering;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.RuneboundGuardian;
+import sscextras.entities.cart.CartFarming;
 import sscextras.events.guardian.GuardianVillages;
 import sscextras.events.guardian.GuardianWorldState;
 
@@ -46,6 +47,7 @@ public final class GuardianEquipment {
     public static final int RANGE = 128;
     public static final List<String> LOCATIONS = List.of("wrist", "ankle", "necklace");
     public static final TagKey<EntityType<?>> VILLAGE_FACTION = TagKey.of(RegistryKeys.ENTITY_TYPE, RuneboundGuardian.id("village_faction"));
+    private static final TagKey<Item> CUFF_PLANTABLES = TagKey.of(RegistryKeys.ITEM, RuneboundGuardian.id("cuff_plantables"));
     private GuardianEquipment() { }
     public static void register() {
         Registry.register(Registries.ITEM, RuneboundGuardian.id("guardian_cuffs"), CUFFS);
@@ -70,6 +72,11 @@ public final class GuardianEquipment {
     }
     public static boolean complete(PlayerEntity player) {
         return !equipped(player, "wrist").isEmpty() && !equipped(player, "ankle").isEmpty() && !equipped(player, "necklace").isEmpty();
+    }
+    public static boolean protectsFromCursedMoon(PlayerEntity player) {
+        return player instanceof ServerPlayerEntity serverPlayer
+                && CreatureInstinct.progressionForm(player).getFormGroup() == RuneboundGuardian.GROUP
+                && complete(player) && GuardianVillages.boundToVillage(serverPlayer);
     }
     public static int visuals(PlayerEntity player) {
         return (equipped(player,"wrist").isEmpty()?0:1) | (equipped(player,"ankle").isEmpty()?0:2) | (equipped(player,"necklace").isEmpty()?0:4);
@@ -179,12 +186,31 @@ public final class GuardianEquipment {
         return Integer.bitCount(visuals(player)) * .05f;
     }
     public static boolean protects(PlayerEntity player, Entity target) {
+        if (target instanceof sscextras.entities.cart.CartEntity) return sscextras.items.farm.FarmEquipment.collar(player) != null;
         return !equipped(player, "necklace").isEmpty() && (target.getType().isIn(VILLAGE_FACTION)
                 || target instanceof PlayerEntity other && RuneboundGuardian.stage(other) >= 0);
     }
+    private static boolean affectedByCuffs(PlayerEntity player) {
+        return !player.isCreative() && !player.isSpectator() && player.isAlive();
+    }
     public static boolean confined(PlayerEntity player) {
-        return !player.isCreative() && !player.isSpectator() && player.isAlive()
-                && (!equipped(player, "wrist").isEmpty() || !equipped(player, "ankle").isEmpty());
+        return affectedByCuffs(player) && (!equipped(player, "wrist").isEmpty() || !equipped(player, "ankle").isEmpty());
+    }
+    public static boolean plantable(ItemStack stack) {
+        return CartFarming.seed(stack) || stack.isIn(CUFF_PLANTABLES);
+    }
+    public static boolean blocksPlacement(PlayerEntity player, ItemStack stack) {
+        return affectedByCuffs(player) && !plantable(stack) && sscextras.items.farm.FarmEquipment.cuffs(player) != null;
+    }
+    /** These items place their contents without going through BlockItem.place. */
+    public static boolean blocksDeployment(PlayerEntity player, ItemStack stack) {
+        Item item = stack.getItem();
+        return (item instanceof BoatItem || item instanceof MinecartItem || item instanceof DecorationItem
+                || item instanceof ArmorStandItem || item instanceof EndCrystalItem || item instanceof SpawnEggItem
+                || item instanceof FluidModificationItem && item != Items.BUCKET
+                || item instanceof sscextras.items.cart.CartItem
+                || item instanceof sscextras.items.statue.StatueCrateItem && sscextras.items.statue.StatueCrates.id(stack) != null)
+                && blocksPlacement(player, stack);
     }
     public static boolean outside(ServerPlayerEntity player, net.minecraft.registry.RegistryKey<World> world, Vec3d pos) {
         if (!confined(player)) return false;
@@ -272,10 +298,7 @@ public final class GuardianEquipment {
         component.fallbackFormID = RegPlayerForms.ORIGINAL_SHIFTER.getFormID();
         component.formHistory.clear();
         component.formHistory.add(RegPlayerForms.ORIGINAL_SHIFTER);
-        component.isCursedMoonApplied = false;
-        component.lastTransformByCure = false;
-        component.BeforeCursedMoonAppliedForm = null;
-        component.AfterCursedMoonAppliedForm = null;
+        sscextras.entities.player.SscTransforms.clearMoonInfluence(component);
         sscextras.entities.player.SscTransforms.reset(player);
     }
     private static void enchantSet(PlayerEntity player) {

@@ -30,16 +30,16 @@ public final class DrakeFarmStructure extends Structure {
     private final Cache<VillageKey, List<BlockBox>> structureBounds = CacheBuilder.newBuilder().maximumSize(1024).build();
     public DrakeFarmStructure(Config config) { super(config); }
     public void clearPlacementCaches() { villagePositions.invalidateAll(); structureBounds.invalidateAll(); }
-    private static java.util.List<StructurePiece> pieces(net.minecraft.structure.StructureTemplateManager templates, BlockPos origin) {
+    private static List<StructurePiece> pieces(BlockPos origin) {
         var pieces = new ArrayList<StructurePiece>();
         for (int x = 0; x < DrakeFarmLayout.WIDTH; x += 16)
             for (int z = 0; z < DrakeFarmLayout.DEPTH; z += 16)
-                pieces.add(new DrakeFarmPiece(templates, origin, x / 16, z / 16));
+                pieces.add(new DrakeFarmPiece(origin, x / 16, z / 16));
         return pieces;
     }
     public StructureStart commandStart(net.minecraft.server.world.ServerWorld world, BlockPos origin) {
         return new StructureStart(this, new ChunkPos(origin.add(DrakeFarmLayout.WIDTH / 2, 0, DrakeFarmLayout.DEPTH / 2)), 0,
-                new StructurePiecesList(pieces(world.getStructureTemplateManager(), origin)));
+                new StructurePiecesList(pieces(origin)));
     }
     private static boolean village(RegistryEntry<Structure> entry) {
         return entry.getKey().map(key -> key.getValue().getNamespace().equals("minecraft")
@@ -131,7 +131,7 @@ public final class DrakeFarmStructure extends Structure {
         var origin = new FarmSiteSelection(context).choose(center -> nearMidpoint(center, villages), () -> obstructions(context));
         if (origin == null) return Optional.empty();
         var position = origin.add(DrakeFarmLayout.WIDTH / 2, 3, DrakeFarmLayout.DEPTH / 2);
-        return Optional.of(new StructurePosition(position, collector -> pieces(context.structureTemplateManager(), origin).forEach(collector::addPiece)));
+        return Optional.of(new StructurePosition(position, collector -> pieces(origin).forEach(collector::addPiece)));
     }
     @Override public StructureType<?> getType() { return DrakeFarms.STRUCTURE; }
 }

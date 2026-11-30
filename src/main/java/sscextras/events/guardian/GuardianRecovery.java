@@ -75,13 +75,19 @@ public final class GuardianRecovery {
         }
         var claim = FarmCoreRecovery.claim(player);
         var farm = claim != null ? claim.farm() : FarmCoreRecovery.intakeFarm(player, drop, bearer);
-        if (farm != null) {
+        boolean villageBearer = bearer != null && !FarmCoreRecovery.carrying(bearer, core.id);
+        boolean outsideHome = claim != null && drop != null
+                && (!core.world.equals(claim.world()) || !claim.farm().contains(drop.getBlockPos()));
+        var local = DrakeGolem.is(player) && (farm == null || outsideHome || villageBearer)
+                ? GuardianCoreRecoveryEvent.villagePickup(player, holder, core) : null;
+        if (local != null && outsideHome && sscextras.structures.farm.FarmSite.containing(holderWorld, drop.getBlockPos()) != null) local = null;
+        if (farm != null && local == null && !villageBearer) {
             if (core.recoveryRun != null) { core.recoveryRun.finish(); core.recoveryRun = null; }
             FarmCoreRecovery.recover(player, core, farm, claim, drop, bearer);
         } else {
             FarmCoreRecovery.suspend(player);
             if (core.recoveryRun == null) core.recoveryRun = new GuardianCoreRecoveryEvent(player, core);
-            core.recoveryRun.tick(binding);
+            core.recoveryRun.tick(binding, local);
         }
         GuardianWorldState.get(player.getServer()).markDirty();
     }

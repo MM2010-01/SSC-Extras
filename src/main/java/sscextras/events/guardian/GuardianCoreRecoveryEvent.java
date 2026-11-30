@@ -37,8 +37,36 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
         this.player = player; this.core = core;
     }
     boolean available(Entity entity) {
+        return available(player, entity, this);
+    }
+    private static boolean available(ServerPlayerEntity player, Entity entity, GuardianCoreRecoveryEvent run) {
         var owner = DrakeOutpostOwnership.get(player.getServer()).assignments().owner(entity.getUuid());
-        return owner == null || owner == this;
+        return owner == null || owner == run;
+    }
+    record VillagePickup(GuardianShellEntity body, VillagerEntity worker) { }
+    private static GuardianShellEntity vacantBody(ServerPlayerEntity player, Entity source, GuardianCoreRecoveryEvent run, boolean villageOnly) {
+        var world = (net.minecraft.server.world.ServerWorld)source.getWorld();
+        boolean inVillage = villageOnly && world.isNearOccupiedPointOfInterest(source.getBlockPos());
+        return world.getEntitiesByClass(GuardianShellEntity.class, source.getBoundingBox().expand(GuardianEquipment.RANGE),
+                        shell -> shell.isAlive() && shell.stage() == 3 && shell.work() == 0 && shell.core.isEmpty()
+                                && (!villageOnly || !shell.drake() && (shell.resident() || inVillage))
+                                && shell.squaredDistanceTo(source) <= GuardianEquipment.RANGE * GuardianEquipment.RANGE
+                                && available(player, shell, run) && !sscextras.structures.farm.FarmStalls.farmVessel(shell, player.getUuid()))
+                .stream().min(Comparator.comparingDouble(shell -> shell.squaredDistanceTo(source))).orElse(null);
+    }
+    private static VillagerEntity rescuer(ServerPlayerEntity player, ItemEntity item, GuardianWorldState.Core core) {
+        var run = core.recoveryRun;
+        return item.getWorld().getEntitiesByClass(VillagerEntity.class, item.getBoundingBox().expand(GuardianEquipment.RANGE),
+                        v -> v.isAlive() && !v.isBaby() && !v.isAiDisabled() && v.getMainHandStack().isEmpty()
+                                && available(player, v, run) && (!assigned(v) || run != null && run.owns(v.getUuid())))
+                .stream().min(Comparator.comparingInt((VillagerEntity v) -> v.getUuid().equals(core.rescuer) ? 0 : 1)
+                        .thenComparingDouble(v -> v.squaredDistanceTo(item))).orElse(null);
+    }
+    static VillagePickup villagePickup(ServerPlayerEntity player, Entity holder, GuardianWorldState.Core core) {
+        var body = vacantBody(player, holder, core.recoveryRun, true);
+        if (body == null) return null;
+        var worker = holder instanceof VillagerEntity villager ? villager : rescuer(player, (ItemEntity)holder, core);
+        return worker == null ? null : new VillagePickup(body, worker);
     }
     boolean body(GuardianShellEntity next) {
         if (!reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(),
@@ -74,12 +102,12 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
     }
     void suspend() { GuardianRecovery.suspend(player); }
 
-    void tick(GuardianWorldState.Village village) {
+    void tick(GuardianWorldState.Village village, VillagePickup local) {
         if (!reserve(DrakeOutpostOwnership.get(player.getServer()).assignments(), List.of(player.getUuid(), core.id))) {
             pause(); return;
         }
         resume();
-        if (GuardianRecovery.returnByTrader(player, village, this)) return;
+        if (local == null && GuardianRecovery.returnByTrader(player, village, this)) return;
         var world = player.getServer().getWorld(core.world);
         if (world == null) { resetWork(); pause(); return; }
         Entity holder = core.holder == null ? null : world.getEntity(core.holder);
@@ -88,12 +116,7 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
         if (!core.id.equals(GuardianCores.id(held)) || !available(holder)) { resetWork(); pause(); return; }
         if (village != null && core.world.equals(village.world) && village.bodyPos != null
                 && village.bodyPos.isWithinDistance(holder.getPos(), GuardianEquipment.RANGE)) world.getChunk(village.bodyPos);
-        Entity source = holder;
-        var target = world.getEntitiesByClass(GuardianShellEntity.class, holder.getBoundingBox().expand(GuardianEquipment.RANGE),
-                        shell -> shell.isAlive() && shell.stage() == 3 && shell.work() == 0 && shell.core.isEmpty()
-                                && shell.squaredDistanceTo(source) <= GuardianEquipment.RANGE * GuardianEquipment.RANGE && available(shell)
-                                && !sscextras.structures.farm.FarmStalls.farmVessel(shell, player.getUuid()))
-                .stream().min(Comparator.comparingDouble(shell -> shell.squaredDistanceTo(source))).orElse(null);
+        var target = local == null ? vacantBody(player, holder, this, false) : local.body();
         if (target == null) {
             if (village == null || !core.world.equals(village.world)
                     || holder.squaredDistanceTo(GuardianPedestal.position(village.pedestal)) > GuardianEquipment.RANGE * GuardianEquipment.RANGE) {
@@ -111,11 +134,7 @@ final class GuardianCoreRecoveryEvent extends AssignedNpcEvent {
         core.recoveryTicks++;
         if (village != null) { village.recoveryTicks = core.recoveryTicks; village.rebuildTicks = Math.max(1, core.insertionTicks); }
         if (holder instanceof ItemEntity item) {
-            var rescuer = world.getEntitiesByClass(VillagerEntity.class, item.getBoundingBox().expand(GuardianEquipment.RANGE),
-                            v -> v.isAlive() && !v.isBaby() && !v.isAiDisabled() && v.getMainHandStack().isEmpty()
-                                    && available(v) && (!assigned(v) || owns(v.getUuid())))
-                    .stream().min(Comparator.comparingInt((VillagerEntity v) -> v.getUuid().equals(core.rescuer) ? 0 : 1)
-                            .thenComparingDouble(v -> v.squaredDistanceTo(item))).orElse(null);
+            var rescuer = local == null ? rescuer(player, item, core) : local.worker();
             boolean fallback = core.recoveryTicks >= 300 && GuardianRecovery.tradersSpawn(world)
                     && (village == null || world.isNearOccupiedPointOfInterest(village.pedestal));
             boolean created = rescuer == null && fallback;

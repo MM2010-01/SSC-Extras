@@ -21,6 +21,7 @@ public final class FarmConversionState extends PersistentState {
     public final Map<net.minecraft.util.math.GlobalPos, UUID> brokenGuards = new HashMap<>();
     public final Map<net.minecraft.util.math.GlobalPos, Integer> farmCarts = new LinkedHashMap<>();
     public final Map<net.minecraft.util.math.GlobalPos, FarmPlots.Progress> plots = new LinkedHashMap<>();
+    final Map<net.minecraft.util.math.GlobalPos, FarmCommunity> communities = new LinkedHashMap<>();
     public enum Housing { NONE, STRAY, VOLUNTEER, POWER_THEFT }
     public static final class Admission {
         public RegistryKey<World> world = World.OVERWORLD;
@@ -36,6 +37,7 @@ public final class FarmConversionState extends PersistentState {
         public long nextCatalyst;
         public int trainingStep=-1, fittingAction, fittingTicks, petrificationHint;
         public RitualProgress ritual;
+        final FarmBackupBucket bucket = new FarmBackupBucket();
         public final List<UUID> attendants = new ArrayList<>();
         NpcEvent run;
         public boolean switchingCore() { return drakeModel != null && body != null && !activated; }
@@ -46,6 +48,11 @@ public final class FarmConversionState extends PersistentState {
     }
     public static FarmConversionState read(NbtCompound tag) {
         var result = new FarmConversionState();
+        for (var value : tag.getList("Communities", NbtElement.COMPOUND_TYPE)) {
+            var entry = (NbtCompound)value;
+            net.minecraft.util.math.GlobalPos.CODEC.parse(NbtOps.INSTANCE, entry.getCompound("Site")).result()
+                    .ifPresent(site -> result.communities.put(site, FarmCommunity.read(entry)));
+        }
         for (var value : tag.getList("Admissions", NbtElement.COMPOUND_TYPE)) {
             var entry = (NbtCompound)value;
             var world = Identifier.tryParse(entry.getString("World"));
@@ -74,6 +81,7 @@ public final class FarmConversionState extends PersistentState {
             data.fittingAction=Math.max(0,Math.min(FarmFittingEvent.GOGGLES,entry.getInt("FittingAction")));
             data.fittingTicks=Math.max(0,Math.min(data.fittingAction==8?400:60,entry.getInt("FittingTicks")));
             data.petrificationHint = entry.getInt("PetrificationHint");
+            data.bucket.read(entry.getCompound("BackupBucket"));
             if (entry.contains("Ritual")) data.ritual = RitualProgress.read(entry.getCompound("Ritual"));
             for (var id : entry.getList("Attendants", NbtElement.INT_ARRAY_TYPE))
                 data.attendants.add(NbtHelper.toUuid(id));
@@ -106,6 +114,14 @@ public final class FarmConversionState extends PersistentState {
         return result;
     }
     @Override public NbtCompound writeNbt(NbtCompound tag) {
+        var sites = new NbtList();
+        communities.forEach((site, community) -> {
+            var record = community.write();
+            net.minecraft.util.math.GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, site).result().ifPresent(key -> {
+                record.put("Site", key); sites.add(record);
+            });
+        });
+        tag.put("Communities", sites);
         var visitorsTag = new NbtList();
         visitors.forEach(id -> visitorsTag.add(NbtHelper.fromUuid(id)));
         tag.put("FarmVisitors", visitorsTag);
@@ -131,6 +147,7 @@ public final class FarmConversionState extends PersistentState {
             entry.putLong("NextCatalyst", data.nextCatalyst);
             entry.putInt("TrainingStep",data.trainingStep);entry.putInt("FittingAction",data.fittingAction);entry.putInt("FittingTicks",data.fittingTicks);
             if (data.petrificationHint > 0) entry.putInt("PetrificationHint", data.petrificationHint);
+            data.bucket.save(entry);
             if (data.ritual != null) entry.put("Ritual", data.ritual.write());
             var actors = new NbtList(); data.attendants.stream().filter(java.util.Objects::nonNull).forEach(actor -> actors.add(NbtHelper.fromUuid(actor)));
             entry.put("Attendants", actors); entries.add(entry);

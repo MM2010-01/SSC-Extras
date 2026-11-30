@@ -197,6 +197,10 @@ public final class CartEntity extends Entity implements Inventory,ExtendedScreen
     }
     @Override public boolean damage(DamageSource source,float amount) {
         if(isInvulnerableTo(source) || isRemoved())return false;
+        if (source.getAttacker() instanceof PlayerEntity player && sscextras.items.guardian.GuardianEquipment.protects(player, this)) {
+            sscextras.events.farm.FarmDiscipline.protectedAttack(player, this);
+            return false;
+        }
         if(getWorld().isClient)return true;
         health-=amount;
         if(health<=0 || source.getAttacker() instanceof PlayerEntity p && p.isCreative()) {

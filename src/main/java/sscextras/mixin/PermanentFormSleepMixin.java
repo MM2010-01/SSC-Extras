@@ -8,6 +8,7 @@ import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import sscextras.events.drakes.DrakeSoulbinding;
+import sscextras.items.guardian.GuardianEquipment;
 
 @Mixin(value = CursedMoon.class, remap = false)
 public abstract class PermanentFormSleepMixin {
@@ -17,6 +18,7 @@ public abstract class PermanentFormSleepMixin {
     private static void sscExtras$allowPermanentSleep(PlayerEntity player, Operation<Void> original) {
         if (!FormUtils.FinalForm.hasFlag(FormUtils.getPlayerForm(player)) && !DrakeSoulbinding.bound(player)
                 && sscextras.entities.guardian.RuneboundGuardian.stage(player) < 1
+                && !GuardianEquipment.protectsFromCursedMoon(player)
                 && !sscextras.entities.player.bodymorph.MoldedDrake.complete(player)) original.call(player);
     }
 }

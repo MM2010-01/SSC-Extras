@@ -38,8 +38,8 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
     public UUID coreId;
     public UUID loadingCoreId;
     public int ritualTicks, weatherTicks, sleepTicks;
-    long drakeSleepDay = Long.MIN_VALUE;
     long nightVote = Long.MIN_VALUE;
+    public long lastNullifiedMoon = Long.MIN_VALUE;
     public boolean pedestalSleeping, daySleep;
     public double foodRemainder;
     public int previousFood = 20;
@@ -138,11 +138,17 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
         }
         statueMode = !statueMode;
         if (statueMode) deactivate(player);
-        else if (energy >= 2 || player.isCreative()) deactivated = false;
+        else if (energy >= GuardianEnergy.RESTART || player.isCreative()) deactivated = false;
         systemMessage(player, statueMode ? "statue_on" : "statue_off");
         if (!statueMode && deactivated) systemMessage(player, "power_empty");
         sync();
         return true;
+    }
+
+    void restartIfCharged(ServerPlayerEntity player, AbstractGolemForm form) {
+        if (!deactivated || !form.canPowerOn(player) || energy < GuardianEnergy.RESTART && !player.isCreative()) return;
+        deactivated = false;
+        systemMessage(player, "power_online", (guardianName.isBlank() ? player.getName().getString() : guardianName).toUpperCase(Locale.ROOT));
     }
 
     private void deactivate(ServerPlayerEntity player) {
@@ -239,10 +245,7 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
                     systemMessage(player, "power_empty");
                 }
                 if (pedestal) rechargeOnPedestal(1);
-                if (deactivated && form.canPowerOn(player) && energy >= GuardianEnergy.RESTART) {
-                    deactivated = false;
-                    systemMessage(player, "power_online", (guardianName.isBlank() ? player.getName().getString() : guardianName).toUpperCase(Locale.ROOT));
-                }
+                restartIfCharged(player, form);
                 if (energy <= 0) {
                     overdrive = false;
                     if (stage == 2 && !pedestal && player.age % 80 == 0 && player.getHealth() > 1)
@@ -289,6 +292,7 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
         nightVote = buffer.isReadable() ? buffer.readLong() : Long.MIN_VALUE;
     }
     @Override public void readFromNbt(NbtCompound nbt) {
+        lastNullifiedMoon = nbt.contains("LastNullifiedMoon") ? nbt.getLong("LastNullifiedMoon") : Long.MIN_VALUE;
         energy = nbt.contains("Energy") ? nbt.getDouble("Energy") : 100;
         if (!Double.isFinite(energy)) energy = 100;
         energy = MathHelper.clamp(energy, 0, 200);
@@ -315,6 +319,7 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
         pedestalSleeping = nbt.getBoolean("PedestalSleeping"); daySleep = nbt.getBoolean("DaySleep");
     }
     @Override public void writeToNbt(NbtCompound nbt) {
+        if (lastNullifiedMoon != Long.MIN_VALUE) nbt.putLong("LastNullifiedMoon", lastNullifiedMoon);
         nbt.putDouble("Energy", energy); nbt.putBoolean("Vision", vision); nbt.putBoolean("Overdrive", overdrive);
         nbt.putInt("SunlightTicks", sunlightTicks);
         nbt.putBoolean("FlightGranted", flightGranted);

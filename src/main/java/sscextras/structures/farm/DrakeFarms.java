@@ -1,6 +1,7 @@
 package sscextras.structures.farm;
 
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricEntityTypeBuilder;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityType;
@@ -22,7 +23,7 @@ import sscextras.items.farm.DrakeFarmTicket;
 
 public final class DrakeFarms {
     public static final StructurePieceType PIECE = Registry.register(Registries.STRUCTURE_PIECE, DrakeGolem.id("drake_farm"),
-            (context, tag) -> new DrakeFarmPiece(context.structureTemplateManager(), tag));
+            (context, tag) -> new DrakeFarmPiece(tag));
     public static final StructureType<DrakeFarmStructure> STRUCTURE = Registry.register(Registries.STRUCTURE_TYPE,
             DrakeGolem.id("drake_farm"), () -> DrakeFarmStructure.CODEC);
     public static final StructurePlacementType<DrakeFarmPlacement> PLACEMENT = Registry.register(Registries.STRUCTURE_PLACEMENT,
@@ -32,6 +33,7 @@ public final class DrakeFarms {
                     .dimensions(EntityDimensions.fixed(1.14f, 1.97f)).trackRangeBlocks(96).build());
     private DrakeFarms() { }
     public static void register() {
+        ServerChunkEvents.CHUNK_LOAD.register(DrakeFarmPiece::checkSavedLights);
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, resources, success) -> {
             for (var structure : server.getRegistryManager().get(net.minecraft.registry.RegistryKeys.STRUCTURE))
                 if (structure instanceof DrakeFarmStructure farm) farm.clearPlacementCaches();

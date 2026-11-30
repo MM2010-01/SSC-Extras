@@ -152,16 +152,13 @@ public final class FarmMarket {
         var offer = produceOffer(player);
         int earned = offer.credits();
         if (earned == 0) return 0;
-        var resident = FarmStorage.data(farmer);
         var work = FarmLabor.account(player);
         offer.crops.transfer(offer.inventories, (source, moved) -> {
-            resident.harvest.add(moved);
             if (work != null && source instanceof CartEntity cart && cart.getUuid().equals(work.cart)
                     && work.takeHarvest(moved) > 0) FarmLabor.dirty(player);
         });
         for (var source : offer.inventories)
             if (source instanceof CartEntity cart) FarmStores.collectWaste(farmer, cart);
-        FarmStores.depositHarvest(farmer, resident.farm);
         if (offer.account != null) FarmLabor.recordDelivery(player, offer.account, offer.count());
         FarmLabor.credit(player, offer.account, earned);
         FarmLabor.hint(player, "wages", offer.count(), earned);

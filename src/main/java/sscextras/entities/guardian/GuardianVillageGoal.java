@@ -47,7 +47,7 @@ final class GuardianVillageGoal extends Goal {
             boolean captureSuitable = player != null && (guardian.farm() == null
                     || sscextras.events.farm.FarmProtection.captureEligible(player, guardian.farm()));
             if (captureSuitable && world.getTime() >= guardian.recaptureAfter && captureCooldown == 0
-                    && (guardian.farm() == null || guardian.squaredDistanceTo(target) <= 4 && GuardianPursuit.detects(guardian, target))) {
+                    && (guardian.farm() == null || GuardianPursuit.inGrabRange(guardian, target))) {
                 guardian.capture = GuardianCaptureEvent.start(guardian, player);
                 captureCooldown = 20;
                 if (guardian.capture != null) { guardian.capture.tick(); return; }

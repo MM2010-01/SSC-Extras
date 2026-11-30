@@ -1,6 +1,8 @@
 package sscextras.events.guardian;
 
 import sscextras.events.VillagerWork;
+import sscextras.events.farm.FarmLabor;
+import sscextras.events.farm.FarmRoutine;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -45,20 +47,25 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
     }
     public static GuardianCaptureEvent start(GuardianShellEntity guardian, ServerPlayerEntity player) {
         if (!guardian.powered() || guardian.core.isEmpty() || guardian.recharging() || guardian.energy() < 20
-                || !PlayerControl.available(player) || PlayerControl.active(player)
+                || !PlayerControl.available(player)
                 || (guardian.farm() == null ? !GuardianEquipment.hasSlots(player) : !sscextras.events.farm.FarmProtection.captureEligible(player, guardian.farm()))) return null;
         var world = player.getServerWorld();
+        var assignments = DrakeOutpostOwnership.get(world.getServer()).assignments();
+        boolean takeOverWork = guardian.farm() != null && assignments.owner(player.getUuid()) instanceof FarmRoutine
+                && guardian.respondingTo(player) && GuardianPursuit.inGrabRange(guardian, player);
+        if (PlayerControl.active(player) && !(takeOverWork && PlayerControl.owns(player, FarmLabor.CONTROL))) return null;
         var candidates = guardian.farm() == null ? GuardianPedestal.nearby(world, guardian.home(), 128)
                 : sscextras.events.farm.FarmConversions.toChamber(player, guardian.farm())
                     ? new java.util.ArrayList<>(List.of(guardian.farm().at(sscextras.structures.farm.FarmChamber.CENTER)))
                 : sscextras.events.farm.FarmConversions.returnToPen(player, guardian.farm())
                     ? guardian.farm().waitingPlaces() : sscextras.structures.farm.FarmStalls.available(player,guardian.farm());
         candidates.sort(Comparator.comparingDouble(pos -> player.squaredDistanceTo(Vec3d.ofCenter(pos))));
-        var assignments = DrakeOutpostOwnership.get(world.getServer()).assignments();
         for (var pos : candidates) {
             var event = new GuardianCaptureEvent(guardian, player, pos);
             if (!event.destinationAvailable()) continue;
             if (!guardian.routes.reachable(event.chamberDelivery ? sscextras.structures.farm.FarmChamber.entrance(guardian.farm()) : event.destination().add(0, .5, 0))) continue;
+            // A handler can resume supervision while the Guardian is crossing the farm.
+            if (takeOverWork) FarmLabor.interrupt(player);
             if (event.reserve(assignments, List.of(guardian.getUuid(), player.getUuid(), GuardianPedestal.reservation(world, pos)))) {
                 event.resume(); return event;
             }
@@ -78,12 +85,13 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             if (farmDelivery && !GuardianPursuit.detects(guardian, player)) { finish(); return; }
             if (ticks % 10 == 1) guardian.routes.pursue(player);
             guardian.getLookControl().lookAt(player, 30, 30);
-            if (guardian.squaredDistanceTo(player) > 4 || !guardian.canSee(player)) return;
+            if (!GuardianPursuit.inGrabRange(guardian, player)) return;
             control = PlayerControl.tryStart(player, GuardianVillageMobs.STRUGGLE, () -> new Hold(), 0);
             if (control == null) { finish(); return; }
             lastClearPosition = player.getPos();
             ((Passenger)player).sscExtras$guardianCarried(true);
             guardian.grabbing(true);
+            if (farmDelivery) sscextras.events.farm.FarmProtection.caughtStealing(player, guardian.farm());
             if (farmDelivery) sscextras.events.farm.FarmConversions.hint(player,
                     chamberDelivery ? "captured_chamber" : penDelivery ? "captured_pen" : "captured");
             else sscextras.entities.drakes.DrakeDialogue.chat(player, Text.translatable("message.ssc-extras.guardian.captured"));

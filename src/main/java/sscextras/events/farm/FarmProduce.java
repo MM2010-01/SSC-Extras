@@ -52,7 +52,7 @@ public record FarmProduce(int singleYield, int multiYield) {
         return new FarmProduce(singles, needed - singles);
     }
 
-    /** Take each quoted crop once and pass its actual source and stack to the receiving farmer. */
+    /** Consume the quoted sale once, reporting each removal for cart credit accounting. */
     void transfer(List<Inventory> inventories, BiConsumer<Inventory, ItemStack> receive) {
         int singles = singleYield, multiples = multiYield;
         for (var inventory : inventories) {

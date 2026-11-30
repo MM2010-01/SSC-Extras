@@ -24,6 +24,13 @@ public final class SscTransforms {
                 || data(player).transformTimer >= 0;
     }
 
+    public static void clearMoonInfluence(PlayerFormComponent component) {
+        component.isCursedMoonApplied = false;
+        component.lastTransformByCure = false;
+        component.BeforeCursedMoonAppliedForm = null;
+        component.AfterCursedMoonAppliedForm = null;
+    }
+
     /** Cancel pending/in-progress work without packets, for the pre-packet respawn copy phase. */
     public static void reset(PlayerEntity player) {
         if (player.getWorld().isClient) return;

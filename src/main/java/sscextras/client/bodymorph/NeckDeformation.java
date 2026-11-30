@@ -112,12 +112,27 @@ public final class NeckDeformation implements BodyMorphDeformation {
     /** The last boundary belongs to the actual head, including its native aim and jaw descendants. */
     public static MatrixStack.Entry[] matrices(PlayerEntityModel<?> model, MatrixStack matrices) {
         var entries = new MatrixStack.Entry[HEAD_INFLUENCE.length + 1];
+        // Renderers can recycle popped entries on the next push. Each skin binding needs
+        // its own live transform until all neck vertices and attachments have consumed it.
+        var pose = new MatrixStack();
+        copyFrame(matrices.peek(), pose.peek());
+        model.body.rotate(pose);
+        var torso = pose.peek();
         for (int i = 0; i < HEAD_INFLUENCE.length; i++) {
-            matrices.push(); model.body.rotate(matrices); model.body.getChild(PREFIX + i).rotate(matrices);
-            entries[i] = matrices.peek(); matrices.pop();
+            pose.push();
+            copyFrame(torso, pose.peek());
+            model.body.getChild(PREFIX + i).rotate(pose);
+            entries[i] = pose.peek();
         }
-        matrices.push(); model.head.rotate(matrices); entries[HEAD_INFLUENCE.length] = matrices.peek(); matrices.pop();
+        pose.push();
+        copyFrame(matrices.peek(), pose.peek());
+        model.head.rotate(pose);
+        entries[HEAD_INFLUENCE.length] = pose.peek();
         return entries;
+    }
+    private static void copyFrame(MatrixStack.Entry from, MatrixStack.Entry to) {
+        to.getPositionMatrix().set(from.getPositionMatrix());
+        to.getNormalMatrix().set(from.getNormalMatrix());
     }
     /** Rigid middle cuff and its rail ends follow the posed neck tangent on all fours. */
     public static MatrixStack.Entry[] gearMatrices(PlayerEntityModel<?> model, PlayerEntity player, MatrixStack matrices) {
@@ -150,8 +165,7 @@ public final class NeckDeformation implements BodyMorphDeformation {
     public static Vector3f fitMiddleSupport(PlayerEntityModel<?> model, PlayerEntity player, MatrixStack matrices) {
         var frame = StretcherMeshes.at("neck", renderAmount(player));
         var entry = gearMatrices(model, player, matrices)[2];
-        matrices.peek().getPositionMatrix().set(entry.getPositionMatrix());
-        matrices.peek().getNormalMatrix().set(entry.getNormalMatrix());
+        copyFrame(entry, matrices.peek());
         var center = frame.pivot("cuff_center");
         var local = new Vector3f(center).sub(frame.pivot("neck_2"));
         matrices.translate(local.x, local.y, local.z);

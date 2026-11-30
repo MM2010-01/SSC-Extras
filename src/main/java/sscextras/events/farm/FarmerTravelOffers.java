@@ -49,7 +49,6 @@ public final class FarmerTravelOffers {
         if (world.getTime() < resident.retryTravelMapAt || offers.stream().anyMatch(offer -> isFarmMap(offer.getSellItem()))) return;
         if (resident.mapSearch == null && resident.chart == null)
             resident.mapSearch = new FarmDestination.MapSearch(world, farmer.getBlockPos());
-        Announce.status(customer, Text.translatable("message.ssc-extras.farm.charting_map"));
     }
 
     /** Called only with pending work. Return true when the open vanilla menu needs its refreshed stock. */

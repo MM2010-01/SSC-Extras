@@ -57,7 +57,7 @@ public final class GuardianOffering extends BlockEntity {
     /** A confirmed destroyed resident can be replaced only at its own vacant farm post. */
     public boolean restoreFarmGuard(ServerWorld world, sscextras.items.golem.GolemCoreItem.Post post,
             GuardianShellEntity spare, net.minecraft.item.ItemStack cube, sscextras.events.NpcEvent event) {
-        if (!pos.equals(post.home()) || !post.equals(sscextras.items.golem.GolemCoreItem.post(cube, world))
+        if (sscextras.events.farm.FarmCommunity.abandoned(world, post.farm()) || !pos.equals(post.home()) || !post.equals(sscextras.items.golem.GolemCoreItem.post(cube, world))
                 || !java.util.Arrays.asList(sscextras.structures.farm.DrakeFarmLayout.GUARDIAN_HOMES).contains(pos.subtract(post.farm().origin()))) return false;
         var state = sscextras.events.farm.FarmConversionState.get(world.getServer());
         var key = net.minecraft.util.math.GlobalPos.create(world.getRegistryKey(), pos);

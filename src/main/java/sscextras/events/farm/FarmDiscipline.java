@@ -37,7 +37,11 @@ public final class FarmDiscipline {
         var admission = FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
         if (admission != null) return new FarmEquipment.Binding(admission.world, admission.farm);
         var claim = FarmStalls.claim(player);
-        return claim == null ? FarmEquipment.collar(player) : new FarmEquipment.Binding(claim.world(), claim.farm());
+        if (claim != null) return new FarmEquipment.Binding(claim.world(), claim.farm());
+        var account = FarmLabor.account(player);
+        if (account != null) return account.binding;
+        var collar = FarmEquipment.collar(player);
+        return collar != null ? collar : FarmEquipment.cuffs(player);
     }
 
     public static boolean belongsElsewhere(ServerPlayerEntity player, FarmSite farm) {
@@ -53,16 +57,28 @@ public final class FarmDiscipline {
 
     /** Leaving the pursuit area, or losing a pursuing home Guardian outside the farm, ends local custody. */
     public static void checkDeparture(ServerPlayerEntity player, FarmSite lostBy) {
-        if (!player.isAlive() || player.isCreative() || player.isSpectator() || player.isDisconnected()) return;
+        if (!player.isAlive() || player.isSpectator() || player.isDisconnected() || RuneboundGuardian.state(player).detached) return;
         var state = FarmConversionState.get(player.getServer());
         var data = state.admissions.get(player.getUuid());
-        if (data != null && (data.escaped || data.ritual != null || data.drakeModel != null || data.housing != FarmConversionState.Housing.NONE || data.collecting)) return;
         var home = registration(player);
         if (home == null || lostBy != null && !lostBy.equals(home.farm())) return;
         boolean local = home.world().equals(player.getWorld().getRegistryKey());
-        if (local && (lostBy == null ? home.farm().pursuitRange(player.getPos()) : home.farm().contains(player.getBlockPos()))) return;
-        if (forced(player)) return;
+        if (local && home.farm().contains(player.getBlockPos()) || forced(player)) return;
         var account = FarmLabor.account(player);
+        // Unfitted trainees still have an admission to resume. An enrolled worker can shed its actual farm gear.
+        boolean worker = account != null || data == null && FarmStalls.claim(player) != null
+                || data != null && (data.activated || data.escaped && data.trainingStep < 0);
+        if (worker && (data == null || !data.switchingCore() && (data.ritual == null || data.activated))
+                && FarmEquipment.collar(player) == null && FarmEquipment.cuffs(player) == null) {
+            if (local && FarmProtection.pursued(player, home.farm())) return;
+            FarmLabor.unregister(player, home);
+            clear(player);
+            FarmConversions.hint(player, "escaped_farm");
+            return;
+        }
+        if (player.isCreative() || local && lostBy == null && home.farm().pursuitRange(player.getPos())
+                || data != null && (data.escaped || data.ritual != null || data.drakeModel != null
+                || data.housing != FarmConversionState.Housing.NONE || data.collecting)) return;
         if (account != null && account.freedomPaid) return;
         if (data == null) {
             data = new FarmConversionState.Admission();
@@ -124,18 +140,22 @@ public final class FarmDiscipline {
     /** The physical farm collar carries its own disciplinary history across body transfers. */
     public static void recaptured(ServerPlayerEntity player, FarmSite farm) {
         ESCAPES.remove(player);
+        FarmProtection.caughtStealing(player, farm);
         int count = offence(player, farm);
         if (count > 0 && count < sscextras.config.FarmWorkConfig.offences() - 1)
             FarmConversions.hint(player, "discipline_warning");
     }
     /** Shared strike transaction for one completed recapture or one unpaid daily bill. Never seals eyes. */
     public static int offence(ServerPlayerEntity player, FarmSite farm) {
+        return offences(player, farm, 1);
+    }
+    static int offences(ServerPlayerEntity player, FarmSite farm, long added) {
         var binding = FarmEquipment.collar(player);
         if (!eligible(player) || binding == null || !binding.farm().equals(farm)
                 || !binding.world().equals(player.getWorld().getRegistryKey())) return 0;
         var collar = GuardianEquipment.equipped(player, "necklace");
         int limit = sscextras.config.FarmWorkConfig.offences();
-        int count = Math.min(limit, Math.max(0, collar.getOrCreateNbt().getInt("FarmOffences")) + 1);
+        int count = (int)Math.min(limit, Math.max(0, collar.getOrCreateNbt().getInt("FarmOffences")) + added);
         collar.getOrCreateNbt().putInt("FarmOffences", count);
         player.currentScreenHandler.sendContentUpdates();
         if (FarmEquipment.command(collar) || collar.getOrCreateNbt().getBoolean("FarmCommandRequested")) return count;

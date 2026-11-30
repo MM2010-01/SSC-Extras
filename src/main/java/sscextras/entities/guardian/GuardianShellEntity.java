@@ -22,6 +22,7 @@ import java.util.UUID;
 import sscextras.blocks.pedestal.GuardianOffering;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.entities.golem.AbstractGolemEntity;
+import sscextras.entities.player.training.TrainerState;
 import sscextras.items.guardian.GuardianSpawnEgg;
 import sscextras.events.guardian.GuardianCaptureEvent;
 import sscextras.items.guardian.GuardianEquipment;
@@ -36,6 +37,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     private static final TrackedData<NbtCompound> BODY_PARTS = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
     private final sscextras.entities.player.bodymorph.BodyMorphState bodyParts = new sscextras.entities.player.bodymorph.BodyMorphState();
     private NbtCompound lastBodyParts;
+    private NbtCompound training;
     public sscextras.entities.player.bodymorph.BodyMorphState bodyParts() {
         if(getWorld().isClient && lastBodyParts!=dataTracker.get(BODY_PARTS)) {
             lastBodyParts=dataTracker.get(BODY_PARTS);bodyParts.readSnapshot(lastBodyParts);
@@ -104,6 +106,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         return drake() ? sscextras.entities.golem.DrakeGolem.FORM : RuneboundGuardian.FORMS[3];
     }
     public void captureForm(PlayerEntity player) {
+        training = TrainerState.get(player).snapshot();
         var body = sscextras.entities.golem.DrakeGolemBody.get(player);
         var snapshot = body == null ? new NbtCompound() : (NbtCompound)body.toTag();
         if (body != null) {
@@ -129,6 +132,11 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         sscextras.blocks.pedestal.DrakePedestal.positionNewBody(this, home, pedestal);
         setCustomName(net.minecraft.text.Text.translatable("entity.ssc-extras.vacant_drake_model"));
         syncAppearance();
+    }
+    public void restoreTraining(PlayerEntity player, boolean sameForm) {
+        // Before training was saved in vessels it remained on the detached owner.
+        if (training != null || !sameForm || !player.getUuid().equals(formerOwner))
+            TrainerState.get(player).restoreTraining(training == null ? new NbtCompound() : training);
     }
     public void restoreForm(PlayerEntity player) {
         var body = sscextras.entities.golem.DrakeGolemBody.get(player);
@@ -179,9 +187,10 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     public final sscextras.structures.farm.FarmMaintenance.Work farmMaintenance = new sscextras.structures.farm.FarmMaintenance.Work();
     public static final double FARM_SIGHT_RANGE = 320;
     /** Called only by the reserved farm repair event, through the village goal's navigation owner. */
-    public boolean repairApproach(Vec3d target) {
+    public boolean repairApproach(Vec3d target) { return repairApproach(target, true); }
+    public boolean repairApproach(Vec3d target, boolean canWorkHere) {
         awake(true);
-        if (squaredDistanceTo(target) < 1.44) { routes.stop(false); return true; }
+        if (canWorkHere && squaredDistanceTo(target) < 1.44) { routes.stop(false); return true; }
         if (age % 10 == 0 || getNavigation().isIdle()) routes.moveTo(target, .9, false);
         return false;
     }
@@ -435,6 +444,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
         bodyParts.write(nbt);
+        if (training != null) nbt.put(TrainerState.SAVE_KEY, training.copy());
         if (formerOwner != null) nbt.putUuid("FormerOwner", formerOwner);
         nbt.put("BodyItems", inventory); nbt.put("BodyAccessories", accessories);
         if (drake()) nbt.put("DrakeBody", dataTracker.get(DRAKE_BODY).copy());
@@ -456,6 +466,8 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         super.readCustomDataFromNbt(nbt);
         dataTracker.set(DRAKE_BODY, nbt.getCompound("DrakeBody").copy());
         bodyParts(nbt.getCompound(sscextras.entities.player.bodymorph.BodyMorphState.SAVE_KEY));
+        training = nbt.contains(TrainerState.SAVE_KEY, net.minecraft.nbt.NbtElement.COMPOUND_TYPE)
+                ? nbt.getCompound(TrainerState.SAVE_KEY).copy() : null;
         formerOwner = nbt.containsUuid("FormerOwner") ? nbt.getUuid("FormerOwner") : null;
         inventory = nbt.getList("BodyItems", 10); accessories = nbt.getList("BodyAccessories", 10);
         stage(nbt.contains("GuardianStage") ? nbt.getInt("GuardianStage") : 3); work(nbt.getInt("Work"));

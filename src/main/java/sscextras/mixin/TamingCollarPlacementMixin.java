@@ -15,7 +15,9 @@ public abstract class TamingCollarPlacementMixin {
     private void sscExtras$preventPlacement(ItemPlacementContext context, CallbackInfoReturnable<ActionResult> cir) {
         if (context.getPlayer() != null && (TamingCollar.restricted(context.getPlayer())
                 || sscextras.items.drakes.DrakeShoes.restricted(context.getPlayer())
-                || sscextras.events.drakes.DrakeSoulbinding.restrained(context.getPlayer()))) cir.setReturnValue(ActionResult.FAIL);
+                || sscextras.events.drakes.DrakeSoulbinding.restrained(context.getPlayer())
+                || sscextras.items.guardian.GuardianEquipment.blocksPlacement(context.getPlayer(), context.getStack())))
+            cir.setReturnValue(ActionResult.FAIL);
     }
 
     @Inject(method = "place(Lnet/minecraft/item/ItemPlacementContext;)Lnet/minecraft/util/ActionResult;", at = @At("RETURN"))

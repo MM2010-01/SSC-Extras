@@ -30,6 +30,7 @@ import sscextras.entities.player.instinct.MoonlightInstinct;
 import sscextras.items.collar.Collars;
 import sscextras.items.cuffs.MetalCuffs;
 import sscextras.entities.drakes.DrakeInstinct;
+import sscextras.entities.guardian.RuneboundGuardian;
 import sscextras.entities.player.SscTransforms;
 import java.util.HashMap;
 
@@ -91,6 +92,7 @@ public abstract class InstinctTickerMixin {
         if (!InstinctUtils.playerInstinctLock.getOrDefault(player.getUuid(), false) && !SscTransforms.transforming(player)) {
             rate += Collars.instinctRate(player)
                     + (sscextras.items.guardian.GuardianEquipment.instinctRate(player)
+                    + RuneboundGuardian.curseInstinctRate(player)
                     + DrakeInstinct.stallGain(player, MoonlightInstinct.rate(player))
                     + sscextras.events.drakes.DrakeSoulbinding.instinctRate(player)) / CreatureInstinct.progressionCostMultiplier(player);
             if (component.instinctValue + rate < StaticParams.INSTINCT_MAX)

@@ -12,6 +12,6 @@ import sscextras.entities.drakes.DrakeView;
 public abstract class DrakeViewMixin {
     @Inject(method = "getCameraPosVec", at = @At("RETURN"), cancellable = true)
     private void sscextras$headRay(float tickDelta, CallbackInfoReturnable<Vec3d> cir) {
-        cir.setReturnValue(DrakeView.atHead((Entity)(Object)this, tickDelta, cir.getReturnValue()));
+        cir.setReturnValue(DrakeView.aimOrigin((Entity)(Object)this, tickDelta, cir.getReturnValue()));
     }
 }

@@ -81,7 +81,7 @@ public final class FarmText {
         var line = text(player, key, args);
         if (line.getContent() instanceof TranslatableTextContent) Announce.dialogue(player, speaker, line);
     }
-    static void feedingDialogue(PlayerEntity player, String key) {
+    static void farmerDialogue(PlayerEntity player, String key) {
         Announce.dialogue(player, FARMER, Announce.readable(Text.translatable(PREFIX + key)));
     }
 

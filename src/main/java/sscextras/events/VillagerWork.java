@@ -21,6 +21,7 @@ import java.util.function.Predicate;
 public final class VillagerWork {
     public enum Recovery { NONE, NEARBY, DISTANT }
     private static final int STUCK_TICKS = 5 * 20;
+    private static final int FARM_ARRIVAL_TICKS = 15 * 20;
     private static final String WORKER_TAG = "ssc_extras_guardian_worker";
     private static final String REPAIR_TAG = "ssc_extras_guardian_repair";
     private static final String PROP_KEY = "GuardianProp";
@@ -31,7 +32,11 @@ public final class VillagerWork {
         double remaining;
         int stuck;
         int nextPath;
-        Route(Vec3d target, double remaining) { this.target = target; this.remaining = remaining; }
+        int lastProgress, lastSample, nextRecovery;
+        boolean approached;
+        Route(Vec3d target, double remaining, int now) {
+            this.target = target; this.remaining = remaining; lastSample = lastProgress = now;
+        }
     }
     private VillagerWork() { }
     public static void markWorker(VillagerEntity villager) { villager.addCommandTag(WORKER_TAG); }
@@ -43,7 +48,7 @@ public final class VillagerWork {
     public static boolean walk(VillagerEntity villager, Vec3d target, double speed, boolean recoverDistant) {
         return walk(villager, target, speed, recoverDistant ? Recovery.DISTANT : Recovery.NEARBY);
     }
-    /** NONE leaves steps/jumps to native navigation and never relocates a stuck worker. */
+    /** Unassigned village workers follow the requested recovery policy. Farm residents use their two deadlines. */
     public static boolean walk(VillagerEntity villager, Vec3d target, double speed, Recovery recovery) {
         return walk(villager, target, speed, recovery, ANY_STATION);
     }
@@ -60,20 +65,17 @@ public final class VillagerWork {
     /** The current walk has made no progress for the shared recovery interval. */
     public static boolean stalled(VillagerEntity villager) {
         var route = ROUTES.get(villager);
-        return route != null && route.stuck >= STUCK_TICKS;
+        return route != null && route.stuck >= (sscextras.events.farm.FarmStorage.isFarmer(villager) ? FARM_ARRIVAL_TICKS : STUCK_TICKS);
     }
     private static boolean navigate(VillagerEntity villager, Vec3d target, double speed, Recovery recovery, Predicate<Box> allowed) {
         if (villager.isSleeping()) villager.wakeUp();
         if (villager.squaredDistanceTo(target) < 1.44 && allowed.test(villager.getBoundingBox())) {
             villager.getNavigation().stop(); villager.setMovementSpeed(0); ROUTES.remove(villager); return true;
         }
-        double remaining = villager.getPos().distanceTo(target);
-        var route = ROUTES.get(villager);
-        if (route == null || route.target.squaredDistanceTo(target) > 1) {
-            route = new Route(target, remaining); ROUTES.put(villager, route);
-        }
-        if (remaining < route.remaining - .5) { route.remaining = remaining; route.stuck = 0; }
-        else route.stuck++;
+        boolean farm = sscextras.events.farm.FarmStorage.isFarmer(villager);
+        var route = sample(villager, target, farm);
+        if (farm && recoverFarm(villager, target, route, allowed, null))
+            return villager.squaredDistanceTo(target) < 1.44 && allowed.test(villager.getBoundingBox());
         if (villager.age >= route.nextPath && (villager.age % 10 == 0 || villager.getNavigation().isIdle())) {
             boolean started = villager.getNavigation().startMovingTo(target.x, target.y, target.z, speed);
             route.nextPath = villager.age + (started ? 0 : 10);
@@ -81,7 +83,7 @@ public final class VillagerWork {
         openRouteDoors(villager);
         if (recovery != Recovery.NONE && villager.horizontalCollision && villager.isOnGround() && target.y > villager.getY() + .3)
             villager.setVelocity(villager.getVelocity().add(0, .42, 0));
-        if (recovery != Recovery.NONE && route.stuck >= STUCK_TICKS && (recovery == Recovery.DISTANT || remaining < 4)) {
+        if (!farm && recovery != Recovery.NONE && route.stuck >= STUCK_TICKS && (recovery == Recovery.DISTANT || villager.squaredDistanceTo(target) < 16)) {
             var safe = safeStation(villager, target, allowed);
             if (safe != null && safe.squaredDistanceTo(target) < 1.44) {
                 villager.refreshPositionAndAngles(safe.x, safe.y, safe.z, villager.getYaw(), 0);
@@ -90,6 +92,63 @@ public final class VillagerWork {
             }
         }
         return false;
+    }
+    private static Route sample(VillagerEntity farmer, Vec3d target, boolean farm) {
+        int now = farmer.age;
+        double remaining = farmer.getPos().distanceTo(target);
+        var route = ROUTES.get(farmer);
+        if (route == null || route.target.squaredDistanceTo(target) > 1 || farm && now - route.lastSample > 20) {
+            route = new Route(target, remaining, now);
+            ROUTES.put(farmer, route);
+        }
+        route.lastSample = now;
+        if (!route.approached && remaining < route.remaining - .5) {
+            route.remaining = remaining;
+            route.lastProgress = now; route.stuck = 0;
+        } else if (!farm) route.stuck++;
+        if (farm) route.stuck = now - route.lastProgress;
+        return route;
+    }
+    /** Keep the existing lead attached if a blocked farm guide must relocate beyond its length. */
+    static boolean recoverFarmEscort(VillagerEntity farmer, ServerPlayerEntity follower, Vec3d target) {
+        if (farmer.squaredDistanceTo(target) < 1) { ROUTES.remove(farmer); return false; }
+        return recoverFarm(farmer, target, sample(farmer, target, true), ANY_STATION, follower);
+    }
+    private static boolean recoverFarm(VillagerEntity farmer, Vec3d target, Route route, Predicate<Box> allowed,
+                                       ServerPlayerEntity follower) {
+        if (route.stuck < STUCK_TICKS || farmer.age < route.nextRecovery && route.stuck != FARM_ARRIVAL_TICKS) return false;
+        boolean finalAttempt = route.stuck >= FARM_ARRIVAL_TICKS;
+        if (route.approached && !finalAttempt) return false;
+        route.nextRecovery = farmer.age + 10;
+        Vec3d landing = null;
+        if (finalAttempt) {
+            landing = safeStation(farmer, target, allowed);
+            if (landing == null || landing.squaredDistanceTo(target) >= 1.44) return false;
+        } else {
+            var direction = farmer.getPos().subtract(target).multiply(1, 0, 1).normalize();
+            if (direction.lengthSquared() < .01) direction = new Vec3d(0, 0, 1);
+            for (int turn = 0; turn < 4 && landing == null; turn++) {
+                landing = safeStation(farmer, target.add(direction.multiply(3)), box -> {
+                    var feet = new Vec3d(box.getCenter().x, box.minY, box.getCenter().z);
+                    double distance = feet.squaredDistanceTo(target);
+                    return distance >= 2.25 && distance <= 25 && farmer.squaredDistanceTo(feet) >= 1;
+                });
+                direction = new Vec3d(-direction.z, 0, direction.x);
+            }
+            if (landing == null) return false;
+        }
+        if (follower != null && follower.squaredDistanceTo(landing) > 49) {
+            var box = farmer.getDimensions(farmer.getPose()).getBoxAt(landing);
+            var beside = safeStation(follower, landing, other -> !box.intersects(other));
+            if (beside == null) return false;
+            follower.requestTeleport(beside.x, beside.y, beside.z);
+            follower.setVelocity(Vec3d.ZERO); follower.fallDistance = 0;
+        }
+        farmer.refreshPositionAndAngles(landing.x, landing.y, landing.z, farmer.getYaw(), farmer.getPitch());
+        farmer.setVelocity(Vec3d.ZERO); farmer.fallDistance = 0;
+        farmer.getNavigation().stop(); route.nextPath = 0; route.approached = true;
+        if (finalAttempt) ROUTES.remove(farmer);
+        return true;
     }
     private static void openRouteDoors(VillagerEntity villager) {
         var path = villager.getNavigation().getCurrentPath();

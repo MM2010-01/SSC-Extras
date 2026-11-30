@@ -40,6 +40,7 @@ public final class FarmStorage {
     public static BlockPos[] chests(VillagerEntity villager) { return modern(villager) ? DrakeFarmLayout.CHESTS : CHESTS; }
     public static void identify(VillagerEntity villager, FarmSite farm, int room) {
         var data = data(villager); data.farm = farm; data.room = room;
+        if (data.spawnSlot < 0) data.spawnSlot = room;
         ((FarmResidentData.Owner)villager).sscExtras$farmTrader(farm != null);
     }
     /** Upgrade older tagged farmers through a loaded farm witness; the nearest authored room is the fallback. */
@@ -80,17 +81,69 @@ public final class FarmStorage {
         player.getInventory().markDirty(); player.currentScreenHandler.sendContentUpdates();
     }
     private static boolean free(ServerWorld world, BlockPos pos) {
+        return free(world, pos, null);
+    }
+    private static boolean free(ServerWorld world, BlockPos pos, VillagerEntity worker) {
         return world.isChunkLoaded(pos) && world.isInBuildLimit(pos) && world.isAir(pos) && world.isAir(pos.up())
                 && world.getBlockState(pos.down()).isSideSolidFullSquare(world, pos.down(), Direction.UP)
-                && world.getOtherEntities(null, new Box(pos), e -> e.isAlive() && !e.isSpectator()).isEmpty();
+                && world.getOtherEntities(worker, new Box(pos), e -> e.isAlive() && !e.isSpectator()).isEmpty();
+    }
+    static void confiscateTheft(ServerPlayerEntity player, FarmSite farm, java.util.function.Consumer<ItemStack> custody) {
+        java.util.function.Predicate<ItemStack> keep = stack -> {
+            if (stack.isEmpty() || sscextras.items.inventory.EmptySlot.isPlaceholder(stack)
+                    || net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, stack)
+                    || stack.isOf(sscextras.entities.guardian.GuardianCores.CORE)) return true;
+            if (FarmProtection.stolenHere(stack, player.getServerWorld(), farm)) return false;
+            return FarmItemReading.drone(player, stack) != FarmItemReading.IRRELEVANT;
+        };
+        sscextras.events.drakes.DrakeConfiscation.takeCarried(player, stack -> !stack.isEmpty()
+                && !sscextras.items.inventory.CarriedItemSearch.contains(stack, keep,
+                        item -> sscextras.events.drakes.DrakeConfiscation.carriedChest(player, item)), stack -> {
+                    if (FarmProtection.stolenHere(stack, player.getServerWorld(), farm)) stack.removeSubNbt(FarmProtection.PROPERTY);
+                    custody.accept(stack);
+                });
     }
     static Vec3d approach(VillagerEntity farmer, BlockPos chest) {
+        return approach(farmer, chest, pos -> true);
+    }
+    private static Vec3d approach(VillagerEntity farmer, BlockPos chest, java.util.function.Predicate<BlockPos> eligible) {
+        Vec3d edge = null;
         for (var direction : Direction.Type.HORIZONTAL) {
             var at = chest.offset(direction);
-            if (!free((ServerWorld)farmer.getWorld(), at)) continue;
+            if (!eligible.test(at) || !free((ServerWorld)farmer.getWorld(), at, farmer)) continue;
             // Rooms may be farther away than a villager's native path search range.
             // The shared work navigator owns travel and its bounded stuck recovery.
-            return Vec3d.ofBottomCenter(at);
+            var stand = Vec3d.ofBottomCenter(at);
+            // Leave room for native navigation to stop short while still crossing the workshop doorway.
+            if (eligible.test(at.offset(direction))) return stand;
+            if (edge == null) edge = stand;
+        }
+        return edge;
+    }
+    static boolean supplyContainer(ServerWorld world, BlockPos pos) {
+        if (!world.isChunkLoaded(pos)) return false;
+        var block = world.getBlockState(pos).getBlock();
+        return (block instanceof ChestBlock || block instanceof BarrelBlock || block instanceof ShulkerBoxBlock)
+                && InventoryStorage.container(world, pos) != null;
+    }
+    /** Search the loaded farm's block entities, including storage added by players. */
+    static Destination nearestSupply(VillagerEntity farmer, java.util.function.Predicate<BlockPos> eligible) {
+        var world = (ServerWorld)farmer.getWorld();
+        var bounds = data(farmer).farm.bounds();
+        var stores = new ArrayList<BlockPos>();
+        for (int x = bounds.getMinX() >> 4; x <= bounds.getMaxX() >> 4; x++) {
+            for (int z = bounds.getMinZ() >> 4; z <= bounds.getMaxZ() >> 4; z++) {
+                var chunk = world.getChunkManager().getWorldChunk(x, z);
+                if (chunk == null) continue;
+                for (var pos : chunk.getBlockEntities().keySet())
+                    if (bounds.contains(pos) && eligible.test(pos) && supplyContainer(world, pos)) stores.add(pos);
+            }
+        }
+        stores.sort(Comparator.comparingDouble((BlockPos pos) -> farmer.squaredDistanceTo(Vec3d.ofCenter(pos)))
+                .thenComparing(BlockPos::compareTo));
+        for (var pos : stores) {
+            var stand = approach(farmer, pos, eligible);
+            if (stand != null) return new Destination(pos, stand, false);
         }
         return null;
     }

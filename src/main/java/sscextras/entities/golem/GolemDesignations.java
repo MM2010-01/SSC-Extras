@@ -34,10 +34,7 @@ public final class GolemDesignations {
         if (!names.indexed) {
             for (var core : state.cores.values()) if (!core.destroyed) names.remember(core.owner, serial(core.name));
             FarmConversionState.get(server).stalls.forEach((player, claim) -> names.remember(player, serial(claim.designation())));
-            for (var core : state.cores.values()) {
-                String saved = serial(core.name);
-                if (!saved.isEmpty()) names.used.add(saved);
-            }
+            for (var core : state.cores.values()) if (core.destroyed) names.remember(core.owner, serial(core.name));
             names.indexed = true;
         }
         String result = names.allocate(owner, previous, random);

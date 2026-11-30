@@ -23,6 +23,7 @@ import sscextras.structures.farm.FarmSite;
 
 /** Farm offence attribution and capture admission. Native Guardian goals own the response. */
 public final class FarmProtection {
+    static final String PROPERTY = "FarmProperty";
     private FarmProtection() { }
     public static boolean captureEligible(ServerPlayerEntity player) {
         if (!player.isAlive() || player.isCreative() || player.isSpectator()) return false;
@@ -39,7 +40,53 @@ public final class FarmProtection {
                     || CreatureInstinct.originalBody(form) && CreatureInstinct.canGain(player, EarthenDrake.CURSE));
     }
     public static boolean captureEligible(ServerPlayerEntity player, FarmSite farm) {
-        return captureEligible(player) && (FarmDiscipline.escaped(player) || !FarmDiscipline.belongsElsewhere(player, farm));
+        return !FarmCommunity.abandoned(player.getServerWorld(), farm) && captureEligible(player)
+                && (FarmDiscipline.escaped(player) || !FarmDiscipline.belongsElsewhere(player, farm));
+    }
+    /** Only a successful, unauthorized break opens a theft case. The cart shares the native harvest exemption. */
+    public static void blockBroken(ServerPlayerEntity player, BlockPos pos, net.minecraft.block.BlockState broken) {
+        if (player.isCreative() || player.isSpectator() || FarmLabor.authorizedHarvest(player, pos, broken)) return;
+        var world = player.getServerWorld();
+        if (sscextras.entities.golem.DrakeGolem.is(player)) {
+            var farm = FarmSite.containing(world, pos);
+            if (farm == null || FarmCommunity.abandoned(world, farm)) return;
+            if (FarmCommunity.get(world, farm).thefts.add(player.getUuid())) {
+                FarmConversionState.get(player.getServer()).markDirty();
+                FarmConversions.hint(player, "block_theft");
+            }
+            offence(player, farm);
+            return;
+        }
+        offence(world, player, pos);
+    }
+    public static void markDrops(ServerPlayerEntity player, BlockPos pos, net.minecraft.block.BlockState broken,
+                                 java.util.List<net.minecraft.item.ItemStack> drops) {
+        if (drops.isEmpty() || player.isCreative() || player.isSpectator() || !sscextras.entities.golem.DrakeGolem.is(player)
+                || FarmLabor.authorizedHarvest(player, pos, broken)) return;
+        var world = player.getServerWorld();
+        var farm = FarmSite.containing(world, pos);
+        if (farm == null || FarmCommunity.abandoned(world, farm)) return;
+        for (var stack : drops) {
+            var owner = stack.getOrCreateSubNbt(PROPERTY);
+            owner.putString("World", world.getRegistryKey().getValue().toString());
+            owner.putLong("Origin", farm.origin().asLong());
+        }
+    }
+    static boolean stolenHere(net.minecraft.item.ItemStack stack, ServerWorld world, FarmSite farm) {
+        var owner = stack.getSubNbt(PROPERTY);
+        return owner != null && owner.getLong("Origin") == farm.origin().asLong()
+                && owner.getString("World").equals(world.getRegistryKey().getValue().toString());
+    }
+    /** Seize goods on physical capture. A replay or a grab at a different site cannot confiscate twice. */
+    public static void caughtStealing(ServerPlayerEntity player, FarmSite farm) {
+        var world = player.getServerWorld();
+        var state = FarmConversionState.get(player.getServer());
+        var community = state.communities.get(net.minecraft.util.math.GlobalPos.create(world.getRegistryKey(), farm.origin()));
+        if (community == null || !community.thefts.remove(player.getUuid())) return;
+        var farmer = FarmConversions.residents(world, farm).stream().min(Comparator.comparingDouble(player::squaredDistanceTo)).orElse(null);
+        FarmStorage.confiscateTheft(player, farm, farmer == null ? community.custody::add : FarmStorage.data(farmer)::take);
+        state.markDirty();
+        FarmConversions.hint(player, "goods_seized");
     }
 
     /** One continuous draw from a slab is one theft attempt. Membership can change during a draw. */
@@ -64,7 +111,7 @@ public final class FarmProtection {
                 reported = false;
             }
             lastAttempt = now;
-            if (farm == null || FarmDiscipline.registeredAt(player, farm)) {
+            if (farm == null || FarmCommunity.abandoned(world, farm) || FarmDiscipline.registeredAt(player, farm)) {
                 reported = false;
                 return true;
             }
@@ -178,6 +225,10 @@ public final class FarmProtection {
         if (!(guard.getWorld() instanceof ServerWorld world) || guard.farm() == null) return;
         FarmConversions.delivered(player, guard.farm());
         clearAlert(player, guard.farm());
+    }
+    static boolean pursued(ServerPlayerEntity player, FarmSite farm) {
+        return !player.getServerWorld().getEntitiesByClass(GuardianShellEntity.class, farm.area().expand(32),
+                guard -> guard.isAlive() && farm.equals(guard.farm()) && guard.respondingTo(player)).isEmpty();
     }
     static void clearAlert(ServerPlayerEntity player, FarmSite farm) {
         FarmDiscipline.clear(player);

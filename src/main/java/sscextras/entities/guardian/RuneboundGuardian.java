@@ -22,6 +22,7 @@ import sscextras.items.guardian.GuardianSpawnEgg;
 import sscextras.events.guardian.GuardianRitual;
 import sscextras.events.guardian.GuardianVillages;
 import sscextras.items.guardian.GuardianEquipment;
+import sscextras.entities.player.instinct.CreatureInstinct;
 
 public final class RuneboundGuardian {
     public static final Identifier STATUE_TOGGLE = id("guardian_statue_toggle");
@@ -55,6 +56,11 @@ public final class RuneboundGuardian {
     }
     public static GuardianState state(PlayerEntity player) { return GuardianComponents.KEY.get(player); }
     public static boolean construct(PlayerEntity player) { return stage(player) >= 2; }
+
+    public static float curseInstinctRate(PlayerEntity player) {
+        return player.hasStatusEffect(CURSE) && CreatureInstinct.canGain(player, CURSE)
+                && CreatureInstinct.progressionForm(player).getFormGroup() == GROUP ? .05f : 0;
+    }
 
     public static void register() {
         sscextras.entities.player.PlayerStance.registerGroup(GROUP.getGroupID(), new sscextras.entities.player.PlayerStance.Profile() {

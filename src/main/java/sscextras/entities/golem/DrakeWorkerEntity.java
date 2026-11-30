@@ -64,6 +64,9 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
         float yaw = getWorld().getBlockState(home).get(DrakePedestal.FACING).asRotation(); setYaw(yaw); bodyYaw = headYaw = yaw; return true;
     }
     public FarmSite farm() { return farm; }
+    public void leaveFarm() {
+        farm = null; home = null; commandCollar(false); dataTracker.set(RESTING, false); stopWorkRoute();
+    }
     public void setFarm(FarmSite site, BlockPos pedestal, net.minecraft.block.BlockState state) {
         farm = site; home = pedestal.toImmutable();
         DrakePedestal.positionNewBody(this, home, state);
