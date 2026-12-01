@@ -107,7 +107,7 @@ public final class HollowPlayerEntity extends PathAwareEntity {
         shell.carved().equipment(this);
         shell.carved().appearance.put("Wearables", appearance().getList("Wearables", NbtElement.COMPOUND_TYPE).copy());
         shell.inventory = inventory; inventory = new NbtList();
-        shell.accessories = accessories; accessories = new NbtList();
+        shell.setAccessories(accessories); accessories = new NbtList();
         int selected = appearance().getInt("Selected");
         // Older hollow saves did not record which hotbar slot held their displayed item.
         if (!appearance().contains("Selected")) {

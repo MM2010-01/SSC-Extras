@@ -13,6 +13,7 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.GuardianEnergy;
@@ -29,6 +30,8 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
     public ItemStack core = ItemStack.EMPTY;
     protected double energy;
     public final sscextras.entities.guardian.CarvedPedestals chargingRoute = new sscextras.entities.guardian.CarvedPedestals();
+    /** Whether the body's own AI is already returning it to this charging surface. */
+    public boolean returningToChargeAt(BlockPos pedestal) { return false; }
 
     protected AbstractGolemEntity(EntityType<? extends AbstractGolemEntity> type, World world, boolean startsWithCore) {
         super(type, world);

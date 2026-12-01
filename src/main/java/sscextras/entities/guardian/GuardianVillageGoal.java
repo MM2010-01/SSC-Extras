@@ -80,7 +80,7 @@ final class GuardianVillageGoal extends Goal {
                 : guardian.squaredDistanceTo(Vec3d.ofCenter(guardian.home())) > 40 * 40);
         if (returnHome) {
             var destination = GuardianPedestal.position(guardian.home());
-            if (GuardianPedestal.intact(world, guardian.home()) && guardian.squaredDistanceTo(destination) < 6.25
+            if (guardian.squaredDistanceTo(destination) < 6.25 && GuardianPedestal.intact(world, guardian.home())
                     && world.isSpaceEmpty(guardian, guardian.getBoundingBox().offset(destination.subtract(guardian.getPos())))) {
                 if (guardian.squaredDistanceTo(destination) < .16) {
                     guardian.setPosition(destination); guardian.routes.stop(true); guardian.awake(false);

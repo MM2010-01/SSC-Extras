@@ -63,7 +63,8 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     private static final TrackedData<Integer> EQUIPMENT = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Boolean> FLYING = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     public UUID formerOwner;
-    public NbtList inventory = new NbtList(), accessories = new NbtList();
+    public NbtList inventory = new NbtList();
+    private NbtList accessories = new NbtList();
     public int weatherTicks;
     private BlockPos home;
     private sscextras.structures.farm.FarmSite farm;
@@ -189,7 +190,9 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
             var binding = new sscextras.items.farm.FarmEquipment.Binding(world.getRegistryKey(), worker.farm());
             var collar = sscextras.items.farm.FarmEquipment.stack(true, binding);
             sscextras.items.farm.FarmEquipment.upgradeCommand(collar);
-            shell.accessories.add(GuardianEquipment.bodyAccessory("necklace", collar));
+            var accessories = new NbtList();
+            accessories.add(GuardianEquipment.bodyAccessory("necklace", collar));
+            shell.setAccessories(accessories);
         }
         sscextras.events.farm.FarmLabor.freeNative(worker, stack -> {
             var overflow = storage.addStack(stack);
@@ -271,16 +274,20 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         closingPen = farm != null && !farm.closeWaitingGates(this);
     }
     public final sscextras.structures.farm.FarmMaintenance.Work farmMaintenance = new sscextras.structures.farm.FarmMaintenance.Work();
+    private int nextRepairPath;
     public static final double FARM_SIGHT_RANGE = 320;
     /** Called only by the reserved farm repair event, through the village goal's navigation owner. */
     public boolean repairApproach(Vec3d target) { return repairApproach(target, true); }
     public boolean repairApproach(Vec3d target, boolean canWorkHere) {
         awake(true);
         if (canWorkHere && squaredDistanceTo(target) < 1.44) { routes.stop(false); return true; }
-        if (age % 10 == 0 || getNavigation().isIdle()) routes.moveTo(target, .9, false);
+        if (age >= nextRepairPath) {
+            nextRepairPath = age + 10;
+            routes.moveTo(target, .9, false);
+        }
         return false;
     }
-    public void stopRepair() { routes.stop(false); }
+    public void stopRepair() { nextRepairPath = 0; routes.stop(false); }
     public boolean canReachRepair(Vec3d target) { return squaredDistanceTo(target) < 1.44 || routes.reachable(target); }
     @Override protected double reserveCapacity() {
         if (carved != null) return 100;
@@ -346,6 +353,9 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     public boolean flying() { return dataTracker.get(FLYING); }
     public boolean powered() { return energy > 0 && !depleted; }
     public boolean recharging() { return recharging; }
+    @Override public boolean returningToChargeAt(BlockPos pedestal) {
+        return recharging && pedestal.equals(home) && hasResidentAi() && !placedStatue;
+    }
     @Override protected float getOffGroundSpeed() {
         // Use the native flight controller's speed: ordinary mob air acceleration made flight crawl.
         return flying() ? getMovementSpeed() * .25f : super.getOffGroundSpeed();
@@ -376,16 +386,24 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     public void villageResident(BlockPos pedestal, boolean statue, boolean weathered) {
         home = pedestal.toImmutable(); sentry = statue; weatherTicks = weathered ? 72000 : 0;
-        energy = GuardianEnergy.PERMANENT_CAPACITY; accessories = GuardianEquipment.bodySet();
+        energy = GuardianEnergy.PERMANENT_CAPACITY; setAccessories(GuardianEquipment.bodySet());
         setCustomName(net.minecraft.text.Text.translatable(statue ? "entity.ssc-extras.guardian_sentry" : "entity.ssc-extras.village_guardian"));
         core = statue ? ItemStack.EMPTY : newResidentCore();
         if (statue) nameEmptyResident();
         else nameResident(false);
         setAiDisabled(false); syncAppearance();
     }
+    NbtList takeAccessories() {
+        var saved = accessories;
+        setAccessories(new NbtList());
+        return saved;
+    }
+    void setAccessories(NbtList saved) {
+        accessories = saved;
+        dataTracker.set(EQUIPMENT, GuardianEquipment.bodyVisuals(saved));
+    }
     private void syncAppearance() {
         dataTracker.set(WEATHERED, weatherTicks >= 72000); syncCore();
-        dataTracker.set(EQUIPMENT, GuardianEquipment.bodyVisuals(accessories));
         syncEnergy();
     }
     public void alarm(net.minecraft.entity.LivingEntity player) {
@@ -410,7 +428,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
                 if (flying()) routes.stop(true);
                 if (farm != null && offender != null) clearOffender(offender);
             }
-            boolean atHome = squaredDistanceTo(GuardianPedestal.position(home)) < .1 && GuardianPedestal.intact(getWorld(), home);
+            boolean atHome = onHomePedestal();
             if (energy < returnReserve()) recharging = true;
             else if (atHome && energy >= energyCapacity() / 2) recharging = false;
             if (recharging) {
@@ -444,9 +462,12 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
                 ? GuardianEnergy.sunlight(GuardianEnergy.PERMANENT_CAPACITY, GuardianEnergy.SUNLIGHT_ESCALATION_TICKS + 1) : 0;
         return 20 + ticks * (GuardianEnergy.activity(3, .1, false, true) + sunlight);
     }
+    private boolean onHomePedestal() {
+        return home != null && squaredDistanceTo(GuardianPedestal.position(home)) < .1
+                && GuardianPedestal.intact(getWorld(), home);
+    }
     private void tickEnergy() {
-        boolean pedestal = home != null && GuardianPedestal.intact(getWorld(), home)
-                && squaredDistanceTo(GuardianPedestal.position(home)) < .1;
+        boolean pedestal = onHomePedestal();
         boolean charging = chargingRoute.resting(this) || carved != null && CarvedPedestals.standing(this);
         if (charging || pedestal && !awake()) energy += GuardianEnergy.PEDESTAL_RECHARGE;
         else if (awake()) {
@@ -524,7 +545,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
             if (capture != null) capture.finish();
             sscextras.events.farm.FarmCoreRecovery.bodyBroken(this);
             releaseHome();
-            GuardianCores.dropPossessions(this, inventory, accessories);
+            GuardianCores.dropPossessions(this, inventory, takeAccessories());
         }
         super.onDeath(source);
     }
@@ -571,7 +592,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         training = nbt.contains(TrainerState.SAVE_KEY, net.minecraft.nbt.NbtElement.COMPOUND_TYPE)
                 ? nbt.getCompound(TrainerState.SAVE_KEY).copy() : null;
         formerOwner = nbt.containsUuid("FormerOwner") ? nbt.getUuid("FormerOwner") : null;
-        inventory = nbt.getList("BodyItems", 10); accessories = nbt.getList("BodyAccessories", 10);
+        inventory = nbt.getList("BodyItems", 10); setAccessories(nbt.getList("BodyAccessories", 10));
         stage(nbt.contains("GuardianStage") ? nbt.getInt("GuardianStage") : 3); work(nbt.getInt("Work"));
         weatherTicks = nbt.getInt("Weather"); energy = nbt.getDouble("Energy");
         home = nbt.contains("VillageHome") ? BlockPos.fromLong(nbt.getLong("VillageHome")) : null;

@@ -458,7 +458,7 @@ public final class GuardianCores {
                 shell.prevBodyYaw = shell.bodyYaw = shell.prevHeadYaw = shell.headYaw = facing;
                 shell.formerOwner = player.getUuid(); shell.stage(AbstractGolemForm.stage(player)); shell.restoreEnergy(state.energy);
                 shell.weatherTicks = state.weatherTicks; shell.setHealth(Math.max(1, player.getHealth()));
-                shell.setCustomName(player.getName()); shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.accessories = accessories;
+                shell.setCustomName(player.getName()); shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.setAccessories(accessories);
                 shell.bodyParts(BodyMorphState.get(player).snapshot());
                 if (!player.getServerWorld().spawnEntity(shell)) {
                     restoreAccessories(player, accessories);
@@ -543,7 +543,7 @@ public final class GuardianCores {
             shell.restoreForm(player);
             updateSlot(player);
             if (!equip(player, core.copyWithCount(1))) return false;
-            player.getInventory().readNbt(shell.inventory); restoreAccessories(player, shell.accessories);
+            player.getInventory().readNbt(shell.inventory); restoreAccessories(player, shell.takeAccessories());
             if (state.carved != null) CarvedBody.applySpeciesHealth(player, state.carved);
             shell.restoreTraining(player, sameForm);
             BodyMorphState.get(player).readSnapshot(shell.bodyParts().snapshot());
@@ -569,7 +569,7 @@ public final class GuardianCores {
                 GuardianWorldState.get(player.getServer()).markDirty();
                 player.getServerWorld().updateSleepingPlayers();
             }
-            shell.inventory = new NbtList(); shell.accessories = new NbtList(); shell.core = ItemStack.EMPTY; shell.discard();
+            shell.inventory = new NbtList(); shell.core = ItemStack.EMPTY; shell.discard();
             if (state.recoveryHintPending) {
                 state.recoveryHintPending = false;
                 player.sendMessage(Text.translatable("message.ssc-extras.guardian."

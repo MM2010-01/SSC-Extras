@@ -10,6 +10,7 @@
     "MorphableDoseMixin",
     "FarmChunkGenerationMixin",
     "FarmChunkFutureAccessor",
+    "FarmTemplateAccessor",
     "FarmExplorerChartMixin",
     "FarmMerchantInventoryMixin",
     "FarmMerchantScreenHandlerMixin",

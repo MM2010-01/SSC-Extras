@@ -15,6 +15,7 @@ import sscextras.entities.golem.AbstractGolemEntity;
 /** Low-power detour for an AI-driven body. Only loaded, intact charging surfaces are considered. */
 public final class CarvedPedestals {
     private static final int RADIUS = 40;
+    private record Surface(BlockPos corner, Vec3d feet) { }
     private BlockPos destination;
     private long nextSearch, nextPath;
     private final sscextras.events.farm.FarmProtection.ChargingAccess access = new sscextras.events.farm.FarmProtection.ChargingAccess();
@@ -31,8 +32,9 @@ public final class CarvedPedestals {
     }
     public void reset() { destination = null; nextSearch = nextPath = 0; }
     private static Vec3d surface(ServerWorld world, BlockPos pos) {
-        if (!world.isChunkLoaded(pos)) return null;
-        var state = world.getBlockState(pos);
+        var chunk = world.getChunkManager().getWorldChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        if (chunk == null) return null;
+        var state = chunk.getBlockState(pos);
         if (DrakePedestal.isPedestal(state)) return DrakePedestal.intact(world, pos) ? DrakePedestal.position(pos, state) : null;
         return GuardianPedestal.intact(world, pos) ? GuardianPedestal.position(pos) : null;
     }
@@ -63,37 +65,47 @@ public final class CarvedPedestals {
         return result;
     }
     public boolean drive(AbstractGolemEntity body) {
-        if (!(body.getWorld() instanceof ServerWorld world) || body.energy() <= 0
-                || sscextras.items.golem.GolemCoreItem.aiType(body.installedCore()) == null) return false;
-        if (body.energyFraction() >= 1) { reset(); return false; }
-        if (destination == null && (body.energyFraction() >= .2 || body.statue())) return false;
+        if (!(body.getWorld() instanceof ServerWorld world) || body.energy() <= 0) return false;
+        double charge = body.energyFraction();
+        if (charge >= 1) { reset(); return false; }
+        if (destination == null && (charge >= .2 || body.statue())) return false;
+        if (sscextras.items.golem.GolemCoreItem.aiType(body.installedCore()) == null) return false;
         long now = world.getTime();
+        Path path = null;
+        Vec3d at;
         if (destination == null) {
             if (now < nextSearch) return false;
             nextSearch = now + 80;
-            var options = candidates(world, body.getBlockPos());
-            options.sort(Comparator.comparingDouble(pos -> {
-                var at = surface(world, pos); return at == null ? Double.MAX_VALUE : body.squaredDistanceTo(at);
-            }));
-            for (var pos : options) {
-                var at = surface(world, pos);
-                if (at == null || !clear(body, at)) continue;
-                Path path = body.getNavigation().findPathTo(approach(at), 0);
-                if (!(pos.equals(GuardianPedestal.beneath(body)) || pos.equals(DrakePedestal.beneath(body)))
-                        && (path == null || !path.reachesTarget())) continue;
-                destination = pos; break;
+            var options = new ArrayList<Surface>();
+            for (var pos : candidates(world, body.getBlockPos())) {
+                var feet = surface(world, pos);
+                if (feet != null) options.add(new Surface(pos, feet));
             }
+            options.sort(Comparator.comparingDouble(option -> body.squaredDistanceTo(option.feet())));
+            var underfoot = GuardianPedestal.beneath(body);
+            if (underfoot == null) underfoot = DrakePedestal.beneath(body);
+            at = null;
+            for (var option : options) {
+                if (!clear(body, option.feet())) continue;
+                if (!option.corner().equals(underfoot)) {
+                    path = body.getNavigation().findPathTo(approach(option.feet()), 0);
+                    if (path == null || !path.reachesTarget()) continue;
+                }
+                destination = option.corner(); at = option.feet(); break;
+            }
+            if (destination == null) return false;
+        } else {
+            at = surface(world, destination);
+            if (at == null || !clear(body, at)) { destination = null; body.getNavigation().stop(); return false; }
         }
-        if (destination == null) return false;
-        var at = surface(world, destination);
-        if (at == null || !clear(body, at)) { destination = null; body.getNavigation().stop(); return false; }
+        if (body.returningToChargeAt(destination)) { destination = null; return false; }
         if (resting(body)) {
             body.getNavigation().stop(); body.setMovementSpeed(0); body.setForwardSpeed(0); body.setSidewaysSpeed(0);
             return true;
         }
         if (now >= nextPath) {
             nextPath = now + 20;
-            var path = body.getNavigation().findPathTo(approach(at), 0);
+            if (path == null) path = body.getNavigation().findPathTo(approach(at), 0);
             if (path == null || !path.reachesTarget() || !body.getNavigation().startMovingAlong(path, 1)) {
                 destination = null; return false;
             }
