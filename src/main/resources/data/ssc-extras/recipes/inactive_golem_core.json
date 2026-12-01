@@ -1,16 +1,20 @@
 {
   "type": "minecraft:crafting_shaped",
+  "category": "equipment",
   "pattern": [
-    " I ",
-    "IAI",
-    " I "
+    "RSR",
+    "SDS",
+    "RSR"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
+    "R": {
+      "item": "minecraft:soul_sand"
     },
-    "A": {
-      "item": "minecraft:amethyst_block"
+    "S": {
+      "item": "minecraft:stone"
+    },
+    "D": {
+      "item": "minecraft:diamond"
     }
   },
   "result": {

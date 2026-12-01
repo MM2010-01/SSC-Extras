@@ -14,6 +14,7 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.entity.EntityType;
 import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.util.ActionResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.text.Text;
@@ -86,13 +87,14 @@ public final class GuardianEquipment {
                 && !sscextras.entities.player.SscTransforms.transforming(player) && visuals(player) == 0;
     }
     public static boolean hasSlots(PlayerEntity player) {
+        for (var location : LOCATIONS) if (!hasSlot(player, location)) return false;
+        return true;
+    }
+    public static boolean hasSlot(PlayerEntity player, String location) {
         var io = DrakeEquipment.slots();
         if (io == null) return false;
-        for (var location : LOCATIONS) {
-            var stacks = io.getEntitySlot(player, group(location), slot(location));
-            if (stacks == null || stacks.isEmpty()) return false;
-        }
-        return true;
+        var stacks = io.getEntitySlot(player, group(location), slot(location));
+        return stacks != null && !stacks.isEmpty();
     }
     public static boolean fit(ServerPlayerEntity player, BlockPos pedestal) {
         return fit(player, pedestal, false);
@@ -102,14 +104,35 @@ public final class GuardianEquipment {
         return fit(player, pedestal, true);
     }
     private static boolean fit(ServerPlayerEntity player, BlockPos pedestal, boolean captured) {
-        if (!(captured ? player.isAlive() && !player.isCreative() && !player.isSpectator() : eligible(player))
-                || !hasSlots(player) || !GuardianPedestal.intact(player.getWorld(), pedestal)) return false;
-        var data = GuardianWorldState.get(player.getServer());
-        if (GuardianPedestal.claimedByOther(player.getServerWorld(), pedestal, captured ? player : null)) return false;
-        if (player.getWorld().getBlockEntity(pedestal) instanceof GuardianOffering offering && offering.hasResident()) return false;
+        if (!(player.getWorld().getBlockEntity(pedestal) instanceof GuardianOffering offering) || offering.hasResident()) return false;
+        if (!(captured ? player.isAlive() && !player.isCreative() && !player.isSpectator() : offering.accepts(player))
+                || !(captured ? hasSlots(player) : offering.hasFittingSlots(player)) || !GuardianPedestal.intact(player.getWorld(), pedestal)) return false;
+        boolean deposited = !captured && offering.playerStocked();
+        boolean claimed = GuardianPedestal.claimedByOther(player.getServerWorld(), pedestal, captured ? player : null);
+        if (claimed && !deposited) return false;
         var assignments = sscextras.events.drakes.DrakeOutpostOwnership.get(player.getServer()).assignments();
         var reserved = assignments.owner(GuardianPedestal.reservation(player.getServerWorld(), pedestal));
         if (reserved != null && (!captured || reserved != assignments.owner(player.getUuid()))) return false;
+        boolean full = !deposited || offering.fullSet();
+        if (full && !clearForSet(player)) return false;
+        for (int i = 0; i < LOCATIONS.size(); i++) {
+            var supplied = offering.placedPiece(i);
+            if (supplied.isEmpty() && !full) continue;
+            String location = LOCATIONS.get(deposited ? offering.fittingSlot(i, player) : i);
+            var stack = supplied.isEmpty() ? (i == 2 ? COLLAR : CUFFS).getDefaultStack() : supplied.copy();
+            if (full) SoulboundEquipment.enchant(stack);
+            if (AccessoryEquipment.forceEquip(player, group(location), slot(location), stack,
+                    worn -> false, displaced -> player.dropItem(displaced, true, false)) == null) return false;
+            if (!supplied.isEmpty()) offering.takePlacedPiece(i);
+        }
+        if (!deposited || (!claimed && complete(player) && sscextras.items.farm.FarmEquipment.collar(player) == null
+                && GuardianVillages.claim(player) == null))
+            bindFittedSet(player, pedestal);
+        if (!deposited) applyCurse(player);
+        player.currentScreenHandler.sendContentUpdates();
+        return true;
+    }
+    private static boolean clearForSet(ServerPlayerEntity player) {
         var io = DrakeEquipment.slots();
         // Clear all competing slots before onEquip can start any curse or transformation.
         for (var location : LOCATIONS) {
@@ -125,12 +148,10 @@ public final class GuardianEquipment {
             player.equipStack(slot, ItemStack.EMPTY);
             if (!stack.isEmpty()) player.dropItem(stack, true, false);
         }
-        for (var location : LOCATIONS) {
-            var stack = (location.equals("necklace") ? COLLAR : CUFFS).getDefaultStack();
-            SoulboundEquipment.enchant(stack);
-            if (AccessoryEquipment.forceEquip(player, group(location), slot(location), stack,
-                    worn -> worn.isOf(stack.getItem()), displaced -> player.dropItem(displaced, true, false)) == null) return false;
-        }
+        return true;
+    }
+    private static void bindFittedSet(ServerPlayerEntity player, BlockPos pedestal) {
+        var data = GuardianWorldState.get(player.getServer());
         var village = GuardianVillages.claim(player);
         if (village == null || !village.world.equals(player.getWorld().getRegistryKey()) || !village.pedestal.equals(pedestal)) {
             village = new GuardianWorldState.Village();
@@ -139,21 +160,21 @@ public final class GuardianEquipment {
             player.getServerWorld().updateSleepingPlayers();
         }
         data.markDirty();
-        applyCurse(player);
-        player.currentScreenHandler.sendContentUpdates();
         player.sendMessage(Text.translatable("message.ssc-extras.guardian.set_bound"), false);
-        return true;
     }
     /** Portable body accessory records use the active backend's actual slot names. */
     public static net.minecraft.nbt.NbtList bodySet() {
         var result = new net.minecraft.nbt.NbtList();
         for (var location : LOCATIONS) {
-            var entry = new net.minecraft.nbt.NbtCompound();
-            entry.putString("Group", group(location)); entry.putString("Slot", slot(location)); entry.putInt("Index", 0);
-            entry.put("Stack", (location.equals("necklace") ? COLLAR : CUFFS).getDefaultStack().writeNbt(new net.minecraft.nbt.NbtCompound()));
-            result.add(entry);
+            result.add(bodyAccessory(location, (location.equals("necklace") ? COLLAR : CUFFS).getDefaultStack()));
         }
         return result;
+    }
+    public static net.minecraft.nbt.NbtCompound bodyAccessory(String location, ItemStack stack) {
+        var entry = new net.minecraft.nbt.NbtCompound();
+        entry.putString("Group", group(location)); entry.putString("Slot", slot(location)); entry.putInt("Index", 0);
+        entry.put("Stack", stack.writeNbt(new net.minecraft.nbt.NbtCompound()));
+        return entry;
     }
     public static int bodyVisuals(net.minecraft.nbt.NbtList accessories) {
         int result = 0;
@@ -292,6 +313,11 @@ public final class GuardianEquipment {
 
     /** State-only reset for a confirmed core death; preserves unrelated native progression/perks. */
     public static void resetDestroyedCoreForm(ServerPlayerEntity player) {
+        if (RuneboundGuardian.state(player).carved != null) {
+            RuneboundGuardian.state(player).carved = null;
+            sscextras.entities.guardian.CarvedBody.applySpeciesHealth(player, null);
+            player.calculateDimensions();
+        }
         sscextras.items.potions.SizePotion.reset(player);
         var component = PlayerFormComponent.COMPONENT.get(player);
         component.setForm(RegPlayerForms.ORIGINAL_SHIFTER);
@@ -311,6 +337,16 @@ public final class GuardianEquipment {
     public static final class Piece extends AccessoryItem {
         private final boolean collar;
         Piece(boolean collar) { super(new Settings().maxCount(1)); this.collar = collar; }
+        @Override public ActionResult useOnBlock(ItemUsageContext context) {
+            var player = context.getPlayer();
+            var world = context.getWorld();
+            var pos = context.getBlockPos();
+            var state = world.getBlockState(pos);
+            if (player != null && player.isSneaking() && state.isOf(GuardianPedestal.BLOCK)
+                    && world.getBlockEntity(GuardianPedestal.corner(pos, state)) instanceof GuardianOffering offering)
+                return offering.placePiece(player, context.getStack());
+            return super.useOnBlock(context);
+        }
         @Override public ItemStack getDefaultStack() {
             var stack = super.getDefaultStack(); CleansedEquipment.binding(stack, true); return stack;
         }
@@ -336,7 +372,8 @@ public final class GuardianEquipment {
         }
         @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
             if (sscextras.items.farm.FarmEquipment.binding(stack) != null) {
-                lines.add(Text.translatable("tooltip.ssc-extras.farm_" + (collar ? "collar" : "cuffs"))); return;
+                lines.add(Text.translatable("tooltip.ssc-extras.farm_" + (collar ? "collar" : "cuffs")));
+                return;
             }
             lines.add(Text.translatable("tooltip.ssc-extras.guardian_equipment"));
             if (CleansedEquipment.isCleansed(stack))

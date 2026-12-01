@@ -31,6 +31,11 @@ public final class GuardianClient {
     private static Perspective previous;
     public static float yaw, pitch;
     private GuardianClient() { }
+    public static int coreToolBar(net.minecraft.item.ItemStack stack) {
+        var player = MinecraftClient.getInstance().player;
+        return player != null && player.isUsingItem() && player.getActiveItem() == stack
+                ? ((sscextras.items.golem.HeldEntityTool.Progress)player).coreToolBar() : -1;
+    }
     public static void register() {
         EntityOutlines.register(GuardianClient::outline);
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.MODIFY_CHAT.register(message -> {
@@ -52,12 +57,14 @@ public final class GuardianClient {
             });
         net.fabricmc.fabric.api.client.rendering.v1.ColorProviderRegistry.ITEM.register((stack,tint)->0x35e8ee,GuardianCores.CORE);
         for (var egg : GuardianSpawnEgg.ALL) ColorProviderRegistry.ITEM.register((stack, tint) -> egg.getColor(tint), egg);
+        for (var egg : sscextras.items.golem.DrakeGolemSpawnEgg.ALL) ColorProviderRegistry.ITEM.register((stack, tint) -> egg.getColor(tint), egg);
         if(!GuardianForgeHud.register()) HudRenderCallback.EVENT.register((context,delta)->{
             var client=MinecraftClient.getInstance();
             if(client.player!=null&&!client.options.hudHidden&&!client.player.isCreative()&&!client.player.isSpectator())
                 energyBar(context,client.getWindow().getScaledWidth(),client.getWindow().getScaledHeight());
         });
         EntityRendererRegistry.register(GuardianCores.SHELL, GuardianShellRenderer::new);
+        EntityRendererRegistry.register(GuardianCores.HOLLOW_PLAYER, HollowPlayerRenderer::new);
         EntityRendererRegistry.register(GuardianCores.ANCHOR, context -> new EntityRenderer<GuardianAnchorEntity>(context) {
             @Override public Identifier getTexture(GuardianAnchorEntity entity) { return GuardianMesh.permanentTexture(false, true, false); }
         });

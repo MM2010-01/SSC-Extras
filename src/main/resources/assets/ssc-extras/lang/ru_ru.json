@@ -577,6 +577,9 @@
   "power.ssc-extras.guardian/head_and_feet_restrictions.name": "Растущие рога и стопы",
   "power.ssc-extras.guardian/head_and_feet_restrictions.description": "Рога и тяжёлые когтистые лапы больше не помещаются в обычные шлемы и ботинки.",
   "item.ssc-extras.guardian_chisel": "Резец для изваяния стража",
+  "item.ssc-extras.soul_siphoner": "Поглотитель душ",
+  "tooltip.ssc-extras.soul_siphoner": "Используйте на существе поблизости, чтобы втянуть его душу в неактивное ядро голема.",
+  "entity.ssc-extras.hollow_player": "Пустой сосуд",
   "item.ssc-extras.golem_chisel": "Резец голема",
   "block.ssc-extras.packaged_drake_training_set": "Упакованный тренировочный комплект дрейка",
   "tooltip.ssc-extras.packaged_drake_training_set": "Используйте, чтобы бросить; при ударе выпускает тренировочное снаряжение.",
@@ -1471,5 +1474,13 @@
   "message.ssc-extras.farm.block_theft.drone": "ЗАРЕГИСТРИРОВАНА ПОРЧА ИМУЩЕСТВА ФЕРМЫ.",
   "message.ssc-extras.farm.goods_seized": "На ферме у вас конфисковали вещи.",
   "message.ssc-extras.farm.goods_seized.dumb": "Они забрали мои вещи.",
-  "message.ssc-extras.farm.goods_seized.drone": "УКРАДЕННЫЕ И ПОСТОРОННИЕ ПРЕДМЕТЫ ВОЗВРАЩЕНЫ."
+  "message.ssc-extras.farm.goods_seized.drone": "УКРАДЕННЫЕ И ПОСТОРОННИЕ ПРЕДМЕТЫ ВОЗВРАЩЕНЫ.",
+  "tooltip.ssc-extras.golem_chisel.carve": "Высекает в окаменевшей статуе гнездо для ядра.",
+  "item.ssc-extras.drake_golem_spawn_egg": "Яйцо призыва драконьего голема",
+  "item.ssc-extras.weathered_drake_golem_spawn_egg": "Яйцо призыва обветренного драконьего голема",
+  "item.ssc-extras.coreless_drake_golem_spawn_egg": "Яйцо призыва драконьего голема (без ядра)",
+  "item.ssc-extras.weathered_coreless_drake_golem_spawn_egg": "Яйцо призыва обветренного драконьего голема (без ядра)",
+  "message.ssc-extras.drake_golem.egg_space": "Используйте на свободной площадке 2×4 или пустом постаменте драконьего голема.",
+  "item.ssc-extras.core_switcher": "Переключатель ядер",
+  "tooltip.ssc-extras.core_switcher": "Удерживайте клавишу использования 3 секунды, чтобы перенести своё ядро голема в голема без ядра. Держитесь на расстоянии меньше одного блока."
 }

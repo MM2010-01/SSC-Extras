@@ -21,66 +21,85 @@ import sscextras.events.drakes.FeralMobBrain;
 
 @Mixin(MobEntity.class)
 public abstract class FeralMobBrainMixin extends LivingEntity implements FeralMobBrain.Bridge {
-    @Unique private ServerPlayerEntity sscExtras$feralPlayer;
+    @Unique private LivingEntity sscExtras$brainBody;
     @Unique private boolean sscExtras$familiar;
     @Unique private int sscExtras$lastAttacked;
     @Shadow protected abstract void tickNewAi();
     @Shadow protected GoalSelector goalSelector;
+    @org.spongepowered.asm.mixin.injection.Inject(method = "tickNewAi", at = @org.spongepowered.asm.mixin.injection.At("HEAD"), cancellable = true)
+    private void sscExtras$chargeGolem(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if ((Object)this instanceof sscextras.entities.golem.AbstractGolemEntity golem && golem.chargingRoute.drive(golem)) {
+            if (golem instanceof sscextras.entities.golem.DrakeWorkerEntity && golem.chargingRoute.resting(golem))
+                golem.chargeEnergy(sscextras.entities.guardian.GuardianEnergy.PEDESTAL_RECHARGE);
+            ci.cancel();
+        }
+    }
+
+    @org.spongepowered.asm.mixin.injection.Inject(method = "tickNewAi", at = @org.spongepowered.asm.mixin.injection.At("TAIL"))
+    private void sscExtras$driveGolem(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if ((Object)this instanceof sscextras.entities.golem.AbstractGolemEntity golem) golem.tickCapturedMind();
+    }
 
     protected FeralMobBrainMixin(EntityType<? extends LivingEntity> type, World world) { super(type, world); }
 
-    public ServerPlayerEntity sscExtras$feralPlayer() { return sscExtras$feralPlayer; }
+    public LivingEntity sscExtras$brainBody() { return sscExtras$brainBody; }
     public GoalSelector sscExtras$feralGoals() { return goalSelector; }
 
-    public void sscExtras$bindFeralPlayer(ServerPlayerEntity player, boolean familiar) {
-        sscExtras$feralPlayer = player;
+    public void sscExtras$bindBrainBody(LivingEntity body, boolean familiar) {
+        sscExtras$brainBody = body;
         sscExtras$familiar = familiar;
-        if (player != null) {
+        if (body != null) {
             calculateDimensions();
-            setStepHeight(player.getStepHeight());
+            setStepHeight(body.getStepHeight());
         }
     }
 
-    public void sscExtras$thinkForPlayer() {
-        var player = sscExtras$feralPlayer;
+    public void sscExtras$thinkForBody() {
+        var body = sscExtras$brainBody;
         age++;
-        if (getWidth() != player.getWidth() || getHeight() != player.getHeight()) calculateDimensions();
-        setPosition(player.getPos()); setBoundingBox(player.getBoundingBox()); setOnGround(player.isOnGround());
-        setVelocity(player.getVelocity()); horizontalCollision = player.horizontalCollision;
-        verticalCollision = player.verticalCollision;
-        touchingWater = player.isTouchingWater(); submergedInWater = player.isSubmergedInWater();
-        setYaw(player.getYaw()); setPitch(player.getPitch()); headYaw = player.headYaw; bodyYaw = player.bodyYaw;
-        getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(player.getMaxHealth());
-        setHealth(player.getHealth());
+        // A restored attacker predates the proxy's first tick. Give native revenge goals a live timestamp.
+        if (age == 1 && getAttacker() != null) setAttacker(getAttacker());
+        if (getWidth() != body.getWidth() || getHeight() != body.getHeight()) calculateDimensions();
+        setPosition(body.getPos()); setBoundingBox(body.getBoundingBox()); setOnGround(body.isOnGround());
+        setVelocity(body.getVelocity()); horizontalCollision = body.horizontalCollision;
+        verticalCollision = body.verticalCollision;
+        touchingWater = body.isTouchingWater(); submergedInWater = body.isSubmergedInWater();
+        setYaw(body.getYaw()); setPitch(body.getPitch()); headYaw = body.headYaw; bodyYaw = body.bodyYaw;
+        getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(body.getMaxHealth());
+        setHealth(body.getHealth());
         var attack = getAttributeInstance(EntityAttributes.GENERIC_ATTACK_DAMAGE);
-        if (attack != null) attack.setBaseValue(player.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE));
-        if (sscExtras$lastAttacked != player.getLastAttackedTime()) {
-            sscExtras$lastAttacked = player.getLastAttackedTime();
-            setAttacker(player.getAttacker());
+        if (attack != null && body.getAttributes().hasAttribute(EntityAttributes.GENERIC_ATTACK_DAMAGE)) attack.setBaseValue(body.getAttributeValue(EntityAttributes.GENERIC_ATTACK_DAMAGE));
+        if (sscExtras$lastAttacked != body.getLastAttackedTime()) {
+            sscExtras$lastAttacked = body.getLastAttackedTime();
+            setAttacker(body.getAttacker());
         }
         tickNewAi();
-        player.setYaw(getYaw()); player.setHeadYaw(getHeadYaw()); player.bodyYaw = bodyYaw;
-        player.setPitch(getPitch()); player.setJumping(jumping);
-        player.setSneaking(false); player.setSprinting(false);
+        body.setYaw(getYaw()); body.setHeadYaw(getHeadYaw()); body.bodyYaw = bodyYaw;
+        body.setPitch(getPitch()); body.setJumping(jumping);
+        if (body instanceof ServerPlayerEntity) { body.setSneaking(false); body.setSprinting(false); }
     }
 
     @Override public EntityDimensions getDimensions(EntityPose pose) {
-        return sscExtras$feralPlayer == null ? super.getDimensions(pose) : sscExtras$feralPlayer.getDimensions(pose);
+        return sscExtras$brainBody == null ? super.getDimensions(pose) : sscExtras$brainBody.getDimensions(pose);
     }
-    @Override public boolean isTouchingWater() { return sscExtras$feralPlayer == null ? super.isTouchingWater() : sscExtras$feralPlayer.isTouchingWater(); }
-    @Override public boolean isSubmergedInWater() { return sscExtras$feralPlayer == null ? super.isSubmergedInWater() : sscExtras$feralPlayer.isSubmergedInWater(); }
-    @Override public boolean isSubmergedIn(TagKey<Fluid> fluid) { return sscExtras$feralPlayer == null ? super.isSubmergedIn(fluid) : sscExtras$feralPlayer.isSubmergedIn(fluid); }
-    @Override public boolean isInLava() { return sscExtras$feralPlayer == null ? super.isInLava() : sscExtras$feralPlayer.isInLava(); }
-    @Override public double getFluidHeight(TagKey<Fluid> fluid) { return sscExtras$feralPlayer == null ? super.getFluidHeight(fluid) : sscExtras$feralPlayer.getFluidHeight(fluid); }
+    @Override public net.minecraft.entity.damage.DamageSource getRecentDamageSource() {
+        return sscExtras$brainBody instanceof sscextras.entities.golem.AbstractGolemEntity golem
+                ? golem.getRecentDamageSource() : super.getRecentDamageSource();
+    }
+    @Override public boolean isTouchingWater() { return sscExtras$brainBody == null ? super.isTouchingWater() : sscExtras$brainBody.isTouchingWater(); }
+    @Override public boolean isSubmergedInWater() { return sscExtras$brainBody == null ? super.isSubmergedInWater() : sscExtras$brainBody.isSubmergedInWater(); }
+    @Override public boolean isSubmergedIn(TagKey<Fluid> fluid) { return sscExtras$brainBody == null ? super.isSubmergedIn(fluid) : sscExtras$brainBody.isSubmergedIn(fluid); }
+    @Override public boolean isInLava() { return sscExtras$brainBody == null ? super.isInLava() : sscExtras$brainBody.isInLava(); }
+    @Override public double getFluidHeight(TagKey<Fluid> fluid) { return sscExtras$brainBody == null ? super.getFluidHeight(fluid) : sscExtras$brainBody.getFluidHeight(fluid); }
 
     @Override public boolean canTarget(LivingEntity target) {
-        return (sscExtras$feralPlayer == null || target != sscExtras$feralPlayer
-                && !DrakeFaction.blocksAttack(sscExtras$feralPlayer, target) && !(sscExtras$familiar && target instanceof WitchEntity))
+        return (sscExtras$brainBody == null || target != sscExtras$brainBody
+                && !(sscExtras$brainBody instanceof ServerPlayerEntity player && DrakeFaction.blocksAttack(player, target)) && !(sscExtras$familiar && target instanceof WitchEntity))
                 && super.canTarget(target);
     }
 
     @Override public boolean isTeammate(Entity other) {
-        return sscExtras$feralPlayer == null ? super.isTeammate(other) : other == sscExtras$feralPlayer
-                || sscExtras$feralPlayer.isTeammate(other) || sscExtras$familiar && other instanceof WitchEntity;
+        return sscExtras$brainBody == null ? super.isTeammate(other) : other == sscExtras$brainBody
+                || sscExtras$brainBody.isTeammate(other) || sscExtras$familiar && other instanceof WitchEntity;
     }
 }

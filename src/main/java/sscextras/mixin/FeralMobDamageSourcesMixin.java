@@ -18,7 +18,7 @@ public abstract class FeralMobDamageSourcesMixin {
     private Entity sscExtras$feralProjectileAttacker(Entity attacker) { return sscExtras$player(attacker); }
 
     private static Entity sscExtras$player(Entity attacker) {
-        return attacker instanceof FeralMobBrain.Bridge brain && brain.sscExtras$feralPlayer() != null
-                ? brain.sscExtras$feralPlayer() : attacker;
+        return attacker instanceof FeralMobBrain.Bridge brain && brain.sscExtras$brainBody() != null
+                ? brain.sscExtras$brainBody() : attacker;
     }
 }

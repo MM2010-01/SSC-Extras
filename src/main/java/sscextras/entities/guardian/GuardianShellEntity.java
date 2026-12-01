@@ -30,6 +30,14 @@ import sscextras.items.golem.GolemCoreItem;
 
 /** An empty vessel has no player consciousness and keeps the body's inventory until occupied again. */
 public final class GuardianShellEntity extends AbstractGolemEntity {
+    private static final TrackedData<NbtCompound> CARVED = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
+    private CarvedBody carved;
+    public CarvedBody carved() { return carved; }
+    public void carved(CarvedBody body) {
+        carved = body;
+        dataTracker.set(CARVED, body == null ? new NbtCompound() : body.visual());
+        calculateDimensions();
+    }
     private static final TrackedData<NbtCompound> DRAKE_BODY = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
     private boolean drakeBody;
     private sscextras.items.drakes.DrakeGearVisuals drakeGear = sscextras.items.drakes.DrakeGearVisuals.read(new NbtCompound());
@@ -88,6 +96,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
                 .add(EntityAttributes.GENERIC_FLYING_SPEED, .3);
     }
     @Override protected void initDataTracker() {
+        dataTracker.startTracking(CARVED, new NbtCompound());
         dataTracker.startTracking(DRAKE_BODY, new NbtCompound());
         dataTracker.startTracking(BODY_PARTS,new NbtCompound());
         super.initDataTracker(); dataTracker.startTracking(STAGE, 3); dataTracker.startTracking(WORK, 0); dataTracker.startTracking(WEATHERED, false);
@@ -103,10 +112,23 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     public sscextras.items.drakes.DrakeGearVisuals drakeGear() { return drakeGear; }
     public ItemStack drakeArmor(net.minecraft.entity.EquipmentSlot slot) { return drakeArmor.getOrDefault(slot, ItemStack.EMPTY); }
     public net.onixary.shapeShifterCurseFabric.player_form.IForm bodyForm() {
+        if (carved != null) {
+            var forms = net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.playerForms;
+            return forms.getOrDefault(net.minecraft.util.Identifier.tryParse(carved.appearance.getString("Form")),
+                    net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER);
+        }
         return drake() ? sscextras.entities.golem.DrakeGolem.FORM : RuneboundGuardian.FORMS[3];
     }
     public void captureForm(PlayerEntity player) {
         training = TrainerState.get(player).snapshot();
+        var origin = CarvedBody.of(player);
+        if (origin != null) {
+            origin.appearance.putInt("Selected", player.getInventory().selectedSlot);
+            origin.equipment(player);
+            carved(origin);
+            getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(player.getMaxHealth());
+            return;
+        }
         var body = sscextras.entities.golem.DrakeGolemBody.get(player);
         var snapshot = body == null ? new NbtCompound() : (NbtCompound)body.toTag();
         if (body != null) {
@@ -124,21 +146,78 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     /** An unoccupied farm model uses the same saved body and socket as an extracted Drake. */
     public void prepareDrakeModel(BlockPos home, net.minecraft.block.BlockState pedestal) {
-        var body = new NbtCompound();
-        body.putBoolean("CoreAbsent", true);
-        body.putBoolean("PedestalRest", true);
-        dataTracker.set(DRAKE_BODY, body);
+        prepareDrakeModel(home, pedestal, false);
+    }
+    public void prepareDrakeModel(BlockPos home, net.minecraft.block.BlockState pedestal, boolean weathered) {
+        setDrakeModel(weathered, true, false);
         energy = sscextras.entities.golem.DrakeGolemBody.ENERGY_CAPACITY;
         sscextras.blocks.pedestal.DrakePedestal.positionNewBody(this, home, pedestal);
         setCustomName(net.minecraft.text.Text.translatable("entity.ssc-extras.vacant_drake_model"));
         syncAppearance();
     }
+    private void setDrakeModel(boolean weathered, boolean resting, boolean eyeless) {
+        var body = new NbtCompound();
+        body.putBoolean("StockModel", true);
+        body.putBoolean("Weathered", weathered);
+        body.putBoolean("CoreAbsent", true);
+        body.putBoolean("PedestalRest", resting);
+        body.putBoolean("Eyeless", eyeless);
+        dataTracker.set(DRAKE_BODY, body);
+    }
+    /** Move a worker's physical body to the same player-ready vessel used by an empty Drake pedestal. */
+    public static GuardianShellEntity fromWorker(ServerWorld world, sscextras.entities.golem.DrakeWorkerEntity worker) {
+        var shell = GuardianCores.SHELL.create(world);
+        if (shell == null) return null;
+        shell.setDrakeModel(worker.weathered(), worker.resting(), worker.eyeless());
+        shell.copyPositionAndRotation(worker);
+        shell.prevBodyYaw = shell.bodyYaw = worker.bodyYaw;
+        shell.prevHeadYaw = shell.headYaw = worker.headYaw;
+        shell.getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(worker.getMaxHealth());
+        shell.setHealth(worker.getHealth());
+        shell.restoreEnergy(worker.energy());
+        if (!world.spawnEntity(shell)) return null;
+        if (!shell.canFillSocket()) { shell.discard(); return null; }
+        var storage = new net.minecraft.inventory.SimpleInventory(35);
+        CarvedBody.takeEquipment(worker, (slot, stack) -> {
+            // An occupied Drake can keep Morphscale gear equipped. Stow items its form would eject.
+            if (slot == net.minecraft.entity.EquipmentSlot.MAINHAND
+                    || net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, stack))
+                CarvedBody.putSlot(shell.inventory, stack, CarvedBody.slot(slot, 0));
+            else storage.addStack(stack);
+        });
+        if (worker.commandCollar() && worker.farm() != null) {
+            var binding = new sscextras.items.farm.FarmEquipment.Binding(world.getRegistryKey(), worker.farm());
+            var collar = sscextras.items.farm.FarmEquipment.stack(true, binding);
+            sscextras.items.farm.FarmEquipment.upgradeCommand(collar);
+            shell.accessories.add(GuardianEquipment.bodyAccessory("necklace", collar));
+        }
+        sscextras.events.farm.FarmLabor.freeNative(worker, stack -> {
+            var overflow = storage.addStack(stack);
+            if (!overflow.isEmpty()) worker.dropStack(overflow);
+        });
+        for (int i = 0; i < storage.size(); i++) CarvedBody.putSlot(shell.inventory, storage.getStack(i), i + 1);
+        worker.detachLeash(true, true);
+        worker.discard();
+        shell.syncAppearance();
+        return shell;
+    }
     public void restoreTraining(PlayerEntity player, boolean sameForm) {
+        if (carved != null && training == null) { TrainerState.get(player).restoreTraining(carved.appearance.getCompound("Training")); return; }
         // Before training was saved in vessels it remained on the detached owner.
         if (training != null || !sameForm || !player.getUuid().equals(formerOwner))
             TrainerState.get(player).restoreTraining(training == null ? new NbtCompound() : training);
     }
     public void restoreForm(PlayerEntity player) {
+        if (carved != null) {
+            player.getInventory().selectedSlot = carved.selected();
+            if (carved.appearance.contains("Skin")) {
+                net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent.SKIN_SETTINGS.get(player).readFromNbt(carved.appearance.getCompound("Skin"));
+                net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);
+                player.getDataTracker().set(sscextras.mixin.PlayerSkinLayersAccessor.sscExtras$layers(),carved.appearance.getByte("Layers"));
+                player.setMainArm(carved.appearance.getBoolean("LeftHand") ? net.minecraft.util.Arm.LEFT : net.minecraft.util.Arm.RIGHT);
+            }
+            return;
+        }
         var body = sscextras.entities.golem.DrakeGolemBody.get(player);
         if (!drake() || body == null) return;
         var tag = dataTracker.get(DRAKE_BODY).copy();
@@ -149,6 +228,11 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     @Override public void onTrackedDataSet(TrackedData<?> data) {
         super.onTrackedDataSet(data);
+        if (CARVED.equals(data) && getWorld().isClient) {
+            var look = dataTracker.get(CARVED);
+            carved = look.isEmpty() ? null : new CarvedBody(look);
+            calculateDimensions();
+        }
         if (DRAKE_BODY.equals(data)) {
             var snapshot = dataTracker.get(DRAKE_BODY);
             drakeBody = !snapshot.isEmpty(); calculateDimensions();
@@ -159,10 +243,12 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         }
     }
     @Override public net.minecraft.entity.EntityDimensions getDimensions(net.minecraft.entity.EntityPose pose) {
+        if (carved != null) return net.minecraft.entity.EntityDimensions.fixed(carved.appearance.getFloat("Width"), carved.appearance.getFloat("Height"));
         return drake() ? net.minecraft.entity.EntityDimensions.fixed(sscextras.entities.golem.DrakeGolemBody.WIDTH,
                 sscextras.entities.golem.DrakeGolemBody.HEIGHT) : super.getDimensions(pose);
     }
     @Override protected float getActiveEyeHeight(net.minecraft.entity.EntityPose pose, net.minecraft.entity.EntityDimensions dimensions) {
+        if (carved != null) return carved.appearance.getFloat("Eye");
         return drake() ? sscextras.entities.golem.DrakeGolemBody.EYE_HEIGHT : super.getActiveEyeHeight(pose, dimensions);
     }
     public void stage(int value) { dataTracker.set(STAGE, value); }
@@ -197,6 +283,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     public void stopRepair() { routes.stop(false); }
     public boolean canReachRepair(Vec3d target) { return squaredDistanceTo(target) < 1.44 || routes.reachable(target); }
     @Override protected double reserveCapacity() {
+        if (carved != null) return 100;
         if (drake()) return sscextras.entities.golem.DrakeGolemBody.ENERGY_CAPACITY;
         return farm == null ? GuardianEnergy.PERMANENT_CAPACITY : 1000;
     }
@@ -274,6 +361,8 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         setNoGravity(enabled); if (enabled) fallDistance = 0;
     }
     @Override public ItemStack getPickBlockStack() {
+        if (dataTracker.get(DRAKE_BODY).getBoolean("StockModel"))
+            return sscextras.items.golem.DrakeGolemSpawnEgg.variant(!corePresent(), weathered()).getDefaultStack();
         if (!resident()) return ItemStack.EMPTY;
         return (sentry ? (weathered() ? GuardianSpawnEgg.WEATHERED_SENTRY : GuardianSpawnEgg.SENTRY)
                 : (weathered() ? GuardianSpawnEgg.WEATHERED_GUARDIAN : GuardianSpawnEgg.GUARDIAN)).getDefaultStack();
@@ -330,15 +419,17 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
                 pursuit = null;
             }
             // Resting stone bodies skip movement AI, but their existing sight alarm must still wake them.
-            if (farm != null && offender == null && !placedStatue && !isAiDisabled() && getWorld().getTime() % 20 == 0) {
+            if (hasAi && farm != null && offender == null && !placedStatue && !isAiDisabled() && getWorld().getTime() % 20 == 0) {
                 sscextras.events.farm.FarmProtection.observePlayers(this);
                 sscextras.events.farm.FarmProtection.observeMobs(this);
             }
-            awake(powered() && !placedStatue && hasAi && (capture != null || offender != null && getWorld().getTime() <= alertUntil
-                    && !recharging || closingPen || !atHome || !sentry && !getWorld().isDay() && !recharging));
+            awake(powered() && (hasCapturedMind() || !placedStatue && hasAi && (capture != null || offender != null && getWorld().getTime() <= alertUntil
+                    && !recharging || closingPen || !atHome || !sentry && !getWorld().isDay() && !recharging)));
         }
+        if (!getWorld().isClient && !resident() && hasCapturedMind()) awake(powered());
         super.tick();
-        if (!getWorld().isClient && resident() && isAlive()) tickEnergy();
+        if (!getWorld().isClient && (carved != null || resident() || hasCapturedMind()) && isAlive()) tickEnergy();
+        if (carved != null && !getWorld().isClient) carved.follow(this);
         if (!getWorld().isClient && !core.isEmpty()) {
             GuardianCores.observe(core, this, "shell");
             var owner = GuardianCores.owner(getServer(), core);
@@ -354,26 +445,35 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         return 20 + ticks * (GuardianEnergy.activity(3, .1, false, true) + sunlight);
     }
     private void tickEnergy() {
-        boolean pedestal = GuardianPedestal.intact(getWorld(), home)
+        boolean pedestal = home != null && GuardianPedestal.intact(getWorld(), home)
                 && squaredDistanceTo(GuardianPedestal.position(home)) < .1;
-        if (pedestal && !awake()) energy += GuardianEnergy.PEDESTAL_RECHARGE;
+        boolean charging = chargingRoute.resting(this) || carved != null && CarvedPedestals.standing(this);
+        if (charging || pedestal && !awake()) energy += GuardianEnergy.PEDESTAL_RECHARGE;
         else if (awake()) {
             double distance = previousPosition != null && squaredDistanceTo(previousPosition) < 16 ? getPos().distanceTo(previousPosition) : 0;
             energy -= GuardianEnergy.activity(3, distance, false, flying());
         }
-        sunlightTicks = !pedestal && GuardianBodyPower.sunlit(this)
+        sunlightTicks = carved == null && !drake() && !pedestal && !charging && GuardianBodyPower.sunlit(this)
                 ? Math.min(sunlightTicks + 1, GuardianEnergy.SUNLIGHT_ESCALATION_TICKS + 1) : 0;
         // The farm capacitor stores more charges; the same stone body has the ordinary exposure cost.
         energy = GuardianEnergy.clamp(energy - GuardianEnergy.sunlight(GuardianEnergy.PERMANENT_CAPACITY, sunlightTicks), energyCapacity());
         if (energy <= 0 && !depleted) {
             depleted = true; if (capture != null) capture.finish();
             routes.stop(true); awake(false); offender = null; pursuit = null;
-        } else if (depleted && energy >= GuardianEnergy.RESTART) depleted = false;
+        } else if (depleted && energy >= GuardianEnergy.RESTART) {
+            depleted = false;
+            if (hasCapturedMind() || carved != null && hasResidentAi()) awake(true);
+        }
         previousPosition = getPos();
         if (flying()) fallDistance = 0;
     }
     @Override protected boolean socketAccessible() { return work() == 0; }
     @Override protected boolean acceptsResidentCore() { return !drake(); }
+    @Override protected void onCapturedCoreInstalled() {
+        super.onCapturedCoreInstalled();
+        placedStatue = false;
+        awake(powered());
+    }
     @Override protected ItemStack coreForDrop() {
         if (resident() && core.isOf(GuardianCores.INACTIVE_CORE)) {
             core = newResidentCore();
@@ -395,22 +495,20 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     @Override protected ActionResult interactMob(PlayerEntity player, Hand hand) {
         var held = player.getStackInHand(hand);
-        if (held.isOf(GuardianCores.CORE) && !corePresent() && socketAccessible() && GolemCoreItem.aiType(held) == null) {
-            if (getWorld().isClient) return ActionResult.SUCCESS;
-            return insertCore(held) ? ActionResult.CONSUME : ActionResult.FAIL;
+        if (canFitWorkerCore(held)) {
+            return getWorld().isClient ? ActionResult.SUCCESS : insertCore(held) ? ActionResult.CONSUME : ActionResult.FAIL;
         }
         return super.interactMob(player, hand);
     }
-    @Override public boolean insertCore(ItemStack offered) {
-        if (GuardianCores.id(offered) == null) return super.insertCore(offered);
-        if (getWorld().isClient || !isAlive() || corePresent() || !socketAccessible() || !GuardianCores.valid(getServer(), offered)) return false;
-        core = offered.split(1);
-        syncCore();
-        GuardianCores.observe(core, this, "shell");
-        var owner = GuardianCores.owner(getServer(), core);
-        if (owner != null) GuardianCores.occupy(owner, this, core);
-        return true;
+    public boolean canFitWorkerCore(ItemStack offered) {
+        return dataTracker.get(DRAKE_BODY).getBoolean("StockModel") && !corePresent() && socketAccessible()
+                && GolemCoreItem.controls(offered, sscextras.structures.farm.DrakeFarms.WORKER);
     }
+    @Override public boolean insertCore(ItemStack offered) {
+        if (canFitWorkerCore(offered)) return sscextras.entities.golem.DrakeGolemResidents.installWorkerCore(this, offered);
+        return super.insertCore(offered);
+    }
+    @Override protected GuardianShellEntity playerVessel(ServerWorld world) { return this; }
     @Override protected void onResidentCoreInstalled() {
         if (!resident()) {
             home = GuardianPedestal.beneath(this);
@@ -422,12 +520,11 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     @Override public void onDeath(DamageSource source) {
         if (!getWorld().isClient) {
+            if (carved != null) carved.destroyed(this);
             if (capture != null) capture.finish();
             sscextras.events.farm.FarmCoreRecovery.bodyBroken(this);
             releaseHome();
-            for (int i = 0; i < inventory.size(); i++) dropStack(ItemStack.fromNbt(inventory.getCompound(i)));
-            for (int i = 0; i < accessories.size(); i++) dropStack(ItemStack.fromNbt(accessories.getCompound(i).getCompound("Stack")));
-            inventory.clear(); accessories.clear();
+            GuardianCores.dropPossessions(this, inventory, accessories);
         }
         super.onDeath(source);
     }
@@ -443,6 +540,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     @Override public void writeCustomDataToNbt(NbtCompound nbt) {
         super.writeCustomDataToNbt(nbt);
+        if (carved != null) nbt.put("CarvedBody", carved.write());
         bodyParts.write(nbt);
         if (training != null) nbt.put(TrainerState.SAVE_KEY, training.copy());
         if (formerOwner != null) nbt.putUuid("FormerOwner", formerOwner);
@@ -464,7 +562,11 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     @Override public void readCustomDataFromNbt(NbtCompound nbt) {
         super.readCustomDataFromNbt(nbt);
-        dataTracker.set(DRAKE_BODY, nbt.getCompound("DrakeBody").copy());
+        carved(CarvedBody.read(nbt.getCompound("CarvedBody")));
+        var drake = nbt.getCompound("DrakeBody").copy();
+        if (!nbt.containsUuid("FormerOwner") && drake.getKeys().equals(java.util.Set.of("CoreAbsent", "PedestalRest"))
+                && drake.getBoolean("CoreAbsent") && drake.getBoolean("PedestalRest")) drake.putBoolean("StockModel", true);
+        dataTracker.set(DRAKE_BODY, drake);
         bodyParts(nbt.getCompound(sscextras.entities.player.bodymorph.BodyMorphState.SAVE_KEY));
         training = nbt.contains(TrainerState.SAVE_KEY, net.minecraft.nbt.NbtElement.COMPOUND_TYPE)
                 ? nbt.getCompound(TrainerState.SAVE_KEY).copy() : null;
@@ -489,6 +591,6 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         // Farm sightings are transient; a reloaded UUID is not knowledge of the player's current position.
         pursuit = null;
         if (farm != null) { offender = null; alertUntil = 0; }
-        setAiDisabled(!resident()); syncAppearance();
+        setAiDisabled(!resident() && !hasCapturedMind()); syncAppearance();
     }
 }

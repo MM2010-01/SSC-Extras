@@ -16,11 +16,13 @@ public final class GuardianOfferingRenderer implements BlockEntityRenderer<Guard
         float t = progress * progress * (3 - 2 * progress);
         for (int piece = 0; piece < 5; piece++) {
             boolean collar = piece == 4, hand = piece < 2;
+            if (!offering.displays(piece / 2)) continue;
             float side = (piece & 1) == 0 ? -1 : 1;
             Vec3d from = collar ? new Vec3d(1, .755, .6) : new Vec3d(1 + side * .43, .755, hand ? 1.02 : 1.55);
             Vec3d at = from;
             if (player != null) {
-                Vec3d offset = new Vec3d(collar ? 0 : side * (hand ? .37 : .12), collar ? 1.48 : hand ? .86 : .19, 0)
+                boolean wrist = offering.fittingSlot(piece / 2, player) == 0;
+                Vec3d offset = new Vec3d(collar ? 0 : side * (wrist ? .37 : .12), collar ? 1.48 : wrist ? .86 : .19, 0)
                         .rotateY(-player.bodyYaw * MathHelper.RADIANS_PER_DEGREE);
                 Vec3d to = player.getLerpedPos(delta).add(offset).subtract(Vec3d.of(offering.getPos()));
                 at = from.lerp(to, t).add(0, Math.sin(progress * Math.PI) * .55, 0);

@@ -7,6 +7,7 @@ import net.minecraft.entity.ai.pathing.EntityNavigation;
 import net.minecraft.entity.ai.pathing.MobNavigation;
 import net.minecraft.entity.ai.pathing.LandPathNodeMaker;
 import net.minecraft.entity.ai.pathing.BirdPathNodeMaker;
+import net.minecraft.entity.ai.pathing.Path;
 import net.minecraft.entity.ai.pathing.PathNodeNavigator;
 import net.minecraft.entity.ai.pathing.PathNodeType;
 import net.minecraft.entity.mob.MobEntity;
@@ -27,13 +28,16 @@ public final class GuardianMobNavigation {
     GuardianMobNavigation(GuardianShellEntity body) {
         this.body = body; ground = body.getNavigation(); walking = body.getMoveControl();
         air = new BirdNavigation(body, body.getWorld()) {
+            @Override public Path findPathTo(BlockPos target, int distance) {
+                return hasTerrain(world, target.getX(), target.getZ()) ? super.findPathTo(target, distance) : null;
+            }
             @Override protected PathNodeNavigator createPathNodeNavigator(int range) {
-                var carts = new CartBounds();
+                var obstacles = new PathObstacles();
                 nodeMaker = new BirdPathNodeMaker() {
-                    @Override public void init(ChunkCache cache, MobEntity mob) { super.init(cache,mob); carts.capture(mob); }
-                    @Override public void clear() { carts.clear(); super.clear(); }
+                    @Override public void init(ChunkCache cache, MobEntity mob) { super.init(cache,mob); obstacles.capture(mob); }
+                    @Override public void clear() { obstacles.clear(); super.clear(); }
                     @Override public PathNodeType getNodeType(BlockView world,int x,int y,int z,MobEntity mob) {
-                        return carts.blocks(mob,x,y,z) ? PathNodeType.BLOCKED : super.getNodeType(world,x,y,z,mob);
+                        return obstacles.blocks(mob,x,y,z) ? PathNodeType.BLOCKED : super.getNodeType(world,x,y,z,mob);
                     }
                 };
                 return new PathNodeNavigator(nodeMaker,range);
@@ -44,13 +48,16 @@ public final class GuardianMobNavigation {
     }
     static MobNavigation ground(GuardianShellEntity body, World world) {
         return new MobNavigation(body,world) {
+            @Override public Path findPathTo(BlockPos target, int distance) {
+                return hasTerrain(world, target.getX(), target.getZ()) ? super.findPathTo(target, distance) : null;
+            }
             @Override protected PathNodeNavigator createPathNodeNavigator(int range) {
-                var carts = new CartBounds();
+                var obstacles = new PathObstacles();
                 nodeMaker = new LandPathNodeMaker() {
-                    @Override public void init(ChunkCache cache,MobEntity mob) { super.init(cache,mob); carts.capture(mob); }
-                    @Override public void clear() { carts.clear(); super.clear(); }
+                    @Override public void init(ChunkCache cache,MobEntity mob) { super.init(cache,mob); obstacles.capture(mob); }
+                    @Override public void clear() { obstacles.clear(); super.clear(); }
                     @Override public PathNodeType getNodeType(BlockView world,int x,int y,int z,MobEntity mob) {
-                        return carts.blocks(mob,x,y,z) ? PathNodeType.BLOCKED : super.getNodeType(world,x,y,z,mob);
+                        return obstacles.blocks(mob,x,y,z) ? PathNodeType.BLOCKED : super.getNodeType(world,x,y,z,mob);
                     }
                 };
                 nodeMaker.setCanEnterOpenDoors(true);
@@ -58,8 +65,12 @@ public final class GuardianMobNavigation {
             }
         };
     }
+    /** Get only a ready chunk; a pending player chunk ticket may still be generating its terrain. */
+    private static boolean hasTerrain(World world, int x, int z) {
+        return world.getChunkManager().getWorldChunk(x >> 4, z >> 4) != null;
+    }
     /** One loaded-entity snapshot per native search; carts retain their physical collision and inventory owners. */
-    private static final class CartBounds {
+    private static final class PathObstacles {
         private List<Box> boxes = List.of();
         void capture(MobEntity mob) {
             double range=mob.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.GENERIC_FOLLOW_RANGE)+16;
@@ -68,6 +79,8 @@ public final class GuardianMobNavigation {
         }
         void clear() { boxes=List.of(); }
         boolean blocks(MobEntity mob,int x,int y,int z) {
+            // The native search sees missing chunks as air. Following such a path loads terrain on the server tick.
+            if (!hasTerrain(mob.getWorld(), x, z)) return true;
             if(boxes.isEmpty())return false;
             // Path.getNodePosition centers a wide mob across its integer node footprint.
             double center=(int)(mob.getWidth()+1)*.5;

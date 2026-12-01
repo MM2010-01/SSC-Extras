@@ -132,20 +132,29 @@ public final class FarmLabor {
     public static void tick(DrakeWorkerEntity worker) {
         if (worker.farm() == null || !(worker.getWorld() instanceof ServerWorld world)) return;
         if (FarmCommunity.abandoned(world, worker.farm())) { freeNative(worker); return; }
-        tick(worker, enroll(worker, new FarmEquipment.Binding(world.getRegistryKey(), worker.farm()), 0));
+        var claim = FarmConversionState.get(world.getServer()).stalls.get(worker.getUuid());
+        tick(worker, enroll(worker, new FarmEquipment.Binding(world.getRegistryKey(), worker.farm()), claim == null ? 0 : claim.stall()));
     }
     static void freeNative(DrakeWorkerEntity worker) {
+        freeNative(worker, worker::dropStack);
+    }
+    public static void freeNative(DrakeWorkerEntity worker, java.util.function.Consumer<ItemStack> payout) {
         interrupt(worker);
         var state = FarmConversionState.get(worker.getServer());
+        releaseNativeStall(worker);
         var account = state.labor.remove(worker.getUuid());
         if (account != null) {
             for (long left = (long)account.nativeEmeralds + account.unclaimedWages; left > 0; left -= 64)
-                worker.dropStack(new ItemStack(Items.EMERALD, (int)Math.min(64, left)));
+                payout.accept(new ItemStack(Items.EMERALD, (int)Math.min(64, left)));
             state.markDirty();
         }
         var cart = ((CartTowing.State)(LivingEntity)worker).sscExtras$towedCart();
         if (cart != null) cart.unhitch(false);
         worker.leaveFarm();
+    }
+    private static void releaseNativeStall(DrakeWorkerEntity worker) {
+        var claim = FarmConversionState.get(worker.getServer()).stalls.get(worker.getUuid());
+        if (claim != null) FarmStalls.release(worker.getServer(), worker.getUuid(), new FarmEquipment.Binding(claim.world(), claim.farm()));
     }
     private static void tick(LivingEntity worker, FarmLaborData data) {
         var world = (ServerWorld)worker.getWorld(); var state = FarmConversionState.get(world.getServer());
@@ -516,6 +525,8 @@ public final class FarmLabor {
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             var event = DrakeOutpostOwnership.get(world.getServer()).assignments().owner(entity.getUuid());
             if (event instanceof FarmRoutine routine) routine.finish();
+            if (entity instanceof DrakeWorkerEntity worker && entity.getRemovalReason() != null && entity.getRemovalReason().shouldDestroy())
+                releaseNativeStall(worker);
             if (entity instanceof CartEntity && entity.getRemovalReason() != null && entity.getRemovalReason().shouldDestroy()) {
                 var state = FarmConversionState.get(world.getServer());
                 for (var data : state.labor.values()) if (entity.getUuid().equals(data.cart)) {

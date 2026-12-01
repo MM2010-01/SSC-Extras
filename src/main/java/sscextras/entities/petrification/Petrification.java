@@ -9,8 +9,6 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import sscextras.items.statue.StatueCrates;
-import sscextras.items.golem.GolemChiselItem;
-import sscextras.entities.guardian.GuardianCores;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -31,6 +29,7 @@ import net.minecraft.registry.Registry;
 import net.minecraft.util.Identifier;
 import sscextras.blocks.fluids.PetrifyingFluidBlock;
 import sscextras.blocks.fluids.PetrifyingFluid;
+import sscextras.blocks.fluids.PotionFluid;
 import sscextras.items.potions.PetrificationBucketRecipe;
 
 public final class Petrification {
@@ -94,8 +93,7 @@ public final class Petrification {
         if (!(target instanceof LivingEntity living) || !stone(living)) return ActionResult.PASS;
         if (StatueBodies.locked(actor)) return ActionResult.FAIL;
         var held = actor.getStackInHand(hand);
-        if (held.isOf(StatueCrates.ITEM) && StatueCrates.id(held) == null
-                || held.isOf(GuardianCores.CHISEL) && GolemChiselItem.canTarget(target)) return ActionResult.PASS;
+        if (held.isOf(StatueCrates.ITEM) && StatueCrates.id(held) == null) return ActionResult.PASS;
         // Leave mounting eligibility to the actual horse, including species-specific restrictions.
         if (target instanceof AbstractHorseEntity horse && hand == Hand.MAIN_HAND && held.isEmpty()
                 && !actor.shouldCancelInteraction() && !horse.isBaby() && !horse.hasPassengers()
@@ -118,7 +116,7 @@ public final class Petrification {
         Registry.register(Registries.FLUID, id("petrification"), STILL);
         Registry.register(Registries.FLUID, id("flowing_petrification"), FLOWING);
         Registry.register(Registries.BLOCK, id("petrification"), LIQUID);
-        Registry.register(Registries.ITEM, id("petrification_bucket"), BUCKET);
+        PotionFluid.registerBucket(id("petrification_bucket"), BUCKET);
         Registry.register(Registries.RECIPE_SERIALIZER, id("petrification_bucket"), BUCKET_RECIPE);
         net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((player, world, hand) -> {
             var stack = player.getStackInHand(hand);

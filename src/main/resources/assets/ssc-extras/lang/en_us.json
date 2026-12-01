@@ -586,6 +586,9 @@
   "power.ssc-extras.guardian/head_and_feet_restrictions.name": "Growing Horns and Feet",
   "power.ssc-extras.guardian/head_and_feet_restrictions.description": "Your horns and heavy clawed feet have outgrown ordinary helmets and boots.",
   "item.ssc-extras.guardian_chisel": "Guardian Sculpting Chisel",
+  "item.ssc-extras.soul_siphoner": "Soul Siphoner",
+  "tooltip.ssc-extras.soul_siphoner": "Use to draw a nearby creature's soul into an inactive Golem Core.",
+  "entity.ssc-extras.hollow_player": "Hollow Vessel",
   "item.ssc-extras.golem_chisel": "Golem Chisel",
   "block.ssc-extras.packaged_drake_training_set": "Packaged Drake Training Set",
   "tooltip.ssc-extras.packaged_drake_training_set": "Use to throw; releases the training gear on impact.",
@@ -1130,7 +1133,6 @@
   "item.ssc-extras.drone.stone": "STONE",
   "tooltip.ssc-extras.drone.credit": "CREDIT FOR UPKEEP.",
   "tooltip.ssc-extras.drone.farm_collar": "GOLEM EXISTS TO WORK.",
-  "tooltip.ssc-extras.drone.command_collar": "COLLAR FOR INSTRUCTING GOLEM.",
   "tooltip.ssc-extras.drone.guardian_collar": "GOLEM EXISTS TO PROTECT VILLAGERS.",
   "tooltip.ssc-extras.drone.core": "COMPUTE HOUSING.",
   "tooltip.ssc-extras.drone.empty_core": "NO COMPUTATION PRESENT. REFILL REQUIRED.",
@@ -1474,5 +1476,14 @@
   "tooltip.ssc-extras.farm_cuffs": "Keeps its wearer inside the bound farm and unable to place other things other than seeds.",
   "tooltip.ssc-extras.drone.farm_cuffs": "GOLEM MUST REMAIN INSIDE THE ASSIGNED AREA. NO IRRELEVANT ITEM PLACEMENTS.",
   "tooltip.ssc-extras.guardian_cuffs": "Keeps you within %s blocks of your pedestal.",
-  "tooltip.ssc-extras.drone.guardian_cuffs": "GOLEM MUST REMAIN INSIDE THE ASSIGNED AREA."
+  "tooltip.ssc-extras.drone.guardian_cuffs": "GOLEM MUST REMAIN INSIDE THE ASSIGNED AREA.",
+  "tooltip.ssc-extras.drone.command_collar": "COLLAR FOR INSTRUCTING GOLEM.",
+  "tooltip.ssc-extras.golem_chisel.carve": "Use on a petrified statue to carve a core socket.",
+  "item.ssc-extras.drake_golem_spawn_egg": "Drake Golem Spawn Egg",
+  "item.ssc-extras.weathered_drake_golem_spawn_egg": "Weathered Drake Golem Spawn Egg",
+  "item.ssc-extras.coreless_drake_golem_spawn_egg": "Drake Golem (Coreless) Spawn Egg",
+  "item.ssc-extras.weathered_coreless_drake_golem_spawn_egg": "Weathered Drake Golem (Coreless) Spawn Egg",
+  "message.ssc-extras.drake_golem.egg_space": "Use on clear 2×4 ground or an empty Drake pedestal.",
+  "item.ssc-extras.core_switcher": "Core Switcher",
+  "tooltip.ssc-extras.core_switcher": "Use on a coreless golem to transfer your Core into it."
 }

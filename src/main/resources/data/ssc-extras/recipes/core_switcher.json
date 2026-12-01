@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["I I", "GBG", "I I"],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "G": { "item": "minecraft:glass" },
+    "B": { "item": "minecraft:blaze_rod" }
+  },
+  "result": { "item": "ssc-extras:core_switcher" }
+}

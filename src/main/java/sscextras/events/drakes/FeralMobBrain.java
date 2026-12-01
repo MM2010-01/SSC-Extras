@@ -21,9 +21,9 @@ import java.util.EnumSet;
 /** A native mob's AI controls the player without spawning a second body. */
 public final class FeralMobBrain implements FeralBrain {
     public interface Bridge {
-        ServerPlayerEntity sscExtras$feralPlayer();
-        void sscExtras$bindFeralPlayer(ServerPlayerEntity player, boolean familiar);
-        void sscExtras$thinkForPlayer();
+        net.minecraft.entity.LivingEntity sscExtras$brainBody();
+        void sscExtras$bindBrainBody(net.minecraft.entity.LivingEntity body, boolean familiar);
+        void sscExtras$thinkForBody();
         GoalSelector sscExtras$feralGoals();
     }
 
@@ -42,7 +42,7 @@ public final class FeralMobBrain implements FeralBrain {
                     SpawnReason.COMMAND, new FoxEntity.FoxData(form.snowFox() ? FoxEntity.Type.SNOW : FoxEntity.Type.RED), null);
             fox.setStackInHand(net.minecraft.util.Hand.MAIN_HAND, net.minecraft.item.ItemStack.EMPTY);
         }
-        ((Bridge)mob).sscExtras$bindFeralPlayer(player, form.familiar());
+        ((Bridge)mob).sscExtras$bindBrainBody(player, form.familiar());
         FeralForageGoal.encourageRoaming(mob);
         if (mob instanceof PathAwareEntity && !mob.getBrain().isMemoryInState(MemoryModuleType.WALK_TARGET, MemoryModuleState.REGISTERED)) {
             ((Bridge)mob).sscExtras$feralGoals().add(4, new FeralForageGoal(mob, player));
@@ -58,7 +58,7 @@ public final class FeralMobBrain implements FeralBrain {
     @Override public void think() {
         // Vanilla despawn checks normally reset this near players; the unspawned proxy skips them.
         mob.setDespawnCounter(0);
-        ((Bridge)mob).sscExtras$thinkForPlayer();
+        ((Bridge)mob).sscExtras$thinkForBody();
         FeralForageGoal.eatHeldFood(mob, player);
         player.setNoGravity(originalNoGravity || mob.hasNoGravity() || mob instanceof BatEntity);
         player.setVelocity(mob.getVelocity());
@@ -75,7 +75,7 @@ public final class FeralMobBrain implements FeralBrain {
     @Override public void stop() {
         player.setNoGravity(originalNoGravity);
         mob.getNavigation().stop();
-        ((Bridge)mob).sscExtras$bindFeralPlayer(null, false);
+        ((Bridge)mob).sscExtras$bindBrainBody(null, false);
         mob.discard();
     }
 

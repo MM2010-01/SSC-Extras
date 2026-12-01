@@ -8,4 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(ModelPart.class)
 public interface PetrificationModelChildrenAccessor {
     @Accessor("children") Map<String, ModelPart> petrificationChildren();
+    @Accessor("cuboids") java.util.List<ModelPart.Cuboid> carvedCuboids();
 }

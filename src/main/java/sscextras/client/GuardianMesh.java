@@ -62,6 +62,9 @@ public final class GuardianMesh {
     private final Identifier[] textures, emission;
     private final int stage;
     private final IdentityHashMap<Part,Part> trainerParts=new IdentityHashMap<>();
+    private final List<Part> socket = new ArrayList<>();
+    private final Vector3f socketAnchor = new Vector3f();
+    private float socketWidth;
     private final MeshEmission glowMeshes;
     private final Set<Identifier> opaqueTextures;
     private final Map<String,TrainerMeshMolds.Surface> moldSurfaces=new HashMap<>(),moldBranches=new HashMap<>();
@@ -188,6 +191,18 @@ public final class GuardianMesh {
         var data = RiggedMesh.load(RuneboundGuardian.id("guardian/stage_" + stage + ".json"),
                 RuneboundGuardian.id("textures/guardian/"));
         textures = data.textures; emission = data.emission;
+        if (stage == 3) {
+            var seat = data.namedParts.get("Torso / Chest core seat");
+            var rim = data.namedParts.get("Torso / Chest core surround");
+            if (seat != null && rim != null) {
+                socket.add(seat); socket.add(rim);
+                socket.addAll(data.bones.get("golem_core").parts());
+                var bounds = RiggedMesh.bounds(socket);
+                socketAnchor.set(bounds[0]).add(bounds[1]).mul(.5f);
+                socketAnchor.z = RiggedMesh.bounds(List.of(seat))[0].z;
+                socketWidth = bounds[1].x - bounds[0].x;
+            }
+        }
         for (var source : data.bones.values()) {
             var bone = new Bone(); bone.name = source.name(); bone.parent = source.parent();
             bone.pivot = new float[]{source.pivot().x, source.pivot().y, source.pivot().z};
@@ -320,26 +335,41 @@ public final class GuardianMesh {
                 for (int i = 0; i <= tailBones.size(); i++) matrices.pop();
             }
         }
-        for (var mesh : bone.parts) {
-            if (mesh.core() && !motion.corePresent) continue;
-            Identifier texture = textures[mesh.texture()];
-            if (stage == 3) texture = permanentTexture(weathered, active || mesh.core(), false);
-            var appearance=anatomy==null||mesh.bodyPart()==null?sscextras.entities.player.bodymorph.BodyMorphState.Appearance.NATURAL
-                    :sscextras.client.bodymorph.BodyPartMaterials.appearance(anatomy,mesh.bodyPart());
-            texture=sscextras.client.bodymorph.BodyPartMaterials.texture(texture,appearance);
-            var layer = alpha < 1 ? RenderLayer.getEntityTranslucent(texture) : RenderLayer.getEntityCutoutNoCull(texture);
-            emit(bodySurface(mesh, texture, alpha, true), matrices, tailTransforms, buffers.getBuffer(layer), light,
-                    (alpha<1?.45f:1)*sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,16),
-                    sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,8),
-                    sscextras.client.bodymorph.BodyPartMaterials.channel(appearance,0),alpha,OverlayTexture.DEFAULT_UV);
-            if ((active || mesh.core() && motion.corePresent) && alpha == 1 && emission[mesh.texture()] != null) {
-                var glow = stage == 3 ? permanentTexture(weathered, true, true) : emission[mesh.texture()];
-                emit(glowMeshes.part(mesh,glow), matrices, tailTransforms, buffers.getBuffer(RenderLayer.getEyes(glow)), LightmapTextureManager.MAX_LIGHT_COORDINATE, 1);
-            }
-        }
+        for (var mesh : bone.parts)
+            drawRigidPart(mesh, matrices, tailTransforms, buffers, light, active, motion.corePresent, weathered, alpha, anatomy);
         adornments(bone, matrices, buffers, light, equipment);
         for (var child : bone.children) draw(child, matrices, buffers, light, pose, active, weathered, alpha, equipment, motion,anatomy);
         matrices.pop();
+    }
+    /** Attach the actual permanent Guardian socket at the caller's surface, one local unit wide. */
+    void renderSocket(MatrixStack matrices, VertexConsumerProvider buffers, int light, boolean core, float alpha) {
+        if (socketWidth <= 0) return;
+        matrices.push();
+        float scale = 1 / socketWidth;
+        matrices.scale(scale, scale, scale);
+        matrices.translate(-socketAnchor.x, -socketAnchor.y, -socketAnchor.z);
+        for (var part : socket) drawRigidPart(part, matrices, null, buffers, light, false, core, false, alpha, null);
+        matrices.pop();
+    }
+
+    private void drawRigidPart(Part mesh, MatrixStack matrices, MatrixStack.Entry[] tailTransforms, VertexConsumerProvider buffers,
+            int light, boolean active, boolean corePresent, boolean weathered, float alpha, sscextras.entities.player.bodymorph.BodyMorphState anatomy) {
+        if (mesh.core() && !corePresent) return;
+        boolean lit = active || mesh.core();
+        Identifier texture = stage == 3 ? permanentTexture(weathered, lit, false) : textures[mesh.texture()];
+        var appearance = anatomy == null || mesh.bodyPart() == null ? sscextras.entities.player.bodymorph.BodyMorphState.Appearance.NATURAL
+                : sscextras.client.bodymorph.BodyPartMaterials.appearance(anatomy, mesh.bodyPart());
+        texture = sscextras.client.bodymorph.BodyPartMaterials.texture(texture, appearance);
+        var layer = alpha < 1 ? RenderLayer.getEntityTranslucent(texture) : RenderLayer.getEntityCutoutNoCull(texture);
+        emit(bodySurface(mesh, texture, alpha, true), matrices, tailTransforms, buffers.getBuffer(layer), light,
+                (alpha < 1 ? .45f : 1) * sscextras.client.bodymorph.BodyPartMaterials.channel(appearance, 16),
+                sscextras.client.bodymorph.BodyPartMaterials.channel(appearance, 8),
+                sscextras.client.bodymorph.BodyPartMaterials.channel(appearance, 0), alpha, OverlayTexture.DEFAULT_UV);
+        if (lit && alpha == 1 && emission[mesh.texture()] != null) {
+            var glow = stage == 3 ? permanentTexture(weathered, true, true) : emission[mesh.texture()];
+            emit(glowMeshes.part(mesh, glow), matrices, tailTransforms, buffers.getBuffer(RenderLayer.getEyes(glow)),
+                    LightmapTextureManager.MAX_LIGHT_COORDINATE, 1);
+        }
     }
     private void adornments(Bone bone, MatrixStack matrices, VertexConsumerProvider buffers, int light, int equipment) {
         boolean wrist = (equipment & 1) != 0 && (bone.name.equals("left_hand") || bone.name.equals("right_hand"));

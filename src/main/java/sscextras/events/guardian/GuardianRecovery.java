@@ -31,7 +31,7 @@ public final class GuardianRecovery {
         var state = RuneboundGuardian.state(player);
         var core = GuardianCores.record(player);
         var world = core == null ? null : player.getServer().getWorld(core.world);
-        return player.isAlive() && state.detached && state.ritualTicks == 0 && core != null && !core.destroyed
+        return player.isAlive() && state.detached && !state.siphoned && state.ritualTicks == 0 && core != null && !core.destroyed
                 && world != null && !tradersSpawn(world) && dropped(player, core) != null;
     }
 

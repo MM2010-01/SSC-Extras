@@ -41,7 +41,7 @@ import sscextras.structures.guardian.GuardianPedestalPiece;
 public final class GuardianPedestal extends BlockWithEntity {
     public static final IntProperty PART = IntProperty.of("part", 0, 3);
     public static final BooleanProperty OFFERING = BooleanProperty.of("offering");
-    private static final sscextras.blocks.PlatformFootprint FOOTPRINT = new sscextras.blocks.PlatformFootprint(2, 2, .75, PART, null);
+    public static final sscextras.blocks.PlatformFootprint FOOTPRINT = new sscextras.blocks.PlatformFootprint(2, 2, .75, PART, null);
     public static final GuardianPedestal BLOCK = new GuardianPedestal();
     public static final BlockItem ITEM = new BlockItem(BLOCK, new Item.Settings());
     private static final VoxelShape[] SHAPES = new VoxelShape[4];
@@ -129,6 +129,8 @@ public final class GuardianPedestal extends BlockWithEntity {
         FOOTPRINT.complete(world, pos, state);
     }
     @Override public void onStateReplaced(BlockState state, World world, BlockPos pos, BlockState next, boolean moved) {
+        if (!world.isClient && !state.isOf(next.getBlock()) && world.getBlockEntity(pos) instanceof GuardianOffering offering)
+            offering.dropPlacedPieces();
         super.onStateReplaced(state, world, pos, next, moved);
         if (world.isClient || state.isOf(next.getBlock())) return;
         var corner = corner(pos, state);
@@ -138,6 +140,8 @@ public final class GuardianPedestal extends BlockWithEntity {
     @Override public List<ItemStack> getDroppedStacks(BlockState state, LootContextParameterSet.Builder builder) { return List.of(new ItemStack(ITEM)); }
     @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
         if (player.getStackInHand(hand).getItem() instanceof GuardianSpawnEgg) return ActionResult.PASS;
+        if (player.isSneaking() && (player.getMainHandStack().getItem() instanceof sscextras.items.guardian.GuardianEquipment.Piece
+                || player.getOffHandStack().getItem() instanceof sscextras.items.guardian.GuardianEquipment.Piece)) return ActionResult.PASS;
         if (state.get(OFFERING) && hand == Hand.MAIN_HAND) {
             if (world.isClient) return ActionResult.SUCCESS;
             if (world.getBlockEntity(corner(pos, state)) instanceof GuardianOffering offering && offering.start((ServerPlayerEntity)player)) return ActionResult.CONSUME;

@@ -117,7 +117,8 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
         sscextras.events.rituals.RitualView.begin(player, this);
         heldTicks++;
         var offering = (GuardianOffering)world.getBlockEntity(pedestal);
-        if (offering.available()) {
+        boolean displayedSet = offering.fullSet();
+        if (displayedSet) {
             if (heldTicks <= PEDESTAL_HOLD_TICKS - GuardianOffering.DURATION) return;
             offering.captureFlight(player);
         }
@@ -126,7 +127,7 @@ public final class GuardianCaptureEvent extends AssignedNpcEvent {
             GuardianRitual.prop(worker, fittingTicks < 20 ? GuardianEquipment.CUFFS : GuardianEquipment.COLLAR);
             if (fittingTicks % 20 == 0) worker.swingHand(Hand.MAIN_HAND);
         }
-        if (++fittingTicks < (offering.available() ? GuardianOffering.DURATION : 60) || heldTicks < PEDESTAL_HOLD_TICKS) return;
+        if (++fittingTicks < (displayedSet ? GuardianOffering.DURATION : 60) || heldTicks < PEDESTAL_HOLD_TICKS) return;
         // Fitting uses the same accessory/curse path as the voluntary offering.
         if (GuardianEquipment.fitCaptured(player, pedestal)) {
             if (offering.available()) offering.consumeSet();

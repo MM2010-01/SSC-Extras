@@ -15,6 +15,9 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 import sscextras.events.drakes.DrakeFeralization;
 import sscextras.entities.drakes.EarthenDrake;
+import sscextras.client.DrakeCameraControl;
+import sscextras.entities.golem.DrakeGolem;
+import sscextras.entities.golem.DrakeGolemRig;
 
 @Mixin(value = MouthItemFeature.class, remap = false)
 public abstract class DrakeMouthItemMixin {
@@ -25,19 +28,27 @@ public abstract class DrakeMouthItemMixin {
             LivingEntity entity, ItemStack stack, float yaw, float pitch,
             com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original) {
         if (!(entity instanceof net.minecraft.client.network.AbstractClientPlayerEntity player)
-                || !sscextras.entities.golem.DrakeGolem.is(player)
+                || !DrakeGolem.is(player)
                 || !(net.minecraft.client.MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(player)
                     instanceof net.minecraft.client.render.entity.PlayerEntityRenderer renderer)
                 || !(renderer.getModel() instanceof sscextras.client.DrakeGolemPlayerModel model)) {
             original.call(matrices, vertices, light, entity, stack, yaw, pitch); return;
         }
+        if (DrakeCameraControl.firstPersonBody(player)) return;
         matrices.push(); model.transform(matrices, "bipedHead");
-        matrices.translate(0, .08, -1.48);
+        matrices.translate(0, DrakeGolemRig.MOUTH_Y, DrakeGolemRig.MOUTH_Z);
         matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_X.rotationDegrees(90));
         matrices.multiply(net.minecraft.util.math.RotationAxis.POSITIVE_Z.rotationDegrees(180));
         heldItemRenderer.renderItem(entity, stack,
                 net.minecraft.client.render.model.json.ModelTransformationMode.GROUND, false, matrices, vertices, light);
         matrices.pop();
+    }
+
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Ldev/tr7zw/firstperson/FirstPersonModelCore;isEnabled()Z"))
+    private boolean sscExtras$skipOnlyWorldMouth(boolean enabled) {
+        var player = net.minecraft.client.MinecraftClient.getInstance().player;
+        return enabled && (player == null || !DrakeGolem.is(player) || DrakeCameraControl.firstPersonBody(player));
     }
 
     @ModifyVariable(method = "renderItemInMouth", at = @At("HEAD"), argsOnly = true, ordinal = 0)

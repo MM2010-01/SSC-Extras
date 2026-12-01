@@ -67,15 +67,22 @@ public final class PetrificationMining {
                 || !player.getServer().isPvpEnabled() || !player.shouldDamagePlayer(other))) return false;
         var hit = toolHit(player);
         if (hit == null || hit.getEntity() != target) return false;
+        return attackAllowed(player, target, Hand.MAIN_HAND, hit);
+    }
+    /** Ask the normal attack protection callbacks while admitting this tool's own stone interaction. */
+    public static boolean attackAllowed(ServerPlayerEntity player, LivingEntity target, Hand hand, net.minecraft.util.hit.EntityHitResult hit) {
         var state = Petrification.state(player);
+        boolean previous = state.miningPermissionCheck;
         state.miningPermissionCheck = true;
         try {
-            return AttackEntityCallback.EVENT.invoker().interact(player, player.getWorld(), Hand.MAIN_HAND, target, hit) == ActionResult.PASS;
-        } finally { state.miningPermissionCheck = false; }
+            return AttackEntityCallback.EVENT.invoker().interact(player, player.getWorld(), hand, target, hit) == ActionResult.PASS;
+        } finally { state.miningPermissionCheck = previous; }
     }
+    public static double toolReach(PlayerEntity player) { return player.isCreative() ? 6 : 3; }
+
     /** The first hittable entity under a stoneworking tool, clipped at the first block. */
     public static net.minecraft.util.hit.EntityHitResult toolHit(PlayerEntity player) {
-        double reach = player.isCreative() ? 6 : 3;
+        double reach = toolReach(player);
         var eye = player.getEyePos();
         var end = eye.add(player.getRotationVec(1).multiply(reach));
         double distance = Math.min(reach * reach, player.raycast(reach, 1, false).getPos().squaredDistanceTo(eye));

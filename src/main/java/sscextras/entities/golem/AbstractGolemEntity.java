@@ -16,6 +16,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.world.World;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.GuardianEnergy;
+import sscextras.entities.guardian.GuardianShellEntity;
 import sscextras.items.golem.GolemCoreItem;
 
 /** NPC implementation of the shared golem contract. The entity owns its socket and reserve. */
@@ -24,8 +25,10 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
     private static final TrackedData<Float> RESERVE = DataTracker.registerData(AbstractGolemEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> CAPACITY = DataTracker.registerData(AbstractGolemEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private final boolean startsWithCore;
+    private CapturedMobMind capturedMind;
     public ItemStack core = ItemStack.EMPTY;
     protected double energy;
+    public final sscextras.entities.guardian.CarvedPedestals chargingRoute = new sscextras.entities.guardian.CarvedPedestals();
 
     protected AbstractGolemEntity(EntityType<? extends AbstractGolemEntity> type, World world, boolean startsWithCore) {
         super(type, world);
@@ -61,11 +64,20 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
         if (namedByPlayer) setCustomName(label);
     }
     protected boolean socketAccessible() { return true; }
+    @Override public final boolean canFillSocket() { return isAlive() && !isRemoved() && !corePresent() && socketAccessible(); }
+    /** Supply the physical vessel used by the shared player occupation transaction. */
+    protected abstract GuardianShellEntity playerVessel(ServerWorld world);
     protected boolean acceptsResidentCore() { return true; }
     public final boolean hasResidentAi() { return acceptsResidentCore() && GolemCoreItem.controls(core, getType()); }
     protected ItemStack coreForDrop() { return core; }
     protected void onCoreRemoved(ServerPlayerEntity actor) { }
     protected void onResidentCoreInstalled() { }
+    protected void onCapturedCoreInstalled() { setAiDisabled(false); }
+    protected final boolean hasCapturedMind() { return capturedMind != null; }
+    /** Called after native controls, before the body's normal travel. */
+    public final void tickCapturedMind() {
+        if (capturedMind != null && energy > 0 && !statue()) capturedMind.think(this);
+    }
 
     @Override public final boolean canChiselCore() { return !getWorld().isClient && isAlive() && socketAccessible() && corePresent(); }
 
@@ -77,17 +89,59 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
 
     private boolean dropCore(float height) {
         if (core.isEmpty()) return false;
+        saveMind();
         var drop = dropStack(coreForDrop(), height);
         if (drop == null) return false;
-        core = ItemStack.EMPTY;
-        syncCore();
+        emptySocket();
         GuardianCores.observe(drop);
         return true;
     }
+    /** Hand the installed occupant directly to the siphoner without also dropping a copy. */
+    public final ItemStack siphonCore(ServerPlayerEntity actor) {
+        if (actor.getWorld() != getWorld() || !canChiselCore() || GolemCoreItem.aiType(core) == null) return ItemStack.EMPTY;
+        saveMind();
+        var result = coreForDrop();
+        emptySocket();
+        onCoreRemoved(actor);
+        return result;
+    }
+    private void emptySocket() {
+        chargingRoute.reset();
+        if (capturedMind != null) {
+            capturedMind.close();
+            capturedMind = null;
+            setTarget(null);
+            getNavigation().stop();
+            setMovementSpeed(0);
+        }
+        core = ItemStack.EMPTY;
+        syncCore();
+    }
+    private void saveMind() { if (capturedMind != null) capturedMind.save(core); }
 
     @Override public boolean insertCore(ItemStack held) {
-        if (getWorld().isClient || !isAlive() || !socketAccessible() || corePresent() || !acceptsResidentCore()) return false;
-        if (!GolemCoreItem.controls(held, getType())) return false;
+        if (!(getWorld() instanceof ServerWorld world) || !canFillSocket()) return false;
+        if (GuardianCores.id(held) != null) {
+            if (!GuardianCores.valid(world.getServer(), held)) return false;
+            var vessel = playerVessel(world);
+            if (vessel == null) return false;
+            vessel.core = held.split(1);
+            vessel.syncCore();
+            GuardianCores.observe(vessel.core, vessel, "shell");
+            var owner = GuardianCores.owner(world.getServer(), vessel.core);
+            if (owner != null) GuardianCores.occupy(owner, vessel, vessel.core);
+            return true;
+        }
+        if (CapturedMobMind.stored(held)) {
+            capturedMind = CapturedMobMind.open(this, held);
+            if (capturedMind == null) return false;
+            core = held.split(1);
+            setCustomName(GolemCoreItem.residentName(core, null));
+            syncCore();
+            onCapturedCoreInstalled();
+            return true;
+        }
+        if (!acceptsResidentCore() || !GolemCoreItem.controls(held, getType())) return false;
         core = held.split(1);
         nameResident(false);
         syncCore();
@@ -97,8 +151,9 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
 
     @Override protected ActionResult interactMob(PlayerEntity player, Hand hand) {
         var held = player.getStackInHand(hand);
-        if (!corePresent() && socketAccessible() && GolemCoreItem.controls(held, getType())) {
-            if (!acceptsResidentCore()) return ActionResult.FAIL;
+        if (canFillSocket() && (held.isOf(GuardianCores.CORE) && GolemCoreItem.aiType(held) == null
+                || GolemCoreItem.controls(held, getType()) || CapturedMobMind.stored(held))) {
+            if (GolemCoreItem.controls(held, getType()) && !acceptsResidentCore()) return ActionResult.FAIL;
             if (getWorld().isClient) return ActionResult.SUCCESS;
             return insertCore(held) ? ActionResult.CONSUME : ActionResult.FAIL;
         }
@@ -139,6 +194,7 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
 
     @Override public void writeCustomDataToNbt(NbtCompound tag) {
         super.writeCustomDataToNbt(tag);
+        saveMind();
         tag.put("Core", core.writeNbt(new NbtCompound()));
     }
 
@@ -146,6 +202,8 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
         super.readCustomDataFromNbt(tag);
         if (tag.contains("Core")) core = ItemStack.fromNbt(tag.getCompound("Core"));
         else core = startsWithCore ? newResidentCore() : ItemStack.EMPTY;
+        if (capturedMind != null) capturedMind.close();
+        capturedMind = CapturedMobMind.open(this, core);
         syncCore();
     }
 }

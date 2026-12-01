@@ -35,6 +35,16 @@ public final class PetrificationState implements AutoSyncedComponent, ServerTick
     public java.util.UUID poseToken() { return poseToken; }
     public PetrificationPose pose() { return pose; }
     public boolean poseSaved() { return poseSaved; }
+    /** Let an unspawned client model render and submit the actual body's synchronized pose. */
+    public void mirrorVisualPose(PetrificationState body) {
+        if (!java.util.Objects.equals(poseToken, body.poseToken)) poseSent = false;
+        poseToken = body.poseToken;
+        pose = body.pose;
+        poseSaved = body.poseSaved;
+        yaw = body.yaw; pitch = body.pitch; headYaw = body.headYaw; bodyYaw = body.bodyYaw;
+        limbPos = body.limbPos; limbSpeed = body.limbSpeed; animationAge = body.animationAge; swing = body.swing;
+        crackStage = body.crackStage();
+    }
     public boolean submitPose() {
         if (poseToken == null || poseSaved || poseSent || !pose.hasBody()) return false;
         poseSent = true;

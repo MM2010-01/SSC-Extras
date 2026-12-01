@@ -21,9 +21,12 @@ public abstract class PetrificationRendererMixin {
     @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;IIFFFF)V"))
     private void petrificationModel(EntityModel model, MatrixStack matrices, VertexConsumer buffer, int light, int overlay,
-            float red, float green, float blue, float alpha, Operation<Void> original) {
+            float red, float green, float blue, float alpha, Operation<Void> original,
+            @com.llamalad7.mixinextras.sugar.Local(argsOnly=true) LivingEntity entity,
+            @com.llamalad7.mixinextras.sugar.Local(argsOnly=true) VertexConsumerProvider buffers) {
         try (var pass = sscextras.client.PetrificationModelPose.pass("body")) {
-            original.call(model, matrices, buffer, light, overlay, red, green, blue, alpha);
+            sscextras.client.CarvedSocketRenderer.render(entity,model,buffers,light,alpha,
+                    () -> original.call(model, matrices, buffer, light, overlay, red, green, blue, alpha));
         }
     }
     @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
@@ -86,9 +89,11 @@ public abstract class PetrificationRendererMixin {
             yaw = state.headYaw - state.bodyYaw; pitch = state.pitch;
         }
         original.call(model, entity, limb, speed, age, yaw, pitch);
-        if (entity instanceof net.minecraft.entity.player.PlayerEntity
-                && model instanceof net.minecraft.client.render.entity.model.PlayerEntityModel<?> playerModel)
+        if (entity instanceof net.minecraft.entity.player.PlayerEntity player
+                && model instanceof net.minecraft.client.render.entity.model.PlayerEntityModel<?> playerModel) {
+            sscextras.client.CarvedRendering.poseShell(player, playerModel);
             sscextras.client.PetrificationModelPose.playerModel(playerModel);
+        }
     }
     @WrapOperation(method = "render(Lnet/minecraft/entity/LivingEntity;FFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/feature/FeatureRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/entity/Entity;FFFFFF)V"))

@@ -9,6 +9,11 @@ import sscextras.items.statue.StatueCrates;
 /** One content scan for physical cores and statues, without caching their world records. */
 public final class TrackedItemLocations {
     private TrackedItemLocations() { }
+    /** A confirmed destructive operation (including /clear). Ordinary item transfers must not call this. */
+    public static void destroyed(ItemStack stack, net.minecraft.server.MinecraftServer server) {
+        GuardianCores.destroyed(stack, server);
+        StatueCrates.destroyed(stack, server);
+    }
     private static final class Scans {
         static final NestedItemStacks.Identity CORE = new NestedItemStacks.Identity(GuardianCores.CORE, "GuardianCore");
         static final NestedItemStacks.Identity STATUE = new NestedItemStacks.Identity(StatueCrates.ITEM, "StatueCrate");

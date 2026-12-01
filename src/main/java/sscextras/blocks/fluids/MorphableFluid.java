@@ -33,7 +33,7 @@ public abstract class MorphableFluid extends PotionFluid {
         Registry.register(Registries.FLUID, BodyParts.id("morphable"), STILL);
         Registry.register(Registries.FLUID, BodyParts.id("flowing_morphable"), FLOWING);
         Registry.register(Registries.BLOCK, BodyParts.id("morphable"), BLOCK);
-        Registry.register(Registries.ITEM, BodyParts.id("morphable_bucket"), BUCKET);
+        PotionFluid.registerBucket(BodyParts.id("morphable_bucket"), BUCKET);
         Registry.register(Registries.RECIPE_SERIALIZER, BodyParts.id("morphable_bucket"), RECIPE);
         net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(entries -> entries.add(BUCKET));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPED.register(server -> NEXT_DOSE.clear());

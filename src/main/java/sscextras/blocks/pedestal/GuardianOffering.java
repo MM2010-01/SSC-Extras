@@ -5,6 +5,9 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityType;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.Inventories;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.Registries;
@@ -13,14 +16,17 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.ItemScatterer;
+import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import java.util.UUID;
+
 import sscextras.events.guardian.GuardianCaptureEvent;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.items.guardian.GuardianEquipment;
 import sscextras.entities.guardian.GuardianShellEntity;
-import sscextras.events.guardian.GuardianWorldState;
 import sscextras.entities.guardian.RuneboundGuardian;
 
 public final class GuardianOffering extends BlockEntity {
@@ -34,10 +40,61 @@ public final class GuardianOffering extends BlockEntity {
     private sscextras.structures.farm.FarmSite farm;
     private int farmLayoutVersion = 1;
     private boolean captureFitting;
+    private DefaultedList<ItemStack> placed;
 
     public GuardianOffering(BlockPos pos, BlockState state) { super(TYPE, pos, state); }
     public static void register() { Registry.register(Registries.BLOCK_ENTITY_TYPE, RuneboundGuardian.id("guardian_offering"), TYPE); }
     public boolean available() { return getCachedState().get(GuardianPedestal.OFFERING); }
+    public boolean playerStocked() { return placed != null; }
+    public boolean displays(int slot) { return available() && (placed == null || !placed.get(slot).isEmpty()); }
+    public boolean fullSet() { return displays(0) && displays(1) && displays(2); }
+    public ItemStack placedPiece(int slot) { return placed == null ? ItemStack.EMPTY : placed.get(slot); }
+    public int fittingSlot(int slot, PlayerEntity player) {
+        if (slot == 0 && placed != null && !displays(1) && !captureFitting
+                && !GuardianEquipment.equipped(player, "wrist").isEmpty() && GuardianEquipment.equipped(player, "ankle").isEmpty()) return 1;
+        return slot;
+    }
+
+    public ActionResult placePiece(PlayerEntity player, ItemStack held) {
+        if (world == null || !player.isSneaking() || !player.isAlive() || player.isSpectator() || target != null || hasResident() || (available() && placed == null)
+                || !GuardianPedestal.intact(world, pos)) return ActionResult.FAIL;
+        int slot = held.isOf(GuardianEquipment.COLLAR) ? 2 : placedPiece(0).isEmpty() ? 0 : 1;
+        if (!(held.isOf(GuardianEquipment.COLLAR) || held.isOf(GuardianEquipment.CUFFS)) || !placedPiece(slot).isEmpty()) return ActionResult.FAIL;
+        if (world instanceof ServerWorld server) {
+            if (sscextras.events.drakes.DrakeOutpostOwnership.get(server.getServer()).assignments()
+                    .owner(GuardianPedestal.reservation(server, pos)) != null) return ActionResult.FAIL;
+            if (placed == null) placed = DefaultedList.ofSize(GuardianEquipment.LOCATIONS.size(), ItemStack.EMPTY);
+            placed.set(slot, held.copyWithCount(1));
+            if (!player.getAbilities().creativeMode) held.decrement(1);
+            if (pos.equals(GuardianPedestal.beneath(player))) RuneboundGuardian.state(player).pedestalBeingStocked = this;
+            setDisplayed(true);
+            sync();
+            world.playSound(null, pos, SoundEvents.BLOCK_CHAIN_PLACE, SoundCategory.BLOCKS, .7f, 1);
+        }
+        return ActionResult.success(world.isClient);
+    }
+
+    public void takePlacedPiece(int slot) {
+        placed.set(slot, ItemStack.EMPTY);
+        sync();
+    }
+    void dropPlacedPieces() {
+        if (placed != null) {
+            ItemScatterer.spawn(world, pos, placed);
+            placed = null;
+        }
+    }
+    public boolean accepts(PlayerEntity player) {
+        return placed == null ? GuardianEquipment.eligible(player)
+                : player.isAlive() && !player.isSpectator() && !sscextras.entities.player.SscTransforms.transforming(player);
+    }
+    public boolean hasFittingSlots(PlayerEntity player) {
+        if (placed == null) return GuardianEquipment.hasSlots(player);
+        for (int i = 0; i < placed.size(); i++) {
+            if (displays(i) && !GuardianEquipment.hasSlot(player, GuardianEquipment.LOCATIONS.get(fittingSlot(i, player)))) return false;
+        }
+        return true;
+    }
     public boolean hasResident() { return resident != null || residentKind != 0; }
     public void prepareResident(int kind, boolean weathered) {
         if (resident != null || residentKind != 0) return;
@@ -104,16 +161,18 @@ public final class GuardianOffering extends BlockEntity {
         return body;
     }
     public static void standing(ServerPlayerEntity player) {
-        if (!player.isOnGround() || !GuardianEquipment.eligible(player)) return;
-        var pos = GuardianPedestal.beneath(player);
-        if (pos != null && player.getWorld().getBlockEntity(pos) instanceof GuardianOffering offering) offering.start(player);
+        var pos = player.isOnGround() && !player.isSpectator() ? GuardianPedestal.beneath(player) : null;
+        var current = pos != null && player.getWorld().getBlockEntity(pos) instanceof GuardianOffering offering ? offering : null;
+        var state = RuneboundGuardian.state(player);
+        if (current == state.pedestalBeingStocked) return;
+        state.pedestalBeingStocked = null;
+        if (current != null) current.start(player);
     }
     public boolean start(ServerPlayerEntity player) {
-        if (world == null || !available() || hasResident() || target != null || !GuardianEquipment.eligible(player) || !GuardianEquipment.hasSlots(player)
+        if (world == null || !available() || hasResident() || target != null || !accepts(player) || !hasFittingSlots(player)
                 || !GuardianPedestal.intact(world, pos) || player.squaredDistanceTo(GuardianPedestal.position(pos)) > 64) return false;
         if (sscextras.events.drakes.DrakeOutpostOwnership.get(player.getServer()).assignments().owner(GuardianPedestal.reservation((ServerWorld)world, pos)) != null) return false;
-        if (GuardianWorldState.get(player.getServer()).villages.values().stream()
-                .anyMatch(v -> v.world.equals(world.getRegistryKey()) && v.pedestal.equals(pos))) return false;
+        if (!playerStocked() && GuardianPedestal.claimedByOther((ServerWorld)world, pos, null)) return false;
         beginFlight(player);
         return true;
     }
@@ -138,7 +197,7 @@ public final class GuardianOffering extends BlockEntity {
                 offering.cancelFlight(offering.target);
             return;
         }
-        if (!offering.available() || player == null || player.getWorld() != world || !GuardianEquipment.eligible(player)
+        if (!offering.available() || player == null || player.getWorld() != world || !offering.accepts(player)
                 || player.squaredDistanceTo(GuardianPedestal.position(pos)) > 64 || !GuardianPedestal.intact(world, pos)) {
             offering.target = null; offering.sync(); return;
         }
@@ -150,9 +209,16 @@ public final class GuardianOffering extends BlockEntity {
         offering.target = null; offering.sync();
     }
     public void consumeSet() {
+        placed = null;
+        setDisplayed(false);
+        sync();
+    }
+    private void setDisplayed(boolean display) {
         for (int i = 0; i < 4; i++) {
             var part = GuardianPedestal.part(pos, i);
-            world.setBlockState(part, world.getBlockState(part).with(GuardianPedestal.OFFERING, false), Block.NOTIFY_ALL);
+            var state = world.getBlockState(part);
+            if (state.get(GuardianPedestal.OFFERING) != display)
+                world.setBlockState(part, state.with(GuardianPedestal.OFFERING, display), Block.NOTIFY_ALL);
         }
     }
     private void sync() {
@@ -161,6 +227,11 @@ public final class GuardianOffering extends BlockEntity {
     }
     @Override public void readNbt(NbtCompound nbt) {
         super.readNbt(nbt);
+        placed = null;
+        if (nbt.contains("Items", net.minecraft.nbt.NbtElement.LIST_TYPE)) {
+            placed = DefaultedList.ofSize(GuardianEquipment.LOCATIONS.size(), ItemStack.EMPTY);
+            Inventories.readNbt(nbt, placed);
+        }
         // Only clients resume the visual flight. A server reload releases the unfinished fitting.
         target = world != null && world.isClient && nbt.containsUuid("Target") ? nbt.getUuid("Target") : null;
         started = nbt.getLong("Started");
@@ -171,6 +242,7 @@ public final class GuardianOffering extends BlockEntity {
     }
     @Override protected void writeNbt(NbtCompound nbt) {
         super.writeNbt(nbt);
+        if (placed != null) Inventories.writeNbt(nbt, placed);
         if (target != null) nbt.putUuid("Target", target);
         nbt.putLong("Started", started);
         nbt.putInt("ResidentKind", residentKind); nbt.putBoolean("ResidentWeathered", residentWeathered);

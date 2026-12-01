@@ -15,6 +15,7 @@ import sscextras.events.drakes.DrakeOutpostOwnership;
 import sscextras.blocks.pedestal.DrakePedestal;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.entities.guardian.GuardianShellEntity;
+import sscextras.entities.golem.DrakeWorkerEntity;
 import sscextras.events.NpcEvent;
 import sscextras.events.farm.FarmConversionState;
 import sscextras.events.farm.FarmPlots;
@@ -65,6 +66,26 @@ public final class FarmStalls {
         DrakeOutpostOwnership.get(server).queueSign(GlobalPos.create(old.world, sign(state, old)), "");
     }
     public static boolean assign(ServerPlayerEntity player, FarmSite farm) { return assign(player,farm,null); }
+    /** An egg only enrolls a worker when its pedestal is one of the farm's authored stalls. */
+    public record Bay(FarmSite farm, int stall) {}
+    public static Bay bayAt(ServerWorld world, BlockPos corner) {
+        var farm = FarmSite.containing(world, corner);
+        if (farm == null || sscextras.events.farm.FarmCommunity.abandoned(world, farm)) return null;
+        for (int i = 0; i < DrakeFarmLayout.WORKER_HOMES.length; i++)
+            if (home(world, farm, i).equals(corner)) return new Bay(farm, i);
+        return null;
+    }
+    public static boolean clearForBody(ServerWorld world, BlockPos corner, Bay bay, GuardianShellEntity model) {
+        return clear(world, null, bay == null ? null : bay.farm, corner, bay == null ? -1 : bay.stall, null, model, null);
+    }
+    public static void claimWorker(DrakeWorkerEntity worker, Bay bay) {
+        var world = (ServerWorld)worker.getWorld();
+        var state = FarmConversionState.get(world.getServer());
+        var claim = new Claim(world.getRegistryKey(), bay.farm, bay.stall, worker.getName().getString());
+        state.stalls.put(worker.getUuid(), claim);
+        state.markDirty();
+        restoreSign(world, sign(world, bay.farm, bay.stall));
+    }
     private static int firstBay(ServerWorld world, FarmSite farm) {
         return FarmPlots.layoutVersion(world, farm) >= DrakeFarmLayout.CORELESS_STALL ? 0 : 1;
     }
@@ -123,7 +144,7 @@ public final class FarmStalls {
             var room = DrakePedestal.clearance(pos, world.getBlockState(pos));
             for (var shell : world.getEntitiesByClass(GuardianShellEntity.class, room, FarmStalls::emptyModel))
                 if (shell.formerOwner == null && DrakeOutpostOwnership.get(player.getServer()).assignments().owner(shell.getUuid()) == null
-                        && clear(player, farm, pos, i, recovery, shell, handler)) return new Model(pos, shell);
+                        && clear(world, player, farm, pos, i, recovery, shell, handler)) return new Model(pos, shell);
         }
         return null;
     }
@@ -148,24 +169,26 @@ public final class FarmStalls {
     public static boolean vacant(ServerPlayerEntity player,FarmSite farm,BlockPos pos,NpcEvent event) {
         var world=player.getServerWorld();if(!world.isChunkLoaded(pos)||!DrakePedestal.intact(world,pos))return false;
         for (int i=firstBay(world, farm);i<DrakeFarmLayout.WORKER_HOMES.length;i++)
-            if (home(world, farm, i).equals(pos)) return clear(player, farm, pos, i, event, null, null);
+            if (home(world, farm, i).equals(pos)) return clear(world, player, farm, pos, i, event, null, null);
         return false;
     }
-    private static boolean clear(ServerPlayerEntity player,FarmSite farm,BlockPos pos,int stall,NpcEvent event,GuardianShellEntity model,LivingEntity handler) {
-        var world=player.getServerWorld();
-        var state=FarmConversionState.get(player.getServer());
+    private static boolean clear(ServerWorld world,ServerPlayerEntity player,FarmSite farm,BlockPos pos,int stall,NpcEvent event,GuardianShellEntity model,LivingEntity handler) {
+        var state=FarmConversionState.get(world.getServer());
+        UUID ownerId = player == null ? null : player.getUuid();
         for (var entry : state.admissions.entrySet()) {
             var pending = entry.getValue();
-            if ((pending.drakeModel != null || pending.housing != FarmConversionState.Housing.NONE) && pos.equals(pending.intakePedestal) && farm.equals(pending.farm)
-                    && world.getRegistryKey().equals(pending.world) && !entry.getKey().equals(player.getUuid())) return false;
+            if ((pending.drakeModel != null || pending.housing != FarmConversionState.Housing.NONE) && pos.equals(pending.intakePedestal) && Objects.equals(farm, pending.farm)
+                    && world.getRegistryKey().equals(pending.world) && !entry.getKey().equals(ownerId)) return false;
         }
         for(var entry:state.stalls.entrySet()){
-            var c=entry.getValue();if(c.world.equals(world.getRegistryKey())&&c.farm.equals(farm)&&c.stall==stall&&!entry.getKey().equals(player.getUuid()))return false;
+            var c=entry.getValue();if(c.world.equals(world.getRegistryKey())&&c.farm.equals(farm)&&c.stall==stall&&!entry.getKey().equals(ownerId))return false;
         }
-        var assignments=DrakeOutpostOwnership.get(player.getServer()).assignments();
+        var assignments=DrakeOutpostOwnership.get(world.getServer()).assignments();
         var owner=assignments.owner(sscextras.blocks.pedestal.GuardianPedestal.reservation(world,pos));if(owner!=null&&owner!=event)return false;
+        // Fitting an existing stock body in place needs no additional room around the person holding its core.
+        if (player == null && model != null) return true;
         var room=DrakePedestal.clearance(pos,world.getBlockState(pos));
-        return world.isSpaceEmpty(player,room)&&world.getEntitiesByClass(LivingEntity.class,room,e->e!=player&&e!=model&&e!=handler&&e.isAlive()&&!e.isSpectator()
+        return world.isSpaceEmpty(player == null ? model : player,room)&&world.getEntitiesByClass(LivingEntity.class,room,e->e!=player&&e!=model&&e!=handler&&e.isAlive()&&!e.isSpectator()
                 &&!(event!=null&&assignments.owner(e.getUuid())==event)).isEmpty();
     }
     public static void syncName(ServerPlayerEntity player) {

@@ -6,26 +6,34 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.block.BlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.HungerManager;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import sscextras.entities.guardian.*;
+import sscextras.items.golem.HeldEntityTool;
 
 @Mixin(PlayerEntity.class)
-public abstract class GuardianPlayerMixin implements sscextras.events.guardian.GuardianCaptureEvent.Passenger {
-    @org.spongepowered.asm.mixin.Unique
-    private static final net.minecraft.entity.data.TrackedData<Boolean> SSC_EXTRAS_CARRIED =
-            net.minecraft.entity.data.DataTracker.registerData(PlayerEntity.class, net.minecraft.entity.data.TrackedDataHandlerRegistry.BOOLEAN);
+public abstract class GuardianPlayerMixin implements sscextras.events.guardian.GuardianCaptureEvent.Passenger, HeldEntityTool.Progress {
+    @Unique private static final TrackedData<Boolean> SSC_EXTRAS_CARRIED = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    @Unique private static final TrackedData<Byte> CORE_TOOL_BAR = DataTracker.registerData(PlayerEntity.class, TrackedDataHandlerRegistry.BYTE);
 
     @Inject(method = "initDataTracker", at = @At("TAIL"))
     private void sscExtras$initCarry(CallbackInfo ci) {
-        ((PlayerEntity)(Object)this).getDataTracker().startTracking(SSC_EXTRAS_CARRIED, false);
+        var tracker = ((PlayerEntity)(Object)this).getDataTracker();
+        tracker.startTracking(SSC_EXTRAS_CARRIED, false);
+        tracker.startTracking(CORE_TOOL_BAR, (byte)-1);
     }
+    @Override public int coreToolBar() { return ((PlayerEntity)(Object)this).getDataTracker().get(CORE_TOOL_BAR); }
+    @Override public void coreToolBar(int pixels) { ((PlayerEntity)(Object)this).getDataTracker().set(CORE_TOOL_BAR, (byte)pixels); }
     public void sscExtras$guardianCarried(boolean carried) {
         var player = (PlayerEntity)(Object)this;
         player.getDataTracker().set(SSC_EXTRAS_CARRIED, carried);

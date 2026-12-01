@@ -39,6 +39,7 @@ public final class DrakeFarms {
                 if (structure instanceof DrakeFarmStructure farm) farm.clearPlacementCaches();
         });
         FabricDefaultAttributeRegistry.register(WORKER, DrakeWorkerEntity.attributes());
+        sscextras.items.golem.DrakeGolemSpawnEgg.register();
         sscextras.entities.player.PlayerNames.register(DrakeGolem.id("farm"),250,p->{var name=((FarmPresentation)p).sscExtras$farmName();return name.isBlank()?null:net.minecraft.text.Text.literal(name);});
         FarmPlots.register(); FarmMarket.register(); DrakeFarmTicket.register();
         FarmCommands.register(); FarmLabor.register(); FarmConversions.register(); FarmStalls.register(); FarmMaintenance.register();

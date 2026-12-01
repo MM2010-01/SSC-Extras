@@ -24,6 +24,7 @@ public abstract class AbstractGolemForm extends NormalForm {
     /** Update any form-owned absolute facing after the common saved pose is turned. */
     public void turnStatue(PlayerEntity player, float yaw) { }
     public static AbstractGolemForm get(PlayerEntity player) {
+        if (sscextras.entities.guardian.CarvedBody.of(player) != null) return sscextras.entities.guardian.CarvedGolemForm.INSTANCE;
         return sscextras.entities.player.SscForms.master(FormUtils.getPlayerForm(player)) instanceof AbstractGolemForm form ? form : null;
     }
     public static int stage(PlayerEntity player) { var form = get(player); return form == null ? -1 : form.golemStage(); }

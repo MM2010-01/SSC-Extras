@@ -17,8 +17,12 @@ public final class GuardianShellRenderer extends EntityRenderer<GuardianShellEnt
         super(context); shadowRadius = .7f;
         pose = new net.minecraft.client.render.entity.model.PlayerEntityModel<>(context.getPart(net.minecraft.client.render.entity.model.EntityModelLayers.PLAYER), false);
     }
-    @Override public Identifier getTexture(GuardianShellEntity entity) { return GuardianMesh.permanentTexture(entity.weathered(), entity.awake(), false); }
+    @Override public Identifier getTexture(GuardianShellEntity entity) {
+        return entity.drake() ? DrakeGolemPlayerModel.texture(entity.weathered(), false, false)
+                : GuardianMesh.permanentTexture(entity.weathered(), entity.awake(), false);
+    }
     @Override public void render(GuardianShellEntity entity, float yaw, float delta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
+        if (CarvedRendering.render(entity, yaw, delta, matrices, buffers, light)) { super.render(entity, yaw, delta, matrices, buffers, light); return; }
         matrices.push();
         float bodyYaw = net.minecraft.util.math.MathHelper.lerpAngleDegrees(delta, entity.prevBodyYaw, entity.bodyYaw);
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180-bodyYaw));

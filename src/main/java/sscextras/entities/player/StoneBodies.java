@@ -23,14 +23,14 @@ public final class StoneBodies {
     private static StoneGolemForm form(LivingEntity entity) {
         return entity instanceof PlayerEntity player && sscextras.entities.player.SscForms.master(FormUtils.getPlayerForm(player)) instanceof StoneGolemForm stone ? stone : null;
     }
-    public static boolean material(LivingEntity entity) { return entity.getType().isIn(TYPES) || form(entity) != null; }
+    public static boolean material(LivingEntity entity) { return sscextras.entities.guardian.CarvedBody.of(entity) != null || entity.getType().isIn(TYPES) || form(entity) != null; }
     public static boolean natural(LivingEntity entity) {
         var form = form(entity);
-        return entity.getType().isIn(TYPES) || form != null && form.solidStone();
+        return sscextras.entities.guardian.CarvedBody.of(entity) != null || entity.getType().isIn(TYPES) || form != null && form.solidStone();
     }
     public static boolean petrificationImmune(LivingEntity entity, boolean concentrated) {
         var form = form(entity);
-        return entity.getType().isIn(TYPES) || form != null && form.petrificationImmune(concentrated);
+        return sscextras.entities.guardian.CarvedBody.of(entity) != null || entity.getType().isIn(TYPES) || form != null && form.petrificationImmune(concentrated);
     }
     /** Reconcile form/load changes, including Petrification saved before stone-body immunity existed. */
     public static void refresh(LivingEntity entity) {

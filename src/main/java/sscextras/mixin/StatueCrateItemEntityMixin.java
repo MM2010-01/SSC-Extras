@@ -13,8 +13,9 @@ public abstract class StatueCrateItemEntityMixin {
     @Inject(method = "remove", at = @At("HEAD"))
     private void statueCrateDestroyed(Entity.RemovalReason reason, CallbackInfo ci) {
         // Native pickup/merge clears the stack before discard. Unload and dimension transfer are not destruction.
-        if ((Object)this instanceof ItemEntity item && !item.getWorld().isClient && !item.getStack().isEmpty()
-                && (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED))
-            StatueCrates.destroyed(item.getStack(), item.getServer());
+        if ((Object)this instanceof ItemEntity item && !item.getWorld().isClient && !item.getStack().isEmpty()) {
+            if (reason == Entity.RemovalReason.KILLED) sscextras.items.inventory.TrackedItemLocations.destroyed(item.getStack(), item.getServer());
+            else if (reason == Entity.RemovalReason.DISCARDED) StatueCrates.destroyed(item.getStack(), item.getServer());
+        }
     }
 }

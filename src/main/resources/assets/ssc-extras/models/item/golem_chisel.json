@@ -1,3 +1,25 @@
 {
-  "parent": "ssc-extras:item/guardian_chisel"
+  "parent": "ssc-extras:item/guardian_chisel",
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 10],
+      "translation": [0, 2, 0.875],
+      "scale": [0.38, 0.38, 0.38]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -10],
+      "translation": [0, 2, 0.875],
+      "scale": [0.38, 0.38, 0.38]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -90, -20],
+      "translation": [1.125, 2, 0.6875],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 90, 20],
+      "translation": [1.125, 2, 0.6875],
+      "scale": [0.4, 0.4, 0.4]
+    }
+  }
 }

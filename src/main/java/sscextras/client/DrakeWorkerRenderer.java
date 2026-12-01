@@ -7,14 +7,15 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-import sscextras.entities.golem.DrakeGolem;
 import sscextras.entities.golem.DrakeWorkerEntity;
 
 /** The resident uses the same cached 28-joint body and gait as the player form. */
 public final class DrakeWorkerRenderer extends EntityRenderer<DrakeWorkerEntity> {
     private final DrakeGolemPlayerModel model = new DrakeGolemPlayerModel();
     public DrakeWorkerRenderer(EntityRendererFactory.Context context) { super(context); shadowRadius = .8f; }
-    @Override public Identifier getTexture(DrakeWorkerEntity entity) { return DrakeGolem.id("textures/golem/drake_golem.png"); }
+    @Override public Identifier getTexture(DrakeWorkerEntity entity) {
+        return DrakeGolemPlayerModel.texture(entity.weathered(), !entity.resting() && entity.powered(), false);
+    }
     @Override public void render(DrakeWorkerEntity entity, float yaw, float delta, MatrixStack matrices, VertexConsumerProvider buffers, int light) {
         matrices.push();
         matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180 - MathHelper.lerpAngleDegrees(delta, entity.prevBodyYaw, entity.bodyYaw)));

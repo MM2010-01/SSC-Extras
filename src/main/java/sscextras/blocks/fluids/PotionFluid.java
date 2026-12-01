@@ -5,9 +5,14 @@ import java.util.function.Supplier;
 import net.minecraft.block.*;
 import net.minecraft.fluid.*;
 import net.minecraft.item.Item;
+import net.minecraft.item.Items;
+import net.minecraft.registry.Registries;
+import net.minecraft.registry.Registry;
 import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.*;
 import net.minecraft.world.*;
+import sscextras.mixin.DispenserBlockInvoker;
 
 /** Shared finite potion-fluid transport; each potion owns its exposure policy and native registrations. */
 public abstract class PotionFluid extends FlowableFluid {
@@ -15,6 +20,13 @@ public abstract class PotionFluid extends FlowableFluid {
                          int flowSpeed, int levelDecrease, int tickRate, SoundEvent fillSound) { }
     private final Family family;
     protected PotionFluid(Family family) { this.family = family; }
+
+    public static void registerBucket(Identifier id, Item bucket) {
+        Registry.register(Registries.ITEM, id, bucket);
+        var dispenser = (DispenserBlockInvoker) Blocks.DISPENSER;
+        DispenserBlock.registerBehavior(bucket, dispenser.sscExtras$getBehaviorForItem(Items.WATER_BUCKET.getDefaultStack()));
+    }
+
     @Override public Fluid getFlowing() { return family.flowing().get(); }
     @Override public Fluid getStill() { return family.still().get(); }
     @Override public Item getBucketItem() { return family.bucket().get(); }

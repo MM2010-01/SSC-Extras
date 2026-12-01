@@ -12,7 +12,7 @@ import sscextras.events.drakes.FeralMobBrain;
 public abstract class FeralMobTargetMixin {
     @Inject(method = "test", at = @At("HEAD"), cancellable = true)
     private void sscExtras$excludeOwnBody(LivingEntity base, LivingEntity target, CallbackInfoReturnable<Boolean> cir) {
-        if (base instanceof FeralMobBrain.Bridge brain && brain.sscExtras$feralPlayer() == target)
+        if (base instanceof FeralMobBrain.Bridge brain && brain.sscExtras$brainBody() == target)
             cir.setReturnValue(false);
     }
 }

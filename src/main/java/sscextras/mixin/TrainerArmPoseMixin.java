@@ -11,5 +11,8 @@ public abstract class TrainerArmPoseMixin {
     @Inject(method="getArmPose",at=@At("HEAD"),cancellable=true)
     private static void trainerForelegs(AbstractClientPlayerEntity player,Hand hand,CallbackInfoReturnable<BipedEntityModel.ArmPose> ci){
         if(sscextras.items.trainer.QuadrupedalTrainer.mouth(player))ci.setReturnValue(BipedEntityModel.ArmPose.EMPTY);
+        else if (player.isUsingItem() && player.getActiveHand() == hand && (player.getActiveItem().isOf(sscextras.entities.guardian.GuardianCores.SIPHONER)
+                || player.getActiveItem().isOf(sscextras.entities.guardian.GuardianCores.SWITCHER)))
+            ci.setReturnValue(BipedEntityModel.ArmPose.CROSSBOW_HOLD);
     }
 }

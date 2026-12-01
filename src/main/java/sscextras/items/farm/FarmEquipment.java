@@ -48,9 +48,12 @@ public final class FarmEquipment {
     public static boolean fitCommand(ServerPlayerEntity player, Binding farm) {
         var stack = GuardianEquipment.equipped(player, "necklace");
         if (!farm.equals(binding(stack))) return false;
+        upgradeCommand(stack);
+        player.currentScreenHandler.sendContentUpdates(); return true;
+    }
+    public static void upgradeCommand(ItemStack stack) {
         stack.getOrCreateNbt().putBoolean("FarmCommand", true);
         stack.setCustomName(Text.translatable("item.ssc-extras.farm_command_collar"));
-        player.currentScreenHandler.sendContentUpdates(); return true;
     }
     /** Remove only this farm's physical pieces through the active accessory backend. Partial failures can retry. */
     public static boolean release(ServerPlayerEntity player, Binding farm, Consumer<ItemStack> destination) {

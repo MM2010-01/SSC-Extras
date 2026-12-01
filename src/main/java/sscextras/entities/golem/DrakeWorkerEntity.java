@@ -23,11 +23,15 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
     private static final TrackedData<Boolean> RESTING = DataTracker.registerData(DrakeWorkerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> EYELESS = DataTracker.registerData(DrakeWorkerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> COMMAND = DataTracker.registerData(DrakeWorkerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    private static final TrackedData<Boolean> WEATHERED = DataTracker.registerData(DrakeWorkerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private FarmSite farm;
     private BlockPos home;
     private Vec3d previousPosition;
     public DrakeWorkerEntity(EntityType<? extends DrakeWorkerEntity> type, World world) {
-        super(type, world, true); setPersistent(); setStepHeight(1); getNavigation().setCanSwim(true);
+        this(type, world, true);
+    }
+    DrakeWorkerEntity(EntityType<? extends DrakeWorkerEntity> type, World world, boolean startsWithCore) {
+        super(type, world, startsWithCore); setPersistent(); setStepHeight(1); getNavigation().setCanSwim(true);
         restoreEnergy(DrakeGolemBody.ENERGY_CAPACITY);
     }
     public static DefaultAttributeContainer.Builder attributes() {
@@ -38,6 +42,12 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
     @Override protected void initDataTracker() {
         super.initDataTracker(); dataTracker.startTracking(RESTING, false);
         dataTracker.startTracking(EYELESS, false); dataTracker.startTracking(COMMAND, false);
+        dataTracker.startTracking(WEATHERED, false);
+    }
+    public boolean weathered() { return dataTracker.get(WEATHERED); }
+    void weathered(boolean value) { dataTracker.set(WEATHERED, value); }
+    @Override public net.minecraft.item.ItemStack getPickBlockStack() {
+        return sscextras.items.golem.DrakeGolemSpawnEgg.variant(!corePresent(), weathered()).getDefaultStack();
     }
     public boolean resting() { return dataTracker.get(RESTING); }
     public boolean powered() { return corePresent() && energy() > 0; }
@@ -47,7 +57,11 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
     public void commandCollar(boolean value) { if (!getWorld().isClient) dataTracker.set(COMMAND, value); }
     @Override protected double reserveCapacity() { return DrakeGolemBody.ENERGY_CAPACITY; }
     @Override protected String residentRole() { return sscextras.items.golem.GolemCoreItem.WORKER_NAME; }
+    @Override protected sscextras.entities.guardian.GuardianShellEntity playerVessel(ServerWorld world) {
+        return sscextras.entities.guardian.GuardianShellEntity.fromWorker(world, this);
+    }
     public void wakeFromPedestal() { if (!getWorld().isClient && corePresent() && energy >= 2) dataTracker.set(RESTING, false); }
+    @Override protected void onCapturedCoreInstalled() { super.onCapturedCoreInstalled(); wakeFromPedestal(); }
     public void stopWorkRoute() {
         getNavigation().stop(); getMoveControl().moveTo(getX(), getY(), getZ(), 0); setMovementSpeed(0);
     }
@@ -101,6 +115,7 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
         if (farm != null) tag.putLong("FarmOrigin", farm.origin().asLong());
         if (home != null) tag.putLong("FarmHome", home.asLong());
         tag.putBoolean("FarmResting", resting());
+        tag.putBoolean("Weathered", weathered());
         tag.putDouble("RuneEnergy", energy);
     }
     @Override public void readCustomDataFromNbt(NbtCompound tag) {
@@ -108,6 +123,7 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
         farm = tag.contains("FarmOrigin") ? new FarmSite(BlockPos.fromLong(tag.getLong("FarmOrigin"))) : null;
         home = tag.contains("FarmHome") ? BlockPos.fromLong(tag.getLong("FarmHome")) : null;
         dataTracker.set(RESTING, tag.getBoolean("FarmResting"));
+        weathered(tag.getBoolean("Weathered"));
         restoreEnergy(tag.contains("RuneEnergy") ? tag.getDouble("RuneEnergy") : DrakeGolemBody.ENERGY_CAPACITY);
         previousPosition = null;
     }

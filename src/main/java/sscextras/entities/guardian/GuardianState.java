@@ -32,7 +32,8 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
     public float frozenYaw, frozenPitch;
     public int recoveryBlackout;
     public boolean recoveryHintPending;
-    public boolean traderRecoveryHint, canGiveUp, coreDeath;
+    public boolean traderRecoveryHint, canGiveUp, coreDeath, siphoned;
+    public CarvedBody carved;
     public GuardianRepairEvent repair;
     public String guardianName = "";
     public UUID coreId;
@@ -41,6 +42,8 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
     long nightVote = Long.MIN_VALUE;
     public long lastNullifiedMoon = Long.MIN_VALUE;
     public boolean pedestalSleeping, daySleep;
+    /** Transient until the placer steps off the pedestal they are stocking. */
+    public GuardianOffering pedestalBeingStocked;
     public double foodRemainder;
     public int previousFood = 20;
     public float previousSaturation = 5;
@@ -167,6 +170,8 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
     @Override public void serverTick() {
         if (!(owner instanceof ServerPlayerEntity player)) return;
         if (sscextras.items.statue.StatueCrates.packed(player)) return;
+        if (carved != null) carved.follow(player);
+        if (detached && siphoned) { GuardianCores.tick(player); return; }
         GuardianEquipment.tick(player);
         GuardianOffering.standing(player);
         int guardianStage = RuneboundGuardian.stage(player);
@@ -284,7 +289,9 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
     }
 
     @Override public void writeSyncPacket(PacketByteBuf buffer, ServerPlayerEntity recipient) {
-        AutoSyncedComponent.super.writeSyncPacket(buffer, recipient);
+        var packet = new NbtCompound();
+        writeState(packet, true);
+        buffer.writeNbt(packet);
         if (recipient == owner && nightVote != Long.MIN_VALUE) buffer.writeLong(nightVote);
     }
     @Override public void applySyncPacket(PacketByteBuf buffer) {
@@ -292,13 +299,19 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
         nightVote = buffer.isReadable() ? buffer.readLong() : Long.MIN_VALUE;
     }
     @Override public void readFromNbt(NbtCompound nbt) {
+        var body = nbt.getCompound("CarvedBody");
+        if (!owner.getWorld().isClient || carved == null || !carved.appearance.equals(body.getCompound("Look"))) {
+            boolean resize = carved != null || body.contains("Look");
+            carved = CarvedBody.read(body);
+            if (resize) owner.calculateDimensions();
+        }
         lastNullifiedMoon = nbt.contains("LastNullifiedMoon") ? nbt.getLong("LastNullifiedMoon") : Long.MIN_VALUE;
         energy = nbt.contains("Energy") ? nbt.getDouble("Energy") : 100;
         if (!Double.isFinite(energy)) energy = 100;
         energy = MathHelper.clamp(energy, 0, 200);
         sunlightTicks = MathHelper.clamp(nbt.getInt("SunlightTicks"), 0, SUNLIGHT_ESCALATION_TICKS + 1);
         vision = !nbt.contains("Vision") || nbt.getBoolean("Vision");
-        overdrive = nbt.getBoolean("Overdrive"); detached = nbt.getBoolean("Detached");
+        overdrive = nbt.getBoolean("Overdrive"); detached = nbt.getBoolean("Detached"); siphoned = nbt.getBoolean("Siphoned");
         deactivated = nbt.getBoolean("Deactivated"); frozenYaw = nbt.getFloat("FrozenYaw"); frozenPitch = nbt.getFloat("FrozenPitch");
         statueMode = nbt.getBoolean("StatueMode");
         recoveryBlackout = nbt.getInt("RecoveryBlackout");
@@ -319,12 +332,23 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
         pedestalSleeping = nbt.getBoolean("PedestalSleeping"); daySleep = nbt.getBoolean("DaySleep");
     }
     @Override public void writeToNbt(NbtCompound nbt) {
+        writeState(nbt, false);
+    }
+    private void writeState(NbtCompound nbt, boolean forClient) {
+        if (carved != null) {
+            if (forClient) {
+                var visual = new NbtCompound();
+                visual.put("Look", carved.visual());
+                nbt.put("CarvedBody", visual);
+            } else nbt.put("CarvedBody", carved.write());
+        }
         if (lastNullifiedMoon != Long.MIN_VALUE) nbt.putLong("LastNullifiedMoon", lastNullifiedMoon);
         nbt.putDouble("Energy", energy); nbt.putBoolean("Vision", vision); nbt.putBoolean("Overdrive", overdrive);
         nbt.putInt("SunlightTicks", sunlightTicks);
         nbt.putBoolean("FlightGranted", flightGranted);
         nbt.putBoolean("Flying", flying());
         nbt.putBoolean("Detached", detached); nbt.putBoolean("Protecting", protecting); nbt.putString("Name", guardianName);
+        if (siphoned) nbt.putBoolean("Siphoned", true);
         nbt.putBoolean("Deactivated", deactivated); nbt.putFloat("FrozenYaw", frozenYaw); nbt.putFloat("FrozenPitch", frozenPitch);
         nbt.putBoolean("StatueMode", statueMode);
         nbt.putInt("RecoveryBlackout", recoveryBlackout);

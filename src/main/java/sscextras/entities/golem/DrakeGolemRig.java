@@ -7,6 +7,12 @@ import org.joml.Vector3f;
 
 /** Authored neck/head articulation shared by the visible rig and the camera/interaction origin. */
 public final class DrakeGolemRig {
+    // Rest-mesh landmarks in blocks. Positive Y points down, negative Z points forward.
+    private static final float NECK_Y = .265f, NECK_Z = -.45f;
+    private static final float HEAD_Y = -.035f, HEAD_Z = -.87f;
+    public static final float EYE_Y = -.17f, EYE_Z = -1.02f;
+    public static final float MOUTH_Y = .08f, MOUTH_Z = -1.48f;
+
     private DrakeGolemRig() { }
     public record Look(Vector3f neck, Vector3f head, Quaternionf aim) { }
 
@@ -26,8 +32,8 @@ public final class DrakeGolemRig {
     public static Vector3f eyes(float yaw, float pitch, boolean crouch, boolean resting) {
         var look = look(yaw, pitch, crouch, resting);
         var neck = look.neck();
-        return new Vector3f(0, -.30f, -.42f).rotate(new Quaternionf().rotationZYX(neck.z, neck.y, neck.x))
-                .add(0, .265f + (resting ? .25f : crouch ? .125f : 0), -.45f)
-                .add(new Vector3f(0, -.135f, -.15f).rotate(look.aim()));
+        return new Vector3f(0, HEAD_Y - NECK_Y, HEAD_Z - NECK_Z).rotate(new Quaternionf().rotationZYX(neck.z, neck.y, neck.x))
+                .add(0, NECK_Y + (resting ? .25f : crouch ? .125f : 0), NECK_Z)
+                .add(new Vector3f(0, EYE_Y - HEAD_Y, EYE_Z - HEAD_Z).rotate(look.aim()));
     }
 }

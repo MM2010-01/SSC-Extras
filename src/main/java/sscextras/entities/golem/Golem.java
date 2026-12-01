@@ -29,6 +29,8 @@ public interface Golem {
 
     boolean hasCoreSocket();
     boolean corePresent();
+    /** Whether an empty socket is accessible for a physical core right now. */
+    default boolean canFillSocket() { return hasCoreSocket() && !corePresent(); }
     /** The actual installed stack on the server. Treat the returned reference as read-only. */
     ItemStack installedCore();
     boolean canChiselCore();

@@ -38,7 +38,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         super(root(mesh, frames)); this.mesh = mesh; this.frames = frames; eyelessHead = load("drake_golem_eyeless");
         var glowTextures=new ArrayList<net.minecraft.util.Identifier>();
         for(boolean weathered:new boolean[]{false,true})for(boolean active:new boolean[]{false,true})
-            glowTextures.add(DrakeGolem.id("textures/golem/drake_golem"+(weathered?"_weathered":"")+(active?"":"_runes_off")+"_emission.png"));
+            glowTextures.add(texture(weathered, active, true));
         glowMeshes=new MeshEmission(java.util.stream.Stream.concat(mesh.bones.values().stream(),eyelessHead.bones.values().stream())
                 .flatMap(bone->bone.parts().stream()).toList(),glowTextures);
         for (var bone : mesh.bones.values()) joints.put(bone.name(), switch (bone.name()) {
@@ -215,7 +215,7 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
             VertexConsumerProvider buffers, int light) {
         setVisible(true); tailDrag=FormTailPhysics.Drag.NONE;
         DrakeGolemAnimation.resident(this,entity,delta);
-        renderGeometry(matrices,buffers,light,OverlayTexture.DEFAULT_UV,1,1,1,1,null,false,!entity.resting() && entity.powered(),entity.corePresent(),false,null,entity.eyeless());
+        renderGeometry(matrices,buffers,light,OverlayTexture.DEFAULT_UV,1,1,1,1,null,entity.weathered(),!entity.resting() && entity.powered(),entity.corePresent(),false,null,entity.eyeless());
         restraints.render(this, entity.commandCollar() ? 4 : 0, matrices, buffers, light);
     }
     public void renderShell(sscextras.entities.guardian.GuardianShellEntity entity, float delta, MatrixStack matrices,
@@ -226,11 +226,14 @@ public final class DrakeGolemPlayerModel extends AuthoredPlayerModel {
         gear.render(this, entity.drakeGear(), matrices, buffers, light);
         restraints.render(this, entity.equipment(), matrices, buffers, light);
     }
+    static net.minecraft.util.Identifier texture(boolean weathered, boolean active, boolean emission) {
+        return DrakeGolem.id("textures/golem/drake_golem" + (weathered ? "_weathered" : "")
+                + (active ? "" : "_runes_off") + (emission ? "_emission.png" : ".png"));
+    }
     private void renderGeometry(MatrixStack matrices, VertexConsumerProvider buffers, int light, int overlay,
             float red, float green, float blue, float alpha, String arm, boolean weathered, boolean active,
             boolean core, boolean hideHead, sscextras.entities.player.bodymorph.BodyMorphState appearanceOwner, boolean eyeless) {
-        String stem="textures/golem/drake_golem"+(weathered?"_weathered":"")+(active?"":"_runes_off");
-        var color=DrakeGolem.id(stem+".png"); var glow=DrakeGolem.id(stem+"_emission.png");
+        var color=texture(weathered,active,false); var glow=texture(weathered,active,true);
         for (var bone:mesh.bones.values()) {
             var owner=owner(bone.name());
             if (owner==null || !joints.get(owner).visible || arm!=null && !owner.equals(arm)

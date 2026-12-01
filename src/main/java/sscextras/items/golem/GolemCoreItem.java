@@ -81,6 +81,9 @@ public final class GolemCoreItem extends AccessoryItem {
         var ai = stack.getSubNbt(AI);
         return ai == null ? new NbtCompound() : ai.getCompound("Data").copy();
     }
+    public static void setAiData(ItemStack stack, NbtCompound data) {
+        stack.getOrCreateSubNbt(AI).put("Data", data.copy());
+    }
     public static ItemStack resident(EntityType<?> type, Text designation) {
         return aiCore(nativeAi(type), designation, new NbtCompound());
     }

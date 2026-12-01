@@ -31,7 +31,7 @@ final class FeralDrakeBrain extends PathAwareEntity implements FeralBrain {
         this.player = player;
         this.returning = returning;
         setPosition(player.getPos()); setYaw(player.getYaw());
-        ((FeralMobBrain.Bridge)(Object)this).sscExtras$bindFeralPlayer(player, false);
+        ((FeralMobBrain.Bridge)(Object)this).sscExtras$bindBrainBody(player, false);
         goalSelector.add(2, new FeralForageGoal(this, player));
         FeralForageGoal.encourageRoaming(this);
         var claim = DrakeOutpostOwnership.claim(player);
@@ -84,7 +84,7 @@ final class FeralDrakeBrain extends PathAwareEntity implements FeralBrain {
     @Override public void stop() {
         goalSelector.getRunningGoals().forEach(PrioritizedGoal::stop);
         getNavigation().stop();
-        ((FeralMobBrain.Bridge)(Object)this).sscExtras$bindFeralPlayer(null, false);
+        ((FeralMobBrain.Bridge)(Object)this).sscExtras$bindBrainBody(null, false);
         discard();
     }
 

@@ -31,7 +31,7 @@ public class DrakePedestal extends Block {
     public static final double HEIGHT = .25, RECHARGE_PER_TICK = .025;
     public static final IntProperty PART = IntProperty.of("part", 0, 7);
     public static final DirectionProperty FACING = HorizontalFacingBlock.FACING;
-    private static final PlatformFootprint FOOTPRINT = new PlatformFootprint(2, 4, HEIGHT, PART, FACING);
+    public static final PlatformFootprint FOOTPRINT = new PlatformFootprint(2, 4, HEIGHT, PART, FACING);
     public static final DrakePedestal BLOCK = new DrakePedestal();
     public static final BlockItem ITEM = new BlockItem(BLOCK, new Item.Settings());
     private static final VoxelShape SHAPE = createCuboidShape(0, 0, 0, 16, 4, 16);
@@ -119,7 +119,8 @@ public class DrakePedestal extends Block {
         return mirror == BlockMirror.NONE ? state : rotate(state, mirror.getRotation(state.get(FACING))).with(PART, state.get(PART) ^ 1);
     }
     @Override public ActionResult onUse(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockHitResult hit) {
-        if (hand != Hand.MAIN_HAND || !DrakeGolem.is(player)) return ActionResult.PASS;
+        if (hand != Hand.MAIN_HAND || !DrakeGolem.is(player)
+                || player.getStackInHand(hand).getItem() instanceof sscextras.items.golem.DrakeGolemSpawnEgg) return ActionResult.PASS;
         if (world.isClient) return ActionResult.SUCCESS;
         var body = DrakeGolemBody.get(player);
         if (body != null && body.restOnPedestal(corner(pos, state), true)) return ActionResult.CONSUME;

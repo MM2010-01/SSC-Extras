@@ -19,9 +19,11 @@ public final class RiggedMesh {
     }
     public record Bone(String name, String parent, Vector3f pivot, List<Part> parts) { }
     public final Map<String, Bone> bones;
+    public final Map<String, Part> namedParts;
     public final Identifier[] textures, emission;
 
-    private RiggedMesh(Map<String, Bone> bones, Identifier[] textures, Identifier[] emission) {
+    private RiggedMesh(Map<String, Bone> bones, Map<String, Part> namedParts, Identifier[] textures, Identifier[] emission) {
+        this.namedParts = Map.copyOf(namedParts);
         this.bones = Collections.unmodifiableMap(bones); this.textures = textures; this.emission = emission;
     }
 
@@ -39,6 +41,7 @@ public final class RiggedMesh {
             if (resources.getResource(glow).isPresent()) emission[i] = glow;
         }
         var bones = new LinkedHashMap<String, Bone>();
+        var namedParts = new HashMap<String, Part>();
         for (var value : data.getAsJsonArray("bones")) {
             var object = value.getAsJsonObject(); var parts = new ArrayList<Part>();
             for (var entry : object.getAsJsonArray("parts")) {
@@ -50,7 +53,9 @@ public final class RiggedMesh {
                 var full = new Part(part.get("texture").getAsInt(), part.get("core").getAsBoolean(),
                         floats(part.getAsJsonArray("vertices")), joints,
                         part.has("body_part") ? new Identifier(part.get("body_part").getAsString()) : null);
-                parts.add(part.has("interior_quads") ? withExterior(full, part.getAsJsonArray("interior_quads")) : full);
+                var surface = part.has("interior_quads") ? withExterior(full, part.getAsJsonArray("interior_quads")) : full;
+                parts.add(surface);
+                if (part.has("name")) namedParts.put(part.get("name").getAsString(), surface);
             }
             String name = object.get("name").getAsString();
             String parent = object.get("parent").isJsonNull() ? null : object.get("parent").getAsString();
@@ -59,7 +64,7 @@ public final class RiggedMesh {
         }
         for (var bone : bones.values()) if (bone.parent() != null && !bones.containsKey(bone.parent()))
             throw new IOException("Missing parent in " + source + ": " + bone.parent());
-        return new RiggedMesh(bones, textures, emission);
+        return new RiggedMesh(bones, namedParts, textures, emission);
     }
 
     private static float[] floats(JsonArray array) {

@@ -85,6 +85,11 @@ public final class StatueCrates {
             o.mode = player.interactionManager.getGameMode().getName();
             player.clearActiveItem(); player.closeHandledScreen(); sscextras.entities.player.PlayerControl.clear(player);
         } else if (!target.saveNbt(o.body)) return false;
+        var carved = CarvedBody.of(target);
+        if (carved != null && carved.residentId() != null) {
+            o.carvedResident = carved.residentId();
+            GuardianCores.trackResident(o.carvedResident, (ServerWorld)actor.getWorld(), actor.getBlockPos(), actor.getUuid());
+        }
         // The physical lead is returned on capture; do not resurrect its old attachment on unpacking.
         o.body.remove("Leash");
         data.add(o);
@@ -183,6 +188,7 @@ public final class StatueCrates {
         if (o.status != PACKED) return;
         if (!o.world.equals(world.getRegistryKey()) || !o.position.equals(position) || !Objects.equals(o.holder, holder) || !o.location.equals(location)) {
             o.world = world.getRegistryKey(); o.position = position; o.holder = holder; o.location = location;
+            if (o.carvedResident != null) GuardianCores.trackResident(o.carvedResident, world, BlockPos.ofFloored(position), holder);
             StatueWorldState.get(world.getServer()).markDirty();
         }
     }
@@ -207,6 +213,10 @@ public final class StatueCrates {
         NestedItemStacks.visit(stack, item -> id(item) != null, item -> {
             var data = StatueWorldState.get(server); var o = data.get(id(item));
             if (o == null || o.status != PACKED) return;
+            if (o.carvedResident != null) {
+                var world = server.getWorld(o.world);
+                if (world != null) GuardianCores.destroyed(GuardianCores.releaseResident(o.carvedResident, world), server);
+            }
             if (!o.player) {
                 sscextras.events.farm.FarmCoreRecovery.packedBodyBroken(server, o);
                 data.remove(o); return;

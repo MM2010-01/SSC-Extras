@@ -583,6 +583,9 @@
   "power.ssc-extras.guardian/head_and_feet_restrictions.name": "生长的双角与足部",
   "power.ssc-extras.guardian/head_and_feet_restrictions.description": "你的角和沉重的爪足已容不下普通头盔与靴子。",
   "item.ssc-extras.guardian_chisel": "守卫雕刻凿",
+  "item.ssc-extras.soul_siphoner": "灵魂虹吸器",
+  "tooltip.ssc-extras.soul_siphoner": "对附近的生物使用，可将其灵魂抽入未激活的傀儡核心。",
+  "entity.ssc-extras.hollow_player": "无魂容器",
   "item.ssc-extras.golem_chisel": "傀儡凿",
   "block.ssc-extras.packaged_drake_training_set": "封装龙兽训练套装",
   "tooltip.ssc-extras.packaged_drake_training_set": "使用以投掷，碰撞时释放训练装备。",
@@ -1474,5 +1477,13 @@
   "message.ssc-extras.farm.block_theft.drone": "已记录农场财物损坏。",
   "message.ssc-extras.farm.goods_seized": "农场没收了你的物品。",
   "message.ssc-extras.farm.goods_seized.dumb": "他们拿走了我的东西。",
-  "message.ssc-extras.farm.goods_seized.drone": "已归还被盗财物及无关物品。"
+  "message.ssc-extras.farm.goods_seized.drone": "已归还被盗财物及无关物品。",
+  "tooltip.ssc-extras.golem_chisel.carve": "用它在石化雕像上凿出核心插槽。",
+  "item.ssc-extras.drake_golem_spawn_egg": "龙兽魔像刷怪蛋",
+  "item.ssc-extras.weathered_drake_golem_spawn_egg": "风化龙兽魔像刷怪蛋",
+  "item.ssc-extras.coreless_drake_golem_spawn_egg": "龙兽魔像（无核心）刷怪蛋",
+  "item.ssc-extras.weathered_coreless_drake_golem_spawn_egg": "风化龙兽魔像（无核心）刷怪蛋",
+  "message.ssc-extras.drake_golem.egg_space": "请在 2×4 的空地或空置的龙兽基座上使用。",
+  "item.ssc-extras.core_switcher": "核心转移器",
+  "tooltip.ssc-extras.core_switcher": "对无核心的傀儡按住使用键 3 秒，将自己的傀儡核心移入其体内。全程保持不到一格的距离。"
 }

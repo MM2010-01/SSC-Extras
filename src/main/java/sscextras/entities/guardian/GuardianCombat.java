@@ -143,10 +143,10 @@ public final class GuardianCombat {
     }
 
     public static boolean immune(PlayerEntity player, DamageSource source) {
-        if (Golem.hasCoreSocket(player) && RuneboundGuardian.state(player).detached
-                && !source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
+        if (source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (Golem.hasCoreSocket(player) && RuneboundGuardian.state(player).detached) return true;
         int stage = RuneboundGuardian.stage(player);
-        if (stage < 0 || source.isIn(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (stage < 0) return false;
         if (RuneboundGuardian.state(player).detached) return true;
         if (stage >= 1 && (source.isOf(DamageTypes.HOT_FLOOR) || source.isOf(DamageTypes.IN_FIRE)
                 && (player.getWorld().getBlockState(player.getBlockPos()).getBlock() instanceof CampfireBlock
