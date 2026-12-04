@@ -114,6 +114,31 @@ public final class VillagerWork {
         if (farmer.squaredDistanceTo(target) < 1) { ROUTES.remove(farmer); return false; }
         return recoverFarm(farmer, target, sample(farmer, target, true), ANY_STATION, follower);
     }
+    /** Assigned workers skip the native brain's swim task. Keep their jump control
+     * active in water, even between jobs or while waiting for a leashed player. */
+    public static void leaveWater(VillagerEntity farmer, sscextras.events.farm.FarmResidentData resident) {
+        if (!farmer.isTouchingWater() || farmer.hasVehicle() || !sscextras.events.farm.FarmStorage.isFarmer(farmer)
+                || !resident.farm.contains(farmer.getBlockPos())) {
+            resident.waterTicks = 0;
+            return;
+        }
+        farmer.getJumpControl().setActive();
+        int ticks = ++resident.waterTicks;
+        if (ticks != 1 && ticks % 20 != 0 || ticks < 40 && !farmer.getNavigation().isIdle()) return;
+        var bank = safeStation(farmer, farmer.getPos(), box -> {
+            var feet = new Vec3d(box.getCenter().x, box.minY, box.getCenter().z);
+            return feet.squaredDistanceTo(farmer.getPos()) <= 4 && resident.farm.contains(BlockPos.ofFloored(feet))
+                    && !farmer.getWorld().containsFluid(box);
+        });
+        if (bank == null) return;
+        if (ticks < 40) {
+            farmer.getNavigation().startMovingAlong(farmer.getNavigation().findPathTo(bank.x, bank.y, bank.z, 0), .8);
+        } else {
+            // Recover on the adjacent bank only. The existing job still owns its destination and lead.
+            land(farmer, bank);
+            ROUTES.remove(farmer);
+        }
+    }
     private static boolean recoverFarm(VillagerEntity farmer, Vec3d target, Route route, Predicate<Box> allowed,
                                        ServerPlayerEntity follower) {
         if (route.stuck < STUCK_TICKS || farmer.age < route.nextRecovery && route.stuck != FARM_ARRIVAL_TICKS) return false;
@@ -144,11 +169,15 @@ public final class VillagerWork {
             follower.requestTeleport(beside.x, beside.y, beside.z);
             follower.setVelocity(Vec3d.ZERO); follower.fallDistance = 0;
         }
-        farmer.refreshPositionAndAngles(landing.x, landing.y, landing.z, farmer.getYaw(), farmer.getPitch());
-        farmer.setVelocity(Vec3d.ZERO); farmer.fallDistance = 0;
-        farmer.getNavigation().stop(); route.nextPath = 0; route.approached = true;
+        land(farmer, landing);
+        route.nextPath = 0; route.approached = true;
         if (finalAttempt) ROUTES.remove(farmer);
         return true;
+    }
+    private static void land(VillagerEntity farmer, Vec3d landing) {
+        farmer.refreshPositionAndAngles(landing.x, landing.y, landing.z, farmer.getYaw(), farmer.getPitch());
+        farmer.setVelocity(Vec3d.ZERO); farmer.fallDistance = 0;
+        farmer.getNavigation().stop();
     }
     private static void openRouteDoors(VillagerEntity villager) {
         var path = villager.getNavigation().getCurrentPath();

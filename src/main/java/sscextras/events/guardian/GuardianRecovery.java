@@ -16,6 +16,7 @@ import sscextras.blocks.pedestal.DrakePedestal;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.entities.golem.DrakeGolem;
 import sscextras.entities.guardian.GuardianCores;
+import sscextras.entities.guardian.GuardianEnergy;
 import sscextras.entities.guardian.GuardianShellEntity;
 import sscextras.entities.guardian.RuneboundGuardian;
 import sscextras.items.guardian.GuardianEquipment;
@@ -27,38 +28,69 @@ public final class GuardianRecovery {
         return ((GuardianSpawnerAccessor)world).sscExtras$spawners().stream().anyMatch(WanderingTraderManager.class::isInstance);
     }
 
-    public static boolean canGiveUp(ServerPlayerEntity player) {
-        var state = RuneboundGuardian.state(player);
+    private static final int GIVE_UP_DELAY = 15 * 20;
+    private enum Offer {
+        NONE, IMMEDIATE, DELAYED;
+        boolean available(int ticks) { return this == IMMEDIATE || this == DELAYED && ticks >= GIVE_UP_DELAY; }
+    }
+
+    private static boolean farmTransfer(ServerPlayerEntity player) {
+        var admission = sscextras.events.farm.FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
+        return admission != null && (admission.switchingCore() || admission.ritual != null);
+    }
+    private static Offer offer(ServerPlayerEntity player) {
         var core = GuardianCores.record(player);
-        var world = core == null ? null : player.getServer().getWorld(core.world);
-        return player.isAlive() && state.detached && !state.siphoned && state.ritualTicks == 0 && core != null && !core.destroyed
-                && world != null && !tradersSpawn(world) && dropped(player, core) != null;
+        return core == null || farmTransfer(player) ? Offer.NONE : offer(player, core, dropped(player, core));
+    }
+    private static Offer offer(ServerPlayerEntity player, GuardianWorldState.Core core, ItemEntity drop) {
+        var state = RuneboundGuardian.state(player);
+        if (!player.isAlive() || core.destroyed || !player.getUuid().equals(core.owner)
+                || state.ritualTicks != 0 || sscextras.events.rituals.RitualView.active(player)
+                || sscextras.items.statue.StatueCrates.packed(player)) return Offer.NONE;
+        var binding = GuardianVillages.claim(player);
+        if (binding != null && binding.ritualTicks > 0) return Offer.NONE;
+        if (!state.detached) {
+            return state.deactivated && !state.statueMode && !player.isCreative()
+                    && state.energy < GuardianEnergy.RESTART && GuardianCores.canExtract(player) ? Offer.DELAYED : Offer.NONE;
+        }
+        if ("block".equals(core.location) || "entity".equals(core.location)) return Offer.DELAYED;
+        if (drop != null) return !state.siphoned && !tradersSpawn((ServerWorld)drop.getWorld()) ? Offer.IMMEDIATE : Offer.NONE;
+        if (!"item".equals(core.location) || core.holder == null) return Offer.NONE;
+        // A dropped shulker box still holds the soul in storage.
+        var world = player.getServer().getWorld(core.world);
+        return world != null && world.getEntity(core.holder) instanceof ItemEntity item && item.isAlive()
+                && sscextras.items.inventory.TrackedItemLocations.containsCore(item.getStack(), core.id) ? Offer.DELAYED : Offer.NONE;
+    }
+    public static boolean canGiveUp(ServerPlayerEntity player) {
+        return offer(player).available(RuneboundGuardian.state(player).giveUpTicks);
+    }
+    public static void tickGiveUp(ServerPlayerEntity player) {
+        tickGiveUp(player, offer(player));
+    }
+    private static void tickGiveUp(ServerPlayerEntity player, Offer offer) {
+        var state = RuneboundGuardian.state(player);
+        state.giveUpTicks = offer == Offer.DELAYED ? Math.min(GIVE_UP_DELAY, state.giveUpTicks + 1) : 0;
+        boolean visible = offer.available(state.giveUpTicks);
+        if (state.canGiveUp != visible) { state.canGiveUp = visible; state.sync(); }
     }
 
     public static void giveUp(ServerPlayerEntity player) {
         if (!canGiveUp(player)) return;
-        var item = dropped(player, GuardianCores.record(player));
-        var abandoned = item.getStack().copy();
-        abandoned.getOrCreateNbt().putBoolean("Abandoned", true);
-        item.setStack(abandoned);
-        player.sendMessage(Text.translatable("message.ssc-extras.guardian.give_up"), false);
-        GuardianCores.record(player).destroyed = true;
-        GuardianWorldState.get(player.getServer()).markDirty();
-        GuardianCores.destroyOwner(player);
+        // Keep an unpowered body, its inventory and its accessories in the same vessel as a normal extraction.
+        if (!RuneboundGuardian.state(player).detached && !GuardianCores.extract(player)) return;
+        GuardianCores.abandon(player);
     }
 
     public static void tick(ServerPlayerEntity player, GuardianWorldState.Village binding) {
         var core = GuardianCores.record(player);
         var state = RuneboundGuardian.state(player);
         if (core == null) return;
-        var admission = sscextras.events.farm.FarmConversionState.get(player.getServer()).admissions.get(player.getUuid());
-        if (admission != null && (admission.switchingCore() || admission.ritual != null)) { suspend(player); return; }
+        if (farmTransfer(player)) { tickGiveUp(player, Offer.NONE); suspend(player); return; }
         if (!player.isAlive() || core.destroyed || !state.detached || state.ritualTicks > 0 || binding != null && binding.ritualTicks > 0) {
-            stop(player); return;
+            tickGiveUp(player, Offer.NONE); stop(player); return;
         }
         var drop = dropped(player, core);
-        boolean giveUp = drop != null && !tradersSpawn((ServerWorld)drop.getWorld());
-        if (state.canGiveUp != giveUp) { state.canGiveUp = giveUp; state.sync(); }
+        tickGiveUp(player, offer(player, core, drop));
         var holderWorld = player.getServer().getWorld(core.world);
         var holder = holderWorld == null || core.holder == null ? null : holderWorld.getEntity(core.holder);
         var bearer = holder instanceof VillagerEntity farmer && farmer.isAlive() && farmer.getUuid().equals(core.rescuer)
@@ -229,6 +261,6 @@ public final class GuardianRecovery {
     public static void returned(ServerPlayerEntity player, GuardianWorldState.Core core) {
         core.traderReturned = true; core.traderTicks = 0;
         var state = RuneboundGuardian.state(player);
-        state.recoveryBlackout = 25; state.canGiveUp = false; state.sync();
+        state.recoveryBlackout = 25; state.resetGiveUp(); state.sync();
     }
 }

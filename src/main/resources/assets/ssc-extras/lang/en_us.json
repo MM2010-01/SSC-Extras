@@ -1485,5 +1485,6 @@
   "item.ssc-extras.weathered_coreless_drake_golem_spawn_egg": "Weathered Drake Golem (Coreless) Spawn Egg",
   "message.ssc-extras.drake_golem.egg_space": "Use on clear 2×4 ground or an empty Drake pedestal.",
   "item.ssc-extras.core_switcher": "Core Switcher",
-  "tooltip.ssc-extras.core_switcher": "Use on a coreless golem to transfer your Core into it."
+  "tooltip.ssc-extras.core_switcher": "Use on a coreless golem to transfer your Core into it.",
+  "message.ssc-extras.farm.model_uncuff": "You won't be needing this as a cart puller."
 }

@@ -57,14 +57,7 @@ public final class FarmEquipment {
     }
     /** Remove only this farm's physical pieces through the active accessory backend. Partial failures can retry. */
     public static boolean release(ServerPlayerEntity player, Binding farm, Consumer<ItemStack> destination) {
-        var io = AccessoryEquipment.slots(); if (io == null) return false;
-        for (var location : GuardianEquipment.LOCATIONS) {
-            var group = GuardianEquipment.group(location); var slot = GuardianEquipment.slot(location);
-            var stacks = io.getEntitySlot(player, group, slot); if (stacks == null) continue;
-            for (int i = 0; i < stacks.size(); i++) if (farm.equals(binding(stacks.get(i)))
-                    && !AccessoryEquipment.clear(player, io, group, slot, i, destination)) return false;
-        }
-        return true;
+        return GuardianEquipment.remove(player, stack -> farm.equals(binding(stack)), destination);
     }
     public static ItemStack stack(boolean collar, Binding binding) {
         var stack = (collar ? GuardianEquipment.COLLAR : GuardianEquipment.CUFFS).getDefaultStack();

@@ -1485,5 +1485,6 @@
   "item.ssc-extras.weathered_coreless_drake_golem_spawn_egg": "风化龙兽魔像（无核心）刷怪蛋",
   "message.ssc-extras.drake_golem.egg_space": "请在 2×4 的空地或空置的龙兽基座上使用。",
   "item.ssc-extras.core_switcher": "核心转移器",
-  "tooltip.ssc-extras.core_switcher": "对无核心的傀儡按住使用键 3 秒，将自己的傀儡核心移入其体内。全程保持不到一格的距离。"
+  "tooltip.ssc-extras.core_switcher": "对无核心的傀儡按住使用键 3 秒，将自己的傀儡核心移入其体内。全程保持不到一格的距离。",
+  "message.ssc-extras.farm.model_uncuff": "以后拉车就用不着这个了。"
 }

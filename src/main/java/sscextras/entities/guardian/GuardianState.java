@@ -19,6 +19,7 @@ import sscextras.blocks.pedestal.GuardianOffering;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.events.guardian.GuardianDialogue;
 import sscextras.events.guardian.GuardianRepairEvent;
+import sscextras.events.guardian.GuardianRecovery;
 import sscextras.events.guardian.GuardianRitual;
 import sscextras.events.guardian.GuardianVillages;
 import sscextras.items.guardian.GuardianEquipment;
@@ -33,6 +34,8 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
     public int recoveryBlackout;
     public boolean recoveryHintPending;
     public boolean traderRecoveryHint, canGiveUp, coreDeath, siphoned;
+    public int giveUpTicks;
+    boolean switchingBody;
     public CarvedBody carved;
     public GuardianRepairEvent repair;
     public String guardianName = "";
@@ -122,6 +125,7 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
     }
     public void spend(double amount) { charge(-amount * (overdrive ? 2 : 1)); }
     public void sync() { if (!owner.getWorld().isClient) GuardianComponents.KEY.sync(owner); }
+    public void resetGiveUp() { giveUpTicks = 0; canGiveUp = false; }
     public boolean ritualRestrained() { return ritualTicks > 1 || ritualTicks == 1 && ritualGuideId != 0; }
     public boolean flying() {
         return RuneboundGuardian.stage(owner) >= 2 && energy > 0 && !GuardianCombat.locked(owner)
@@ -169,7 +173,10 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
 
     @Override public void serverTick() {
         if (!(owner instanceof ServerPlayerEntity player)) return;
-        if (sscextras.items.statue.StatueCrates.packed(player)) return;
+        if (sscextras.items.statue.StatueCrates.packed(player)) {
+            if (canGiveUp || giveUpTicks > 0) GuardianRecovery.tickGiveUp(player);
+            return;
+        }
         if (carved != null) carved.follow(player);
         if (detached && siphoned) { GuardianCores.tick(player); return; }
         GuardianEquipment.tick(player);
@@ -267,6 +274,7 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
             }
             GuardianBodyPower.flight(player, guardianStage >= 2 && energy > 0 && !deactivated && !ritualRestrained() && !player.isSleeping());
         } else GuardianBodyPower.flight(player, false);
+        if (deactivated || canGiveUp || giveUpTicks > 0) GuardianRecovery.tickGiveUp(player);
         previousPosition = player.getPos();
         if (guardianStage >= 0) GuardianVillages.tick(player);
         GuardianSleep.tick(player);
@@ -318,6 +326,7 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
         recoveryHintPending = nbt.getBoolean("RecoveryHintPending");
         traderRecoveryHint = nbt.getBoolean("TraderRecoveryHint");
         canGiveUp = nbt.getBoolean("CanGiveUp"); coreDeath = nbt.getBoolean("CoreDeath");
+        giveUpTicks = nbt.getInt("GiveUpTicks");
         flightGranted = nbt.getBoolean("FlightGranted");
         syncedFlying = owner.getWorld().isClient && nbt.getBoolean("Flying");
         protecting = nbt.getBoolean("Protecting"); guardianName = nbt.getString("Name");
@@ -355,6 +364,7 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
         nbt.putBoolean("RecoveryHintPending", recoveryHintPending);
         nbt.putBoolean("TraderRecoveryHint", traderRecoveryHint);
         nbt.putBoolean("CanGiveUp", canGiveUp); nbt.putBoolean("CoreDeath", coreDeath);
+        if (!forClient && giveUpTicks > 0) nbt.putInt("GiveUpTicks", giveUpTicks);
         if (coreId != null) nbt.putUuid("Core", coreId);
         nbt.putInt("RitualTicks", ritualTicks); nbt.putInt("WeatherTicks", weatherTicks);
         nbt.putInt("RitualGuide", ritualGuideId);

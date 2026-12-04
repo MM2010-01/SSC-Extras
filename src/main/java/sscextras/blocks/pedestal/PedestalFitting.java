@@ -44,7 +44,7 @@ public final class PedestalFitting implements AutoCloseable {
                 public void think() { DrakePedestal.align(player, center, yaw); }
                 public void stop() { }
                 public boolean retainOnFormChange() {
-                    return sscextras.items.morph.Stretchers.originalBody(player) || sscextras.entities.drakes.EarthenDrake.stage(player) >= 0;
+                    return sscextras.items.morph.Stretchers.originalBody(player);
                 }
             }, 0);
             if (control == null) { close(); return false; }

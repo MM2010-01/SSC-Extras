@@ -19,12 +19,22 @@ public final class TrackedItemLocations {
         static final NestedItemStacks.Identity STATUE = new NestedItemStacks.Identity(StatueCrates.ITEM, "StatueCrate");
         static final NestedItemStacks.IdentityScanner SCANNER = new NestedItemStacks.IdentityScanner(CORE, STATUE);
     }
+    /** Each client needs its own snapshot cache, separate from an integrated server's inventory scans. */
+    public static NestedItemStacks.IdentityScanner coreScanner() {
+        return new NestedItemStacks.IdentityScanner(Scans.CORE);
+    }
+    /** Server-side identity lookup with the same nested inventory rules as carried item tracking. */
+    public static boolean containsCore(ItemStack stack, java.util.UUID id) {
+        for (var found : Scans.SCANNER.scan(stack))
+            if (found.type() == Scans.CORE && found.id().equals(id)) return true;
+        return false;
+    }
     public static void observe(ItemStack stack, Entity holder, String location, boolean cores, boolean statues) {
         if (holder.getWorld().isClient || !cores && !statues) return;
         for (var found : Scans.SCANNER.scan(stack)) {
             if (cores && found.type() == Scans.CORE) {
                 if (holder instanceof ItemEntity item) item.setNeverDespawn();
-                GuardianCores.observeIdentity(found.id(), holder, location);
+                GuardianCores.observeIdentity(found.id(), holder, location, stack);
             } else if (statues && found.type() == Scans.STATUE) StatueCrates.observeIdentity(found.id(), holder);
         }
     }

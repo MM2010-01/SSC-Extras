@@ -19,6 +19,8 @@ import sscextras.entities.player.bodymorph.*;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.items.morph.Stretchers;
 import sscextras.items.goggles.HypnoGoggles;
+import sscextras.items.guardian.GuardianEquipment;
+import sscextras.items.farm.FarmEquipment;
 import sscextras.structures.farm.FarmSite;
 import sscextras.entities.player.training.TrainerMorphs;
 import sscextras.events.drakes.DrakeLeashing;
@@ -107,6 +109,16 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         if(data.trainingStep==0){
             var center=DrakePedestal.position(home,world.getBlockState(home));
             if(player.squaredDistanceTo(center)>4){cancel();return;}
+            // A Guardian can deliver a native Drake to this same slab. Its wide body
+            // cannot use the mold-fitting stations, even if the farmer can reach it.
+            if (EarthenDrake.stage(player) >= 0) {
+                if (fitting != null) releaseHold();
+                if (!data.farm.approachTrainee(farmer, player, .8)) return;
+                confiscate();
+                releaseToEscort();
+                return;
+            }
+            if (!Stretchers.originalBody(player) || MoldedDrake.anatomyComplete(player)) { cancel(); return; }
             if(fitting==null)fitting=new PedestalFitting(player,CONTROL,this);
             boolean starting=!fitting.active();
             if(!fitting.hold(home,data.fittingAction,0,false))return;
@@ -120,8 +132,7 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
         var contact = approachFittingPoint(home);
         if (contact == null) return;
         farmer.getLookControl().lookAt(contact);
-        if(!data.confiscated){FarmStorage.confiscate(player,farmer);data.confiscated=true;FarmConversions.hint(player,"confiscated");}
-        if(EarthenDrake.stage(player)>=0){releaseToEscort();return;}
+        confiscate();
         if(data.fittingAction==GOGGLES){fitGoggles();return;}
         if(data.fittingAction>=7){settle();return;}
         int index=PedestalFitting.pieceIndex(data.fittingAction);
@@ -138,6 +149,13 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
             FarmPresentation.fitting(player, FarmPresentation.fitting(player), data.fittingAction, 0, false);
             FarmConversions.hint(player, "fitting_" + fitted);
         }
+        dirty();
+    }
+    private void confiscate() {
+        if (data.confiscated) return;
+        FarmStorage.confiscate(player, farmer);
+        data.confiscated = true;
+        FarmConversions.hint(player, "confiscated");
         dirty();
     }
     /** The pedestal fixes body yaw, so both the work station and the contact use the wearer's facing. */
@@ -172,7 +190,9 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
                         limb ? contact : player.getEyePos(), net.minecraft.world.RaycastContext.ShapeType.COLLIDER,
                         net.minecraft.world.RaycastContext.FluidHandling.NONE, farmer)).getType() == net.minecraft.util.hit.HitResult.Type.MISS;
         };
-        var station = VillagerWork.safeStation(farmer, work, allowed);
+        // The farmer stands beside the raised slab. Request the floor height so
+        // safeStation keeps the precise contact offset on a clear stable floor.
+        var station = VillagerWork.safeStation(farmer, work.subtract(0, DrakePedestal.HEIGHT, 0), allowed);
         return station != null && VillagerWork.walk(farmer, station, .8, VillagerWork.Recovery.DISTANT, allowed) ? contact : null;
     }
     private void advancePiece() {
@@ -363,6 +383,17 @@ public final class FarmFittingEvent extends AssignedNpcEvent {
     }
     private void chiselModel(BlockPos home, GuardianShellEntity model) {
         if (RuneboundGuardian.stage(player) != 3 || !GuardianCores.canExtract(player) || !FarmStorage.canStoreBody(farmer)) { cancel(); return; }
+        if (GuardianEquipment.cuffBinding(player) != null) {
+            releaseHold();
+            if (!data.farm.approachTrainee(farmer, player, .8)) return;
+            if (!GuardianEquipment.remove(player, stack -> stack.isOf(GuardianEquipment.CUFFS) && FarmEquipment.binding(stack) == null,
+                    FarmStorage.data(farmer)::take) || GuardianEquipment.confined(player)) { cancel(); return; }
+            RuneboundGuardian.state(player).cuffPosition = null;
+            farmer.swingHand(Hand.MAIN_HAND);
+            farmer.playSound(net.minecraft.sound.SoundEvents.BLOCK_CHAIN_BREAK, .7f, 1);
+            FarmText.farmerDialogue(player, "model_uncuff");
+            return;
+        }
         if (farmer.squaredDistanceTo(model) > 9 || farmer.squaredDistanceTo(player) > 6.25
                 || !farmer.canSee(model) || !farmer.canSee(player)) {
             var facing = player.getWorld().getBlockState(home).get(DrakePedestal.FACING);

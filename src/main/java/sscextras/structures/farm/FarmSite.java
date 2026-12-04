@@ -58,6 +58,20 @@ public record FarmSite(BlockPos origin) {
         int localX = x - origin.getX(), localZ = z - origin.getZ();
         return localX >= 40 && localX <= 108 && localZ >= 0 && localZ < 18;
     }
+    /** First row shared by all bays, just south of the gates or long cart dividers. */
+    public int stallFront(int version) { return origin.getZ() + (version < 4 ? 24 : 36); }
+    /** A ground-level stall interior, or -1 on the public aisle and elsewhere. */
+    public int stallAt(int version, BlockPos pos) {
+        int y = pos.getY() - origin.getY();
+        if (y < 2 || y > 4 || pos.getZ() < origin.getZ() + 19 || pos.getZ() >= stallFront(version)) return -1;
+        int x = pos.getX() - origin.getX();
+        for (int i = 0; i < DrakeFarmLayout.WORKER_HOMES.length; i++) {
+            int center = DrakeFarmLayout.workerHome(version, i).getX();
+            int width = version < 4 ? 2 : version == 4 && i > 0 ? 7 : 6;
+            if (x >= center - width / 2 && x < center + (width + 1) / 2) return i;
+        }
+        return -1;
+    }
     public boolean pursuitRange(Vec3d pos) { return area().expand(32).contains(pos); }
     public boolean insideFarmhouse(Vec3d position) {
         for (var room : DrakeFarmLayout.FARMHOUSE_INTERIORS) if (room.offset(origin).contains(position)) return true;

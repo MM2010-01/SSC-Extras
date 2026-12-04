@@ -8,6 +8,7 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
@@ -212,7 +213,9 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     }
     public void restoreForm(PlayerEntity player) {
         if (carved != null) {
-            player.getInventory().selectedSlot = carved.selected();
+            // Manual insertion restores the body's hand. A live Switcher keeps the user's selection.
+            if (!RuneboundGuardian.state(player).switchingBody && PlayerInventory.isValidHotbarIndex(carved.selected()))
+                player.getInventory().selectedSlot = carved.selected();
             if (carved.appearance.contains("Skin")) {
                 net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent.SKIN_SETTINGS.get(player).readFromNbt(carved.appearance.getCompound("Skin"));
                 net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);

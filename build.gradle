@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version '1.10.5'
 }
 
-version = '1.38.66'
+version = '1.38.70'
 group = 'sscextras'
 
 repositories {
@@ -83,6 +83,17 @@ tasks.register('gametestJar', Jar) {
     dependsOn gametestClasses
     archiveClassifier = 'gametest-dev'
     from sourceSets.gametest.output
+}
+
+// The production JAR contains only main mixins. Keep local GameTest mappings in the test JAR.
+tasks.named('remapJar') { production ->
+    def remapper = net.fabricmc.loom.task.service.TinyRemapperService.createOptions(production)
+    production.tinyRemapperServiceOptions.set(remapper.map { options ->
+        def mainMappings = net.fabricmc.loom.task.service.MixinAPMappingService.createOptions(
+                project, sourceSets.main, production.sourceNamespace, production.targetNamespace)
+        options.mixinApMappings.set(mainMappings.map { [it] })
+        options
+    })
 }
 
 tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {

@@ -17,6 +17,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.*;
 import net.minecraft.nbt.*;
+import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.server.MinecraftServer;
@@ -35,6 +36,8 @@ import sscextras.entities.golem.Golem;
 import sscextras.entities.golem.DrakeGolem;
 import sscextras.entities.golem.DrakeGolemBody;
 import sscextras.entities.petrification.Petrification;
+import sscextras.entities.player.Announce;
+import sscextras.entities.player.ItemBoundCamera;
 import sscextras.entities.player.bodymorph.BodyMorphState;
 import sscextras.entities.player.training.TrainerState;
 import sscextras.items.trainer.QuadrupedalTrainer;
@@ -45,6 +48,7 @@ import sscextras.items.golem.GolemCoreItem;
 import sscextras.items.golem.SoulSiphonerItem;
 import sscextras.items.golem.CoreSwitcherItem;
 import sscextras.items.golem.HeldEntityTool;
+import sscextras.items.inventory.NestedItemStacks;
 import sscextras.entities.golem.CapturedMobMind;
 import sscextras.events.guardian.GuardianRecovery;
 import sscextras.events.guardian.GuardianRitual;
@@ -71,6 +75,7 @@ public final class GuardianCores {
     private GuardianCores() { }
 
     public static void register() {
+        CreativeCoreRemoval.register();
         ServerPlayNetworking.registerGlobalReceiver(GIVE_UP, (server, player, handler, buffer, sender) ->
                 server.execute(() -> GuardianRecovery.giveUp(player)));
         Registry.register(Registries.ITEM, RuneboundGuardian.id("inactive_golem_core"), INACTIVE_CORE);
@@ -88,6 +93,8 @@ public final class GuardianCores {
         FabricDefaultAttributeRegistry.register(SHELL, GuardianShellEntity.attributes());
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
             if (entity instanceof sscextras.entities.golem.AbstractGolemEntity golem) golem.residentLoaded();
+            // A Creative drop and the cursor reply can both arrive before the first item tick.
+            if (entity instanceof ItemEntity item && item.getStack().hasNbt()) observe(item);
         });
         AccessoryEquipment.register(CORE);
         var siphonPhase = RuneboundGuardian.id("soul_siphoner_use");
@@ -105,7 +112,12 @@ public final class GuardianCores {
             if (!Golem.hasCoreSocket(player) && !state.siphoned) return true;
             var record = record(player);
             if (record != null && record.destroyed) { invalidate(player); return true; }
-            if (state.detached) { player.setHealth(player.getMaxHealth()); return false; }
+            if (state.detached) {
+                player.setHealth(player.getMaxHealth());
+                if (source.isOf(net.minecraft.entity.damage.DamageTypes.GENERIC_KILL))
+                    CreativeCoreRemoval.checkFormerCarrier(player, record);
+                return false;
+            }
             if (record == null) initialize(player);
             breakBody(player); return false;
         });
@@ -288,16 +300,19 @@ public final class GuardianCores {
             update(record, player.getServerWorld(), "body", player.getBlockPos(), player.getUuid());
         }
         if (!state.detached) return;
+        // Repair saves made while a detached player had a playable game mode.
+        if (!player.isSpectator()) player.changeGameMode(GameMode.SPECTATOR);
         if (state.ritualTicks > 1 || sscextras.events.rituals.RitualView.active(player)) {
+            GuardianRecovery.tickGiveUp(player);
             if (player.getCameraEntity() != player) player.setCameraEntity(player);
             removeAnchor(player);
             player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
             return;
         }
         follow(player, record);
-        if (state.siphoned) return;
-        var claim = RuneboundGuardian.stage(player) >= 0 ? GuardianVillages.claim(player) : null;
-        if (claim == null || claim.ritualTicks == 0) GuardianRecovery.tick(player, claim);
+        var claim = !state.siphoned && RuneboundGuardian.stage(player) >= 0 ? GuardianVillages.claim(player) : null;
+        if (state.siphoned || claim != null && claim.ritualTicks > 0) GuardianRecovery.tickGiveUp(player);
+        else GuardianRecovery.tick(player, claim);
     }
 
     /** Release an installed soul core intact, including from an unpowered/statue body. */
@@ -340,10 +355,14 @@ public final class GuardianCores {
         var source = extract(player, released::setValue);
         if (source == null) return false;
         var core = released.getValue();
-        if (destination.canFillSocket() && target.isAlive() && destination.insertCore(core)) return true;
-        // A spawn or equipment callback can invalidate the destination during detachment.
-        if (!source.insertCore(core)) dropSoul(player, core);
-        return false;
+        var state = RuneboundGuardian.state(player);
+        state.switchingBody = true;
+        try {
+            if (destination.canFillSocket() && target.isAlive() && destination.insertCore(core)) return true;
+            // A spawn or equipment callback can invalidate the destination during detachment.
+            if (!source.insertCore(core)) dropSoul(player, core);
+            return false;
+        } finally { state.switchingBody = false; }
     }
     /** The farm changes a standard model prefix while retaining the soul and its serial. */
     public static void designateDrake(ServerPlayerEntity player) {
@@ -495,16 +514,27 @@ public final class GuardianCores {
         BodyMorphState.get(player).readSnapshot(new NbtCompound());
         trainer.sync(player, 0);
         state.recoveryHintPending = false;
-        state.traderRecoveryHint = false; state.canGiveUp = false; state.coreDeath = false;
+        state.traderRecoveryHint = false; state.resetGiveUp(); state.coreDeath = false;
         record.traderTicks = 0; record.traderReturned = false;
         record.farmReturnByPlayer = false;
         record.previousMode = player.interactionManager.getGameMode().getName();
         player.setHealth(Math.max(1, player.getMaxHealth())); player.clearStatusEffects(); player.extinguish();
+        // Lock client use before vanilla sends the separate player-list and interaction-mode packets.
+        state.sync();
         player.changeGameMode(GameMode.SPECTATOR); player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
         if (bearer != null) {
             bearer.accept(physical.isEmpty() ? stack(record) : physical);
         } else if (!physical.isEmpty()) dropSoul(player, physical);
-        state.sync(); player.currentScreenHandler.syncState(); GuardianWorldState.get(player.getServer()).markDirty();
+        player.currentScreenHandler.syncState(); GuardianWorldState.get(player.getServer()).markDirty();
+    }
+    /** Spectator owns the detached camera. Remember the last requested playable mode for release. */
+    public static boolean deferGameMode(ServerPlayerEntity player, GameMode requested) {
+        if (requested == GameMode.SPECTATOR || !RuneboundGuardian.state(player).detached) return false;
+        var record = record(player);
+        if (record == null) return false;
+        record.previousMode = requested.getName();
+        GuardianWorldState.get(player.getServer()).markDirty();
+        return true;
     }
     private static void dropSoul(ServerPlayerEntity player, ItemStack physical) {
         var item = new ItemEntity(player.getWorld(), player.getX(), player.getY() + .5, player.getZ(), physical);
@@ -535,7 +565,7 @@ public final class GuardianCores {
             if (shell.capture != null) shell.capture.finish();
             GuardianRecovery.stop(player);
             var state = RuneboundGuardian.state(player);
-            player.setCameraEntity(player); removeAnchor(player);
+            ItemBoundCamera.release(player);
             player.teleport((ServerWorld)shell.getWorld(), shell.getX(), shell.getY(), shell.getZ(), shell.getYaw(), 0);
             boolean sameForm = FormUtils.getPlayerForm(player) == shell.bodyForm();
             state.carved = shell.carved();
@@ -551,7 +581,7 @@ public final class GuardianCores {
             player.calculateDimensions();
             if (state.carved != null) state.carved.follow(player);
             state.energy = GuardianEnergy.clamp(shell.energy(), state.capacity()); state.weatherTicks = shell.weatherTicks;
-            state.canGiveUp = false;
+            state.resetGiveUp();
             state.guardianName = record.name; state.ritualTicks = 0;
             record.farmVessel = null; record.farmVesselBroken = false;
             record.farmReplacement = false; record.farmCrate = null;
@@ -576,7 +606,9 @@ public final class GuardianCores {
                         + (state.traderRecoveryHint ? "trader_village" : "blackout_recovery")), false);
             }
             state.traderRecoveryHint = false;
-            state.sync(); refreshName(player); player.currentScreenHandler.syncState(); player.sendAbilitiesUpdate();
+            state.sync(); refreshName(player); player.currentScreenHandler.syncState();
+            player.networkHandler.sendPacket(new UpdateSelectedSlotS2CPacket(player.getInventory().selectedSlot));
+            player.sendAbilitiesUpdate();
             var claim = GuardianVillages.claim(player); if (claim != null) { claim.body = null; claim.bodyPos = null; claim.rebuildTicks = claim.recoveryTicks = 0; }
             return true;
         } finally { TRANSFERRING.remove(player.getUuid()); }
@@ -630,8 +662,18 @@ public final class GuardianCores {
         sscextras.items.inventory.TrackedItemLocations.observe(item.getStack(), item, "item", true, false);
     }
     public static void observeIdentity(UUID id, Entity holder, String location) {
+        observeIdentity(id, holder, location, ItemStack.EMPTY);
+    }
+    public static void observeIdentity(UUID id, Entity holder, String location, ItemStack physical) {
         if (!(holder.getWorld() instanceof ServerWorld world)) return;
         var record = GuardianWorldState.get(world.getServer()).cores.get(id);
+        if (record != null && record.pendingAbandonment) {
+            if (holder instanceof ItemEntity item) {
+                var copy = physical.copy();
+                markAbandoned(world.getServer(), record, copy);
+                if (!record.pendingAbandonment) item.setStack(copy);
+            } else markAbandoned(world.getServer(), record, physical);
+        }
         if (record != null && !record.destroyed && !record.location.equals("carved_resident") && !bodyStillHolds(record, world.getServer())) {
             if (holder instanceof PlayerEntity && !record.owner.equals(holder.getUuid()) && !record.farmReturnByPlayer) {
                 record.farmReturnByPlayer = true;
@@ -643,11 +685,15 @@ public final class GuardianCores {
     public static void observe(BlockEntity block) {
         if (!(block.getWorld() instanceof ServerWorld world) || !(block instanceof Inventory inventory)
                 || GuardianWorldState.get(world.getServer()).cores.isEmpty()) return;
-        for (int i = 0; i < inventory.size(); i++) forEachCore(inventory.getStack(i), stack -> {
+        for (int i = 0; i < inventory.size(); i++) NestedItemStacks.visitTags(inventory.getStack(i), item -> id(item) != null, (stack, tag) -> {
             var record = GuardianWorldState.get(world.getServer()).cores.get(id(stack));
+            if (record != null && record.pendingAbandonment) {
+                finishAbandonment(world.getServer(), record, tag);
+                world.markDirty(block.getPos());
+            }
             if (record != null && !record.destroyed && !record.location.equals("carved_resident") && !bodyStillHolds(record, world.getServer()))
                 update(record, world, "block", block.getPos(), null);
-        }, 0);
+        });
     }
     /** Follow the physical vessel, including when the native statue crate carries it. */
     public static void trackResident(UUID soul, ServerWorld world, BlockPos pos, UUID holder) {
@@ -678,17 +724,56 @@ public final class GuardianCores {
         record.lastSeen = world.getTime();
     }
     public static void forEachCore(ItemStack stack, Consumer<ItemStack> callback, int depth) {
-        sscextras.items.inventory.NestedItemStacks.visit(stack, item -> id(item) != null, callback, depth);
+        NestedItemStacks.visit(stack, item -> id(item) != null, callback, depth);
+    }
+
+    private static void finishAbandonment(MinecraftServer server, GuardianWorldState.Core record, NbtCompound tag) {
+        tag.putBoolean("Abandoned", true);
+        record.pendingAbandonment = false;
+        GuardianWorldState.get(server).markDirty();
+    }
+    private static void markAbandoned(MinecraftServer server, GuardianWorldState.Core record, ItemStack stack) {
+        if (!record.pendingAbandonment || !stack.hasNbt()) return;
+        NestedItemStacks.visitTags(stack, item -> record.id.equals(id(item)), (item, tag) -> finishAbandonment(server, record, tag));
+    }
+    /** Invalidate immediately. An offline carrier or a Creative cursor can return the physical cube later. */
+    public static void abandon(ServerPlayerEntity player) {
+        var record = record(player);
+        if (record == null || record.destroyed || !RuneboundGuardian.state(player).detached) return;
+        var server = player.getServer();
+        record.destroyed = record.pendingAbandonment = true;
+        GuardianWorldState.get(server).markDirty();
+        var world = server.getWorld(record.world);
+        if (world != null) {
+            if ("block".equals(record.location) && world.isChunkLoaded(record.pos)) {
+                var block = world.getBlockEntity(record.pos);
+                if (block != null) observe(block);
+            } else if (record.holder != null) {
+                var holder = world.getEntity(record.holder);
+                if (holder instanceof ItemEntity item) observe(item);
+                else if (holder instanceof ServerPlayerEntity carrier) {
+                    for (var inventory : List.<Inventory>of(carrier.getInventory(), carrier.getEnderChestInventory()))
+                        for (int i = 0; i < inventory.size(); i++) markAbandoned(server, record, inventory.getStack(i));
+                    markAbandoned(server, record, carrier.currentScreenHandler.getCursorStack());
+                    carrier.currentScreenHandler.sendContentUpdates();
+                } else if (holder instanceof LivingEntity living)
+                    for (var stack : living.getHandItems()) markAbandoned(server, record, stack);
+            }
+        }
+        Announce.notice(player, Text.translatable("message.ssc-extras.guardian.give_up"));
+        destroyOwner(player);
     }
 
     public static void destroyed(ItemStack stack, MinecraftServer server) {
         if (server == null) return;
-        forEachCore(stack, core -> {
-            var data = GuardianWorldState.get(server); var record = data.cores.get(id(core));
-            if (record == null || record.destroyed || record.location.equals("carved_resident") || bodyStillHolds(record, server)) return;
-            record.destroyed = true; data.markDirty();
-            var player = server.getPlayerManager().getPlayer(record.owner); if (player != null) destroyOwner(player);
-        }, 0);
+        forEachCore(stack, core -> destroyCore(server, id(core)), 0);
+    }
+    static void destroyCore(MinecraftServer server, UUID id) {
+        var data = GuardianWorldState.get(server); var record = data.cores.get(id);
+        if (record == null || record.destroyed || record.location.equals("carved_resident") || bodyStillHolds(record, server)) return;
+        record.destroyed = true; data.markDirty();
+        var player = server.getPlayerManager().getPlayer(record.owner);
+        if (player != null && record(player) == record) destroyOwner(player);
     }
     public static void destroyOwner(ServerPlayerEntity player) {
         var record = record(player); if (record == null) return;
@@ -729,13 +814,14 @@ public final class GuardianCores {
         GuardianRecovery.stop(player);
         var state = RuneboundGuardian.state(player);
         if (state.detached) {
-            player.setCameraEntity(player); removeAnchor(player);
-            if (player.isSpectator()) player.changeGameMode(GameMode.byName(record == null ? "survival" : record.previousMode, GameMode.SURVIVAL));
+            state.detached = false;
+            ItemBoundCamera.release(player);
+            player.changeGameMode(GameMode.byName(record == null ? "survival" : record.previousMode, GameMode.SURVIVAL));
             player.setVelocity(Vec3d.ZERO); player.fallDistance = 0;
         }
-        state.detached = false; state.siphoned = false; state.deactivated = false; state.statueMode = false; state.ritualTicks = 0; state.ritualGuideId = 0;
+        state.siphoned = false; state.deactivated = false; state.statueMode = false; state.ritualTicks = 0; state.ritualGuideId = 0;
         state.recoveryBlackout = 0; state.recoveryHintPending = false;
-        state.traderRecoveryHint = false; state.canGiveUp = false;
+        state.traderRecoveryHint = false; state.resetGiveUp();
     }
     public static void revert(ServerPlayerEntity player) {
         var state = RuneboundGuardian.state(player); var record = record(player);
@@ -757,7 +843,7 @@ public final class GuardianCores {
     private static void follow(ServerPlayerEntity player, GuardianWorldState.Core record) {
         var world = player.getServer().getWorld(record.world); if (world == null) return;
         // The soul's position keeps its current core chunk loaded, including hopper/chest transfers.
-        if (player.getWorld() != world) { player.setCameraEntity(player); removeAnchor(player); player.teleport(world, record.pos.getX() + .5, record.pos.getY() + .5, record.pos.getZ() + .5, player.getYaw(), player.getPitch()); }
+        if (player.getWorld() != world) { ItemBoundCamera.release(player); player.teleport(world, record.pos.getX() + .5, record.pos.getY() + .5, record.pos.getZ() + .5, player.getYaw(), player.getPitch()); }
         Entity holder = record.holder == null ? null : world.getEntity(record.holder);
         if (holder == null && record.location.equals("entity") && record.holder != null) holder = player.getServer().getPlayerManager().getPlayer(record.holder);
         if (player.getUuid().equals(record.holder)) {
@@ -776,10 +862,10 @@ public final class GuardianCores {
         if (record.location.equals("block") && world.isChunkLoaded(record.pos)) {
             var block = world.getBlockEntity(record.pos); if (block != null) observe(block);
         }
-        sscextras.entities.player.ItemBoundCamera.follow(player, world, target, holder);
+        ItemBoundCamera.follow(player, world, target, holder);
     }
 
     private static void removeAnchor(ServerPlayerEntity player) {
-        sscextras.entities.player.ItemBoundCamera.remove(player);
+        ItemBoundCamera.remove(player);
     }
 }

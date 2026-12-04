@@ -17,6 +17,7 @@ import net.minecraft.util.math.BlockPos;
 import sscextras.entities.player.bodymorph.*;
 import sscextras.items.collar.*;
 import sscextras.events.drakes.DrakeOutpostOwnership;
+import sscextras.events.drakes.DrakeLeashing;
 import sscextras.events.AssignedNpcEvent;
 import sscextras.events.VillagerWork;
 import sscextras.events.farm.FarmConversions;
@@ -28,6 +29,7 @@ import sscextras.entities.player.*;
 import sscextras.items.trainer.*;
 import sscextras.entities.golem.DrakeGolem;
 import sscextras.entities.golem.DrakeGolemBody;
+import sscextras.entities.golem.Golem;
 import sscextras.items.potions.SizePotion;
 import sscextras.items.morph.Clawthorn;
 import sscextras.items.morph.Stretchers;
@@ -52,9 +54,14 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
     public UUID captive() { return captive; }
     public int action() { return action; }
     public int actionTicks() { return actionTicks; }
+    private static boolean compatibleBody(ServerPlayerEntity player) {
+        return Stretchers.originalBody(player) && !Golem.hasCoreSocket(player) && !SscTransforms.transforming(player);
+    }
     public static boolean eligible(ServerPlayerEntity player) {
-        if (player.isCreative() || !Collars.canAutoEquip(player) || !Stretchers.originalBody(player)
-                || MoldedDrake.complete(player) || !PlayerControl.available(player) || PlayerControl.active(player)
+        // The saved anatomy can already be complete before SSC updates the form identity.
+        if (!compatibleBody(player) || MoldedDrake.complete(player) || MoldedDrake.anatomyComplete(player)
+                || player.isCreative() || !Collars.canAutoEquip(player) || DrakeLeashing.attached(player)
+                || !PlayerControl.available(player) || PlayerControl.active(player)
                 || !HypnoGoggles.CURSED.canForceFit(player)) return false;
         var missing = PedestalFitting.missing(player);
         return missing.stream().allMatch(ItemStack::isEmpty) || TrainerLoot.canEquipFromMob(player, TrainingSetKind.DRAKE, missing);
@@ -67,7 +74,7 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
         return guide != null && PlayerMind.enabled(player) && capture(player, guide);
     }
     private boolean capture(ServerPlayerEntity player, UUID guide) {
-        if (!(world instanceof ServerWorld) || captive != null || !eligible(player)
+        if (!(world instanceof ServerWorld) || player.getWorld() != world || captive != null || !eligible(player)
                 || DrakePedestal.restPosition(player, pos) == null) return false;
         var next = new Session(player);
         if (!next.start()) { next.finish(); return false; }
@@ -81,8 +88,14 @@ public final class CursedPedestalBlockEntity extends BlockEntity {
         var player = server.getServer().getPlayerManager().getPlayer(captive);
         if (player == null || player.isDisconnected()) { suspend(); return; }
         if (!player.isAlive() || player.isCreative() || player.isSpectator() || player.getWorld() != world
-                || !Stretchers.originalBody(player) || !DrakePedestal.intact(world, pos) || volunteerTrial && !PlayerMind.enabled(player)
+                || !compatibleBody(player) || !DrakePedestal.intact(world, pos) || volunteerTrial && !PlayerMind.enabled(player)
                 || player.squaredDistanceTo(DrakePedestal.position(pos, getCachedState())) > 9) { release(); return; }
+        // Completion during this course still leads to sizing. A stale form or lost mold
+        // must never leave the wearer in an endless Morphable feeding loop.
+        if (!MoldedDrake.complete(player) && (MoldedDrake.anatomyComplete(player)
+                || action == TRAINING && actionTicks == 0 && !PedestalFitting.fullyFitted(player))) {
+            release(); return;
+        }
         if (session != null && session.player != player) suspend();
         if (session == null) {
             session = new Session(player);

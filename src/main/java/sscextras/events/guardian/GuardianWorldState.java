@@ -61,6 +61,7 @@ public final class GuardianWorldState extends PersistentState {
         public String location = "body", name = "";
         public String previousMode = "survival";
         public boolean destroyed;
+        public boolean pendingAbandonment;
         public boolean releasedFromFarm;
         public boolean farmReturnByPlayer;
         public GlobalPos drakePedestal;
@@ -124,6 +125,7 @@ public final class GuardianWorldState extends PersistentState {
             var core = new Core(); core.id = nbt.getUuid("Id"); core.owner = nbt.getUuid("Owner"); core.world = world(nbt);
             core.pos = BlockPos.fromLong(nbt.getLong("Pos")); core.location = nbt.getString("Location");
             core.destroyed = nbt.getBoolean("Destroyed"); core.name = nbt.getString("Name"); core.previousMode = nbt.getString("Mode");
+            core.pendingAbandonment = nbt.getBoolean("PendingAbandonment");
             core.releasedFromFarm = nbt.getBoolean("ReleasedFromFarm");
             core.farmReturnByPlayer = nbt.getBoolean("FarmReturnByPlayer");
             if (nbt.contains("DrakePedestal", NbtElement.COMPOUND_TYPE))
@@ -172,6 +174,7 @@ public final class GuardianWorldState extends PersistentState {
             nbt.putString("World", core.world.getValue().toString()); nbt.putLong("Pos", core.pos.asLong());
             nbt.putString("Location", core.location); nbt.putString("Name", core.name); nbt.putString("Mode", core.previousMode);
             nbt.putBoolean("Destroyed", core.destroyed); if (core.holder != null) nbt.putUuid("Holder", core.holder);
+            if (core.pendingAbandonment) nbt.putBoolean("PendingAbandonment", true);
             if (core.releasedFromFarm) nbt.putBoolean("ReleasedFromFarm", true);
             if (core.farmReturnByPlayer) nbt.putBoolean("FarmReturnByPlayer", true);
             if (core.drakePedestal != null) GlobalPos.CODEC.encodeStart(NbtOps.INSTANCE, core.drakePedestal).result()

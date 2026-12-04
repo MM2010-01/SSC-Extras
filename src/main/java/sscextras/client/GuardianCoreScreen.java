@@ -13,10 +13,9 @@ public final class GuardianCoreScreen extends Screen {
     public GuardianCoreScreen() { super(Text.translatable("button.ssc-extras.guardian.give_up")); }
 
     @Override protected void init() {
-        addDrawableChild(ButtonWidget.builder(title, button -> {
-            button.active = false;
-            ClientPlayNetworking.send(GuardianCores.GIVE_UP, PacketByteBufs.create());
-        }).dimensions(width / 2 - 75, height - 55, 150, 20).build());
+        addDrawableChild(ButtonWidget.builder(title, button ->
+                ClientPlayNetworking.send(GuardianCores.GIVE_UP, PacketByteBufs.create()))
+                .dimensions(width / 2 - 75, height - 55, 150, 20).build());
     }
 
     @Override public boolean shouldPause() { return false; }

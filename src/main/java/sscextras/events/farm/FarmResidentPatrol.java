@@ -85,8 +85,9 @@ public final class FarmResidentPatrol {
                 case 0 -> FarmFields.point(farm, random.nextBetween(21, 27) + .5, random.nextBetween(15, 38) + .5);
                 case 1 -> {
                     var home = FarmStalls.home(world, farm, random.nextInt(DrakeFarmLayout.WORKER_HOMES.length));
-                    // The south-facing bay and its apron end before the cart lane.
-                    yield Vec3d.ofBottomCenter(home.south(random.nextBetween(5, 17)));
+                    // Only an assigned attendant needs to enter a dead-end bay.
+                    int front = farm.stallFront(FarmPlots.layoutVersion(world, farm));
+                    yield Vec3d.ofBottomCenter(home.south(front - home.getZ() + random.nextBetween(3, 6)));
                 }
                 default -> {
                     var field = FarmFields.field(world, farm, random.nextInt(FarmPlots.unlocked(world, farm)));

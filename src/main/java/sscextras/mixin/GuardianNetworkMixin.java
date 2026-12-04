@@ -1,5 +1,9 @@
 package sscextras.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import net.minecraft.item.ItemStack;
+import net.minecraft.screen.slot.Slot;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,6 +17,13 @@ import sscextras.items.guardian.GuardianEquipment;
 @Mixin(ServerPlayNetworkHandler.class)
 public abstract class GuardianNetworkMixin {
     @Shadow public ServerPlayerEntity player;
+    @WrapOperation(method = "onCreativeInventoryAction", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/screen/slot/Slot;setStack(Lnet/minecraft/item/ItemStack;)V"))
+    private void sscExtras$creativeCore(Slot slot, ItemStack replacement, Operation<Void> original) {
+        var before = slot.getStack();
+        original.call(slot, replacement);
+        if (before.hasNbt()) CreativeCoreRemoval.replaced(player, before, slot.getStack());
+    }
     @Inject(method = "onPlayerMove", at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void sscExtras$cuffsBoundary(net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket packet, CallbackInfo ci) {
         var next = new net.minecraft.util.math.Vec3d(packet.getX(player.getX()), packet.getY(player.getY()), packet.getZ(player.getZ()));

@@ -3,6 +3,7 @@ package sscextras.client;
 import sscextras.entities.golem.Golem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.*;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.fabricmc.fabric.api.client.rendering.v1.*;
 import net.fabricmc.fabric.api.resource.*;
 import net.minecraft.client.MinecraftClient;
@@ -11,6 +12,7 @@ import net.minecraft.client.option.Perspective;
 import net.minecraft.client.render.*;
 import net.minecraft.client.render.entity.*;
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.resource.*;
 import net.minecraft.util.Identifier;
@@ -22,21 +24,34 @@ import sscextras.items.guardian.GuardianSpawnEgg;
 import sscextras.events.guardian.GuardianRitual;
 import sscextras.events.guardian.GuardianVillages;
 import sscextras.items.guardian.GuardianEquipment;
+import sscextras.items.inventory.NestedItemStacks;
+import sscextras.items.inventory.TrackedItemLocations;
 
 public final class GuardianClient {
     private record Threat(UUID villager, UUID attacker, long until) { }
     private static final List<Threat> THREATS = new ArrayList<>();
+    private static final Set<UUID> cursorChecks = new HashSet<>();
+    private static final NestedItemStacks.IdentityScanner CURSOR_CORES = TrackedItemLocations.coreScanner();
     private static Entity owner;
     private static boolean detached, freeLook, independentLook;
     private static Perspective previous;
     public static float yaw, pitch;
     private GuardianClient() { }
+    public static boolean hasPlayerCore(ItemStack stack) {
+        return !CURSOR_CORES.scan(stack).isEmpty();
+    }
     public static int coreToolBar(net.minecraft.item.ItemStack stack) {
         var player = MinecraftClient.getInstance().player;
         return player != null && player.isUsingItem() && player.getActiveItem() == stack
                 ? ((sscextras.items.golem.HeldEntityTool.Progress)player).coreToolBar() : -1;
     }
     public static void register() {
+        ClientPlayNetworking.registerGlobalReceiver(CreativeCoreRemoval.CURSOR, (client, handler, buf, sender) -> {
+            var id = buf.readUuid();
+            client.execute(() -> {
+                if (client.getNetworkHandler() == handler) cursorChecks.add(id);
+            });
+        });
         EntityOutlines.register(GuardianClient::outline);
         net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents.MODIFY_CHAT.register(message -> {
             var player = MinecraftClient.getInstance().player;
@@ -84,8 +99,20 @@ public final class GuardianClient {
             updateCamera(client);
             var player = client.player;
             if (player == null) return;
+            // Creative shares the player cursor even across screen changes. Reply only after
+            // the core leaves it and vanilla has sent any destination or drop packets.
+            if (!cursorChecks.isEmpty()) {
+                var held = CURSOR_CORES.scan(player.playerScreenHandler.getCursorStack());
+                cursorChecks.removeIf(id -> {
+                    if (held.stream().anyMatch(core -> id.equals(core.id()))) return false;
+                    var reply = PacketByteBufs.create();
+                    reply.writeUuid(id);
+                    ClientPlayNetworking.send(CreativeCoreRemoval.CURSOR, reply);
+                    return true;
+                });
+            }
             var state = RuneboundGuardian.state(player);
-            boolean giveUp = player.isAlive() && state.detached && state.canGiveUp && state.ritualTicks == 0;
+            boolean giveUp = player.isAlive() && (state.detached || state.deactivated) && state.canGiveUp && state.ritualTicks == 0;
             if (giveUp && client.currentScreen == null) client.setScreen(new GuardianCoreScreen());
             else if (!giveUp && client.currentScreen instanceof GuardianCoreScreen) client.setScreen(null);
             if (state.deactivated) {
@@ -95,6 +122,7 @@ public final class GuardianClient {
             if (detached && !sscextras.items.statue.StatueCrates.packed(player)) client.options.setPerspective(Perspective.THIRD_PERSON_BACK);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            cursorChecks.clear();
             restore(client); THREATS.clear(); owner = null; FormTailPhysics.clear();
         });
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {

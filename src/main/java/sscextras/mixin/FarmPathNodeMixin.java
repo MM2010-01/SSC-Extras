@@ -9,14 +9,18 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import sscextras.events.VillagerPaths;
 
 /** Use the farm's public aisles and respect the actual collision of thin panels. */
 @Mixin(LandPathNodeMaker.class)
-public abstract class FarmPathNodeMixin extends PathNodeMaker {
+public abstract class FarmPathNodeMixin extends PathNodeMaker implements VillagerPaths.Nodes {
     @Shadow protected abstract double getFeetY(BlockPos pos);
+    @Unique private VillagerPaths sscExtras$paths;
+    @Override public void sscExtras$villagerPaths(VillagerPaths paths) { sscExtras$paths = paths; }
 
     @Inject(method="isValidAdjacentSuccessor", at=@At("RETURN"), cancellable=true)
     private void sscExtras$panelEdge(PathNode next, PathNode from, CallbackInfoReturnable<Boolean> result) {
@@ -30,6 +34,7 @@ public abstract class FarmPathNodeMixin extends PathNodeMaker {
     }
 
     private boolean sscExtras$panelClear(PathNode from, PathNode next) {
+        if (sscExtras$paths != null && !sscExtras$paths.allows(cachedWorld, from, next)) return false;
         if (!(entity instanceof VillagerEntity farmer) || !entity.getCommandTags().contains("ssc_extras_farm_farmer")) return true;
         // The native nodes already determine valid steps and openable doors. Only the
         // vertical trapdoor shapes need this edge check; blocking their entire cell

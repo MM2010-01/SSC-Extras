@@ -1,11 +1,13 @@
 package sscextras.items.inventory;
 
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 
-/** Read-only traversal of native serialized containers; callbacks must not edit decoded copies. */
+/** Native serialized containers. Nested ItemStack values are decoded copies. */
 public final class NestedItemStacks {
     private NestedItemStacks() { }
     public record Identity(net.minecraft.item.Item item, String key) { }
@@ -62,15 +64,23 @@ public final class NestedItemStacks {
         }
     }
     public static void visit(ItemStack stack, Predicate<ItemStack> match, Consumer<ItemStack> callback, int depth) {
-        if (stack.isEmpty() || depth > 16 || !stack.hasNbt()) return;
-        if (match.test(stack)) { callback.accept(stack); return; }
-        var tag = stack.getNbt();
+        visitTags(stack, stack.getNbt(), match, (item, tag) -> callback.accept(item), depth);
+    }
+    /** The tag belongs to the actual container. Callers editing it must notify the owning inventory. */
+    public static void visitTags(ItemStack stack, Predicate<ItemStack> match, BiConsumer<ItemStack, NbtCompound> callback) {
+        visitTags(stack, stack.getNbt(), match, callback, 0);
+    }
+    private static void visitTags(ItemStack stack, NbtCompound tag, Predicate<ItemStack> match,
+            BiConsumer<ItemStack, NbtCompound> callback, int depth) {
+        if (stack.isEmpty() || depth > 16 || tag == null) return;
+        if (match.test(stack)) { callback.accept(stack, tag); return; }
         if (tag.contains("BlockEntityTag")) tag = tag.getCompound("BlockEntityTag");
         var items = tag.getList("Items", NbtElement.COMPOUND_TYPE);
         if (depth == 16) return;
         for (int i = 0; i < items.size(); i++) {
             var item = items.getCompound(i);
-            if (item.contains("tag", NbtElement.COMPOUND_TYPE)) visit(ItemStack.fromNbt(item), match, callback, depth + 1);
+            if (item.contains("tag", NbtElement.COMPOUND_TYPE))
+                visitTags(ItemStack.fromNbt(item), item.getCompound("tag"), match, callback, depth + 1);
         }
     }
 }

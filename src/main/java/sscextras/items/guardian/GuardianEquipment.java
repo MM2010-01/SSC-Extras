@@ -35,6 +35,9 @@ import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManag
 import sscextras.entities.player.instinct.CreatureInstinct;
 import sscextras.entities.player.instinct.InstinctTarget;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import sscextras.blocks.pedestal.GuardianOffering;
 import sscextras.blocks.pedestal.GuardianPedestal;
 import sscextras.entities.guardian.GuardianCores;
@@ -42,6 +45,7 @@ import sscextras.entities.guardian.RuneboundGuardian;
 import sscextras.entities.cart.CartFarming;
 import sscextras.events.guardian.GuardianVillages;
 import sscextras.events.guardian.GuardianWorldState;
+import sscextras.items.farm.FarmEquipment;
 
 public final class GuardianEquipment {
     public static final Piece CUFFS = new Piece(false), COLLAR = new Piece(true);
@@ -55,6 +59,12 @@ public final class GuardianEquipment {
         Registry.register(Registries.ITEM, RuneboundGuardian.id("guardian_collar"), COLLAR);
         AccessoryEquipment.register(CUFFS);
         AccessoryEquipment.register(COLLAR);
+        PlayerBlockBreakEvents.BEFORE.register((world, player, pos, state, entity) -> {
+            if (!state.isOf(GuardianPedestal.BLOCK) || !(player instanceof ServerPlayerEntity wearer)) return true;
+            var village = cuffBinding(wearer);
+            return village == null || !village.world.equals(world.getRegistryKey())
+                    || !village.pedestal.equals(GuardianPedestal.corner(pos, state));
+        });
     }
     public static ItemStack equipped(PlayerEntity player, String location) {
         var io = DrakeEquipment.slots();
@@ -132,16 +142,24 @@ public final class GuardianEquipment {
         player.currentScreenHandler.sendContentUpdates();
         return true;
     }
-    private static boolean clearForSet(ServerPlayerEntity player) {
-        var io = DrakeEquipment.slots();
-        // Clear all competing slots before onEquip can start any curse or transformation.
+    /** Remove only matching worn stacks, transferring each verified removal exactly once. */
+    public static boolean remove(ServerPlayerEntity player, Predicate<ItemStack> matches, Consumer<ItemStack> displaced) {
+        var io = AccessoryEquipment.slots();
+        if (io == null) return false;
         for (var location : LOCATIONS) {
-            var stacks = io.getEntitySlot(player, group(location), slot(location));
+            var group = group(location);
+            var slot = slot(location);
+            var stacks = io.getEntitySlot(player, group, slot);
+            if (stacks == null) continue;
             for (int i = 0; i < stacks.size(); i++) {
-                if (!AccessoryEquipment.clear(player, io, group(location), slot(location), i,
-                        stack -> player.dropItem(stack, true, false))) return false;
+                if (matches.test(stacks.get(i)) && !AccessoryEquipment.clear(player, io, group, slot, i, displaced)) return false;
             }
         }
+        return true;
+    }
+    private static boolean clearForSet(ServerPlayerEntity player) {
+        // Clear all competing slots before onEquip can start any curse or transformation.
+        if (!remove(player, stack -> true, stack -> player.dropItem(stack, true, false))) return false;
         for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.ARMOR) {
             var stack = player.getEquippedStack(slot);
             if (net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, stack)) continue;
@@ -216,6 +234,10 @@ public final class GuardianEquipment {
     }
     public static boolean confined(PlayerEntity player) {
         return affectedByCuffs(player) && (!equipped(player, "wrist").isEmpty() || !equipped(player, "ankle").isEmpty());
+    }
+    /** The same personal claim as the movement boundary, including a single remaining pair. */
+    public static GuardianWorldState.Village cuffBinding(ServerPlayerEntity player) {
+        return confined(player) && FarmEquipment.cuffs(player) == null ? GuardianVillages.claim(player) : null;
     }
     public static boolean plantable(ItemStack stack) {
         return CartFarming.seed(stack) || stack.isIn(CUFF_PLANTABLES);
