@@ -78,10 +78,13 @@ public abstract class HeldEntityTool extends Item {
     protected boolean canWork(PlayerEntity user, ItemStack tool) {
         return user.isAlive() && !user.isSpectator() && GuardianCombat.canUse(user, tool) && !StatueBodies.locked(user);
     }
-    public final ActionResult use(PlayerEntity actor, Entity target, Hand hand) {
+    protected boolean canBegin(PlayerEntity actor, Entity target, ItemStack tool) {
+        return canWork(actor, tool) && !actor.isUsingItem() && actor.getWorld() == target.getWorld();
+    }
+    public ActionResult use(PlayerEntity actor, Entity target, Hand hand) {
         var tool = actor.getStackInHand(hand);
         if (!tool.isOf(this) || actor == target || !eligible(target)) return ActionResult.PASS;
-        if (!canWork(actor, tool) || actor.isUsingItem() || actor.getWorld() != target.getWorld()) return ActionResult.FAIL;
+        if (!canBegin(actor, target, tool)) return ActionResult.FAIL;
         if (actor instanceof ServerPlayerEntity user) {
             var required = required(user, target);
             if (!canStartWith(user, target, required) || !canStartAt(user, target) || !start(user, target, hand))

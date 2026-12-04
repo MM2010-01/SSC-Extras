@@ -76,8 +76,6 @@ public final class GuardianRecovery {
 
     public static void giveUp(ServerPlayerEntity player) {
         if (!canGiveUp(player)) return;
-        // Keep an unpowered body, its inventory and its accessories in the same vessel as a normal extraction.
-        if (!RuneboundGuardian.state(player).detached && !GuardianCores.extract(player)) return;
         GuardianCores.abandon(player);
     }
 

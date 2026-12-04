@@ -3,22 +3,54 @@ package sscextras.items.golem;
 import java.util.List;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.potion.PotionUtil;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import sscextras.entities.golem.Golem;
 import sscextras.entities.guardian.CarvedBody;
+import sscextras.entities.petrification.Petrification;
 import sscextras.entities.petrification.PetrificationMining;
+import sscextras.entities.player.bodymorph.MorphTraining;
+import sscextras.events.farm.FarmLabor;
 
 /** A player-operated tool; the shared core manager still owns the soul and body. */
 public final class GolemChiselItem extends HeldEntityTool {
     public static final int CARVE_TICKS = 60;
     public static final int EXTRACT_TICKS = 20;
     public GolemChiselItem() { super(CARVE_TICKS); }
+    @Override public ActionResult use(PlayerEntity actor, Entity target, Hand hand) {
+        var bottle = actor.getOffHandStack();
+        if (hand != Hand.MAIN_HAND || !actor.getMainHandStack().isOf(this) || !bottle.isOf(Items.POTION)
+                || !(target instanceof LivingEntity body))
+            return super.use(actor, target, hand);
+        var potion = PotionUtil.getPotion(bottle);
+        if (potion != Petrification.POTION && potion != MorphTraining.POTION) return super.use(actor, target, hand);
+        var golem = Golem.of(target);
+        if (golem == null || !golem.drake()) return super.use(actor, target, hand);
+        if (actor == target || !target.isAlive() || target.isSpectator() || !canBegin(actor, target, actor.getMainHandStack()))
+            return ActionResult.FAIL;
+        if (actor instanceof ServerPlayerEntity user) {
+            if (!inReach(user, target)) return ActionResult.FAIL;
+            boolean seal = potion == Petrification.POTION;
+            if (golem.eyeless() != seal) {
+                golem.eyeless(seal);
+                FarmLabor.cancelEyeService(body);
+                playStrike(user.getWorld(), target.getEyePos());
+            }
+        }
+        // Repeated clicks with the same bottle must never start extracting the core.
+        return ActionResult.SUCCESS;
+    }
     @Override protected int holdTicks(ItemStack required) { return required.isEmpty() ? CARVE_TICKS : EXTRACT_TICKS; }
     @Override protected boolean eligible(Entity target) { return canTarget(target); }
     public static boolean canTarget(Entity target) {

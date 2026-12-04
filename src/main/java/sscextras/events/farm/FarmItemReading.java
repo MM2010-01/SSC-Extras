@@ -16,7 +16,6 @@ import sscextras.entities.cart.Carts;
 import sscextras.entities.guardian.GuardianCombat;
 import sscextras.entities.guardian.GuardianCores;
 import sscextras.items.farm.FarmEquipment;
-import sscextras.items.golem.GolemCoreItem;
 import sscextras.items.golem.RuneBatteryItem;
 import sscextras.items.guardian.GuardianEquipment;
 
@@ -27,7 +26,7 @@ public enum FarmItemReading {
     IRRELEVANT("item.ssc-extras.drone.irrelevant", null),
     FARM_COLLAR("farm_collar"), COMMAND_COLLAR("command_collar"), GUARDIAN_COLLAR("guardian_collar"),
     FARM_CUFFS("farm_cuffs"), GUARDIAN_CUFFS("guardian_cuffs"),
-    CORE("core"), EMPTY_CORE("empty_core"), ABANDONED_CORE("abandoned_core"), CHISEL("chisel"),
+    CORE("core"), EMPTY_CORE("empty_core"), CHISEL("chisel"),
     SMALL_BATTERY("item.ssc-extras.drone.small_battery", "battery"),
     LARGE_BATTERY("item.ssc-extras.drone.large_battery", "battery"),
     WHEAT("wheat"), WHEAT_SEEDS("item.minecraft.wheat_seeds.ssc_extras_drone", "wheat_seeds"),
@@ -45,7 +44,7 @@ public enum FarmItemReading {
     }
 
     public Text nameText(ItemStack stack) {
-        return Announce.readable(this == CORE || this == EMPTY_CORE || this == ABANDONED_CORE
+        return Announce.readable(this == CORE || this == EMPTY_CORE
                 ? stack.getItem().getName(stack).copy() : Text.translatable(nameKey));
     }
 
@@ -67,7 +66,7 @@ public enum FarmItemReading {
             return FarmEquipment.command(stack) ? COMMAND_COLLAR : FARM_COLLAR;
         }
         if (stack.isOf(GuardianEquipment.CUFFS)) return FarmEquipment.binding(stack) == null ? GUARDIAN_CUFFS : FARM_CUFFS;
-        if (stack.isOf(GuardianCores.CORE)) return GolemCoreItem.abandoned(stack) ? ABANDONED_CORE : CORE;
+        if (stack.isOf(GuardianCores.CORE)) return CORE;
         if (stack.isOf(GuardianCores.INACTIVE_CORE)) return EMPTY_CORE;
         if (stack.isOf(GuardianCores.CHISEL)) return CHISEL;
         if (stack.isOf(RuneBatteryItem.SMALL)) return SMALL_BATTERY;

@@ -27,6 +27,9 @@ public interface Golem {
         return golem != null && golem.hasCoreSocket();
     }
 
+    boolean drake();
+    boolean eyeless();
+    void eyeless(boolean value);
     boolean hasCoreSocket();
     boolean corePresent();
     /** Whether an empty socket is accessible for a physical core right now. */

@@ -500,7 +500,7 @@ public final class FarmRoutine extends AssignedNpcEvent {
         String phase = actionTicks < 40 ? "prepare_eyes" : actionTicks < 120 ? "seal_eyes" : "smooth_eyes";
         FarmBlindingRitual.perform(farmer, worker, phase, actionTicks++);
         if (actionTicks >= 220) {
-            data.nativeEyeless = true; data.blindingRequested = false; ((DrakeWorkerEntity)worker).eyeless(true);
+            data.blindingRequested = false; ((DrakeWorkerEntity)worker).eyeless(true);
             actionTicks = 0; FarmLabor.dirty(worker);
         }
     }

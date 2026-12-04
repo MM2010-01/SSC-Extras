@@ -85,7 +85,7 @@ public final class StatueCrates {
             o.mode = player.interactionManager.getGameMode().getName();
             player.clearActiveItem(); player.closeHandledScreen(); sscextras.entities.player.PlayerControl.clear(player);
         } else if (!target.saveNbt(o.body)) return false;
-        var carved = CarvedBody.of(target);
+        var carved = CarvedBody.attached(target);
         if (carved != null && carved.residentId() != null) {
             o.carvedResident = carved.residentId();
             GuardianCores.trackResident(o.carvedResident, (ServerWorld)actor.getWorld(), actor.getBlockPos(), actor.getUuid());

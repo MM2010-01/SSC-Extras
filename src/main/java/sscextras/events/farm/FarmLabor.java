@@ -169,7 +169,7 @@ public final class FarmLabor {
                 interrupt(worker); return;
             }
         } else if (worker instanceof DrakeWorkerEntity nativeWorker) {
-            nativeWorker.commandCollar(data.nativeCommand); nativeWorker.eyeless(data.nativeEyeless);
+            nativeWorker.commandCollar(data.nativeCommand);
         }
         if (data.run != null) {
             data.run.tick();
@@ -226,7 +226,23 @@ public final class FarmLabor {
         return golem != null && (worker instanceof ServerPlayerEntity ? golem.energyFraction() < .20 : golem.energy() <= 35);
     }
     public static boolean eyeless(LivingEntity worker) {
-        return worker instanceof DrakeWorkerEntity nativeWorker ? nativeWorker.eyeless() : DrakeGolemBody.get((ServerPlayerEntity)worker).eyeless();
+        var golem = Golem.of(worker);
+        return golem != null && golem.eyeless();
+    }
+    /** A manual change supersedes only the eye service. Keep wages, work and unrelated admissions. */
+    public static void cancelEyeService(LivingEntity worker) {
+        var state = FarmConversionState.get(worker.getServer());
+        var data = state.labor.get(worker.getUuid());
+        if (data != null && data.blindingRequested) {
+            data.blindingRequested = false;
+            state.markDirty();
+        }
+        var admission = state.admissions.get(worker.getUuid());
+        if (admission != null && admission.blinding && admission.service) {
+            if (admission.run != null) admission.run.finish();
+            state.admissions.remove(worker.getUuid());
+            state.markDirty();
+        }
     }
     public static void interrupt(LivingEntity worker) {
         var data = account(worker); if (data != null && data.run != null) { data.run.finish(); data.run = null; }
@@ -417,9 +433,11 @@ public final class FarmLabor {
     private static void goodDays(LivingEntity worker, FarmLaborData data, long firstPaid) {
         long earned = data.paidDay - Math.max(data.goodDay, firstPaid - 1);
         if (earned <= 0) return;
+        int previous = data.goodDays, threshold = FarmWorkConfig.workDays();
         data.goodDay = data.paidDay; data.goodDays = (int)Math.min(1000000, data.goodDays + earned);
-        hint(worker, "workday", data.goodDays, FarmWorkConfig.workDays());
-        if (data.goodDays >= FarmWorkConfig.workDays() && !eyeless(worker)) data.blindingRequested = true;
+        hint(worker, "workday", data.goodDays, threshold);
+        // Earn the service once. Later paydays must not undo a player's unsealing.
+        if (previous < threshold && data.goodDays >= threshold && !eyeless(worker)) data.blindingRequested = true;
     }
     public static void commandDue(ServerPlayerEntity player, FarmSite farm) {
         var binding = FarmEquipment.collar(player); if (binding == null || !binding.farm().equals(farm)) return;
@@ -522,6 +540,14 @@ public final class FarmLabor {
     }
     public static void register() {
         CartFarming.HARVEST.register(FarmLabor::harvested);
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (!(entity instanceof DrakeWorkerEntity worker)) return;
+            var data = account(worker);
+            if (data == null || !data.legacyNativeEyeless) return;
+            worker.eyeless(true);
+            data.legacyNativeEyeless = false;
+            dirty(worker);
+        });
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, world) -> {
             var event = DrakeOutpostOwnership.get(world.getServer()).assignments().owner(entity.getUuid());
             if (event instanceof FarmRoutine routine) routine.finish();

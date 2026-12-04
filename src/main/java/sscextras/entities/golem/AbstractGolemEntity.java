@@ -25,6 +25,7 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
     private static final TrackedData<Boolean> CORE_PRESENT = DataTracker.registerData(AbstractGolemEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Float> RESERVE = DataTracker.registerData(AbstractGolemEntity.class, TrackedDataHandlerRegistry.FLOAT);
     private static final TrackedData<Float> CAPACITY = DataTracker.registerData(AbstractGolemEntity.class, TrackedDataHandlerRegistry.FLOAT);
+    protected static final TrackedData<NbtCompound> DRAKE_BODY = DataTracker.registerData(AbstractGolemEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
     private final boolean startsWithCore;
     private CapturedMobMind capturedMind;
     public ItemStack core = ItemStack.EMPTY;
@@ -44,8 +45,16 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
         dataTracker.startTracking(CORE_PRESENT, false);
         dataTracker.startTracking(RESERVE, 0f);
         dataTracker.startTracking(CAPACITY, 0f);
+        dataTracker.startTracking(DRAKE_BODY, new NbtCompound());
     }
 
+    @Override public final boolean eyeless() { return drake() && dataTracker.get(DRAKE_BODY).getBoolean("Eyeless"); }
+    @Override public final void eyeless(boolean value) {
+        if (getWorld().isClient || !drake() || eyeless() == value) return;
+        var body = dataTracker.get(DRAKE_BODY).copy();
+        body.putBoolean("Eyeless", value);
+        dataTracker.set(DRAKE_BODY, body);
+    }
     @Override public final boolean hasCoreSocket() { return true; }
     @Override public final boolean corePresent() { return getWorld().isClient ? dataTracker.get(CORE_PRESENT) : !core.isEmpty(); }
     @Override public final ItemStack installedCore() { return core; }
@@ -99,12 +108,16 @@ public abstract class AbstractGolemEntity extends PathAwareEntity implements Gol
         GuardianCores.observe(drop);
         return true;
     }
-    /** Hand the installed occupant directly to the siphoner without also dropping a copy. */
+    public final void dropInactiveCore() {
+        dropStack(GuardianCores.INACTIVE_CORE.getDefaultStack(), getHeight() * .5f);
+    }
+    /** Transfer the occupant to the siphoner and leave the emptied cube beside the body. */
     public final ItemStack siphonCore(ServerPlayerEntity actor) {
         if (actor.getWorld() != getWorld() || !canChiselCore() || GolemCoreItem.aiType(core) == null) return ItemStack.EMPTY;
         saveMind();
         var result = coreForDrop();
         emptySocket();
+        dropInactiveCore();
         onCoreRemoved(actor);
         return result;
     }

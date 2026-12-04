@@ -21,7 +21,6 @@ import sscextras.blocks.pedestal.DrakePedestal;
 /** The farm's native Drake Golem resident, using the existing authored body and pedestal. */
 public final class DrakeWorkerEntity extends AbstractGolemEntity {
     private static final TrackedData<Boolean> RESTING = DataTracker.registerData(DrakeWorkerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
-    private static final TrackedData<Boolean> EYELESS = DataTracker.registerData(DrakeWorkerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> COMMAND = DataTracker.registerData(DrakeWorkerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Boolean> WEATHERED = DataTracker.registerData(DrakeWorkerEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private FarmSite farm;
@@ -41,7 +40,7 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
     }
     @Override protected void initDataTracker() {
         super.initDataTracker(); dataTracker.startTracking(RESTING, false);
-        dataTracker.startTracking(EYELESS, false); dataTracker.startTracking(COMMAND, false);
+        dataTracker.startTracking(COMMAND, false);
         dataTracker.startTracking(WEATHERED, false);
     }
     public boolean weathered() { return dataTracker.get(WEATHERED); }
@@ -51,8 +50,7 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
     }
     public boolean resting() { return dataTracker.get(RESTING); }
     public boolean powered() { return corePresent() && energy() > 0; }
-    public boolean eyeless() { return dataTracker.get(EYELESS); }
-    public void eyeless(boolean value) { if (!getWorld().isClient) dataTracker.set(EYELESS, value); }
+    @Override public boolean drake() { return true; }
     public boolean commandCollar() { return dataTracker.get(COMMAND); }
     public void commandCollar(boolean value) { if (!getWorld().isClient) dataTracker.set(COMMAND, value); }
     @Override protected double reserveCapacity() { return DrakeGolemBody.ENERGY_CAPACITY; }
@@ -115,6 +113,7 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
         if (farm != null) tag.putLong("FarmOrigin", farm.origin().asLong());
         if (home != null) tag.putLong("FarmHome", home.asLong());
         tag.putBoolean("FarmResting", resting());
+        tag.putBoolean("Eyeless", eyeless());
         tag.putBoolean("Weathered", weathered());
         tag.putDouble("RuneEnergy", energy);
     }
@@ -123,6 +122,7 @@ public final class DrakeWorkerEntity extends AbstractGolemEntity {
         farm = tag.contains("FarmOrigin") ? new FarmSite(BlockPos.fromLong(tag.getLong("FarmOrigin"))) : null;
         home = tag.contains("FarmHome") ? BlockPos.fromLong(tag.getLong("FarmHome")) : null;
         dataTracker.set(RESTING, tag.getBoolean("FarmResting"));
+        eyeless(tag.getBoolean("Eyeless"));
         weathered(tag.getBoolean("Weathered"));
         restoreEnergy(tag.contains("RuneEnergy") ? tag.getDouble("RuneEnergy") : DrakeGolemBody.ENERGY_CAPACITY);
         previousPosition = null;

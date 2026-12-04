@@ -28,7 +28,13 @@ public final class CarvedBody {
     final CarvedPedestals charging = new CarvedPedestals();
 
     public CarvedBody(NbtCompound appearance) { this.appearance = appearance; }
+    // Native Drake and Guardian vessels retain a mind without overriding their own shape.
+    boolean hasCustomShape() { return appearance.contains("Width"); }
     public static CarvedBody of(Entity entity) {
+        var body = attached(entity);
+        return body != null && body.hasCustomShape() ? body : null;
+    }
+    public static CarvedBody attached(Entity entity) {
         if (entity instanceof GuardianShellEntity shell) return shell.carved();
         // Minecraft asks for eye height while the Entity constructor is still building its CCA container.
         if (entity instanceof PlayerEntity player && ((dev.onyxstudios.cca.api.v3.component.ComponentProvider)player).getComponentContainer() != null) {

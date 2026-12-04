@@ -1,8 +1,8 @@
 package sscextras.items.inventory;
 
-import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
@@ -64,23 +64,34 @@ public final class NestedItemStacks {
         }
     }
     public static void visit(ItemStack stack, Predicate<ItemStack> match, Consumer<ItemStack> callback, int depth) {
-        visitTags(stack, stack.getNbt(), match, (item, tag) -> callback.accept(item), depth);
+        map(stack, match, item -> { callback.accept(item); return item; }, depth);
     }
-    /** The tag belongs to the actual container. Callers editing it must notify the owning inventory. */
-    public static void visitTags(ItemStack stack, Predicate<ItemStack> match, BiConsumer<ItemStack, NbtCompound> callback) {
-        visitTags(stack, stack.getNbt(), match, callback, 0);
+    /** Return a replacement only for changed stacks. The caller installs the result in the owning slot. */
+    public static ItemStack map(ItemStack stack, Predicate<ItemStack> match, UnaryOperator<ItemStack> replace) {
+        return map(stack, match, replace, 0);
     }
-    private static void visitTags(ItemStack stack, NbtCompound tag, Predicate<ItemStack> match,
-            BiConsumer<ItemStack, NbtCompound> callback, int depth) {
-        if (stack.isEmpty() || depth > 16 || tag == null) return;
-        if (match.test(stack)) { callback.accept(stack, tag); return; }
-        if (tag.contains("BlockEntityTag")) tag = tag.getCompound("BlockEntityTag");
-        var items = tag.getList("Items", NbtElement.COMPOUND_TYPE);
-        if (depth == 16) return;
+    private static NbtCompound contents(ItemStack stack) {
+        var tag = stack.getNbt();
+        return tag.contains("BlockEntityTag") ? tag.getCompound("BlockEntityTag") : tag;
+    }
+    private static ItemStack map(ItemStack stack, Predicate<ItemStack> match, UnaryOperator<ItemStack> replace, int depth) {
+        if (stack.isEmpty() || depth > 16 || !stack.hasNbt()) return stack;
+        if (match.test(stack)) return replace.apply(stack);
+        if (depth == 16) return stack;
+        var items = contents(stack).getList("Items", NbtElement.COMPOUND_TYPE);
+        var result = stack;
         for (int i = 0; i < items.size(); i++) {
             var item = items.getCompound(i);
-            if (item.contains("tag", NbtElement.COMPOUND_TYPE))
-                visitTags(ItemStack.fromNbt(item), item.getCompound("tag"), match, callback, depth + 1);
+            if (!item.contains("tag", NbtElement.COMPOUND_TYPE)) continue;
+            var child = ItemStack.fromNbt(item);
+            var updated = map(child, match, replace, depth + 1);
+            if (updated == child) continue;
+            if (result == stack) result = stack.copy();
+            var entry = contents(result).getList("Items", NbtElement.COMPOUND_TYPE).getCompound(i);
+            entry.remove("tag");
+            entry.remove("ForgeCaps");
+            updated.writeNbt(entry);
         }
+        return result;
     }
 }

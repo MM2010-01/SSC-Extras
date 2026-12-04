@@ -43,7 +43,6 @@ public final class GolemCoreItem extends AccessoryItem {
                         && (player.getWorld().isClient || GuardianCores.valid(player.getServer(), stack)));
     }
     @Override public boolean canUnequip(ItemStack stack, LivingEntity entity, SlotData slot) { return true; }
-    public static boolean abandoned(ItemStack stack) { return stack.hasNbt() && stack.getNbt().getBoolean("Abandoned"); }
     @Override public ItemStack getDefaultStack() { return aiCore(GUARDIAN_AI, null, new NbtCompound()); }
 
     /** The namespaced controller and its private saved data travel with this physical cube. */
@@ -59,7 +58,7 @@ public final class GolemCoreItem extends AccessoryItem {
         return type == GuardianCores.SHELL ? GUARDIAN_AI : Registries.ENTITY_TYPE.getId(type);
     }
     @Nullable public static Identifier aiType(ItemStack stack) {
-        if (!stack.isOf(GuardianCores.CORE) || GuardianCores.id(stack) != null || abandoned(stack)) return null;
+        if (!stack.isOf(GuardianCores.CORE) || GuardianCores.id(stack) != null) return null;
         var tag = stack.getNbt();
         if (tag != null && (tag.contains("GuardianCore") || tag.contains("SoulOwner"))) return null;
         if (tag != null && tag.contains(AI)) {
@@ -142,7 +141,6 @@ public final class GolemCoreItem extends AccessoryItem {
                 Text.translatableWithFallback(controller.toTranslationKey("entity"), controller.toString());
     }
     @Override public Text getName(ItemStack stack) {
-        if (abandoned(stack)) return super.getName(stack);
         Text occupant = residentName(stack, null);
         if (GuardianCores.id(stack) != null) {
             String name = stack.getNbt().getString("GuardianName");
@@ -154,10 +152,9 @@ public final class GolemCoreItem extends AccessoryItem {
         return occupant == null ? super.getName(stack) : Text.translatable("item.ssc-extras.named_golem_core", occupant);
     }
     @Override public void appendTooltip(ItemStack stack, World world, List<Text> lines, TooltipContext context) {
-        lines.add(Text.translatable(abandoned(stack)
-                ? "tooltip.ssc-extras.abandoned_golem_core" : "tooltip.ssc-extras.golem_core"));
+        lines.add(Text.translatable("tooltip.ssc-extras.golem_core"));
     }
     @Override public boolean hasGlint(ItemStack stack) {
-        return !abandoned(stack) && (GuardianCores.id(stack) != null || aiType(stack) != null);
+        return GuardianCores.id(stack) != null || aiType(stack) != null;
     }
 }

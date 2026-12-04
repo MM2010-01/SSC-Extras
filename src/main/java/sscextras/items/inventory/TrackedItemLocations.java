@@ -34,7 +34,7 @@ public final class TrackedItemLocations {
         for (var found : Scans.SCANNER.scan(stack)) {
             if (cores && found.type() == Scans.CORE) {
                 if (holder instanceof ItemEntity item) item.setNeverDespawn();
-                GuardianCores.observeIdentity(found.id(), holder, location, stack);
+                GuardianCores.observeIdentity(found.id(), holder, location);
             } else if (statues && found.type() == Scans.STATUE) StatueCrates.observeIdentity(found.id(), holder);
         }
     }

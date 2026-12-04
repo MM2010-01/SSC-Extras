@@ -25,7 +25,8 @@ public final class FarmLaborData {
     long enrollmentDay = Long.MIN_VALUE;
     public long shiftDay = Long.MIN_VALUE, feeDay = Long.MIN_VALUE, paidDay = Long.MIN_VALUE;
     public long deliveryDay = Long.MIN_VALUE, delivered, returnedDay = Long.MIN_VALUE, goodDay = Long.MIN_VALUE;
-    public boolean commandRequested, blindingRequested, freedomPaid, nativeCommand, nativeEyeless, departed, starterSeedsGiven;
+    public boolean commandRequested, blindingRequested, freedomPaid, nativeCommand, departed, starterSeedsGiven;
+    boolean legacyNativeEyeless;
     int unproductiveFields;
     public int unclaimedWages;
     boolean workedThisPass;
@@ -51,7 +52,8 @@ public final class FarmLaborData {
         tag.putInt("Stall", stall); tag.putInt("Field", field); tag.putInt("Waypoint", waypoint);
         tag.putInt("DrivingStep", drivingStep); tag.putBoolean("RejoinRow", rejoinRow);
         tag.putInt("GoodDays", goodDays); tag.putInt("Remainder", remainder); tag.putInt("NativeEmeralds", nativeEmeralds);
-        tag.putInt("NativeOffences", nativeOffences); tag.putBoolean("NativeCommand", nativeCommand); tag.putBoolean("NativeEyeless", nativeEyeless);
+        tag.putInt("NativeOffences", nativeOffences); tag.putBoolean("NativeCommand", nativeCommand);
+        if (legacyNativeEyeless) tag.putBoolean("NativeEyeless", true);
         if (cart != null) tag.putUuid("Cart", cart);
         if (reportedCart != null) tag.putUuid("ReportedCart", reportedCart);
         tag.putString("Phase", phase.name()); tag.putLong("ShiftDay", shiftDay); tag.putLong("FeeDay", feeDay); tag.putLong("PaidDay", paidDay);
@@ -75,7 +77,7 @@ public final class FarmLaborData {
         data.drivingStep = Math.max(0, tag.getInt("DrivingStep")); data.rejoinRow = tag.getBoolean("RejoinRow");
         data.remainder = Math.max(0, tag.getInt("Remainder")); data.nativeEmeralds = Math.max(0, tag.getInt("NativeEmeralds"));
         data.nativeOffences = Math.max(0, tag.getInt("NativeOffences")); data.nativeCommand = tag.getBoolean("NativeCommand");
-        data.nativeEyeless = tag.getBoolean("NativeEyeless");
+        data.legacyNativeEyeless = tag.getBoolean("NativeEyeless");
         if (tag.containsUuid("Cart")) data.cart = tag.getUuid("Cart");
         if (tag.containsUuid("ReportedCart")) data.reportedCart = tag.getUuid("ReportedCart");
         try { data.phase = Phase.valueOf(tag.getString("Phase")); } catch (IllegalArgumentException ignored) { data.phase = Phase.READY; }

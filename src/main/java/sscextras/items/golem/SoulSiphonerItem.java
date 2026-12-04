@@ -80,9 +80,8 @@ public final class SoulSiphonerItem extends HeldEntityTool {
         if (target instanceof ServerPlayerEntity player) {
             GuardianCores.siphon(player, core -> fill(user, slot, core));
         } else if (target instanceof GuardianShellEntity shell && !shell.corePresent() && shell.carved() != null) {
-            var core = shell.carved().releaseOriginal(user.getServerWorld());
+            var core = shell.releaseOriginal();
             if (!core.isEmpty()) fill(user, slot, core);
-            shell.carved(shell.carved());
         } else {
             var core = target instanceof AbstractGolemEntity golem ? golem.siphonCore(user) : CapturedMobMind.extract((MobEntity)target);
             if (!core.isEmpty()) fill(user, slot, core);

@@ -49,6 +49,7 @@ public final class DrakeGolemResidents {
         worker.bodyYaw = worker.prevBodyYaw = shell.bodyYaw;
         worker.headYaw = worker.prevHeadYaw = shell.headYaw;
         worker.weathered(shell.weathered());
+        worker.eyeless(shell.drakeEyeless());
         worker.restoreEnergy(shell.energy());
         worker.setHealth(worker.getMaxHealth() * shell.getHealth() / shell.getMaxHealth());
         if (!world.spawnEntity(worker)) return false;

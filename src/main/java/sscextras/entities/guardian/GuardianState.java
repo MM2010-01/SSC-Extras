@@ -13,6 +13,7 @@ import net.minecraft.util.math.Vec3d;
 import java.util.UUID;
 import java.util.Locale;
 import sscextras.entities.golem.AbstractGolemForm;
+import sscextras.entities.golem.DrakeGolemBody;
 import sscextras.entities.golem.Golem;
 import net.minecraft.item.ItemStack;
 import sscextras.blocks.pedestal.GuardianOffering;
@@ -69,6 +70,15 @@ public final class GuardianState implements Golem, AutoSyncedComponent, ServerTi
     private boolean lastDetached, lastProtecting, lastDeactivated, lastFlying, syncedFlying;
 
     public GuardianState(PlayerEntity owner) { this.owner = owner; }
+    @Override public boolean drake() { return DrakeGolemBody.get(owner) != null; }
+    @Override public boolean eyeless() {
+        var body = DrakeGolemBody.get(owner);
+        return body != null && body.eyeless();
+    }
+    @Override public void eyeless(boolean value) {
+        var body = DrakeGolemBody.get(owner);
+        if (body != null) body.eyeless(value);
+    }
     @Override public boolean hasCoreSocket() { return AbstractGolemForm.stage(owner) == 3; }
     @Override public boolean corePresent() {
         return owner.getWorld().isClient ? !detached && hasCoreSocket() && coreId != null : !installedCore().isEmpty();
