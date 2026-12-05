@@ -28,7 +28,7 @@ public abstract class PetrificationNetworkMixin {
     private void petrificationNoBlockUse(CallbackInfo ci) {
         if (sscextras.entities.petrification.StatueBodies.locked(player)) ci.cancel();
     }
-    @Inject(method = {"onPlayerInput", "onClientCommand", "onUpdatePlayerAbilities", "onHandSwing", "onPlayerInteractEntity"},
+    @Inject(method = {"onPlayerInput", "onUpdatePlayerAbilities", "onHandSwing", "onPlayerInteractEntity"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void petrificationStatue(CallbackInfo ci) {
         if (sscextras.entities.petrification.StatueBodies.locked(player)) ci.cancel();

@@ -1,6 +1,9 @@
 package sscextras.entities.guardian;
 
 import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.entity.damage.DamageSource;
@@ -9,22 +12,33 @@ import net.minecraft.entity.data.TrackedData;
 import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import java.util.UUID;
+import net.onixary.shapeShifterCurseFabric.player_form.IForm;
+import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
 import sscextras.blocks.pedestal.GuardianOffering;
 import sscextras.blocks.pedestal.GuardianPedestal;
+import sscextras.entities.drakes.StableDrakeEntity;
 import sscextras.entities.golem.AbstractGolemEntity;
+import sscextras.entities.golem.DrakeGolem;
+import sscextras.entities.petrification.Petrification;
 import sscextras.entities.player.training.TrainerState;
 import sscextras.items.guardian.GuardianSpawnEgg;
+import sscextras.items.collar.CollarItem;
+import sscextras.items.drakes.DrakeAccessoryItem;
+import sscextras.items.drakes.DrakeEquipment;
+import sscextras.items.drakes.DrakeGearVisuals;
 import sscextras.events.guardian.GuardianCaptureEvent;
 import sscextras.items.guardian.GuardianEquipment;
 import sscextras.items.golem.GolemCoreItem;
@@ -52,8 +66,8 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         calculateDimensions();
     }
     private boolean drakeBody;
-    private sscextras.items.drakes.DrakeGearVisuals drakeGear = sscextras.items.drakes.DrakeGearVisuals.read(new NbtCompound());
-    private final java.util.Map<net.minecraft.entity.EquipmentSlot, ItemStack> drakeArmor = new java.util.EnumMap<>(net.minecraft.entity.EquipmentSlot.class);
+    private DrakeGearVisuals drakeGear = DrakeGearVisuals.read(new NbtCompound());
+    private final java.util.Map<EquipmentSlot, ItemStack> drakeArmor = new java.util.EnumMap<>(EquipmentSlot.class);
     private static final TrackedData<NbtCompound> BODY_PARTS = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
     private final sscextras.entities.player.bodymorph.BodyMorphState bodyParts = new sscextras.entities.player.bodymorph.BodyMorphState();
     private NbtCompound lastBodyParts;
@@ -76,6 +90,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     private static final TrackedData<Boolean> FLYING = DataTracker.registerData(GuardianShellEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     public UUID formerOwner;
     public NbtList inventory = new NbtList();
+    int selectedSlot = -1;
     private NbtList accessories = new NbtList();
     public int weatherTicks;
     private BlockPos home;
@@ -121,15 +136,49 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
     @Override public boolean drake() { return drakeBody; }
     public boolean drakeResting() { return dataTracker.get(DRAKE_BODY).getBoolean("PedestalRest"); }
     public boolean drakeEyeless() { return eyeless(); }
-    public sscextras.items.drakes.DrakeGearVisuals drakeGear() { return drakeGear; }
-    public ItemStack drakeArmor(net.minecraft.entity.EquipmentSlot slot) { return drakeArmor.getOrDefault(slot, ItemStack.EMPTY); }
-    public net.onixary.shapeShifterCurseFabric.player_form.IForm bodyForm() {
-        if (hasCustomShape()) {
-            var forms = net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.playerForms;
-            return forms.getOrDefault(net.minecraft.util.Identifier.tryParse(carved.appearance.getString("Form")),
-                    net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms.ORIGINAL_SHIFTER);
+    public DrakeGearVisuals drakeGear() { return drakeGear; }
+    public ItemStack drakeArmor(EquipmentSlot slot) { return drakeArmor.getOrDefault(slot, ItemStack.EMPTY); }
+    private static IForm savedForm(NbtCompound appearance) {
+        return RegPlayerForms.playerForms.getOrDefault(Identifier.tryParse(appearance.getString("Form")), RegPlayerForms.ORIGINAL_SHIFTER);
+    }
+    public IForm bodyForm() {
+        if (hasCustomShape()) return savedForm(carved.appearance);
+        return drake() ? DrakeGolem.FORM : RuneboundGuardian.FORMS[3];
+    }
+    void placeAt(LivingEntity source, float facing) {
+        refreshPositionAndAngles(source.getX(), source.getY(), source.getZ(), facing, 0);
+        prevBodyYaw = bodyYaw = prevHeadYaw = headYaw = facing;
+        setHealth(Math.max(1, source.getHealth()));
+        setCustomName(source.getName());
+    }
+    static GuardianShellEntity fromHollow(HollowPlayerEntity hollow) {
+        var look = hollow.appearance();
+        var form = GuardianCores.carvingForm(savedForm(look));
+        if (form == null) return CarvedBody.prepare(hollow, new CarvedBody(look.copy()));
+
+        // The original soul is already in a physical core. Only the body changes here.
+        var shell = carveNative(hollow, form, look.getCompound("GearVisuals"));
+        if (shell == null) return null;
+        shell.training = look.getCompound("Training").copy();
+        shell.bodyParts(look.getCompound("Parts"));
+        return shell;
+    }
+    static GuardianShellEntity fromStableDrake(StableDrakeEntity drake) {
+        var gear = new DrakeGearVisuals(drake.hasReins(), drake.hasBlinkers(), drake.hasClosedBlinkers(),
+                drake.hasChest(), false, false, false, false, drake.isSaddled(), drake.hasVanillaSaddle());
+        return carveNative(drake, DrakeGolem.FORM, gear.write());
+    }
+    private static GuardianShellEntity carveNative(LivingEntity source, IForm form, NbtCompound gear) {
+        var shell = GuardianCores.SHELL.create(source.getWorld());
+        if (shell == null) return null;
+        if (form == DrakeGolem.FORM) {
+            var body = new NbtCompound();
+            body.putBoolean("CoreAbsent", true);
+            shell.captureDrake(source, body, gear);
         }
-        return drake() ? sscextras.entities.golem.DrakeGolem.FORM : RuneboundGuardian.FORMS[3];
+        shell.placeAt(source, Petrification.state(source).bodyYaw);
+        shell.restoreEnergy(shell.energyCapacity());
+        return shell;
     }
     public void captureForm(PlayerEntity player) {
         training = TrainerState.get(player).snapshot();
@@ -143,19 +192,18 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         }
         if (origin != null) carved(origin);
         var body = sscextras.entities.golem.DrakeGolemBody.get(player);
-        var snapshot = body == null ? new NbtCompound() : (NbtCompound)body.toTag();
-        if (body != null) {
-            snapshot.put("GearVisuals", sscextras.items.drakes.DrakeGearVisuals.of(player).write());
-            var armor = new NbtCompound();
-            for (var slot : net.minecraft.entity.EquipmentSlot.values()) if (slot.getType() == net.minecraft.entity.EquipmentSlot.Type.ARMOR)
-                armor.put(slot.getName(), player.getEquippedStack(slot).writeNbt(new NbtCompound()));
-            snapshot.put("ArmorVisuals", armor);
-        }
+        if (body == null) dataTracker.set(DRAKE_BODY, new NbtCompound());
+        else captureDrake(player, (NbtCompound)body.toTag(), DrakeGearVisuals.of(player).write());
+    }
+    private void captureDrake(LivingEntity source, NbtCompound snapshot, NbtCompound gear) {
+        snapshot.put("GearVisuals", gear);
+        var armor = new NbtCompound();
+        for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.ARMOR)
+            armor.put(slot.getName(), source.getEquippedStack(slot).writeNbt(new NbtCompound()));
+        snapshot.put("ArmorVisuals", armor);
         dataTracker.set(DRAKE_BODY, snapshot);
-        if (drake()) {
-            getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(player.getMaxHealth());
-            getAttributeInstance(EntityAttributes.GENERIC_ARMOR).setBaseValue(10);
-        }
+        getAttributeInstance(EntityAttributes.GENERIC_MAX_HEALTH).setBaseValue(source.getMaxHealth());
+        getAttributeInstance(EntityAttributes.GENERIC_ARMOR).setBaseValue(10);
     }
     /** An unoccupied farm model uses the same saved body and socket as an extracted Drake. */
     public void prepareDrakeModel(BlockPos home, net.minecraft.block.BlockState pedestal) {
@@ -177,6 +225,36 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         body.putBoolean("Eyeless", eyeless);
         dataTracker.set(DRAKE_BODY, body);
     }
+    void takeStableEquipment(StableDrakeEntity drake) {
+        var gear = new NbtList();
+        addTack(gear, DrakeEquipment.SADDLE, drake.saddle());
+        addTack(gear, DrakeEquipment.REINS, drake.reins());
+        addTack(gear, DrakeEquipment.RIDERS_CHEST, drake.chest());
+        var collar = drake.getEquippedStack(EquipmentSlot.HEAD);
+        if (collar.getItem() instanceof CollarItem) {
+            gear.add(GuardianEquipment.bodyAccessory("necklace", collar));
+            drake.equipStack(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        }
+        setAccessories(gear);
+        store(takeDrakeEquipment(drake));
+    }
+    private static void addTack(NbtList gear, DrakeAccessoryItem slot, ItemStack stack) {
+        if (!stack.isEmpty()) gear.add(GuardianEquipment.bodyAccessory(slot.activeGroup(), slot.activeSlot(), 0, stack));
+    }
+    private SimpleInventory takeDrakeEquipment(MobEntity source) {
+        var storage = new SimpleInventory(35);
+        CarvedBody.takeEquipment(source, (slot, stack) -> {
+            // An occupied Drake can keep Morphscale gear equipped. Stow items its form would eject.
+            if (slot == EquipmentSlot.MAINHAND
+                    || net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, stack))
+                CarvedBody.putSlot(inventory, stack, CarvedBody.slot(slot, 0));
+            else storage.addStack(stack);
+        });
+        return storage;
+    }
+    private void store(SimpleInventory storage) {
+        for (int i = 0; i < storage.size(); i++) CarvedBody.putSlot(inventory, storage.getStack(i), i + 1);
+    }
     /** Move a worker's physical body to the same player-ready vessel used by an empty Drake pedestal. */
     public static GuardianShellEntity fromWorker(ServerWorld world, sscextras.entities.golem.DrakeWorkerEntity worker) {
         var shell = GuardianCores.SHELL.create(world);
@@ -190,14 +268,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         shell.restoreEnergy(worker.energy());
         if (!world.spawnEntity(shell)) return null;
         if (!shell.canFillSocket()) { shell.discard(); return null; }
-        var storage = new net.minecraft.inventory.SimpleInventory(35);
-        CarvedBody.takeEquipment(worker, (slot, stack) -> {
-            // An occupied Drake can keep Morphscale gear equipped. Stow items its form would eject.
-            if (slot == net.minecraft.entity.EquipmentSlot.MAINHAND
-                    || net.onixary.shapeShifterCurseFabric.additional_power.IsMorphScaleItemCondition.MSI_condition(null, stack))
-                CarvedBody.putSlot(shell.inventory, stack, CarvedBody.slot(slot, 0));
-            else storage.addStack(stack);
-        });
+        var storage = shell.takeDrakeEquipment(worker);
         if (worker.commandCollar() && worker.farm() != null) {
             var binding = new sscextras.items.farm.FarmEquipment.Binding(world.getRegistryKey(), worker.farm());
             var collar = sscextras.items.farm.FarmEquipment.stack(true, binding);
@@ -210,7 +281,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
             var overflow = storage.addStack(stack);
             if (!overflow.isEmpty()) worker.dropStack(overflow);
         });
-        for (int i = 0; i < storage.size(); i++) CarvedBody.putSlot(shell.inventory, storage.getStack(i), i + 1);
+        shell.store(storage);
         worker.detachLeash(true, true);
         worker.discard();
         shell.syncAppearance();
@@ -223,10 +294,11 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
             TrainerState.get(player).restoreTraining(training == null ? new NbtCompound() : training);
     }
     public void restoreForm(PlayerEntity player) {
+        // Manual insertion restores the body's hand. A live Switcher keeps the user's selection.
+        int slot = hasCustomShape() ? carved.selected() : selectedSlot;
+        if (!RuneboundGuardian.state(player).switchingBody && PlayerInventory.isValidHotbarIndex(slot))
+            player.getInventory().selectedSlot = slot;
         if (hasCustomShape()) {
-            // Manual insertion restores the body's hand. A live Switcher keeps the user's selection.
-            if (!RuneboundGuardian.state(player).switchingBody && PlayerInventory.isValidHotbarIndex(carved.selected()))
-                player.getInventory().selectedSlot = carved.selected();
             if (carved.appearance.contains("Skin")) {
                 net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent.SKIN_SETTINGS.get(player).readFromNbt(carved.appearance.getCompound("Skin"));
                 net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent.SKIN_SETTINGS.sync(player);
@@ -238,7 +310,9 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         var body = sscextras.entities.golem.DrakeGolemBody.get(player);
         if (!drake() || body == null) return;
         var tag = dataTracker.get(DRAKE_BODY).copy();
-        tag.putBoolean("SharedEnergy", true); tag.putBoolean("CoreAbsent", false);
+        // Insertion wakes the vessel, including older carved shells saved with their runes off.
+        tag.putBoolean("SharedEnergy", true);
+        tag.putBoolean("CoreAbsent", false); tag.putBoolean("RunesOff", false);
         tag.putBoolean("StatueMode", false); tag.putBoolean("PedestalRest", false);
         body.fromTag(tag);
         io.github.apace100.apoli.component.PowerHolderComponent.syncPower(player, body.getType());
@@ -253,9 +327,9 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         if (DRAKE_BODY.equals(data)) {
             var snapshot = dataTracker.get(DRAKE_BODY);
             drakeBody = !snapshot.isEmpty(); calculateDimensions();
-            drakeGear = sscextras.items.drakes.DrakeGearVisuals.read(snapshot.getCompound("GearVisuals"));
+            drakeGear = DrakeGearVisuals.read(snapshot.getCompound("GearVisuals"));
             drakeArmor.clear();
-            for (var slot : net.minecraft.entity.EquipmentSlot.values()) if (slot.getType() == net.minecraft.entity.EquipmentSlot.Type.ARMOR)
+            for (var slot : EquipmentSlot.values()) if (slot.getType() == EquipmentSlot.Type.ARMOR)
                 drakeArmor.put(slot, ItemStack.fromNbt(snapshot.getCompound("ArmorVisuals").getCompound(slot.getName())));
         }
     }
@@ -580,6 +654,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
         if (training != null) nbt.put(TrainerState.SAVE_KEY, training.copy());
         if (formerOwner != null) nbt.putUuid("FormerOwner", formerOwner);
         nbt.put("BodyItems", inventory); nbt.put("BodyAccessories", accessories);
+        if (selectedSlot >= 0) nbt.putInt("Selected", selectedSlot);
         if (drake()) nbt.put("DrakeBody", dataTracker.get(DRAKE_BODY).copy());
         nbt.putInt("GuardianStage", stage()); nbt.putInt("Work", work()); nbt.putInt("Weather", weatherTicks); nbt.putDouble("Energy", energy);
         if (home != null) nbt.putLong("VillageHome", home.asLong());
@@ -607,6 +682,7 @@ public final class GuardianShellEntity extends AbstractGolemEntity {
                 ? nbt.getCompound(TrainerState.SAVE_KEY).copy() : null;
         formerOwner = nbt.containsUuid("FormerOwner") ? nbt.getUuid("FormerOwner") : null;
         inventory = nbt.getList("BodyItems", 10); setAccessories(nbt.getList("BodyAccessories", 10));
+        selectedSlot = nbt.contains("Selected") ? nbt.getInt("Selected") : -1;
         stage(nbt.contains("GuardianStage") ? nbt.getInt("GuardianStage") : 3); work(nbt.getInt("Work"));
         weatherTicks = nbt.getInt("Weather"); energy = nbt.getDouble("Energy");
         home = nbt.contains("VillageHome") ? BlockPos.fromLong(nbt.getLong("VillageHome")) : null;

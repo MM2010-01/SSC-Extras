@@ -1,6 +1,7 @@
 package sscextras.entities.guardian;
 
 import sscextras.items.collar.AccessoryEquipment;
+import sscextras.items.guardian.GuardianEquipment;
 import sscextras.entities.golem.GolemDesignations;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
@@ -41,6 +42,7 @@ import sscextras.entities.golem.DrakeGolemBody;
 import sscextras.entities.petrification.Petrification;
 import sscextras.entities.player.Announce;
 import sscextras.entities.player.ItemBoundCamera;
+import sscextras.entities.player.SscForms;
 import sscextras.entities.player.bodymorph.BodyMorphState;
 import sscextras.entities.player.bodymorph.MoldedDrake;
 import sscextras.entities.player.training.TrainerState;
@@ -402,12 +404,16 @@ public final class GuardianCores {
         state.sync();
         return true;
     }
+    /** The physical form decides the result, even if its soul has already been siphoned. */
+    static IForm carvingForm(IForm source) {
+        var form = SscForms.master(source);
+        if (form == EarthenDrake.FORMS[3] || form == MoldedDrake.FORM) return DrakeGolem.FORM;
+        return form == RuneboundGuardian.FORMS[2] ? RuneboundGuardian.FORMS[3] : null;
+    }
     static boolean carveOccupied(ServerPlayerEntity player) {
         if (!canSiphon(player)) return false;
-        IForm form;
-        if (EarthenDrake.stage(player) == 3 || MoldedDrake.complete(player)) form = DrakeGolem.FORM;
-        else if (RuneboundGuardian.stage(player) == 2) form = RuneboundGuardian.FORMS[3];
-        else return leaveOrdinaryBody(player, null);
+        var form = carvingForm(FormUtils.getPlayerForm(player));
+        if (form == null) return leaveOrdinaryBody(player, null);
 
         var shell = finishCarving(player, form);
         if (shell == null) return false;
@@ -498,11 +504,10 @@ public final class GuardianCores {
                 player.getInventory().dropAll();
                 for (int i = 0; i < accessories.size(); i++) player.dropItem(ItemStack.fromNbt(accessories.getCompound(i).getCompound("Stack")), true);
             } else {
-                shell.refreshPositionAndAngles(player.getX(), player.getY(), player.getZ(), facing, 0);
-                shell.prevBodyYaw = shell.bodyYaw = shell.prevHeadYaw = shell.headYaw = facing;
+                shell.placeAt(player, facing);
                 shell.formerOwner = player.getUuid(); shell.stage(AbstractGolemForm.stage(player)); shell.restoreEnergy(state.energy);
-                shell.weatherTicks = state.weatherTicks; shell.setHealth(Math.max(1, player.getHealth()));
-                shell.setCustomName(player.getName()); shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.setAccessories(accessories);
+                shell.weatherTicks = state.weatherTicks;
+                shell.inventory = player.getInventory().writeNbt(new NbtList()); shell.setAccessories(accessories);
                 shell.bodyParts(BodyMorphState.get(player).snapshot());
                 if (!player.getServerWorld().spawnEntity(shell)) {
                     restoreAccessories(player, accessories);
@@ -656,8 +661,7 @@ public final class GuardianCores {
         var slots = AccessoryEquipment.backend() != null ? AccessoryEquipment.backend().allSlots(player) : io.getEntitySlots(player);
         for (var entry : slots.entrySet()) for (int i = 0; i < entry.getValue().size(); i++) {
             var stack = entry.getValue().get(i); if (stack.isEmpty()) continue;
-            var nbt = new NbtCompound(); nbt.putString("Group", entry.getKey().getLeft()); nbt.putString("Slot", entry.getKey().getRight());
-            nbt.putInt("Index", i); nbt.put("Stack", stack.writeNbt(new NbtCompound())); result.add(nbt);
+            result.add(GuardianEquipment.bodyAccessory(entry.getKey().getLeft(), entry.getKey().getRight(), i, stack));
             io.setEntitySlot(player, entry.getKey().getLeft(), entry.getKey().getRight(), i, ItemStack.EMPTY);
         }
         return result;

@@ -3,6 +3,7 @@ package sscextras.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
 import net.minecraft.screen.slot.Slot;
 import net.minecraft.server.network.ServerPlayNetworkHandler;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -12,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import sscextras.entities.guardian.*;
+import sscextras.entities.petrification.StatueBodies;
 import sscextras.items.guardian.GuardianEquipment;
 
 @Mixin(ServerPlayNetworkHandler.class)
@@ -39,7 +41,7 @@ public abstract class GuardianNetworkMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void sscExtras$guardianEscortLook(net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket packet, CallbackInfo ci) {
         var state = RuneboundGuardian.state(player);
-        if (!GuardianCombat.locked(player) && !state.protecting) return;
+        if (!sscExtras$movementLocked()) return;
         if (state.ritualTicks == 1 && state.ritualGuideId != 0 && packet.changesLook()) {
             float yaw = packet.getYaw(player.getYaw()), pitch = packet.getPitch(player.getPitch());
             if (Float.isFinite(yaw) && Float.isFinite(pitch)) {
@@ -50,10 +52,20 @@ public abstract class GuardianNetworkMixin {
         }
         ci.cancel();
     }
-    @Inject(method = {"onPlayerInput", "onClientCommand", "onSpectatorTeleport", "onUpdatePlayerAbilities"},
+    private boolean sscExtras$movementLocked() {
+        return GuardianCombat.locked(player) || RuneboundGuardian.state(player).protecting;
+    }
+    @Inject(method = "onClientCommand",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
+    private void sscExtras$statueCommand(ClientCommandC2SPacket packet, CallbackInfo ci) {
+        // Leave Bed shares the movement packet. Vanilla wake-up releases both pedestal locks.
+        if (packet.getMode() == ClientCommandC2SPacket.Mode.STOP_SLEEPING && GuardianSleep.statue(player)) return;
+        if (StatueBodies.locked(player) || sscExtras$movementLocked()) ci.cancel();
+    }
+    @Inject(method = {"onPlayerInput", "onSpectatorTeleport", "onUpdatePlayerAbilities"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
     private void sscExtras$guardianControlsMovement(CallbackInfo ci) {
-        if (GuardianCombat.locked(player) || RuneboundGuardian.state(player).protecting) ci.cancel();
+        if (sscExtras$movementLocked()) ci.cancel();
     }
     @Inject(method = {"onPlayerAction", "onPlayerInteractBlock", "onPlayerInteractItem", "onPlayerInteractEntity", "onClickSlot", "onHandSwing"},
             at = @At(value = "INVOKE", target = "Lnet/minecraft/network/NetworkThreadUtils;forceMainThread(Lnet/minecraft/network/packet/Packet;Lnet/minecraft/network/listener/PacketListener;Lnet/minecraft/server/world/ServerWorld;)V", shift = At.Shift.AFTER), cancellable = true)
@@ -62,6 +74,6 @@ public abstract class GuardianNetworkMixin {
     }
     @Inject(method = "tick", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayerEntity;playerTick()V", shift = At.Shift.AFTER))
     private void sscExtras$guardianPosition(CallbackInfo ci) {
-        if (RuneboundGuardian.state(player).protecting || GuardianCombat.locked(player)) ((ServerPlayNetworkHandler)(Object)this).syncWithPlayerPosition();
+        if (sscExtras$movementLocked()) ((ServerPlayNetworkHandler)(Object)this).syncWithPlayerPosition();
     }
 }

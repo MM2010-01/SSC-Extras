@@ -100,8 +100,7 @@ public final class DrakeEquipment {
     public static boolean equipHarnessPiece(PlayerEntity player, DrakeAccessoryItem item) {
         if (player.getWorld().isClient || !player.isAlive() || player.isSpectator() || item != REINS && item != SADDLE) return false;
         if (item == REINS && hasReins(player)) return true;
-        String group = AccessoryEquipment.backend() == null ? item.group : "";
-        String name = AccessoryEquipment.backend() == null ? item.slot : item.curiosSlot();
+        String group = item.activeGroup(), name = item.activeSlot();
         var fit = AccessoryEquipment.forceEquip(player, group, name, item.getDefaultStack(),
                 item == SADDLE ? DrakeEquipment::isSaddle : DrakeEquipment::isReins, player.getInventory()::offerOrDrop);
         if (fit == null) return false;
@@ -128,8 +127,8 @@ public final class DrakeEquipment {
         if (!player.isAlive() || player.isSpectator() || source.isEmpty() || item == null) return false;
         var io = slots();
         if (io == null) return false;
-        String group = AccessoryEquipment.backend() == null ? feet ? "feet" : item.group : "";
-        String name = AccessoryEquipment.backend() == null ? feet ? "shoes" : item.slot : feet ? "feet" : item.curiosSlot();
+        String group = feet ? (AccessoryEquipment.backend() == null ? "feet" : "") : item.activeGroup();
+        String name = feet ? (AccessoryEquipment.backend() == null ? "shoes" : "feet") : item.activeSlot();
         var stacks = feet ? DrakeShoes.stacks(player, true) : stacks(player, item);
         if (item == CLAW_TIPS && stacks.stream().anyMatch(stack -> stack.isOf(CLAW_TIPS))) return false;
         for (int index = 0; index < stacks.size(); index++) {
@@ -161,8 +160,7 @@ public final class DrakeEquipment {
         }
         var io = slots();
         if (io == null) return List.of();
-        var stacks = io.getEntitySlot(player, AccessoryEquipment.backend() != null ? "" : item.group,
-                AccessoryEquipment.backend() != null ? item.curiosSlot() : item.slot);
+        var stacks = io.getEntitySlot(player, item.activeGroup(), item.activeSlot());
         return stacks == null ? List.of() : stacks;
     }
 
