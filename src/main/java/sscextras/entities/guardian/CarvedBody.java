@@ -13,6 +13,7 @@ import net.minecraft.registry.Registries;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.onixary.shapeShifterCurseFabric.player_form.RegPlayerForms;
+import sscextras.entities.drakes.StableDrakeEntity;
 import sscextras.entities.golem.CapturedMobMind;
 import sscextras.entities.golem.Golem;
 import sscextras.entities.petrification.Petrification;
@@ -58,14 +59,23 @@ public final class CarvedBody {
         if (!canCarve(actor, target) || !GuardianCores.CHISEL.inReach(actor, target)) return false;
         if (target instanceof ServerPlayerEntity player) return GuardianCores.carveOccupied(player);
         var mob = (MobEntity)target;
-        var shell = prepare(mob, mob instanceof HollowPlayerEntity hollow
-                ? new CarvedBody(hollow.appearance().copy()) : fromMob(mob));
+        GuardianShellEntity shell;
+        if (mob instanceof HollowPlayerEntity hollow) shell = GuardianShellEntity.fromHollow(hollow);
+        else if (mob instanceof StableDrakeEntity drake) shell = GuardianShellEntity.fromStableDrake(drake);
+        else shell = prepare(mob, fromMob(mob));
         if (shell == null || !actor.getServerWorld().spawnEntity(shell)) return false;
         if (mob instanceof HollowPlayerEntity hollow) hollow.releaseInto(shell);
         else {
-            if (!mob.isAiDisabled()) shell.carved().originalMind = CapturedMobMind.extract(mob);
-            transferMobItems(mob, shell);
-            shell.carved(shell.carved());
+            var mind = CapturedMobMind.extract(mob);
+            if (!mind.isEmpty()) {
+                var body = shell.carved() == null ? new CarvedBody(new NbtCompound()) : shell.carved();
+                body.originalMind = mind;
+                shell.carved(body);
+            }
+            if (mob instanceof StableDrakeEntity drake) {
+                shell.takeStableEquipment(drake);
+                drake.releaseMount();
+            } else transferMobItems(mob, shell);
         }
         mob.detachLeash(true, true);
         mob.discard();

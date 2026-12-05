@@ -38,6 +38,9 @@ public class DrakeAccessoryItem extends AccessoryItem {
         this.permanentOnly = permanentOnly;
     }
 
+    public String activeGroup() { return AccessoryEquipment.backend() == null ? group : ""; }
+    public String activeSlot() { return AccessoryEquipment.backend() == null ? slot : curiosSlot(); }
+
     public String curiosSlot() {
         return switch (slot) {
             case "face" -> sscextras.items.collar.AccessoryEquipment.usesAccessories() ? "face" : "head";

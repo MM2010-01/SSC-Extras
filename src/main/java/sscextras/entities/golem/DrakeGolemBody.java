@@ -74,14 +74,17 @@ public final class DrakeGolemBody extends Power {
         sscextras.entities.petrification.Petrification.state(player).updateLock();
     }
     public boolean toggleStatue() {
-        if (!(entity instanceof net.minecraft.server.network.ServerPlayerEntity player) || !canRest(player)
-                || !manualStatue && !player.isOnGround()) return false;
-        if (!manualStatue && !statue()) {
+        if (!(entity instanceof ServerPlayerEntity player) || !canRest(player)) return false;
+        // Already occupied saves can still have the empty vessel's rune shutdown.
+        boolean waking = manualStatue || runesOff && corePresent();
+        if (!waking && !player.isOnGround()) return false;
+        if (!waking && !statue()) {
             var pedestal = DrakePedestal.beneath(player);
             if (pedestal != null) return restOnPedestal(pedestal);
         }
+        if (waking) runesOff = false;
         if (resting()) GuardianSleep.wake(player);
-        else manualStatue(player, !manualStatue, false);
+        else manualStatue(player, !waking, false);
         player.sendMessage(net.minecraft.text.Text.translatable("message.ssc-extras.golem." + (statue() ? "statue_on" : "statue_off")), true);
         return true;
     }
@@ -113,7 +116,7 @@ public final class DrakeGolemBody extends Power {
     }
     public void appearance(boolean weathered, boolean runesOn, boolean corePresent) {
         if (entity.getWorld().isClient) return;
-        this.weathered = weathered; runesOff = !runesOn || !corePresent; coreAbsent = !corePresent;
+        this.weathered = weathered; runesOff = corePresent && !runesOn; coreAbsent = !corePresent;
         sscextras.entities.petrification.Petrification.state(entity).updateLock();
         PowerHolderComponent.syncPower(entity, getType());
     }

@@ -189,8 +189,11 @@ public final class GuardianEquipment {
         return result;
     }
     public static net.minecraft.nbt.NbtCompound bodyAccessory(String location, ItemStack stack) {
+        return bodyAccessory(group(location), slot(location), 0, stack);
+    }
+    public static net.minecraft.nbt.NbtCompound bodyAccessory(String group, String slot, int index, ItemStack stack) {
         var entry = new net.minecraft.nbt.NbtCompound();
-        entry.putString("Group", group(location)); entry.putString("Slot", slot(location)); entry.putInt("Index", 0);
+        entry.putString("Group", group); entry.putString("Slot", slot); entry.putInt("Index", index);
         entry.put("Stack", stack.writeNbt(new net.minecraft.nbt.NbtCompound()));
         return entry;
     }

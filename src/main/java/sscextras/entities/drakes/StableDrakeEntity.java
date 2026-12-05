@@ -217,6 +217,8 @@ public final class StableDrakeEntity extends PathAwareEntity implements GeoEntit
     public boolean hasClosedBlinkers() { return dataTracker.get(BLINKERS_CLOSED); }
     public boolean hasVanillaSaddle() { return dataTracker.get(VANILLA_SADDLE); }
     public boolean hasChest() { return dataTracker.get(CHESTED); }
+    public ItemStack saddle() { return saddle; }
+    public ItemStack reins() { return reins; }
     public ItemStack chest() { return chest; }
 
     @Override public boolean canBeLeashedBy(PlayerEntity player) { return merchant == null && (customer == null || player.getUuid().equals(customer)) && !isLeashed(); }
@@ -274,22 +276,25 @@ public final class StableDrakeEntity extends PathAwareEntity implements GeoEntit
     @Override protected SoundEvent getDeathSound() { return SoundEvents.ENTITY_RAVAGER_DEATH; }
 
     @Override public void onDeath(DamageSource source) {
-        if (getWorld() instanceof net.minecraft.server.world.ServerWorld world) {
-            if (merchant != null && world.getEntity(merchant) instanceof MountMerchantEntity keeper) keeper.removeStock(this);
-            MountMarket.get(getServer()).stockDied(getUuid());
-            if (homeStable != null) {
-                var stable = new DrakeStablePiece(homeStable.getMinX(), homeStable.getMinY(), homeStable.getMinZ(),
-                        DrakeStableLayout.stallCount(homeStable), DrakeStableLayout.facingRows(homeStable));
-                MountMarket.get(getServer()).vacate(world, stable, homeStall, getUuid());
-            }
-        }
-        if (!getWorld().isClient && homeStable == null) {
-            var stable = DrakeCaptureGoal.findStable((net.minecraft.server.world.ServerWorld)getWorld(), getBlockPos());
+        releaseMount();
+        super.onDeath(source);
+    }
+
+    /** Death and successful carving both retire the mount's stall and merchant listing. */
+    public void releaseMount() {
+        if (!(getWorld() instanceof net.minecraft.server.world.ServerWorld world)) return;
+        if (merchant != null && world.getEntity(merchant) instanceof MountMerchantEntity keeper) keeper.removeStock(this);
+        var market = MountMarket.get(getServer());
+        market.stockDied(getUuid());
+        if (homeStable == null) {
+            var stable = DrakeCaptureGoal.findStable(world, getBlockPos());
             if (stable != null) belongsTo(stable);
         }
-        super.onDeath(source);
-        if (!getWorld().isClient && homeStable != null && !homeWorld.isEmpty())
-            DrakeOutpostOwnership.vacateResident(getServer(), homeWorld, homeStable, homeStall);
+        if (homeStable == null || homeWorld.isEmpty()) return;
+        var stable = new DrakeStablePiece(homeStable.getMinX(), homeStable.getMinY(), homeStable.getMinZ(),
+                DrakeStableLayout.stallCount(homeStable), DrakeStableLayout.facingRows(homeStable));
+        market.vacate(world, stable, homeStall, getUuid());
+        DrakeOutpostOwnership.vacateResident(getServer(), homeWorld, homeStable, homeStall);
     }
 
     @Override public void writeCustomDataToNbt(NbtCompound nbt) {

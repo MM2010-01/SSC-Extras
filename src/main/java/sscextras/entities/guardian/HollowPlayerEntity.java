@@ -17,9 +17,11 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.world.World;
 import net.onixary.shapeShifterCurseFabric.player_form.skin.RegPlayerSkinComponent;
 import net.onixary.shapeShifterCurseFabric.player_form.utils.FormUtils;
+import sscextras.entities.golem.DrakeGolem;
 import sscextras.entities.petrification.Petrification;
 import sscextras.entities.player.bodymorph.BodyMorphState;
 import sscextras.entities.player.training.TrainerState;
+import sscextras.items.drakes.DrakeGearVisuals;
 
 /** An independent world entity. The profile describes its appearance and never links it to a soul. */
 public final class HollowPlayerEntity extends PathAwareEntity {
@@ -52,7 +54,10 @@ public final class HollowPlayerEntity extends PathAwareEntity {
         prevHeadYaw = headYaw = player.headYaw;
         var data = new NbtCompound();
         data.put("Profile", NbtHelper.writeGameProfile(new NbtCompound(), player.getGameProfile()));
-        data.putString("Form", FormUtils.getPlayerForm(player).getFormID().toString());
+        var form = FormUtils.getPlayerForm(player);
+        data.putString("Form", form.getFormID().toString());
+        if (GuardianCores.carvingForm(form) == DrakeGolem.FORM)
+            data.put("GearVisuals", DrakeGearVisuals.of(player).write());
         var skin = new NbtCompound();
         RegPlayerSkinComponent.SKIN_SETTINGS.get(player).writeToNbt(skin);
         data.put("Skin", skin);
@@ -104,8 +109,6 @@ public final class HollowPlayerEntity extends PathAwareEntity {
     }
     /** Move the existing physical contents to the common player-occupation path exactly once. */
     void releaseInto(GuardianShellEntity shell) {
-        shell.carved().equipment(this);
-        shell.carved().appearance.put("Wearables", appearance().getList("Wearables", NbtElement.COMPOUND_TYPE).copy());
         shell.inventory = inventory; inventory = new NbtList();
         shell.setAccessories(accessories); accessories = new NbtList();
         int selected = appearance().getInt("Selected");
@@ -115,12 +118,17 @@ public final class HollowPlayerEntity extends PathAwareEntity {
             for (var entry : shell.inventory) { int slot = ((NbtCompound)entry).getByte("Slot") & 255; if (slot < 9) used[slot]=true; }
             while (selected < 8 && used[selected]) selected++;
         }
-        shell.carved().appearance.putInt("Selected", selected);
+        var shape = CarvedBody.of(shell);
+        if (shape != null) {
+            shape.equipment(this);
+            shape.appearance.put("Wearables", appearance().getList("Wearables", NbtElement.COMPOUND_TYPE).copy());
+            shape.appearance.putInt("Selected", selected);
+            shell.carved(shape);
+        } else shell.selectedSlot = selected;
         for (var slot : EquipmentSlot.values()) {
             CarvedBody.putSlot(shell.inventory, getEquippedStack(slot), CarvedBody.slot(slot, selected));
             equipStack(slot, ItemStack.EMPTY);
         }
-        shell.carved(shell.carved());
     }
     @Override public void onDeath(DamageSource source) {
         if (!getWorld().isClient) {
