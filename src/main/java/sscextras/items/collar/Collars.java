@@ -27,6 +27,7 @@ import net.onixary.shapeShifterCurseFabric.status_effects.RegTStatusEffect;
 import net.onixary.shapeShifterCurseFabric.status_effects.CTPUtils;
 import net.onixary.shapeShifterCurseFabric.status_effects.transformative_effects.CustomTransformativeStatue;
 import net.onixary.shapeShifterCurseFabric.status_effects.attachment.EffectManager;
+import sscextras.SscExtras;
 import sscextras.entities.player.instinct.CreatureInstinct;
 import java.util.List;
 import sscextras.entities.player.instinct.InstinctTarget;
@@ -60,7 +61,7 @@ public final class Collars {
         if (AccessoryEquipment.backend() != null) {
             ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> CollarSlots.recoverLegacy(handler.player));
             // SSC 1.10 skips its TrinketImpl when Curios wins; retain only legacy recovery callbacks.
-            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("trinkets")) {
+            if (SscExtras.UseTrinkets) {
                 LegacyCollarTrinket.register(FERALIZING, CURSED, TAMING);
             }
         }

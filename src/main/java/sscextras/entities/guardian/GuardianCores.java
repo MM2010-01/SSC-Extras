@@ -1,5 +1,6 @@
 package sscextras.entities.guardian;
 
+import sscextras.SscExtras;
 import sscextras.items.collar.AccessoryEquipment;
 import sscextras.items.guardian.GuardianEquipment;
 import sscextras.entities.golem.GolemDesignations;
@@ -77,7 +78,7 @@ public final class GuardianCores {
             .dimensions(EntityDimensions.fixed(.05f, .05f)).trackRangeBlocks(96).trackedUpdateRate(1).build();
     private static final Set<UUID> TRANSFERRING = new HashSet<>();
     private static final UUID SLOT_VISIBILITY = UUID.fromString("eadf266f-0e09-4370-951b-6ab1ebc42ad1");
-    private static final boolean NATIVE_TRINKETS = net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("trinkets")
+    private static final boolean NATIVE_TRINKETS = SscExtras.UseTrinkets
             && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("tclayer");
     private GuardianCores() { }
 

@@ -2,6 +2,7 @@ package sscextras.items.drakes;
 
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.minecraft.enchantment.EnchantmentHelper;
+import sscextras.SscExtras;
 import sscextras.items.collar.CleansedEquipment;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -50,7 +51,7 @@ public final class DrakeEquipment {
         Registry.register(Registries.ITEM, EarthenDrake.id("cursed_iron_drake_shoes"), SHOES);
         AccessoryEquipment.register(REINS, BLINDING_REIN, SADDLE, RIDERS_CHEST, CLAW_TIPS, SHOES);
         AccessoryEquipment.register(Items.SADDLE, SADDLE);
-        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("trinkets")) VanillaSaddleTrinket.register();
+        if (SscExtras.UseTrinkets) VanillaSaddleTrinket.register();
         DrakeRiding.register();
         DrakeFaction.register();
         DrakeLeashing.register();
