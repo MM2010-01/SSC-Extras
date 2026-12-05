@@ -1,6 +1,8 @@
 package sscextras.items.golem;
 
 import java.util.List;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.client.item.TooltipContext;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -20,6 +22,7 @@ import sscextras.entities.golem.Golem;
 import sscextras.entities.guardian.CarvedBody;
 import sscextras.entities.petrification.Petrification;
 import sscextras.entities.petrification.PetrificationMining;
+import sscextras.entities.player.PlayerConsumption;
 import sscextras.entities.player.bodymorph.MorphTraining;
 import sscextras.events.farm.FarmLabor;
 
@@ -44,12 +47,17 @@ public final class GolemChiselItem extends HeldEntityTool {
             boolean seal = potion == Petrification.POTION;
             if (golem.eyeless() != seal) {
                 golem.eyeless(seal);
+                PlayerConsumption.exchange(user, Hand.OFF_HAND, Items.GLASS_BOTTLE.getDefaultStack(), false);
                 FarmLabor.cancelEyeService(body);
                 playStrike(user.getWorld(), target.getEyePos());
             }
-        }
-        // Repeated clicks with the same bottle must never start extracting the core.
+        } else if (actor.getWorld().isClient) finishEyeClick();
         return ActionResult.SUCCESS;
+    }
+    @Environment(EnvType.CLIENT)
+    private static void finishEyeClick() {
+        // Holding Use after the bottle empties would start extracting the core.
+        net.minecraft.client.MinecraftClient.getInstance().options.useKey.setPressed(false);
     }
     @Override protected int holdTicks(ItemStack required) { return required.isEmpty() ? CARVE_TICKS : EXTRACT_TICKS; }
     @Override protected boolean eligible(Entity target) { return canTarget(target); }
