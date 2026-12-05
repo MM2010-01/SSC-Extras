@@ -126,7 +126,7 @@ public final class DrakeSoulRenderer {
             } finally {
                 animatable.e = previousPlayer;
                 model.entity = previousModelPlayer;
-                FormModel.SlimMap.map.remove(ghost);
+                FormModel.SlimMap.map.remove(ghost.getUuid());
             }
         }
         matrices.pop();

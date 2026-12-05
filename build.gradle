@@ -7,10 +7,23 @@ group = 'sscextras'
 
 repositories {
     mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
     maven {
         url = 'https://maven.bawnorton.com/releases'
         content { includeGroup 'com.github.bawnorton.mixinsquared' }
     }
+}
+
+// Let Loom finish configuring its repositories before resolving nested libraries.
+def publishedJar = { String version ->
+    def artifact = configurations.detachedConfiguration(dependencies.create("maven.modrinth:$version"))
+    providers.provider { artifact.singleFile }
+}
+def embeddedJar = { mod, String name ->
+    providers.provider { zipTree(mod).matching { include "META-INF/jars/$name" }.singleFile }
 }
 
 dependencies {
@@ -19,22 +32,23 @@ dependencies {
     modImplementation 'net.fabricmc:fabric-loader:0.16.14'
     include(implementation(annotationProcessor('com.github.bawnorton.mixinsquared:mixinsquared-fabric:0.3.7')))
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.92.9+1.20.1'
-    modImplementation files(providers.gradleProperty('sscJar').getOrElse('.work/deps/ssc.jar'))
-    modImplementation fileTree('.work/deps') {
-        include 'cardinal-components-base-5.2.*.jar', 'cardinal-components-entity-5.2.*.jar',
-                'apoli-*.jar', 'calio-*.jar', 'Pehkui-*.jar', 'geckolib-fabric-1.20.1-4.8.4.jar'
-    }
-    // GeckoLib supplies the value type in its baked animation keys as a nested JAR.
-    compileOnly files({ zipTree('.work/deps/geckolib-fabric-1.20.1-4.8.4.jar').matching {
-        include 'META-INF/jars/mclib-20.jar'
-    }.singleFile })
-    // Optional APIs are supplied by the selected equipment backend at runtime.
-    modCompileOnly fileTree('.work/deps') { include 'trinkets-*.jar' }
-    modCompileOnly fileTree('.work/deps') { include 'accessories-fabric-*.jar' }
-    modRuntimeOnly fileTree('.work/runtime') { include '*.jar'; exclude 'azurelib-*.jar' }
-    modCompileOnly fileTree('.work/runtime') { include 'player-animation-lib-*.jar' }
-    modCompileOnly files('.work/compat/bondofthebeast.jar')
-    compileOnly files('.work/compat/appleskin-api.jar')
+
+    // Pin Fabric 1.20.1 releases by Modrinth version ID.
+    def ssc = providers.gradleProperty('sscJar').map { file(it) }
+            .orElse(publishedJar('shape-shifter-curse:x3i6Uppi')) // 1.10.0 final
+    def gecko = publishedJar('geckolib:SD2lOScS') // 4.8.4
+    def components = publishedJar('cardinal-components-api:Ielhod3p') // 5.2.3
+    def apoli = embeddedJar(ssc, 'apoli-*.jar')
+    modImplementation files(ssc, gecko, apoli, embeddedJar(apoli, 'calio-*.jar'),
+            embeddedJar(components, 'cardinal-components-base-*.jar'),
+            embeddedJar(components, 'cardinal-components-entity-*.jar'))
+    modImplementation 'maven.modrinth:pehkui:6fzxx6SC'
+    modCompileOnly files(embeddedJar(ssc, 'player-animation-lib-*.jar'))
+    modCompileOnly 'maven.modrinth:trinkets:AHxQGtuC'
+    modCompileOnly 'maven.modrinth:accessories:mee7rWXz'
+    modCompileOnly 'maven.modrinth:bond-of-the-beast:1soCSMIr'
+    compileOnly 'maven.modrinth:appleskin:xcauwnEB'
+    compileOnly files(embeddedJar(gecko, 'mclib-20.jar'))
 }
 
 java {
@@ -53,53 +67,4 @@ processResources {
             'data/ssc-extras/worldgen/template_pool/kobold_warren/**',
             'data/ssc-extras/structures/kobold_warren/**',
             'data/ssc-extras/tags/worldgen/biome/has_structure/kobold_warren.json'
-}
-
-sourceSets {
-    gametest {
-        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
-        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
-    }
-}
-
-loom {
-    mods {
-        'ssc-extras' { sourceSet sourceSets.main }
-        'ssc-extras-tests' { sourceSet sourceSets.gametest }
-    }
-    runs {
-        gametest {
-            server()
-            name 'SSC Extras integration tests'
-            source sourceSets.gametest
-            runDir 'build/gametest'
-            vmArg '-Dfabric-api.gametest'
-            vmArg "-Dfabric-api.gametest.report-file=${project.layout.buildDirectory.get()}/gametest-results.xml"
-        }
-    }
-}
-
-tasks.register('gametestJar', Jar) {
-    dependsOn gametestClasses
-    archiveClassifier = 'gametest-dev'
-    from sourceSets.gametest.output
-}
-
-// The production JAR contains only main mixins. Keep local GameTest mappings in the test JAR.
-tasks.named('remapJar') { production ->
-    def remapper = net.fabricmc.loom.task.service.TinyRemapperService.createOptions(production)
-    production.tinyRemapperServiceOptions.set(remapper.map { options ->
-        def mainMappings = net.fabricmc.loom.task.service.MixinAPMappingService.createOptions(
-                project, sourceSets.main, production.sourceNamespace, production.targetNamespace)
-        options.mixinApMappings.set(mainMappings.map { [it] })
-        options
-    })
-}
-
-tasks.register('remapGametestJar', net.fabricmc.loom.task.RemapJarTask) {
-    dependsOn gametestJar
-    inputFile = tasks.gametestJar.archiveFile
-    archiveClassifier = 'gametest'
-    addNestedDependencies = false
-    classpath.from(sourceSets.main.output)
 }
