@@ -10,6 +10,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.world.GameRules;
+import sscextras.SscExtras;
 import sscextras.items.collar.CollarSlots;
 import sscextras.items.collar.CleansedEquipment;
 import sscextras.entities.drakes.EarthenDrake;
@@ -61,7 +62,7 @@ public final class SoulboundEquipment {
 
     public static void register() {
         Registry.register(Registries.ENCHANTMENT, EarthenDrake.id("soulbound"), SOULBOUND);
-        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("trinkets"))
+        if (SscExtras.UseTrinkets)
             dev.emi.trinkets.api.event.TrinketDropCallback.EVENT.register((rule, stack, ref, entity) ->
                     bound(stack) ? dev.emi.trinkets.api.TrinketEnums.DropRule.KEEP : rule);
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, player, alive) -> {

@@ -1,13 +1,19 @@
 package sscextras;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
+import net.fabricmc.loader.api.Version;
 import sscextras.config.SscExtrasConfig;
 import sscextras.config.SscExtrasGameRules;
 import sscextras.items.loot.ConfiguredLootChance;
 
 public final class SscExtras implements ModInitializer {
+    public static boolean UseTrinkets = false;
     @Override
     public void onInitialize() {
+        try {
+            if (FabricLoader.getInstance().isModLoaded("trinkets") && (FabricLoader.getInstance().getModContainer("trinkets").get().getMetadata().getVersion().compareTo(Version.parse("3.8.0")) < 0)) {UseTrinkets = true;}
+        } catch (Exception ignored) {}
         sscextras.items.collar.AccessoryEquipment.requireBackend();
         SscExtrasConfig.load();
         SscExtrasGameRules.register();
