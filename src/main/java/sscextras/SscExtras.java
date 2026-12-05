@@ -3,15 +3,11 @@ package sscextras;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.Version;
-import net.fabricmc.loader.api.VersionParsingException;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import sscextras.config.SscExtrasConfig;
 import sscextras.config.SscExtrasGameRules;
 import sscextras.items.loot.ConfiguredLootChance;
 
 public final class SscExtras implements ModInitializer {
-    private static final Logger log = LoggerFactory.getLogger(SscExtras.class);
     public static boolean UseTrinkets = false;
     @Override
     public void onInitialize() {
